@@ -107,14 +107,16 @@ export function getBestTrailer(videos?: { results: TmdbVideo[] }): TmdbVideo | n
 
 // Client-side memory cache to keep back/forward navigation instant
 const clientCache = new Map<string, { data: unknown; expiresAt: number }>();
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
 async function apiGet<T>(url: string, ttlMs = 3 * 60 * 1000): Promise<T> {
+  const fullUrl = url.startsWith('/') ? `${API_BASE}${url}` : url;
   const cached = clientCache.get(url);
   if (cached && Date.now() < cached.expiresAt) {
     return cached.data as T;
   }
 
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  const res = await fetch(fullUrl, { headers: { Accept: 'application/json' } });
   const rawText = await res.text();
   let payload: unknown = null;
   try {

@@ -165,6 +165,18 @@ async function startServer() {
   app.disable('x-powered-by');
   app.use(express.json());
 
+  // Allow static deployments (e.g., GitHub Pages) to query this public TMDB proxy via VITE_API_BASE_URL
+  app.use('/api/tmdb', (req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
   // Health & TMDB readiness check (never exposes secrets)
   app.get('/api/tmdb/status', (_req, res) => {
     res.json({ configured: isTmdbConfigured() });

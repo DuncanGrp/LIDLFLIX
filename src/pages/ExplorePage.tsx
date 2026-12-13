@@ -199,7 +199,7 @@ export function ExplorePage({
           <div>
             <h1 className="font-display text-3xl font-bold text-white">My List</h1>
             <p className="text-sm text-[#94A3B8] mt-1">
-              Your saved TMDB movies and TV series, synced across devices when signed in.
+              Your saved TMDB movies and TV series on this device.
             </p>
           </div>
           <span className="text-xs font-mono text-[#94A3B8] tabular-nums">

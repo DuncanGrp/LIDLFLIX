@@ -160,6 +160,8 @@ export function HomePage({
   }
 
   if (errorMsg || !bundle) {
+    const isGitHubPages =
+      typeof window !== 'undefined' && window.location.hostname.endsWith('github.io');
     return (
       <div className="max-w-2xl mx-auto px-6 py-20 text-center space-y-5">
         <div className="bg-[#0F1420] border border-[#E60A14]/40 rounded-2xl p-8 space-y-4">
@@ -167,9 +169,17 @@ export function HomePage({
           <p className="text-sm text-[#CBD5E1] leading-relaxed">
             {errorMsg || 'Could not load TMDB catalog.'}
           </p>
-          <p className="text-xs text-[#94A3B8]">
-            Ensure <span className="font-mono text-[#FFF000]">TMDB_API_KEY</span> or{' '}
-            <span className="font-mono text-[#FFF000]">TMDB_ACCESS_TOKEN</span> is set in your server Secrets.
+          <p className="text-xs text-[#94A3B8] leading-relaxed">
+            {isGitHubPages ? (
+              <>
+                GitHub Pages hosts static files only, so the <span className="font-mono text-[#FFF000]">/api/tmdb</span> server proxy is not running on <span className="font-mono">github.io</span>. Build with <span className="font-mono text-[#FFF000]">VITE_API_BASE_URL</span> pointing to your deployed Lidlflix backend URL.
+              </>
+            ) : (
+              <>
+                Ensure <span className="font-mono text-[#FFF000]">TMDB_API_KEY</span> or{' '}
+                <span className="font-mono text-[#FFF000]">TMDB_ACCESS_TOKEN</span> is set in your server Secrets.
+              </>
+            )}
           </p>
           <button
             type="button"

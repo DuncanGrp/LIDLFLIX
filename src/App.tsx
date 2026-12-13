@@ -20,20 +20,30 @@ type AppRoute =
   | { view: 'watch'; mediaType: MediaKind; tmdbId: number; season?: number; episode?: number };
 
 function parseLocationToRoute(): AppRoute {
-  const { pathname, search } = window.location;
+  const rawHash = window.location.hash;
+  let pathname = window.location.pathname;
+  let search = window.location.search;
+
+  if (rawHash && rawHash.startsWith('#')) {
+    const stripped = rawHash.slice(1);
+    const [hashPath, hashSearch = ''] = stripped.split('?');
+    pathname = hashPath.startsWith('/') ? hashPath : `/${hashPath}`;
+    search = hashSearch ? `?${hashSearch}` : '';
+  }
+
   const params = new URLSearchParams(search);
 
-  const movieMatch = pathname.match(/^\/movie\/(\d+)$/);
+  const movieMatch = pathname.match(/\/movie\/(\d+)$/);
   if (movieMatch) {
     return { view: 'movie-details', tmdbId: Number(movieMatch[1]) };
   }
 
-  const tvMatch = pathname.match(/^\/tv\/(\d+)$/);
+  const tvMatch = pathname.match(/\/tv\/(\d+)$/);
   if (tvMatch) {
     return { view: 'tv-details', tmdbId: Number(tvMatch[1]) };
   }
 
-  const watchMatch = pathname.match(/^\/watch\/(movie|tv)\/(\d+)$/);
+  const watchMatch = pathname.match(/\/watch\/(movie|tv)\/(\d+)$/);
   if (watchMatch) {
     const mediaType = watchMatch[1] as MediaKind;
     const tmdbId = Number(watchMatch[2]);
@@ -48,44 +58,44 @@ function parseLocationToRoute(): AppRoute {
     };
   }
 
-  if (pathname === '/movies') {
+  if (pathname.endsWith('/movies')) {
     const genreId = Number(params.get('genre')) || 0;
     return { view: 'movies', genreId };
   }
-  if (pathname === '/tv') {
+  if (pathname.endsWith('/tv')) {
     const genreId = Number(params.get('genre')) || 0;
     return { view: 'tv', genreId };
   }
-  if (pathname === '/search') {
+  if (pathname.endsWith('/search')) {
     return { view: 'search', query: params.get('q') || '' };
   }
-  if (pathname === '/my-list') {
+  if (pathname.endsWith('/my-list')) {
     return { view: 'mylist' };
   }
 
   return { view: 'home' };
 }
 
-function routeToUrl(route: AppRoute): string {
+function routeToHash(route: AppRoute): string {
   switch (route.view) {
     case 'home':
-      return '/';
+      return '#/';
     case 'movies':
-      return route.genreId ? `/movies?genre=${route.genreId}` : '/movies';
+      return route.genreId ? `#/movies?genre=${route.genreId}` : '#/movies';
     case 'tv':
-      return route.genreId ? `/tv?genre=${route.genreId}` : '/tv';
+      return route.genreId ? `#/tv?genre=${route.genreId}` : '#/tv';
     case 'search':
-      return route.query ? `/search?q=${encodeURIComponent(route.query)}` : '/search';
+      return route.query ? `#/search?q=${encodeURIComponent(route.query)}` : '#/search';
     case 'mylist':
-      return '/my-list';
+      return '#/my-list';
     case 'movie-details':
-      return `/movie/${route.tmdbId}`;
+      return `#/movie/${route.tmdbId}`;
     case 'tv-details':
-      return `/tv/${route.tmdbId}`;
+      return `#/tv/${route.tmdbId}`;
     case 'watch':
       return route.mediaType === 'tv'
-        ? `/watch/tv/${route.tmdbId}?s=${route.season || 1}&e=${route.episode || 1}`
-        : `/watch/movie/${route.tmdbId}`;
+        ? `#/watch/tv/${route.tmdbId}?s=${route.season || 1}&e=${route.episode || 1}`
+        : `#/watch/movie/${route.tmdbId}`;
   }
 }
 
@@ -94,15 +104,20 @@ function LidlflixRouterShell() {
   const [route, setRoute] = useState<AppRoute>(() => parseLocationToRoute());
 
   useEffect(() => {
-    const onPopState = () => {
+    const onLocationChange = () => {
       setRoute(parseLocationToRoute());
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    window.addEventListener('popstate', onLocationChange);
+    window.addEventListener('hashchange', onLocationChange);
+    return () => {
+      window.removeEventListener('popstate', onLocationChange);
+      window.removeEventListener('hashchange', onLocationChange);
+    };
   }, []);
 
   const navigate = useCallback((nextRoute: AppRoute, replace = false) => {
-    const nextUrl = routeToUrl(nextRoute);
+    const nextHash = routeToHash(nextRoute);
+    const nextUrl = `${window.location.pathname}${nextHash}`;
     if (replace) {
       window.history.replaceState({}, '', nextUrl);
     } else {

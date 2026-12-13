@@ -1,5 +1,4 @@
-import { LogOut, Search, User as UserIcon } from 'lucide-react';
-import { useLibrary } from '../context/LibraryContext';
+import { Search } from 'lucide-react';
 
 export type NavTab = 'home' | 'movies' | 'tv' | 'search' | 'mylist';
 
@@ -9,8 +8,6 @@ interface NavbarProps {
 }
 
 export function Navbar({ activeTab, onNavigateTab }: NavbarProps) {
-  const { user, authReady, authBusy, signInWithGoogle, signOutUser } = useLibrary();
-
   const linkClass = (tab: NavTab) =>
     `whitespace-nowrap shrink-0 cursor-pointer py-1.5 text-sm font-medium border-b-2 transition-colors ${
       activeTab === tab
@@ -20,8 +17,8 @@ export function Navbar({ activeTab, onNavigateTab }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 bg-[#07090F]/92 backdrop-blur-md border-b border-white/10">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Lidl-inspired Lidlflix Brand Wordmark */}
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-6">
+        {/* Lidl-inspired Lidlflix Brand Wordmark */}
         <button
           type="button"
           onClick={() => onNavigateTab('home')}
@@ -35,7 +32,7 @@ export function Navbar({ activeTab, onNavigateTab }: NavbarProps) {
           </span>
         </button>
 
-        {/* Zone 2: 5 concise single-line navigation links */}
+        {/* 5 concise single-line navigation links */}
         <nav className="hidden md:flex items-center gap-7" aria-label="Main navigation">
           <button type="button" onClick={() => onNavigateTab('home')} className={linkClass('home')}>
             Home
@@ -58,34 +55,6 @@ export function Navbar({ activeTab, onNavigateTab }: NavbarProps) {
             <span>Search</span>
           </button>
         </nav>
-
-        {/* Zone 3: 1 Primary Account Action */}
-        <div className="flex items-center gap-3 shrink-0">
-          {!authReady ? (
-            <span className="text-xs text-[#94A3B8] whitespace-nowrap shrink-0">Loading...</span>
-          ) : user ? (
-            <button
-              type="button"
-              onClick={() => void signOutUser()}
-              disabled={authBusy}
-              className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#0050AA] text-sm font-medium text-white transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
-              title={`Signed in as ${user.displayName || user.email || 'Account'}`}
-            >
-              <UserIcon className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
-              <span className="max-w-[120px] truncate">{user.displayName || 'Account'}</span>
-              <LogOut className="w-3.5 h-3.5 text-[#94A3B8]" aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void signInWithGoogle()}
-              disabled={authBusy}
-              className="px-4 py-2 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-sm font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF000]"
-            >
-              {authBusy ? 'Signing in...' : 'Sign In'}
-            </button>
-          )}
-        </div>
       </div>
 
       {/* Mobile Compact Navigation Row */}
