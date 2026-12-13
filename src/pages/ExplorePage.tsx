@@ -534,26 +534,66 @@ export function ExplorePage({
             ))}
           </div>
 
-          <div className="flex items-center justify-center gap-3 pt-4">
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
+            {([100, 10, 5] as const).map((step) => (
+              <button
+                key={`back-${step}`}
+                type="button"
+                disabled={browsePage <= 1}
+                onClick={() => {
+                  setBrowsePage((p) => Math.max(1, p - step));
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                aria-label={`Skip back ${step} pages`}
+                className="px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+              >
+                -{step}
+              </button>
+            ))}
+
             <button
               type="button"
               disabled={browsePage <= 1}
-              onClick={() => setBrowsePage((p) => Math.max(1, p - 1))}
-              className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 text-xs font-medium text-white disabled:opacity-40 cursor-pointer"
+              onClick={() => {
+                setBrowsePage((p) => Math.max(1, p - 1));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#0050AA] text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               Previous
             </button>
-            <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
+
+            <span className="px-2 text-xs font-mono text-[#94A3B8] tabular-nums whitespace-nowrap">
               Page {browsePage} of {browseTotalPages}
             </span>
+
             <button
               type="button"
               disabled={browsePage >= browseTotalPages}
-              onClick={() => setBrowsePage((p) => Math.min(browseTotalPages, p + 1))}
-              className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 text-xs font-medium text-white disabled:opacity-40 cursor-pointer"
+              onClick={() => {
+                setBrowsePage((p) => Math.min(browseTotalPages, p + 1));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#0050AA] text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               Next
             </button>
+
+            {([5, 10, 100] as const).map((step) => (
+              <button
+                key={`fwd-${step}`}
+                type="button"
+                disabled={browsePage >= browseTotalPages}
+                onClick={() => {
+                  setBrowsePage((p) => Math.min(browseTotalPages, p + step));
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                aria-label={`Skip forward ${step} pages`}
+                className="px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+              >
+                +{step}
+              </button>
+            ))}
           </div>
         </>
       )}

@@ -178,9 +178,22 @@ export async function getTmdbHomeBundle(): Promise<TmdbHomeBundle> {
   return bundle;
 }
 
+export const TRUE_CRIME_GENRE_ID = 99080;
+
+function injectCustomGenres(genres: TmdbGenre[]): TmdbGenre[] {
+  if (genres.some((g) => g.id === TRUE_CRIME_GENRE_ID || g.name.toLowerCase() === 'true crime')) {
+    return genres;
+  }
+  const next = [...genres];
+  const crimeIdx = next.findIndex((g) => g.id === 80 || g.name.toLowerCase() === 'crime');
+  const insertAt = crimeIdx >= 0 ? crimeIdx + 1 : next.length;
+  next.splice(insertAt, 0, { id: TRUE_CRIME_GENRE_ID, name: 'True Crime' });
+  return next;
+}
+
 export async function getGenres(mediaType: MediaKind): Promise<TmdbGenre[]> {
   const res = await apiGet<{ genres: TmdbGenre[] }>(`/api/tmdb/genres/${mediaType}`, 30 * 60 * 1000);
-  return res.genres || [];
+  return injectCustomGenres(res.genres || []);
 }
 
 export interface DiscoverCatalogOptions {
@@ -217,7 +230,16 @@ export async function discoverCatalog(
     page: String(options.page || 1),
   });
   if (options.genreIds && options.genreIds.length > 0) {
-    params.set('with_genres', options.genreIds.join(','));
+    const expanded = new Set<number>();
+    for (const id of options.genreIds) {
+      if (id === TRUE_CRIME_GENRE_ID) {
+        expanded.add(99);
+        expanded.add(80);
+      } else {
+        expanded.add(id);
+      }
+    }
+    params.set('with_genres', Array.from(expanded).join(','));
   }
   if (typeof options.minRating === 'number' && options.minRating > 0) {
     params.set('vote_average.gte', String(options.minRating));
