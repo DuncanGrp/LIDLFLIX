@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Search, User as UserIcon, X } from 'lucide-react';
 import { TmdbMediaCard } from '../components/TmdbMediaCard';
+import { adminItemToSummary, useAdmin } from '../context/AdminContext';
 import { useLibrary } from '../context/LibraryContext';
 import {
   discoverByGenre,
@@ -39,6 +40,7 @@ export function ExplorePage({
   onWatch,
 }: ExplorePageProps) {
   const { watchlist } = useLibrary();
+  const { customCatalog } = useAdmin();
 
   // Browse state (movies / tv)
   const [genres, setGenres] = useState<TmdbGenre[]>([]);
@@ -177,6 +179,59 @@ export function ExplorePage({
     }
   };
 
+  const mergedSearchMovies = useMemo(() => {
+    const q = debouncedQuery.toLowerCase();
+    if (!q) return movieResults;
+    const customMatches = customCatalog
+      .filter(
+        (c) =>
+          c.mediaType === 'movie' &&
+          (c.title.toLowerCase().includes(q) ||
+            c.overview.toLowerCase().includes(q) ||
+            c.genre.toLowerCase().includes(q))
+      )
+      .map(adminItemToSummary);
+    const seen = new Set(customMatches.map((m) => m.id));
+    return [...customMatches, ...movieResults.filter((m) => !seen.has(m.id))];
+  }, [customCatalog, debouncedQuery, movieResults]);
+
+  const mergedSearchTv = useMemo(() => {
+    const q = debouncedQuery.toLowerCase();
+    if (!q) return tvResults;
+    const customMatches = customCatalog
+      .filter(
+        (c) =>
+          c.mediaType === 'tv' &&
+          (c.title.toLowerCase().includes(q) ||
+            c.overview.toLowerCase().includes(q) ||
+            c.genre.toLowerCase().includes(q))
+      )
+      .map(adminItemToSummary);
+    const seen = new Set(customMatches.map((m) => m.id));
+    return [...customMatches, ...tvResults.filter((m) => !seen.has(m.id))];
+  }, [customCatalog, debouncedQuery, tvResults]);
+
+  const selectedGenreName = useMemo(
+    () => genres.find((g) => g.id === selectedGenreId)?.name?.toLowerCase() || '',
+    [genres, selectedGenreId]
+  );
+
+  const mergedBrowseItems = useMemo(() => {
+    if (mode !== 'movies' && mode !== 'tv') return browseItems;
+    if (browsePage !== 1) return browseItems;
+    const targetKind: MediaKind = mode === 'tv' ? 'tv' : 'movie';
+    const matchingCustom = customCatalog
+      .filter((c) => {
+        if (c.mediaType !== targetKind) return false;
+        if (selectedGenreId === 0) return true;
+        return selectedGenreName && c.genre.toLowerCase() === selectedGenreName;
+      })
+      .map(adminItemToSummary);
+    if (matchingCustom.length === 0) return browseItems;
+    const customIds = new Set(matchingCustom.map((m) => m.id));
+    return [...matchingCustom, ...browseItems.filter((item) => !customIds.has(item.id))];
+  }, [browseItems, browsePage, customCatalog, mode, selectedGenreId, selectedGenreName]);
+
   if (mode === 'mylist') {
     const asSummaries: TmdbMediaSummary[] = watchlist.map((w) => ({
       id: w.tmdbId,
@@ -233,9 +288,9 @@ export function ExplorePage({
   if (mode === 'search') {
     const activeCount =
       searchScope === 'movie'
-        ? movieResults.length
+        ? mergedSearchMovies.length
         : searchScope === 'tv'
-          ? tvResults.length
+          ? mergedSearchTv.length
           : personResults.length;
 
     return (
@@ -271,8 +326,8 @@ export function ExplorePage({
           <div className="flex items-center gap-2">
             {(
               [
-                { id: 'movie', label: `Movies (${movieResults.length})` },
-                { id: 'tv', label: `TV Shows (${tvResults.length})` },
+                { id: 'movie', label: `Movies (${mergedSearchMovies.length})` },
+                { id: 'tv', label: `TV Shows (${mergedSearchTv.length})` },
                 { id: 'person', label: `People (${personResults.length})` },
               ] as const
             ).map((tab) => (
@@ -426,9 +481,9 @@ export function ExplorePage({
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
-            {(searchScope === 'movie' ? movieResults : tvResults).map((item) => (
+            {(searchScope === 'movie' ? mergedSearchMovies : mergedSearchTv).map((item) => (
               <TmdbMediaCard
-                key={`${searchScope}_${item.id}`}
+                key={`${searchScope}_${item.customId || item.id}`}
                 item={item}
                 mediaKindOverride={searchScope === 'tv' ? 'tv' : 'movie'}
                 onSelectDetails={onSelectDetails}
@@ -523,9 +578,9 @@ export function ExplorePage({
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
-            {browseItems.map((item) => (
+            {mergedBrowseItems.map((item) => (
               <TmdbMediaCard
-                key={`${kind}_${item.id}`}
+                key={`${kind}_${item.customId || item.id}`}
                 item={item}
                 mediaKindOverride={inferMediaKind(item, kind)}
                 onSelectDetails={onSelectDetails}

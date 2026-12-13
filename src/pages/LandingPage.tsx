@@ -14,6 +14,9 @@ import {
   Zap,
 } from 'lucide-react';
 
+import { submitFeedback } from '../services/admin';
+import type { FeedbackTopic } from '../types/admin';
+
 interface LandingPageProps {
   onStartWatching: () => void;
   onJoinParty: () => void;
@@ -22,6 +25,7 @@ interface LandingPageProps {
   onBrowseTv: () => void;
   onOpenSearch: () => void;
   onOpenMyList: () => void;
+  onOpenAdmin: () => void;
 }
 
 type LandingNavSection = 'home' | 'about' | 'why' | 'contact';
@@ -34,6 +38,7 @@ export function LandingPage({
   onBrowseTv,
   onOpenSearch,
   onOpenMyList,
+  onOpenAdmin,
 }: LandingPageProps) {
   const [activeNav, setActiveNav] = useState<LandingNavSection>('home');
   const [heroImgFailed, setHeroImgFailed] = useState(false);
@@ -41,9 +46,10 @@ export function LandingPage({
   // Contact form state
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [topic, setTopic] = useState('Title Request');
+  const [topic, setTopic] = useState<FeedbackTopic>('Title Request');
   const [message, setMessage] = useState('');
   const [formError, setFormError] = useState('');
+  const [submittingForm, setSubmittingForm] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
 
   const scrollToSection = (section: LandingNavSection, elementId?: string) => {
@@ -58,7 +64,7 @@ export function LandingPage({
     }
   };
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
@@ -75,10 +81,25 @@ export function LandingPage({
     }
 
     setFormError('');
-    setSubmittedEmail(trimmedEmail);
-    setName('');
-    setEmail('');
-    setMessage('');
+    setSubmittingForm(true);
+    try {
+      const saved = await submitFeedback({
+        name: trimmedName,
+        email: trimmedEmail,
+        topic,
+        message: trimmedMessage,
+      });
+      setSubmittedEmail(saved.email || trimmedEmail);
+      setName('');
+      setEmail('');
+      setMessage('');
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Unable to send your note right now. Please try again.'
+      );
+    } finally {
+      setSubmittingForm(false);
+    }
   };
 
   const navLinkClass = (section: LandingNavSection) =>
@@ -588,7 +609,7 @@ export function LandingPage({
                   <span className="text-xs font-semibold text-[#CBD5E1]">Topic</span>
                   <select
                     value={topic}
-                    onChange={(e) => setTopic(e.target.value)}
+                    onChange={(e) => setTopic(e.target.value as FeedbackTopic)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white"
                   >
                     <option value="Title Request">Title Request</option>
@@ -616,10 +637,11 @@ export function LandingPage({
 
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] font-bold text-sm cursor-pointer transition-transform active:scale-[0.98]"
+                  disabled={submittingForm}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] font-bold text-sm cursor-pointer transition-transform active:scale-[0.98] disabled:opacity-60"
                 >
                   <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Send Message</span>
+                  <span>{submittingForm ? 'Sending...' : 'Send Message'}</span>
                 </button>
               </form>
             )}
@@ -669,6 +691,13 @@ export function LandingPage({
               className="hover:text-white cursor-pointer"
             >
               My List
+            </button>
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="text-[#64748B] hover:text-white cursor-pointer"
+            >
+              Admin
             </button>
           </div>
         </div>

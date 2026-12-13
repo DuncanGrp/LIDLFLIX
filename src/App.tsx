@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { JoinPartyModal } from './components/JoinPartyModal';
 import { Navbar, NavTab } from './components/Navbar';
+import { AdminProvider, useAdmin } from './context/AdminContext';
 import { LibraryProvider, useLibrary } from './context/LibraryContext';
 import { useWatchParty, WatchPartyProvider } from './context/WatchPartyContext';
+import { AdminPage } from './pages/AdminPage';
+import { CustomWatchPage } from './pages/CustomWatchPage';
 import { ExplorePage } from './pages/ExplorePage';
 import { HomePage } from './pages/HomePage';
 import { LandingPage } from './pages/LandingPage';
@@ -22,6 +25,8 @@ type AppRoute =
   | { view: 'surprise' }
   | { view: 'search'; query?: string }
   | { view: 'mylist' }
+  | { view: 'admin' }
+  | { view: 'watch-custom'; customId: string }
   | { view: 'movie-details'; tmdbId: number }
   | { view: 'tv-details'; tmdbId: number }
   | {
@@ -74,6 +79,11 @@ function parseLocationToRoute(): AppRoute {
     };
   }
 
+  const customWatchMatch = pathname.match(/\/watch\/custom\/([a-zA-Z0-9_-]+)$/);
+  if (customWatchMatch) {
+    return { view: 'watch-custom', customId: customWatchMatch[1] };
+  }
+
   if (pathname.endsWith('/browse')) {
     return { view: 'browse' };
   }
@@ -93,6 +103,9 @@ function parseLocationToRoute(): AppRoute {
   }
   if (pathname.endsWith('/my-list')) {
     return { view: 'mylist' };
+  }
+  if (pathname.endsWith('/admin')) {
+    return { view: 'admin' };
   }
 
   return { view: 'landing' };
@@ -114,6 +127,10 @@ function routeToHash(route: AppRoute): string {
       return route.query ? `#/search?q=${encodeURIComponent(route.query)}` : '#/search';
     case 'mylist':
       return '#/my-list';
+    case 'admin':
+      return '#/admin';
+    case 'watch-custom':
+      return `#/watch/custom/${route.customId}`;
     case 'movie-details':
       return `#/movie/${route.tmdbId}`;
     case 'tv-details':
@@ -127,6 +144,7 @@ function routeToHash(route: AppRoute): string {
 
 function LidlflixRouterShell() {
   const { toastMessage, dismissToast, getHistoryEntry } = useLibrary();
+  const { getCustomItemByNumericId } = useAdmin();
   const { room, openJoinModal } = useWatchParty();
   const [route, setRoute] = useState<AppRoute>(() => parseLocationToRoute());
 
@@ -168,17 +186,31 @@ function LidlflixRouterShell() {
 
   const handleSelectDetails = useCallback(
     (mediaType: MediaKind, tmdbId: number) => {
+      if (tmdbId < 0) {
+        const custom = getCustomItemByNumericId(tmdbId);
+        if (custom) {
+          navigate({ view: 'watch-custom', customId: custom.id });
+          return;
+        }
+      }
       navigate(
         mediaType === 'tv'
           ? { view: 'tv-details', tmdbId }
           : { view: 'movie-details', tmdbId }
       );
     },
-    [navigate]
+    [getCustomItemByNumericId, navigate]
   );
 
   const handleWatch = useCallback(
     (mediaType: MediaKind, tmdbId: number, season?: number, episode?: number, replace = false) => {
+      if (tmdbId < 0) {
+        const custom = getCustomItemByNumericId(tmdbId);
+        if (custom) {
+          navigate({ view: 'watch-custom', customId: custom.id }, replace);
+          return;
+        }
+      }
       if (mediaType === 'tv') {
         const hist = getHistoryEntry('tv', tmdbId);
         const targetSeason = season ?? (hist?.seasonNumber && hist.seasonNumber >= 1 ? hist.seasonNumber : 1);
@@ -188,7 +220,7 @@ function LidlflixRouterShell() {
         navigate({ view: 'watch', mediaType: 'movie', tmdbId }, replace);
       }
     },
-    [getHistoryEntry, navigate]
+    [getCustomItemByNumericId, getHistoryEntry, navigate]
   );
 
   const handleBack = useCallback(() => {
@@ -233,6 +265,7 @@ function LidlflixRouterShell() {
           onBrowseTv={() => navigate({ view: 'tv', genreId: 0 })}
           onOpenSearch={() => navigate({ view: 'search', query: '' })}
           onOpenMyList={() => navigate({ view: 'mylist' })}
+          onOpenAdmin={() => navigate({ view: 'admin' })}
         />
         <JoinPartyModal onJoinedRoom={handleJoinedPartyRoom} />
       </>
@@ -331,6 +364,18 @@ function LidlflixRouterShell() {
             }
           />
         )}
+
+        {route.view === 'watch-custom' && (
+          <CustomWatchPage customId={route.customId} onBack={handleBack} />
+        )}
+
+        {route.view === 'admin' && (
+          <AdminPage
+            onWatchCatalog={(kind, id) => handleWatch(kind, id)}
+            onSelectCatalogDetails={handleSelectDetails}
+            onWatchCustom={(customId) => navigate({ view: 'watch-custom', customId })}
+          />
+        )}
       </main>
 
       <footer className="border-t border-white/10 py-8 px-5 sm:px-6 lg:px-10">
@@ -339,7 +384,7 @@ function LidlflixRouterShell() {
             <span className="font-display font-bold text-[#FFF000]">LIDL</span>
             <span className="font-display font-bold text-white">FLIX</span> — Movies &amp; TV Series Streaming.
           </p>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
             <button
               type="button"
               onClick={() => navigate({ view: 'browse' })}
@@ -375,6 +420,13 @@ function LidlflixRouterShell() {
             >
               My List
             </button>
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'admin' })}
+              className="text-[#64748B] hover:text-white cursor-pointer"
+            >
+              Admin
+            </button>
           </div>
         </div>
       </footer>
@@ -404,11 +456,13 @@ function LidlflixRouterShell() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <LibraryProvider>
-        <WatchPartyProvider>
-          <LidlflixRouterShell />
-        </WatchPartyProvider>
-      </LibraryProvider>
+      <AdminProvider>
+        <LibraryProvider>
+          <WatchPartyProvider>
+            <LidlflixRouterShell />
+          </WatchPartyProvider>
+        </LibraryProvider>
+      </AdminProvider>
     </ErrorBoundary>
   );
 }

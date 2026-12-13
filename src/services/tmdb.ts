@@ -19,6 +19,7 @@ export function getTmdbPosterUrl(
   size: 'w185' | 'w342' | 'w500' | 'w780' = 'w500'
 ): string {
   if (!path) return '';
+  if (/^https?:\/\//i.test(path)) return path;
   return `${TMDB_IMG_BASE}/${size}${path}`;
 }
 
@@ -27,6 +28,7 @@ export function getTmdbBackdropUrl(
   size: 'w780' | 'w1280' | 'original' = 'w1280'
 ): string {
   if (!path) return '';
+  if (/^https?:\/\//i.test(path)) return path;
   return `${TMDB_IMG_BASE}/${size}${path}`;
 }
 

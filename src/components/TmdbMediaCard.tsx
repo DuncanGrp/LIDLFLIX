@@ -80,32 +80,34 @@ export function TmdbMediaCard({
         </button>
 
         {/* Quick Play & Watchlist Controls */}
-        <div className="absolute top-2 right-2 flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              void toggleWatchlist({
-                tmdbId: item.id,
-                mediaType: kind,
-                title,
-                posterPath: item.poster_path,
-                backdropPath: item.backdrop_path,
-                releaseYear: year,
-                voteAverage: item.vote_average || 0,
-              });
-            }}
-            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer border ${
-              saved
-                ? 'bg-[#FFF000] border-[#FFF000] text-[#07090F]'
-                : 'bg-black/75 border-white/15 text-white hover:border-[#FFF000]'
-            }`}
-            title={saved ? 'Remove from My List' : 'Add to My List'}
-            aria-label={saved ? `Remove ${title} from My List` : `Add ${title} to My List`}
-          >
-            {saved ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
-          </button>
-        </div>
+        {!item.customId && item.id > 0 && (
+          <div className="absolute top-2 right-2 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                void toggleWatchlist({
+                  tmdbId: item.id,
+                  mediaType: kind,
+                  title,
+                  posterPath: item.poster_path,
+                  backdropPath: item.backdrop_path,
+                  releaseYear: year,
+                  voteAverage: item.vote_average || 0,
+                });
+              }}
+              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer border ${
+                saved
+                  ? 'bg-[#FFF000] border-[#FFF000] text-[#07090F]'
+                  : 'bg-black/75 border-white/15 text-white hover:border-[#FFF000]'
+              }`}
+              title={saved ? 'Remove from My List' : 'Add to My List'}
+              aria-label={saved ? `Remove ${title} from My List` : `Add ${title} to My List`}
+            >
+              {saved ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
+            </button>
+          </div>
+        )}
 
         <button
           type="button"

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Play, Search, X } from 'lucide-react';
 import { FeaturedHero } from '../components/FeaturedHero';
 import { MediaCarousel } from '../components/MediaCarousel';
+import { adminItemToSummary, useAdmin } from '../context/AdminContext';
 import { useLibrary } from '../context/LibraryContext';
 import {
   getMovieDetails,
@@ -27,6 +28,12 @@ export function HomePage({
   onOpenSurprise,
 }: HomePageProps) {
   const { history, watchlist, removeFromHistory } = useLibrary();
+  const { customCatalog } = useAdmin();
+
+  const adminAddedItems = useMemo(
+    () => customCatalog.map(adminItemToSummary),
+    [customCatalog]
+  );
 
   const [bundle, setBundle] = useState<TmdbHomeBundle | null>(null);
   const [loading, setLoading] = useState(true);
@@ -391,6 +398,17 @@ export function HomePage({
             </div>
           )}
         </section>
+
+        {/* Added on LIDLFLIX (Admin Additions) */}
+        {adminAddedItems.length > 0 && (
+          <MediaCarousel
+            title="Added on LIDLFLIX"
+            subtitle="Freshly added movies and TV series."
+            items={adminAddedItems}
+            onSelectDetails={onSelectDetails}
+            onQuickWatch={(kind, id) => onWatch(kind, id)}
+          />
+        )}
 
         {/* 3. Trending Now */}
         <MediaCarousel

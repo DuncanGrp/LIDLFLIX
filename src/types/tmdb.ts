@@ -21,6 +21,8 @@ export interface TmdbMediaSummary {
   vote_count: number;
   popularity: number;
   genre_ids?: number[];
+  customId?: string;
+  genreLabel?: string;
 }
 
 export interface TmdbPersonSummary {
