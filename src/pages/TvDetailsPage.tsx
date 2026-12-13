@@ -182,7 +182,7 @@ export function TvDetailsPage({
                   <span>{year || 'TBA'}</span>
                   <span aria-hidden="true">·</span>
                   <span className="text-[#FFF000] font-semibold">
-                    TMDB {tv.vote_average > 0 ? tv.vote_average.toFixed(1) : 'NR'}
+                    ★ {tv.vote_average > 0 ? tv.vote_average.toFixed(1) : 'NR'}
                   </span>
                   {ageRating && (
                     <>

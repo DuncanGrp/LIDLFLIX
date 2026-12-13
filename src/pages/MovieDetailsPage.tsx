@@ -158,7 +158,7 @@ export function MovieDetailsPage({
                   <span>{year || 'TBA'}</span>
                   <span aria-hidden="true">·</span>
                   <span className="text-[#FFF000] font-semibold">
-                    TMDB {movie.vote_average > 0 ? movie.vote_average.toFixed(1) : 'NR'}
+                    ★ {movie.vote_average > 0 ? movie.vote_average.toFixed(1) : 'NR'}
                   </span>
                   {ageRating && (
                     <>

@@ -254,7 +254,7 @@ function LidlflixRouterShell() {
         <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">
           <p>
             <span className="font-display font-bold text-[#FFF000]">LIDL</span>
-            <span className="font-display font-bold text-white">FLIX</span> — Metadata provided by TMDB.
+            <span className="font-display font-bold text-white">FLIX</span> — Movies &amp; TV Series Streaming.
           </p>
           <div className="flex items-center gap-5">
             <button

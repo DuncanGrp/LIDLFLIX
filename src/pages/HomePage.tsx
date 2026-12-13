@@ -42,7 +42,7 @@ export function HomePage({
       setBundle(data);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to load TMDB catalog right now.'
+        err instanceof Error ? err.message : 'Unable to load catalog right now.'
       );
     } finally {
       setLoading(false);
@@ -172,19 +172,18 @@ export function HomePage({
     return (
       <div className="max-w-2xl mx-auto px-6 py-20 text-center space-y-5">
         <div className="bg-[#0F1420] border border-[#E60A14]/40 rounded-2xl p-8 space-y-4">
-          <h1 className="font-display text-2xl font-bold text-white">TMDB Connection Needed</h1>
+          <h1 className="font-display text-2xl font-bold text-white">Catalog Connection Needed</h1>
           <p className="text-sm text-[#CBD5E1] leading-relaxed">
-            {errorMsg || 'Could not load TMDB catalog.'}
+            {errorMsg || 'Could not load catalog.'}
           </p>
           <p className="text-xs text-[#94A3B8] leading-relaxed">
             {looksLikeStaticHost ? (
               <>
-                Static hosts such as GitHub Pages do not run the <span className="font-mono text-[#FFF000]">/api/tmdb</span> server proxy. Set the repository variable <span className="font-mono text-[#FFF000]">VITE_API_BASE_URL</span> in GitHub Actions to your deployed Lidlflix backend URL and re-run the deploy workflow.
+                Static hosts such as GitHub Pages do not run the backend catalog proxy. Set the repository variable <span className="font-mono text-[#FFF000]">VITE_API_BASE_URL</span> in GitHub Actions to your deployed Lidlflix backend URL and re-run the deploy workflow.
               </>
             ) : (
               <>
-                Ensure <span className="font-mono text-[#FFF000]">TMDB_API_KEY</span> or{' '}
-                <span className="font-mono text-[#FFF000]">TMDB_ACCESS_TOKEN</span> is set in your server Secrets.
+                Ensure your catalog API credentials are configured in your server Secrets.
               </>
             )}
           </p>
@@ -230,8 +229,8 @@ export function HomePage({
               type="search"
               value={quickQuery}
               onChange={(e) => setQuickQuery(e.target.value)}
-              placeholder="Search TMDB movies, TV shows, or actors..."
-              aria-label="Search TMDB movies, TV shows, or actors"
+              placeholder="Search movies, TV shows, or actors..."
+              aria-label="Search movies, TV shows, or actors"
               className="w-full pl-10 pr-24 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
             <button
@@ -393,7 +392,7 @@ export function HomePage({
         {/* 3. Trending Now */}
         <MediaCarousel
           title="Trending Now"
-          subtitle="Movies and series surging on TMDB today."
+          subtitle="Movies and series surging today."
           items={trendingAll.filter((i) => i.media_type !== 'person')}
           onSelectDetails={onSelectDetails}
           onQuickWatch={(kind, id) => onWatch(kind, id)}
@@ -434,7 +433,7 @@ export function HomePage({
         {/* 7. Top Rated (with Movie/TV switch) */}
         <MediaCarousel
           title="Top Rated"
-          subtitle="Highest-rated cinema and television on TMDB."
+          subtitle="Highest-rated cinema and television."
           items={topRatedItems}
           onSelectDetails={onSelectDetails}
           onQuickWatch={(kind, id) => onWatch(kind, id)}
@@ -462,7 +461,7 @@ export function HomePage({
           subtitle={
             recSeedTitle
               ? `Based on ${recSeedTitle}`
-              : 'Curated dynamically from TMDB recommendations'
+              : 'Curated dynamically from recommendations'
           }
           items={recommendedList}
           onSelectDetails={onSelectDetails}

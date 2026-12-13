@@ -68,7 +68,7 @@ async function fetchTmdb(
   if (!accessToken && !apiKey) {
     throw new TmdbHttpError(
       503,
-      'TMDB credentials are not configured on the server. Add TMDB_API_KEY or TMDB_ACCESS_TOKEN in Secrets.'
+      'Catalog credentials are not configured on the server.'
     );
   }
 
@@ -117,15 +117,15 @@ async function fetchTmdb(
 
   if (!res.ok) {
     if (res.status === 401) {
-      throw new TmdbHttpError(401, 'TMDB API authentication failed. Please verify your TMDB secret.');
+      throw new TmdbHttpError(401, 'Catalog API authentication failed. Please verify your server secret.');
     }
     if (res.status === 404) {
-      throw new TmdbHttpError(404, 'Requested TMDB resource was not found.');
+      throw new TmdbHttpError(404, 'Requested title was not found.');
     }
     if (res.status === 429) {
-      throw new TmdbHttpError(429, 'TMDB rate limit reached. Please try again shortly.');
+      throw new TmdbHttpError(429, 'Catalog rate limit reached. Please try again shortly.');
     }
-    throw new TmdbHttpError(res.status, `TMDB request failed with status ${res.status}.`);
+    throw new TmdbHttpError(res.status, `Catalog request failed with status ${res.status}.`);
   }
 
   const data = await res.json();
@@ -435,7 +435,7 @@ async function startServer() {
       return;
     }
     console.error('TMDB proxy error:', err instanceof Error ? err.message : 'Unknown error');
-    res.status(502).json({ error: 'Failed to reach TMDB service. Please try again shortly.' });
+    res.status(502).json({ error: 'Failed to reach catalog service. Please try again shortly.' });
   });
 
   if (process.env.NODE_ENV !== 'production') {

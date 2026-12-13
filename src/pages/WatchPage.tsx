@@ -267,7 +267,7 @@ export function WatchPage({
   }, [playerReady, iframeSrc]);
 
   const activeDetails = mediaType === 'tv' ? tv : movie;
-  const activeTitle = activeDetails ? getMediaTitle(activeDetails) : `TMDB #${tmdbId}`;
+  const activeTitle = activeDetails ? getMediaTitle(activeDetails) : `Title #${tmdbId}`;
   const activeYear = activeDetails ? getMediaYear(activeDetails) : '';
   const posterPath = activeDetails?.poster_path ?? null;
   const backdropPath = activeDetails?.backdrop_path ?? null;
@@ -774,7 +774,7 @@ export function WatchPage({
               {voteAverage > 0 && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>TMDB {voteAverage.toFixed(1)}</span>
+                  <span>★ {voteAverage.toFixed(1)}</span>
                 </>
               )}
               {activeEpisodeObj?.runtime && (

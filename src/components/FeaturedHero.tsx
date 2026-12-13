@@ -73,7 +73,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
                 </>
               )}
               <span aria-hidden="true">·</span>
-              <span>TMDB {rating}</span>
+              <span>★ {rating}</span>
             </div>
 
             <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white [text-wrap:balance] leading-[1.08]">
@@ -81,7 +81,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
             </h1>
 
             <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed line-clamp-3">
-              {active.overview || 'Stream now on Lidlflix via TMDB & CineSRC.'}
+              {active.overview || 'Stream now on Lidlflix.'}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">

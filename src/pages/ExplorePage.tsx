@@ -199,7 +199,7 @@ export function ExplorePage({
           <div>
             <h1 className="font-display text-3xl font-bold text-white">My List</h1>
             <p className="text-sm text-[#94A3B8] mt-1">
-              Your saved TMDB movies and TV series on this device.
+              Your saved movies and TV series on this device.
             </p>
           </div>
           <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
@@ -241,7 +241,7 @@ export function ExplorePage({
     return (
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-8">
         <div className="space-y-4">
-          <h1 className="font-display text-3xl font-bold text-white">Search TMDB</h1>
+          <h1 className="font-display text-3xl font-bold text-white">Search</h1>
           <div className="relative max-w-2xl">
             <Search
               className="w-5 h-5 text-[#94A3B8] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -364,7 +364,7 @@ export function ExplorePage({
         ) : !debouncedQuery ? (
           <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-10 text-center">
             <p className="text-sm text-[#94A3B8]">
-              Start typing above to search live across TMDB Movies, TV Shows, and People.
+              Start typing above to search across Movies, TV Shows, and People.
             </p>
           </div>
         ) : loading ? (
@@ -452,7 +452,7 @@ export function ExplorePage({
             {kind === 'tv' ? 'TV Shows' : 'Movies'}
           </h1>
           <p className="text-sm text-[#94A3B8] mt-0.5">
-            Filter live TMDB {kind === 'tv' ? 'television series' : 'feature films'} by genre.
+            Filter {kind === 'tv' ? 'television series' : 'feature films'} by genre.
           </p>
         </div>
 
