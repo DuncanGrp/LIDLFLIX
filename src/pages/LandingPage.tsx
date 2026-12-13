@@ -8,6 +8,7 @@ import {
   Play,
   Search,
   Send,
+  Shuffle,
   Tv,
   Users,
   Zap,
@@ -16,6 +17,7 @@ import {
 interface LandingPageProps {
   onStartWatching: () => void;
   onJoinParty: () => void;
+  onSurpriseMe: () => void;
   onBrowseMovies: () => void;
   onBrowseTv: () => void;
   onOpenSearch: () => void;
@@ -27,6 +29,7 @@ type LandingNavSection = 'home' | 'about' | 'why' | 'contact';
 export function LandingPage({
   onStartWatching,
   onJoinParty,
+  onSurpriseMe,
   onBrowseMovies,
   onBrowseTv,
   onOpenSearch,
@@ -215,11 +218,11 @@ export function LandingPage({
               <span className="text-[#FFF000] font-semibold whitespace-nowrap">no ads.</span>
             </p>
 
-            <div className="pt-2 flex flex-wrap items-center gap-4">
+            <div className="pt-2 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={onStartWatching}
-                className="inline-flex items-center gap-3 px-7 py-4 rounded-full bg-[#FFF000] hover:brightness-95 text-[#07090F] font-display font-bold text-base sm:text-lg shadow-xl shadow-[#FFF000]/15 cursor-pointer transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000]"
+                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-[#FFF000] hover:brightness-95 text-[#07090F] font-display font-bold text-base sm:text-lg whitespace-nowrap shrink-0 shadow-xl shadow-[#FFF000]/15 cursor-pointer transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000]"
               >
                 <Play className="w-5 h-5 fill-current shrink-0" aria-hidden="true" />
                 <span>Start Watching</span>
@@ -229,10 +232,19 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onJoinParty}
-                className="inline-flex items-center gap-2.5 px-6 py-4 rounded-full bg-[#0F1420] border border-white/25 hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-[#0F1420] border border-white/25 hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <Users className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
                 <span>Join Party</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onSurpriseMe}
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-[#0F1420] border border-white/25 hover:border-[#0050AA] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              >
+                <Shuffle className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
+                <span>Surprise Me</span>
               </button>
             </div>
           </div>
@@ -629,6 +641,13 @@ export function LandingPage({
               className="text-[#FFF000] hover:underline font-semibold cursor-pointer"
             >
               Start Watching
+            </button>
+            <button
+              type="button"
+              onClick={onSurpriseMe}
+              className="hover:text-white cursor-pointer"
+            >
+              Surprise Me
             </button>
             <button
               type="button"

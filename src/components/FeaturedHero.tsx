@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bookmark, Check, Info, Play } from 'lucide-react';
+import { Bookmark, Check, Info, Play, Shuffle } from 'lucide-react';
 import { useLibrary } from '../context/LibraryContext';
 import {
   getMediaTitle,
@@ -13,9 +13,10 @@ interface FeaturedHeroProps {
   items: TmdbMediaSummary[];
   onWatch: (mediaType: MediaKind, tmdbId: number) => void;
   onSelectDetails: (mediaType: MediaKind, tmdbId: number) => void;
+  onOpenSurprise?: () => void;
 }
 
-export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroProps) {
+export function FeaturedHero({ items, onWatch, onSelectDetails, onOpenSurprise }: FeaturedHeroProps) {
   const { isInWatchlist, toggleWatchlist } = useLibrary();
   const featuredList = items.filter((m) => Boolean(m.backdrop_path)).slice(0, 5);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -125,6 +126,17 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
                 {saved ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
                 <span>{saved ? 'In My List' : 'Add to My List'}</span>
               </button>
+
+              {onOpenSurprise && (
+                <button
+                  type="button"
+                  onClick={onOpenSurprise}
+                  className="px-4 py-3 rounded-lg bg-[#07090F]/75 border border-white/20 hover:border-[#FFF000] text-white text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <Shuffle className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                  <span>Surprise Me</span>
+                </button>
+              )}
             </div>
           </div>
 

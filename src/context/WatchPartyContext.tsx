@@ -91,6 +91,7 @@ interface WatchPartyContextValue {
   leaveRoom: () => void;
   sendChat: (text: string) => void;
   emitHostSync: (payload: HostSyncPayload) => void;
+  transferHost: (targetMemberId: string) => void;
 }
 
 const WatchPartyContext = createContext<WatchPartyContextValue | null>(null);
@@ -216,6 +217,12 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
         if (msg.type === 'party:promoted') {
           hostSecretRef.current = msg.hostSecret;
           setIsHost(true);
+          return;
+        }
+
+        if (msg.type === 'party:demoted') {
+          hostSecretRef.current = '';
+          setIsHost(false);
           return;
         }
 
@@ -453,6 +460,34 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     [isHost]
   );
 
+  const transferHost = useCallback(
+    (targetMemberId: string) => {
+      const ws = wsRef.current;
+      const session = activeSessionRef.current;
+      if (
+        !isHost ||
+        !hostSecretRef.current ||
+        !ws ||
+        ws.readyState !== WebSocket.OPEN ||
+        !session ||
+        !targetMemberId ||
+        targetMemberId === memberId
+      ) {
+        return;
+      }
+      setPartyError(null);
+      ws.send(
+        JSON.stringify({
+          type: 'party:transfer-host',
+          code: session.code,
+          hostSecret: hostSecretRef.current,
+          targetMemberId,
+        })
+      );
+    },
+    [isHost, memberId]
+  );
+
   const value: WatchPartyContextValue = {
     room,
     memberId,
@@ -471,6 +506,7 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     leaveRoom,
     sendChat,
     emitHostSync,
+    transferHost,
   };
 
   return <WatchPartyContext.Provider value={value}>{children}</WatchPartyContext.Provider>;

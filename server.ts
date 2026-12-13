@@ -154,6 +154,29 @@ function parseGenres(raw: unknown): string {
   return raw;
 }
 
+function parseFloatBounded(raw: unknown, min: number, max: number): string {
+  if (typeof raw !== 'string' || !/^\d+(\.\d{1,2})?$/.test(raw.trim())) return '';
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return '';
+  return String(Math.min(max, Math.max(min, num)));
+}
+
+function parseIntBounded(raw: unknown, min: number, max: number): string {
+  if (typeof raw !== 'string' || !/^\d{1,6}$/.test(raw.trim())) return '';
+  const num = Number(raw);
+  if (!Number.isSafeInteger(num) || num < min || num > max) return '';
+  return String(num);
+}
+
+function parseIsoDate(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const clean = raw.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return '';
+  const year = Number(clean.slice(0, 4));
+  if (year < 1900 || year > 2100) return '';
+  return clean;
+}
+
 function asyncRoute(
   handler: (req: Request, res: Response) => Promise<void>
 ) {
@@ -311,6 +334,7 @@ async function startServer() {
       const allowedSorts = new Set([
         'popularity.desc',
         'vote_average.desc',
+        'vote_count.desc',
         'primary_release_date.desc',
         'first_air_date.desc',
       ]);
@@ -324,7 +348,33 @@ async function startServer() {
         include_adult: 'false',
       };
       if (genres) params.with_genres = genres;
-      if (sortBy === 'vote_average.desc') params['vote_count.gte'] = '200';
+
+      const minRating = parseFloatBounded(req.query['vote_average.gte'], 0, 10);
+      if (minRating) params['vote_average.gte'] = minRating;
+
+      const minVotes = parseIntBounded(req.query['vote_count.gte'], 0, 50000);
+      if (minVotes) {
+        params['vote_count.gte'] = minVotes;
+      } else if (sortBy === 'vote_average.desc') {
+        params['vote_count.gte'] = '200';
+      }
+
+      if (mediaType === 'movie') {
+        const gte = parseIsoDate(req.query['primary_release_date.gte']);
+        const lte = parseIsoDate(req.query['primary_release_date.lte']);
+        if (gte) params['primary_release_date.gte'] = gte;
+        if (lte) params['primary_release_date.lte'] = lte;
+      } else {
+        const gte = parseIsoDate(req.query['first_air_date.gte']);
+        const lte = parseIsoDate(req.query['first_air_date.lte']);
+        if (gte) params['first_air_date.gte'] = gte;
+        if (lte) params['first_air_date.lte'] = lte;
+      }
+
+      const runtimeMin = parseIntBounded(req.query['with_runtime.gte'], 1, 600);
+      const runtimeMax = parseIntBounded(req.query['with_runtime.lte'], 1, 600);
+      if (runtimeMin) params['with_runtime.gte'] = runtimeMin;
+      if (runtimeMax) params['with_runtime.lte'] = runtimeMax;
 
       const data = await fetchTmdb(`/discover/${mediaType}`, params, 5 * 60 * 1000);
       res.json(data);

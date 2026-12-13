@@ -1,7 +1,7 @@
 import { Search, Users } from 'lucide-react';
 import { useWatchParty } from '../context/WatchPartyContext';
 
-export type NavTab = 'home' | 'movies' | 'tv' | 'search' | 'mylist';
+export type NavTab = 'home' | 'movies' | 'tv' | 'surprise' | 'search' | 'mylist';
 
 interface NavbarProps {
   activeTab: NavTab;
@@ -42,8 +42,8 @@ export function Navbar({
           </span>
         </button>
 
-        {/* 5 concise single-line navigation links */}
-        <nav className="hidden md:flex items-center gap-7" aria-label="Main navigation">
+        {/* Concise single-line navigation links */}
+        <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
           <button type="button" onClick={() => onNavigateTab('home')} className={linkClass('home')}>
             Home
           </button>
@@ -52,6 +52,9 @@ export function Navbar({
           </button>
           <button type="button" onClick={() => onNavigateTab('tv')} className={linkClass('tv')}>
             TV Shows
+          </button>
+          <button type="button" onClick={() => onNavigateTab('surprise')} className={linkClass('surprise')}>
+            Surprise Me
           </button>
           <button type="button" onClick={() => onNavigateTab('mylist')} className={linkClass('mylist')}>
             My List
@@ -93,7 +96,7 @@ export function Navbar({
 
       {/* Mobile Compact Navigation Row */}
       <div className="md:hidden border-t border-white/10 px-5 py-2 flex items-center justify-between gap-3 overflow-x-auto">
-        {(['home', 'movies', 'tv', 'mylist', 'search'] as const).map((tab) => (
+        {(['home', 'movies', 'tv', 'surprise', 'mylist', 'search'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -108,9 +111,11 @@ export function Navbar({
                 ? 'Movies'
                 : tab === 'tv'
                   ? 'TV Shows'
-                  : tab === 'mylist'
-                    ? 'My List'
-                    : 'Search'}
+                  : tab === 'surprise'
+                    ? 'Surprise Me'
+                    : tab === 'mylist'
+                      ? 'My List'
+                      : 'Search'}
           </button>
         ))}
       </div>

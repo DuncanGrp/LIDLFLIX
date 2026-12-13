@@ -16,6 +16,7 @@ interface HomePageProps {
   onWatch: (mediaType: MediaKind, tmdbId: number, season?: number, episode?: number) => void;
   onOpenSearch: (initialQuery: string) => void;
   onBrowseGenre: (mediaType: MediaKind, genreId: number) => void;
+  onOpenSurprise: () => void;
 }
 
 export function HomePage({
@@ -23,6 +24,7 @@ export function HomePage({
   onWatch,
   onOpenSearch,
   onBrowseGenre,
+  onOpenSurprise,
 }: HomePageProps) {
   const { history, watchlist, removeFromHistory } = useLibrary();
 
@@ -215,6 +217,7 @@ export function HomePage({
         items={trendingMovies}
         onWatch={(kind, id) => onWatch(kind, id)}
         onSelectDetails={onSelectDetails}
+        onOpenSurprise={onOpenSurprise}
       />
 
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 space-y-12">

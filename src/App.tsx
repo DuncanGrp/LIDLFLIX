@@ -8,6 +8,7 @@ import { ExplorePage } from './pages/ExplorePage';
 import { HomePage } from './pages/HomePage';
 import { LandingPage } from './pages/LandingPage';
 import { MovieDetailsPage } from './pages/MovieDetailsPage';
+import { SurpriseMePage } from './pages/SurpriseMePage';
 import { TvDetailsPage } from './pages/TvDetailsPage';
 import { WatchPage } from './pages/WatchPage';
 import { MediaKind } from './types/tmdb';
@@ -18,6 +19,7 @@ type AppRoute =
   | { view: 'browse' }
   | { view: 'movies'; genreId?: number }
   | { view: 'tv'; genreId?: number }
+  | { view: 'surprise' }
   | { view: 'search'; query?: string }
   | { view: 'mylist' }
   | { view: 'movie-details'; tmdbId: number }
@@ -83,6 +85,9 @@ function parseLocationToRoute(): AppRoute {
     const genreId = Number(params.get('genre')) || 0;
     return { view: 'tv', genreId };
   }
+  if (pathname.endsWith('/surprise')) {
+    return { view: 'surprise' };
+  }
   if (pathname.endsWith('/search')) {
     return { view: 'search', query: params.get('q') || '' };
   }
@@ -103,6 +108,8 @@ function routeToHash(route: AppRoute): string {
       return route.genreId ? `#/movies?genre=${route.genreId}` : '#/movies';
     case 'tv':
       return route.genreId ? `#/tv?genre=${route.genreId}` : '#/tv';
+    case 'surprise':
+      return '#/surprise';
     case 'search':
       return route.query ? `#/search?q=${encodeURIComponent(route.query)}` : '#/search';
     case 'mylist':
@@ -152,6 +159,7 @@ function LidlflixRouterShell() {
       if (tab === 'home') navigate({ view: 'browse' });
       else if (tab === 'movies') navigate({ view: 'movies', genreId: 0 });
       else if (tab === 'tv') navigate({ view: 'tv', genreId: 0 });
+      else if (tab === 'surprise') navigate({ view: 'surprise' });
       else if (tab === 'search') navigate({ view: 'search', query: '' });
       else if (tab === 'mylist') navigate({ view: 'mylist' });
     },
@@ -220,6 +228,7 @@ function LidlflixRouterShell() {
         <LandingPage
           onStartWatching={() => navigate({ view: 'browse' })}
           onJoinParty={() => openJoinModal()}
+          onSurpriseMe={() => navigate({ view: 'surprise' })}
           onBrowseMovies={() => navigate({ view: 'movies', genreId: 0 })}
           onBrowseTv={() => navigate({ view: 'tv', genreId: 0 })}
           onOpenSearch={() => navigate({ view: 'search', query: '' })}
@@ -235,11 +244,13 @@ function LidlflixRouterShell() {
       ? 'movies'
       : route.view === 'tv' || route.view === 'tv-details'
         ? 'tv'
-        : route.view === 'search'
-          ? 'search'
-          : route.view === 'mylist'
-            ? 'mylist'
-            : 'home';
+        : route.view === 'surprise'
+          ? 'surprise'
+          : route.view === 'search'
+            ? 'search'
+            : route.view === 'mylist'
+              ? 'mylist'
+              : 'home';
 
   return (
     <div className="min-h-screen bg-[#07090F] text-[#F8FAFC] flex flex-col">
@@ -259,6 +270,14 @@ function LidlflixRouterShell() {
             onBrowseGenre={(kind, genreId) =>
               navigate(kind === 'tv' ? { view: 'tv', genreId } : { view: 'movies', genreId })
             }
+            onOpenSurprise={() => navigate({ view: 'surprise' })}
+          />
+        )}
+
+        {route.view === 'surprise' && (
+          <SurpriseMePage
+            onSelectDetails={handleSelectDetails}
+            onWatch={(kind, id, s, e) => handleWatch(kind, id, s, e)}
           />
         )}
 
@@ -341,6 +360,13 @@ function LidlflixRouterShell() {
               className="hover:text-white cursor-pointer"
             >
               TV Shows
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'surprise' })}
+              className="hover:text-white cursor-pointer"
+            >
+              Surprise Me
             </button>
             <button
               type="button"

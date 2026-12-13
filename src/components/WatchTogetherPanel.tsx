@@ -56,6 +56,7 @@ export function WatchTogetherPanel({
     joinRoom,
     leaveRoom,
     sendChat,
+    transferHost,
     clearPartyError,
   } = useWatchParty();
 
@@ -68,6 +69,7 @@ export function WatchTogetherPanel({
   const [activeTab, setActiveTab] = useState<'chat' | 'viewers'>('chat');
   const [chatDraft, setChatDraft] = useState('');
   const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
+  const [confirmHostTargetId, setConfirmHostTargetId] = useState<string | null>(null);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -88,6 +90,16 @@ export function WatchTogetherPanel({
     const t = window.setTimeout(() => setCopiedType(null), 2000);
     return () => window.clearTimeout(t);
   }, [copiedType]);
+
+  useEffect(() => {
+    if (!isHost || activeTab !== 'viewers' || !room) {
+      setConfirmHostTargetId(null);
+      return;
+    }
+    if (confirmHostTargetId && !room.members.some((m) => m.id === confirmHostTargetId)) {
+      setConfirmHostTargetId(null);
+    }
+  }, [activeTab, confirmHostTargetId, isHost, room]);
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -489,27 +501,72 @@ export function WatchTogetherPanel({
         <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
           {room.members.map((member) => {
             const isSelf = member.id === memberId;
+            const canTransfer = isHost && !isSelf && !member.isHost;
+            const isConfirming = canTransfer && confirmHostTargetId === member.id;
+
             return (
               <div
                 key={member.id}
-                className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-[#07090F] border border-white/10"
+                className="flex items-center justify-between gap-2.5 min-h-[44px] px-3 py-2 rounded-xl bg-[#07090F] border border-white/10"
               >
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-white truncate">
                     {member.displayName}
                     {isSelf ? ' (You)' : ''}
                   </p>
                 </div>
-                <span
-                  className={`text-[11px] font-mono uppercase shrink-0 ${
-                    member.isHost ? 'text-[#FFF000] font-bold' : 'text-[#94A3B8]'
-                  }`}
-                >
-                  {member.isHost ? 'Host' : 'Viewer'}
-                </span>
+
+                {isConfirming ? (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        transferHost(member.id);
+                        setConfirmHostTargetId(null);
+                      }}
+                      className="px-2.5 py-1 rounded-md bg-[#FFF000] hover:brightness-95 text-[#07090F] text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmHostTargetId(null)}
+                      className="px-2.5 py-1 rounded-md bg-[#0F1420] border border-white/15 hover:border-white/35 text-[#CBD5E1] text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`text-[11px] font-mono uppercase whitespace-nowrap ${
+                        member.isHost ? 'text-[#FFF000] font-bold' : 'text-[#94A3B8]'
+                      }`}
+                    >
+                      {member.isHost ? 'Host' : 'Viewer'}
+                    </span>
+
+                    {canTransfer && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmHostTargetId(member.id)}
+                        className="px-2.5 py-1 rounded-md bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-white text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                      >
+                        Make Host
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
+
+          {isHost && room.members.length === 1 && (
+            <p className="text-xs text-[#94A3B8] leading-relaxed pt-2 px-1">
+              Share your room code with friends. Once another viewer joins, you can pass host
+              control to them here.
+            </p>
+          )}
         </div>
       )}
     </aside>

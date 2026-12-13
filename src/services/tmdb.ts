@@ -183,14 +183,65 @@ export async function getGenres(mediaType: MediaKind): Promise<TmdbGenre[]> {
   return res.genres || [];
 }
 
+export interface DiscoverCatalogOptions {
+  genreIds?: number[];
+  sortBy?: string;
+  page?: number;
+  minRating?: number;
+  minVotes?: number;
+  yearFrom?: number;
+  yearTo?: number;
+  runtimeMin?: number;
+  runtimeMax?: number;
+}
+
 export async function discoverByGenre(
   mediaType: MediaKind,
   genreId?: number | null,
   sortBy = 'popularity.desc',
   page = 1
 ): Promise<TmdbPaginatedResponse<TmdbMediaSummary>> {
-  const params = new URLSearchParams({ sort_by: sortBy, page: String(page) });
-  if (genreId) params.set('with_genres', String(genreId));
+  return discoverCatalog(mediaType, {
+    genreIds: genreId ? [genreId] : undefined,
+    sortBy,
+    page,
+  });
+}
+
+export async function discoverCatalog(
+  mediaType: MediaKind,
+  options: DiscoverCatalogOptions = {}
+): Promise<TmdbPaginatedResponse<TmdbMediaSummary>> {
+  const params = new URLSearchParams({
+    sort_by: options.sortBy || 'popularity.desc',
+    page: String(options.page || 1),
+  });
+  if (options.genreIds && options.genreIds.length > 0) {
+    params.set('with_genres', options.genreIds.join(','));
+  }
+  if (typeof options.minRating === 'number' && options.minRating > 0) {
+    params.set('vote_average.gte', String(options.minRating));
+  }
+  if (typeof options.minVotes === 'number' && options.minVotes > 0) {
+    params.set('vote_count.gte', String(options.minVotes));
+  }
+  if (typeof options.yearFrom === 'number' && options.yearFrom >= 1900) {
+    const dateKey =
+      mediaType === 'movie' ? 'primary_release_date.gte' : 'first_air_date.gte';
+    params.set(dateKey, `${options.yearFrom}-01-01`);
+  }
+  if (typeof options.yearTo === 'number' && options.yearTo <= 2100) {
+    const dateKey =
+      mediaType === 'movie' ? 'primary_release_date.lte' : 'first_air_date.lte';
+    params.set(dateKey, `${options.yearTo}-12-31`);
+  }
+  if (typeof options.runtimeMin === 'number' && options.runtimeMin > 0) {
+    params.set('with_runtime.gte', String(options.runtimeMin));
+  }
+  if (typeof options.runtimeMax === 'number' && options.runtimeMax > 0) {
+    params.set('with_runtime.lte', String(options.runtimeMax));
+  }
+
   return apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(
     `/api/tmdb/discover/${mediaType}?${params.toString()}`
   );

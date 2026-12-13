@@ -578,7 +578,7 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
         room.updatedAtMs = now;
         room.lastActivityAtMs = now;
 
-        broadcastRoom(
+          broadcastRoom(
           room,
           {
             type: 'party:playback',
@@ -594,6 +594,53 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
           },
           meta.memberId
         );
+        return;
+      }
+
+      if (msgType === 'party:transfer-host') {
+        const providedSecret = typeof msg.hostSecret === 'string' ? msg.hostSecret : '';
+        if (meta.memberId !== room.hostMemberId || !timingSafeMatch(providedSecret, room.hostSecret)) {
+          sendJson(ws, { type: 'party:error', message: 'Only the current host can assign a new host.' });
+          return;
+        }
+
+        const targetMemberId = typeof msg.targetMemberId === 'string' ? msg.targetMemberId.trim() : '';
+        if (!targetMemberId || targetMemberId === room.hostMemberId) {
+          sendJson(ws, { type: 'party:error', message: 'Select another viewer in the room to assign as host.' });
+          return;
+        }
+
+        const targetMember = room.members.get(targetMemberId);
+        if (!targetMember) {
+          sendJson(ws, { type: 'party:error', message: 'Selected viewer is no longer in the room.' });
+          return;
+        }
+
+        const previousHost = room.members.get(room.hostMemberId);
+        if (room.hostGraceTimer) {
+          clearTimeout(room.hostGraceTimer);
+          room.hostGraceTimer = null;
+        }
+
+        room.hostMemberId = targetMember.id;
+        room.hostSecret = crypto.randomBytes(24).toString('hex');
+        room.lastActivityAtMs = Date.now();
+        for (const member of room.members.values()) {
+          member.isHost = member.id === targetMember.id;
+        }
+
+        if (previousHost && previousHost.id !== targetMember.id) {
+          sendJson(previousHost.socket, { type: 'party:demoted' });
+        }
+        sendJson(targetMember.socket, {
+          type: 'party:promoted',
+          hostSecret: room.hostSecret,
+        });
+        appendSystemMessage(
+          room,
+          `${previousHost?.displayName || 'The host'} made ${targetMember.displayName} the host.`
+        );
+        broadcastRoom(room, { type: 'party:state', room: serializeRoom(room) });
       }
     });
 
