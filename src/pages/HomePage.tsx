@@ -160,8 +160,15 @@ export function HomePage({
   }
 
   if (errorMsg || !bundle) {
-    const isGitHubPages =
-      typeof window !== 'undefined' && window.location.hostname.endsWith('github.io');
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+    const hasConfiguredApiBase = Boolean(import.meta.env.VITE_API_BASE_URL);
+    const looksLikeStaticHost =
+      !hasConfiguredApiBase &&
+      (hostname.endsWith('github.io') ||
+        (hostname !== 'localhost' &&
+          hostname !== '127.0.0.1' &&
+          (errorMsg.includes('status 404') || errorMsg.includes('invalid response'))));
+
     return (
       <div className="max-w-2xl mx-auto px-6 py-20 text-center space-y-5">
         <div className="bg-[#0F1420] border border-[#E60A14]/40 rounded-2xl p-8 space-y-4">
@@ -170,9 +177,9 @@ export function HomePage({
             {errorMsg || 'Could not load TMDB catalog.'}
           </p>
           <p className="text-xs text-[#94A3B8] leading-relaxed">
-            {isGitHubPages ? (
+            {looksLikeStaticHost ? (
               <>
-                GitHub Pages hosts static files only, so the <span className="font-mono text-[#FFF000]">/api/tmdb</span> server proxy is not running on <span className="font-mono">github.io</span>. Build with <span className="font-mono text-[#FFF000]">VITE_API_BASE_URL</span> pointing to your deployed Lidlflix backend URL.
+                Static hosts such as GitHub Pages do not run the <span className="font-mono text-[#FFF000]">/api/tmdb</span> server proxy. Set the repository variable <span className="font-mono text-[#FFF000]">VITE_API_BASE_URL</span> in GitHub Actions to your deployed Lidlflix backend URL and re-run the deploy workflow.
               </>
             ) : (
               <>

@@ -30,6 +30,10 @@ export default defineConfig(() => {
             if (fs.existsSync(indexHtml)) {
               fs.copyFileSync(indexHtml, path.join(distDir, '404.html'));
             }
+            const cnameFile = path.resolve(__dirname, 'CNAME');
+            if (fs.existsSync(cnameFile)) {
+              fs.copyFileSync(cnameFile, path.join(distDir, 'CNAME'));
+            }
           }
         },
       },
