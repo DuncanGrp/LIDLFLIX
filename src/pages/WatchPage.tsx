@@ -10,11 +10,14 @@ import {
   Pause,
   Play,
   RotateCw,
+  Users,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { MediaCarousel } from '../components/MediaCarousel';
+import { WatchTogetherPanel } from '../components/WatchTogetherPanel';
 import { useLibrary } from '../context/LibraryContext';
+import { useWatchParty } from '../context/WatchPartyContext';
 import {
   getMediaTitle,
   getMediaYear,
@@ -76,10 +79,12 @@ export function WatchPage({
   onChangeWatchTarget,
 }: WatchPageProps) {
   const { isInWatchlist, toggleWatchlist, getHistoryEntry, saveWatchProgress } = useLibrary();
+  const { room, isHost, playbackSignal, emitHostSync } = useWatchParty();
 
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
+  const [showPartySetup, setShowPartySetup] = useState(false);
   const [movie, setMovie] = useState<TmdbMovieDetails | null>(null);
   const [tv, setTv] = useState<TmdbTvDetails | null>(null);
   const [seasonData, setSeasonData] = useState<TmdbSeasonDetails | null>(null);
@@ -113,8 +118,19 @@ export function WatchPage({
 
   const historyEntry = getHistoryEntry(mediaType, tmdbId);
 
-  // Capture initial resume timestamp ONLY when switching media/episode
+  // Capture initial resume timestamp ONLY when switching media/episode (or matching active Watch Party timestamp)
   const initialSeekSeconds = useMemo(() => {
+    if (
+      room &&
+      !isHost &&
+      room.mediaType === iframeTarget.mediaType &&
+      room.tmdbId === iframeTarget.tmdbId &&
+      (room.mediaType === 'movie' ||
+        (room.season === iframeTarget.season && room.episode === iframeTarget.episode)) &&
+      room.playbackSeconds > 5
+    ) {
+      return Math.floor(room.playbackSeconds);
+    }
     if (!historyEntry || historyEntry.completed) return 0;
     if (mediaType === 'tv') {
       if (
@@ -182,6 +198,7 @@ export function WatchPage({
 
   const handleManualEpisodeChange = useCallback(
     (targetSeason: number, targetEpisode: number) => {
+      if (room && !isHost) return;
       suppressIframeSyncRef.current = null;
       setPlayerReady(false);
       setPlayerError(null);
@@ -200,9 +217,21 @@ export function WatchPage({
             ? prev.reloadNonce + 1
             : prev.reloadNonce,
       }));
+      if (room && isHost) {
+        emitHostSync({
+          action: 'change-media',
+          mediaType: 'tv',
+          tmdbId,
+          season: targetSeason,
+          episode: targetEpisode,
+          title: activeTitleRef.current,
+          playbackSeconds: 0,
+          isPlaying: true,
+        });
+      }
       onChangeWatchTarget('tv', tmdbId, targetSeason, targetEpisode);
     },
-    [onChangeWatchTarget, tmdbId]
+    [emitHostSync, isHost, onChangeWatchTarget, room, tmdbId]
   );
 
   // Load TMDB details for movie or TV show
@@ -374,9 +403,15 @@ export function WatchPage({
 
   const currentTimeRef = useRef(0);
   const durationRef = useRef(0);
+  const isPlayingRef = useRef(false);
   const autoNextRef = useRef(autoNext);
   const nextEpisodeTargetRef = useRef(nextEpisodeTarget);
   const persistProgressRef = useRef(persistProgress);
+  const activeTitleRef = useRef(activeTitle);
+  const roomRef = useRef(room);
+  const isHostRef = useRef(isHost);
+  const emitHostSyncRef = useRef(emitHostSync);
+  const applyingRemoteSyncUntilRef = useRef(0);
 
   useEffect(() => {
     currentTimeRef.current = currentTime;
@@ -385,6 +420,10 @@ export function WatchPage({
   useEffect(() => {
     durationRef.current = duration;
   }, [duration]);
+
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
 
   useEffect(() => {
     autoNextRef.current = autoNext;
@@ -398,6 +437,115 @@ export function WatchPage({
     persistProgressRef.current = persistProgress;
   }, [persistProgress]);
 
+  useEffect(() => {
+    activeTitleRef.current = activeTitle;
+  }, [activeTitle]);
+
+  useEffect(() => {
+    roomRef.current = room;
+  }, [room]);
+
+  useEffect(() => {
+    isHostRef.current = isHost;
+  }, [isHost]);
+
+  useEffect(() => {
+    emitHostSyncRef.current = emitHostSync;
+  }, [emitHostSync]);
+
+  // If guest in a Watch Together room, automatically follow host's active movie or TV episode
+  useEffect(() => {
+    if (!room || isHost) return;
+    const targetSeason = room.mediaType === 'tv' ? room.season : undefined;
+    const targetEpisode = room.mediaType === 'tv' ? room.episode : undefined;
+    const mismatch =
+      room.mediaType !== mediaType ||
+      room.tmdbId !== tmdbId ||
+      (room.mediaType === 'tv' && (room.season !== season || room.episode !== episode));
+    if (mismatch) {
+      onChangeWatchTarget(room.mediaType, room.tmdbId, targetSeason, targetEpisode, true);
+    }
+  }, [episode, isHost, mediaType, onChangeWatchTarget, room, season, tmdbId]);
+
+  // If host switches titles while hosting, sync the room to the new title
+  useEffect(() => {
+    if (!room || !isHost || !activeDetails) return;
+    const mismatch =
+      room.mediaType !== mediaType ||
+      room.tmdbId !== tmdbId ||
+      (mediaType === 'tv' && (room.season !== season || room.episode !== episode));
+    if (mismatch) {
+      emitHostSync({
+        action: 'change-media',
+        mediaType,
+        tmdbId,
+        season: mediaType === 'tv' ? season : 1,
+        episode: mediaType === 'tv' ? episode : 1,
+        title: activeTitle,
+        playbackSeconds: 0,
+        isPlaying: true,
+      });
+    }
+  }, [activeDetails, activeTitle, emitHostSync, episode, isHost, mediaType, room, season, tmdbId]);
+
+  // Apply incoming host playback updates to guest CineSRC iframe
+  const applyRemoteStateToIframe = useCallback(
+    (targetPlaying: boolean, targetSeconds: number, forceSeek: boolean) => {
+      applyingRemoteSyncUntilRef.current = Date.now() + 1400;
+      const drift = Math.abs(currentTimeRef.current - targetSeconds);
+      if (forceSeek || drift > 2.5) {
+        const clamped = Math.max(0, Math.floor(targetSeconds));
+        currentTimeRef.current = clamped;
+        setCurrentTime(clamped);
+        sendCineSrcCommand(iframeRef.current, 'seek', [clamped]);
+      }
+      setIsPlaying(targetPlaying);
+      sendCineSrcCommand(iframeRef.current, targetPlaying ? 'play' : 'pause');
+    },
+    []
+  );
+
+  const lastSyncedRoomCodeRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!room || isHost) {
+      lastSyncedRoomCodeRef.current = room?.code || null;
+      return;
+    }
+    if (lastSyncedRoomCodeRef.current === room.code) return;
+    if (
+      room.mediaType === mediaType &&
+      room.tmdbId === tmdbId &&
+      (room.mediaType === 'movie' || (room.season === season && room.episode === episode))
+    ) {
+      lastSyncedRoomCodeRef.current = room.code;
+      const elapsed = room.isPlaying ? Math.max(0, (Date.now() - room.updatedAtMs) / 1000) : 0;
+      applyRemoteStateToIframe(room.isPlaying, room.playbackSeconds + elapsed, true);
+    }
+  }, [applyRemoteStateToIframe, episode, isHost, mediaType, room, season, tmdbId]);
+
+  useEffect(() => {
+    if (!playbackSignal || isHost) return;
+    const ev = playbackSignal.event;
+    if (ev.mediaType !== mediaType || ev.tmdbId !== tmdbId) return;
+    if (ev.mediaType === 'tv' && (ev.season !== season || ev.episode !== episode)) return;
+    applyRemoteStateToIframe(ev.isPlaying, ev.playbackSeconds, ev.action === 'seek');
+  }, [applyRemoteStateToIframe, episode, isHost, mediaType, playbackSignal, season, tmdbId]);
+
+  // Periodic host heartbeat so guests stay aligned even after buffering
+  useEffect(() => {
+    if (!room || !isHost) return;
+    const interval = window.setInterval(() => {
+      if (isPlayingRef.current) {
+        emitHostSyncRef.current({
+          action: 'heartbeat',
+          isPlaying: true,
+          playbackSeconds: currentTimeRef.current,
+        });
+      }
+    }, 6000);
+    return () => window.clearInterval(interval);
+  }, [isHost, room]);
+
   // Official CineSRC postMessage Event Listener (origin verified, stable subscription)
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -405,18 +553,34 @@ export function WatchPage({
       const parsed = parseCineSrcMessage(event);
       if (!parsed) return;
 
+      const isApplyingRemote = Date.now() < applyingRemoteSyncUntilRef.current;
+
       switch (parsed.type) {
         case 'cinesrc:ready': {
           setPlayerReady(true);
           setPlayerError(null);
           sendCineSrcCommand(iframeRef.current, 'getVolume');
-          // Respect user preference: autoplay enabled on ready
-          sendCineSrcCommand(iframeRef.current, 'play');
+          const activeRoom = roomRef.current;
+          if (activeRoom && !isHostRef.current) {
+            const elapsed = activeRoom.isPlaying
+              ? Math.max(0, (Date.now() - activeRoom.updatedAtMs) / 1000)
+              : 0;
+            applyRemoteStateToIframe(activeRoom.isPlaying, activeRoom.playbackSeconds + elapsed, true);
+          } else {
+            sendCineSrcCommand(iframeRef.current, 'play');
+          }
           break;
         }
         case 'cinesrc:play': {
           setPlayerReady(true);
           setIsPlaying(true);
+          if (roomRef.current && isHostRef.current && !isApplyingRemote) {
+            emitHostSyncRef.current({
+              action: 'play',
+              isPlaying: true,
+              playbackSeconds: parsed.currentTime ?? currentTimeRef.current,
+            });
+          }
           break;
         }
         case 'cinesrc:pause': {
@@ -424,6 +588,13 @@ export function WatchPage({
           const time = parsed.currentTime ?? currentTimeRef.current;
           const dur = parsed.duration ?? durationRef.current;
           persistProgressRef.current(time, dur, false, true);
+          if (roomRef.current && isHostRef.current && !isApplyingRemote) {
+            emitHostSyncRef.current({
+              action: 'pause',
+              isPlaying: false,
+              playbackSeconds: time,
+            });
+          }
           break;
         }
         case 'cinesrc:timeupdate': {
@@ -454,6 +625,13 @@ export function WatchPage({
             setCurrentTime(parsed.currentTime);
           }
           persistProgressRef.current(nextTime, nextDur, false, true);
+          if (roomRef.current && isHostRef.current && !isApplyingRemote) {
+            emitHostSyncRef.current({
+              action: 'seek',
+              isPlaying: isPlayingRef.current,
+              playbackSeconds: nextTime,
+            });
+          }
           break;
         }
         case 'cinesrc:volumechange': {
@@ -468,6 +646,7 @@ export function WatchPage({
           break;
         }
         case 'cinesrc:nextepisode': {
+          if (roomRef.current && !isHostRef.current) break;
           // Respect internal episode navigation without reloading iframe unnecessarily
           const fallbackNext = nextEpisodeTargetRef.current;
           const targetSeason = parsed.season ?? fallbackNext?.season;
@@ -482,6 +661,18 @@ export function WatchPage({
               season: targetSeason,
               episode: targetEpisode,
             });
+            if (roomRef.current && isHostRef.current) {
+              emitHostSyncRef.current({
+                action: 'change-media',
+                mediaType: 'tv',
+                tmdbId,
+                season: targetSeason,
+                episode: targetEpisode,
+                title: activeTitleRef.current,
+                playbackSeconds: 0,
+                isPlaying: true,
+              });
+            }
             onChangeWatchTarget('tv', tmdbId, targetSeason, targetEpisode, true);
           }
           break;
@@ -492,7 +683,24 @@ export function WatchPage({
           const time = dur || currentTimeRef.current;
           persistProgressRef.current(time, dur, true, true);
           const nextTarget = nextEpisodeTargetRef.current;
-          if (mediaType === 'tv' && autoNextRef.current && nextTarget) {
+          if (
+            mediaType === 'tv' &&
+            autoNextRef.current &&
+            nextTarget &&
+            (!roomRef.current || isHostRef.current)
+          ) {
+            if (roomRef.current && isHostRef.current) {
+              emitHostSyncRef.current({
+                action: 'change-media',
+                mediaType: 'tv',
+                tmdbId,
+                season: nextTarget.season,
+                episode: nextTarget.episode,
+                title: activeTitleRef.current,
+                playbackSeconds: 0,
+                isPlaying: true,
+              });
+            }
             onChangeWatchTarget('tv', tmdbId, nextTarget.season, nextTarget.episode);
           }
           break;
@@ -509,18 +717,42 @@ export function WatchPage({
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [mediaType, tmdbId, onChangeWatchTarget]);
+  }, [applyRemoteStateToIframe, mediaType, tmdbId, onChangeWatchTarget]);
 
   const handleTogglePlayPause = () => {
-    sendCineSrcCommand(iframeRef.current, isPlaying ? 'pause' : 'play');
+    if (room && !isHost) return;
+    const nextPlaying = !isPlaying;
+    setIsPlaying(nextPlaying);
+    sendCineSrcCommand(iframeRef.current, nextPlaying ? 'play' : 'pause');
+    if (room && isHost) {
+      emitHostSync({
+        action: nextPlaying ? 'play' : 'pause',
+        isPlaying: nextPlaying,
+        playbackSeconds: currentTimeRef.current,
+      });
+    }
   };
 
   const handleSeekTo = (nextSeconds: number) => {
+    if (room && !isHost) return;
     const clamped = Math.max(0, Math.min(duration || nextSeconds, nextSeconds));
     currentTimeRef.current = clamped;
     setCurrentTime(clamped);
     sendCineSrcCommand(iframeRef.current, 'seek', [clamped]);
+    if (room && isHost) {
+      emitHostSync({
+        action: 'seek',
+        isPlaying,
+        playbackSeconds: clamped,
+      });
+    }
   };
+
+  const handleResyncGuest = useCallback(() => {
+    if (!room) return;
+    const elapsed = room.isPlaying ? Math.max(0, (Date.now() - room.updatedAtMs) / 1000) : 0;
+    applyRemoteStateToIframe(room.isPlaying, room.playbackSeconds + elapsed, true);
+  }, [applyRemoteStateToIframe, room]);
 
   const handleVolumeChange = (nextVol: number) => {
     setVolume(nextVol);
@@ -568,7 +800,26 @@ export function WatchPage({
           <span>Return to {mediaType === 'tv' ? 'Show' : 'Movie'} Details</span>
         </button>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setShowPartySetup((prev) => !prev)}
+            className={`px-4 py-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors ${
+              room
+                ? 'bg-[#0050AA] border-[#FFF000] text-white'
+                : showPartySetup
+                  ? 'bg-[#FFF000] border-[#FFF000] text-[#07090F]'
+                  : 'bg-[#0F1420] border-white/15 hover:border-[#FFF000] text-white'
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>
+              {room
+                ? `Party ${room.code} · ${room.members.length} watching`
+                : 'Watch Together'}
+            </span>
+          </button>
+
           {activeDetails && (
             <button
               type="button"
@@ -596,161 +847,199 @@ export function WatchPage({
         </div>
       </div>
 
-      {/* Large Responsive 16:9 CineSRC Video Player */}
-      <div className="space-y-3">
-        <div
-          ref={playerContainerRef}
-          className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl"
-        >
-          {!playerReady && !playerError && (
-            <div className="absolute inset-0 z-10 bg-[#07090F] flex flex-col items-center justify-center gap-3 pointer-events-none">
-              <div className="w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
-              <p className="text-xs font-mono text-[#CBD5E1]">
-                Connecting to CineSRC player...
-              </p>
-            </div>
-          )}
-
-          {playerError && (
-            <div className="absolute inset-0 z-20 bg-[#07090F]/95 flex flex-col items-center justify-center p-6 text-center gap-4">
-              <AlertTriangle className="w-10 h-10 text-[#E60A14]" />
-              <div className="space-y-1 max-w-md">
-                <h2 className="font-display text-lg font-bold text-white">Playback Error</h2>
-                <p className="text-sm text-[#CBD5E1]">{playerError}</p>
+      {/* Large Responsive 16:9 CineSRC Video Player + Optional Watch Together Panel */}
+      <div
+        className={
+          room || showPartySetup
+            ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start'
+            : 'space-y-3'
+        }
+      >
+        <div className={room || showPartySetup ? 'lg:col-span-8 space-y-3' : 'space-y-3'}>
+          <div
+            ref={playerContainerRef}
+            className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl"
+          >
+            {!playerReady && !playerError && (
+              <div className="absolute inset-0 z-10 bg-[#07090F] flex flex-col items-center justify-center gap-3 pointer-events-none">
+                <div className="w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+                <p className="text-xs font-mono text-[#CBD5E1]">
+                  Connecting to video player...
+                </p>
               </div>
-              <button
-                type="button"
-                onClick={handleRetryPlayer}
-                className="px-5 py-2.5 rounded-lg bg-[#FFF000] text-[#07090F] text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
-              >
-                <RotateCw className="w-3.5 h-3.5" />
-                <span>Retry Stream</span>
-              </button>
-            </div>
-          )}
-
-          <iframe
-            key={`${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
-            ref={iframeRef}
-            src={iframeSrc}
-            title={`CineSRC Player — ${activeTitle}`}
-            className="w-full h-full border-0"
-            allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-            onLoad={() => setPlayerReady(true)}
-          />
-        </div>
-
-        {/* Companion Player Control & Telemetry Strip */}
-        <div className="bg-[#0F1420] border border-white/10 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleTogglePlayPause}
-              className="px-3.5 py-1.5 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-              <span>{isPlaying ? 'Pause' : 'Play'}</span>
-            </button>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleToggleMute}
-                className="w-8 h-8 rounded-lg bg-[#07090F] border border-white/10 text-white flex items-center justify-center cursor-pointer"
-                aria-label={muted ? 'Unmute' : 'Mute'}
-              >
-                {muted || volume === 0 ? (
-                  <VolumeX className="w-4 h-4 text-[#94A3B8]" />
-                ) : (
-                  <Volume2 className="w-4 h-4 text-[#FFF000]" />
-                )}
-              </button>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.05}
-                value={muted ? 0 : volume}
-                onChange={(e) => handleVolumeChange(Number(e.target.value))}
-                aria-label="Volume"
-                className="w-20 accent-[#FFF000] cursor-pointer"
-              />
-            </div>
-
-            <span className="text-xs font-mono text-[#CBD5E1] tabular-nums">
-              {formatClock(currentTime)}
-              {duration > 0 ? ` / ${formatClock(duration)}` : ''}
-              {isSeeking ? ' · Seeking' : ''}
-            </span>
-
-            {duration > 0 && (
-              <input
-                type="range"
-                min={0}
-                max={Math.floor(duration)}
-                step={1}
-                value={Math.min(Math.floor(currentTime), Math.floor(duration))}
-                onChange={(e) => handleSeekTo(Number(e.target.value))}
-                aria-label="Seek timeline"
-                className="w-28 sm:w-44 accent-[#FFF000] cursor-pointer"
-              />
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            {mediaType === 'tv' && (
-              <>
-                <label className="inline-flex items-center gap-2 text-xs text-[#CBD5E1] cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={autoNext}
-                    onChange={(e) => setAutoNext(e.target.checked)}
-                    className="accent-[#FFF000] rounded"
-                  />
-                  <span>Auto-Next Episode</span>
-                </label>
-
-                <button
-                  type="button"
-                  disabled={!prevEpisodeTarget}
-                  onClick={() =>
-                    prevEpisodeTarget &&
-                    handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode)
-                  }
-                  className="px-3 py-1.5 rounded-lg bg-[#07090F] border border-white/15 hover:border-white/35 text-xs font-semibold text-white inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>Prev Ep</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!nextEpisodeTarget}
-                  onClick={() =>
-                    nextEpisodeTarget &&
-                    handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
-                  }
-                  className="px-3 py-1.5 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
-                >
-                  <span>Next Ep</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </>
             )}
 
-            <button
-              type="button"
-              onClick={handleFullscreen}
-              className="w-8 h-8 rounded-lg bg-[#07090F] border border-white/15 hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer"
-              title="Toggle Fullscreen"
-              aria-label="Toggle Fullscreen"
-            >
-              <Maximize className="w-4 h-4" />
-            </button>
+            {playerError && (
+              <div className="absolute inset-0 z-20 bg-[#07090F]/95 flex flex-col items-center justify-center p-6 text-center gap-4">
+                <AlertTriangle className="w-10 h-10 text-[#E60A14]" />
+                <div className="space-y-1 max-w-md">
+                  <h2 className="font-display text-lg font-bold text-white">Playback Error</h2>
+                  <p className="text-sm text-[#CBD5E1]">{playerError}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRetryPlayer}
+                  className="px-5 py-2.5 rounded-lg bg-[#FFF000] text-[#07090F] text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                  <span>Retry Stream</span>
+                </button>
+              </div>
+            )}
+
+            <iframe
+              key={`${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
+              ref={iframeRef}
+              src={iframeSrc}
+              title={`Lidlflix Player — ${activeTitle}`}
+              className="w-full h-full border-0"
+              allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+              onLoad={() => setPlayerReady(true)}
+            />
+          </div>
+
+          {/* Companion Player Control & Telemetry Strip */}
+          <div className="bg-[#0F1420] border border-white/10 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={Boolean(room && !isHost)}
+                onClick={handleTogglePlayPause}
+                title={room && !isHost ? 'Host controls playback' : undefined}
+                className="px-3.5 py-1.5 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                <span>{isPlaying ? 'Pause' : 'Play'}</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  className="w-8 h-8 rounded-lg bg-[#07090F] border border-white/10 text-white flex items-center justify-center cursor-pointer"
+                  aria-label={muted ? 'Unmute' : 'Mute'}
+                >
+                  {muted || volume === 0 ? (
+                    <VolumeX className="w-4 h-4 text-[#94A3B8]" />
+                  ) : (
+                    <Volume2 className="w-4 h-4 text-[#FFF000]" />
+                  )}
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={muted ? 0 : volume}
+                  onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                  aria-label="Volume"
+                  className="w-20 accent-[#FFF000] cursor-pointer"
+                />
+              </div>
+
+              <span className="text-xs font-mono text-[#CBD5E1] tabular-nums">
+                {formatClock(currentTime)}
+                {duration > 0 ? ` / ${formatClock(duration)}` : ''}
+                {isSeeking ? ' · Seeking' : ''}
+              </span>
+
+              {duration > 0 && (
+                <input
+                  type="range"
+                  min={0}
+                  max={Math.floor(duration)}
+                  step={1}
+                  disabled={Boolean(room && !isHost)}
+                  value={Math.min(Math.floor(currentTime), Math.floor(duration))}
+                  onChange={(e) => handleSeekTo(Number(e.target.value))}
+                  aria-label="Seek timeline"
+                  className="w-28 sm:w-44 accent-[#FFF000] cursor-pointer disabled:opacity-50"
+                />
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {mediaType === 'tv' && (
+                <>
+                  <label className="inline-flex items-center gap-2 text-xs text-[#CBD5E1] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={autoNext}
+                      disabled={Boolean(room && !isHost)}
+                      onChange={(e) => setAutoNext(e.target.checked)}
+                      className="accent-[#FFF000] rounded"
+                    />
+                    <span>Auto-Next Episode</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    disabled={!prevEpisodeTarget || Boolean(room && !isHost)}
+                    onClick={() =>
+                      prevEpisodeTarget &&
+                      handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode)
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-[#07090F] border border-white/15 hover:border-white/35 text-xs font-semibold text-white inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>Prev Ep</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!nextEpisodeTarget || Boolean(room && !isHost)}
+                    onClick={() =>
+                      nextEpisodeTarget &&
+                      handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                  >
+                    <span>Next Ep</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={handleFullscreen}
+                className="w-8 h-8 rounded-lg bg-[#07090F] border border-white/15 hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer"
+                title="Toggle Fullscreen"
+                aria-label="Toggle Fullscreen"
+              >
+                <Maximize className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
+
+        {(room || showPartySetup) && (
+          <div className="lg:col-span-4">
+            <WatchTogetherPanel
+              mediaType={mediaType}
+              tmdbId={tmdbId}
+              season={displayEpisodeMeta.season}
+              episode={displayEpisodeMeta.episode}
+              title={activeTitle}
+              currentTimeSeconds={currentTime}
+              isPlaying={isPlaying}
+              onResyncGuest={handleResyncGuest}
+              onJoinedRoom={(joined) => {
+                setShowPartySetup(false);
+                onChangeWatchTarget(
+                  joined.mediaType,
+                  joined.tmdbId,
+                  joined.mediaType === 'tv' ? joined.season : undefined,
+                  joined.mediaType === 'tv' ? joined.episode : undefined,
+                  true
+                );
+              }}
+              onCloseSetup={() => setShowPartySetup(false)}
+            />
+          </div>
+        )}
       </div>
 
       {/* Movie or Episode Information Underneath */}
@@ -837,8 +1126,9 @@ export function WatchPage({
                 <button
                   key={ep.id}
                   type="button"
+                  disabled={Boolean(room && !isHost)}
                   onClick={() => handleManualEpisodeChange(ep.season_number, ep.episode_number)}
-                  className={`text-left rounded-xl border overflow-hidden transition-colors cursor-pointer ${
+                  className={`text-left rounded-xl border overflow-hidden transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                     isCurrent
                       ? 'bg-[#0050AA]/25 border-[#FFF000]'
                       : 'bg-[#0F1420] border-white/10 hover:border-[#0050AA]'

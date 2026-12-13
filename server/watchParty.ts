@@ -1,0 +1,622 @@
+import crypto from 'crypto';
+import type { Express, Request, Response } from 'express';
+import type { Server as HttpServer } from 'http';
+import { WebSocket, WebSocketServer } from 'ws';
+import type {
+  WatchPartyChatMessage,
+  WatchPartyMediaType,
+  WatchPartyMember,
+  WatchPartyRoomState,
+  WatchPartyServerMessage,
+  WatchPartySyncAction,
+} from '../src/types/watchParty.ts';
+
+interface InternalMember extends WatchPartyMember {
+  socket: WebSocket;
+}
+
+interface InternalRoom {
+  code: string;
+  hostMemberId: string;
+  hostSecret: string;
+  mediaType: WatchPartyMediaType;
+  tmdbId: number;
+  season: number;
+  episode: number;
+  title: string;
+  isPlaying: boolean;
+  playbackSeconds: number;
+  updatedAtMs: number;
+  members: Map<string, InternalMember>;
+  chatHistory: WatchPartyChatMessage[];
+  lastActivityAtMs: number;
+  emptySinceMs: number | null;
+  hostGraceTimer: ReturnType<typeof setTimeout> | null;
+}
+
+interface SocketMeta {
+  isAlive: boolean;
+  roomCode: string | null;
+  memberId: string | null;
+  chatTimestamps: number[];
+}
+
+const MAX_ROOMS = 500;
+const MAX_CHAT_HISTORY = 100;
+const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const rooms = new Map<string, InternalRoom>();
+const createIpRateMap = new Map<string, number[]>();
+
+function sanitizeName(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 24);
+}
+
+function sanitizeTitle(raw: unknown): string {
+  if (typeof raw !== 'string') return 'Untitled';
+  const cleaned = raw.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 200);
+  return cleaned || 'Untitled';
+}
+
+function sanitizeChatText(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 400);
+}
+
+function normalizeRoomCode(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+}
+
+function clampFinite(raw: unknown, min: number, max: number, fallback = 0): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return fallback;
+  return Math.min(max, Math.max(min, raw));
+}
+
+function clampPositiveInt(raw: unknown, min: number, max: number, fallback: number): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return fallback;
+  const rounded = Math.round(raw);
+  if (rounded < min || rounded > max) return fallback;
+  return rounded;
+}
+
+function timingSafeMatch(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function generateRoomCode(): string {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    let code = '';
+    const bytes = crypto.randomBytes(6);
+    for (let i = 0; i < 6; i++) {
+      code += ROOM_CODE_ALPHABET[bytes[i] % ROOM_CODE_ALPHABET.length];
+    }
+    if (!rooms.has(code)) return code;
+  }
+  return crypto.randomBytes(4).toString('hex').toUpperCase();
+}
+
+function getEffectivePlaybackSeconds(room: InternalRoom): number {
+  if (!room.isPlaying) return room.playbackSeconds;
+  const elapsed = Math.max(0, (Date.now() - room.updatedAtMs) / 1000);
+  return Math.min(86400, room.playbackSeconds + elapsed);
+}
+
+function serializeRoom(room: InternalRoom): WatchPartyRoomState {
+  const members: WatchPartyMember[] = Array.from(room.members.values())
+    .sort((a, b) => a.joinedAtMs - b.joinedAtMs)
+    .map((m) => ({
+      id: m.id,
+      displayName: m.displayName,
+      isHost: m.id === room.hostMemberId,
+      joinedAtMs: m.joinedAtMs,
+    }));
+
+  return {
+    code: room.code,
+    mediaType: room.mediaType,
+    tmdbId: room.tmdbId,
+    season: room.season,
+    episode: room.episode,
+    title: room.title,
+    isPlaying: room.isPlaying,
+    playbackSeconds: getEffectivePlaybackSeconds(room),
+    updatedAtMs: Date.now(),
+    members,
+    chatHistory: room.chatHistory,
+  };
+}
+
+function sendJson(ws: WebSocket, payload: WatchPartyServerMessage): void {
+  if (ws.readyState !== WebSocket.OPEN) return;
+  try {
+    ws.send(JSON.stringify(payload));
+  } catch {
+    // Ignore transient send errors on closing sockets
+  }
+}
+
+function broadcastRoom(
+  room: InternalRoom,
+  payload: WatchPartyServerMessage,
+  excludeMemberId?: string
+): void {
+  const serialized = JSON.stringify(payload);
+  for (const member of room.members.values()) {
+    if (excludeMemberId && member.id === excludeMemberId) continue;
+    if (member.socket.readyState === WebSocket.OPEN) {
+      try {
+        member.socket.send(serialized);
+      } catch {
+        // Ignore transient socket errors
+      }
+    }
+  }
+}
+
+function appendSystemMessage(room: InternalRoom, text: string): void {
+  const sysMsg: WatchPartyChatMessage = {
+    id: crypto.randomUUID(),
+    memberId: 'system',
+    displayName: 'Watch Together',
+    isHost: false,
+    text: text.slice(0, 240),
+    system: true,
+    sentAtMs: Date.now(),
+  };
+  room.chatHistory.push(sysMsg);
+  if (room.chatHistory.length > MAX_CHAT_HISTORY) {
+    room.chatHistory.shift();
+  }
+  broadcastRoom(room, { type: 'party:chat', message: sysMsg });
+}
+
+function promoteNextHost(room: InternalRoom): void {
+  if (room.members.size === 0) return;
+  const sorted = Array.from(room.members.values()).sort((a, b) => a.joinedAtMs - b.joinedAtMs);
+  const nextHost = sorted[0];
+  if (!nextHost) return;
+
+  room.hostMemberId = nextHost.id;
+  room.hostSecret = crypto.randomBytes(24).toString('hex');
+  for (const member of room.members.values()) {
+    member.isHost = member.id === nextHost.id;
+  }
+
+  sendJson(nextHost.socket, {
+    type: 'party:promoted',
+    hostSecret: room.hostSecret,
+  });
+  appendSystemMessage(room, `${nextHost.displayName} is now the host.`);
+  broadcastRoom(room, { type: 'party:state', room: serializeRoom(room) });
+}
+
+function evictStaleRooms(): void {
+  const now = Date.now();
+  for (const [code, room] of rooms.entries()) {
+    if (room.members.size === 0 && room.emptySinceMs && now - room.emptySinceMs > 2 * 60 * 1000) {
+      if (room.hostGraceTimer) clearTimeout(room.hostGraceTimer);
+      rooms.delete(code);
+    } else if (now - room.lastActivityAtMs > 6 * 60 * 60 * 1000) {
+      if (room.hostGraceTimer) clearTimeout(room.hostGraceTimer);
+      rooms.delete(code);
+    }
+  }
+}
+
+export function attachWatchPartyServer(app: Express, httpServer: HttpServer): void {
+  // CORS middleware matching /api/tmdb so static frontend hosts can create/inspect rooms
+  app.use('/api/watch-party', (req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
+  // Create a Watch Together room
+  app.post('/api/watch-party', (req: Request, res: Response) => {
+    evictStaleRooms();
+
+    const ip = req.ip || 'unknown';
+    const now = Date.now();
+    const recentCreates = (createIpRateMap.get(ip) || []).filter((t) => now - t < 60_000);
+    if (recentCreates.length >= 20) {
+      res.status(429).json({ error: 'Too many Watch Together rooms created. Please wait a minute.' });
+      return;
+    }
+    recentCreates.push(now);
+    createIpRateMap.set(ip, recentCreates);
+
+    if (rooms.size >= MAX_ROOMS) {
+      const oldestKey = rooms.keys().next().value;
+      if (oldestKey) rooms.delete(oldestKey);
+    }
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const displayName = sanitizeName(body.displayName) || 'Host';
+    const mediaType: WatchPartyMediaType = body.mediaType === 'tv' ? 'tv' : 'movie';
+    const tmdbId = clampPositiveInt(body.tmdbId, 1, 999999999, 0);
+    if (!tmdbId) {
+      res.status(400).json({ error: 'A valid title ID is required to start Watch Together.' });
+      return;
+    }
+
+    const season = mediaType === 'tv' ? clampPositiveInt(body.season, 1, 200, 1) : 1;
+    const episode = mediaType === 'tv' ? clampPositiveInt(body.episode, 1, 2000, 1) : 1;
+    const title = sanitizeTitle(body.title);
+    const playbackSeconds = clampFinite(body.playbackSeconds, 0, 86400, 0);
+    const isPlaying = Boolean(body.isPlaying);
+
+    const code = generateRoomCode();
+    const hostSecret = crypto.randomBytes(24).toString('hex');
+
+    const room: InternalRoom = {
+      code,
+      hostMemberId: '',
+      hostSecret,
+      mediaType,
+      tmdbId,
+      season,
+      episode,
+      title,
+      isPlaying,
+      playbackSeconds,
+      updatedAtMs: now,
+      members: new Map(),
+      chatHistory: [
+        {
+          id: crypto.randomUUID(),
+          memberId: 'system',
+          displayName: 'Watch Together',
+          isHost: false,
+          text: `${displayName} created room ${code}.`,
+          system: true,
+          sentAtMs: now,
+        },
+      ],
+      lastActivityAtMs: now,
+      emptySinceMs: now,
+      hostGraceTimer: null,
+    };
+
+    rooms.set(code, room);
+    res.status(201).json({
+      code,
+      hostSecret,
+      room: serializeRoom(room),
+    });
+  });
+
+  // Validate / inspect a room before joining
+  app.get('/api/watch-party/:code', (req: Request, res: Response) => {
+    evictStaleRooms();
+    const code = normalizeRoomCode(req.params.code);
+    if (!code || code.length < 4) {
+      res.status(400).json({ error: 'Enter a valid Watch Together room code.' });
+      return;
+    }
+    const room = rooms.get(code);
+    if (!room) {
+      res.status(404).json({ error: 'Room not found. Check the code and try again.' });
+      return;
+    }
+    res.json({ exists: true, room: serializeRoom(room) });
+  });
+
+  // WebSocket server using noServer mode so Vite HMR upgrades never collide
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: 16 * 1024,
+  });
+
+  const socketMetaMap = new WeakMap<WebSocket, SocketMeta>();
+
+  httpServer.on('upgrade', (req, socket, head) => {
+    try {
+      const reqUrl = new URL(req.url || '/', 'http://localhost');
+      if (reqUrl.pathname !== '/ws/watch-party') {
+        return;
+      }
+      wss.handleUpgrade(req, socket, head, (ws) => {
+        wss.emit('connection', ws, req);
+      });
+    } catch {
+      socket.destroy();
+    }
+  });
+
+  const detachFromRoom = (ws: WebSocket, meta: SocketMeta, intentionalLeave: boolean) => {
+    if (!meta.roomCode || !meta.memberId) return;
+    const room = rooms.get(meta.roomCode);
+    const departingMemberId = meta.memberId;
+    meta.roomCode = null;
+    meta.memberId = null;
+
+    if (!room) return;
+    const member = room.members.get(departingMemberId);
+    room.members.delete(departingMemberId);
+    room.lastActivityAtMs = Date.now();
+
+    if (member) {
+      appendSystemMessage(room, `${member.displayName} left the room.`);
+    }
+
+    if (room.members.size === 0) {
+      room.emptySinceMs = Date.now();
+      if (room.hostGraceTimer) {
+        clearTimeout(room.hostGraceTimer);
+        room.hostGraceTimer = null;
+      }
+      if (intentionalLeave && member?.id === room.hostMemberId) {
+        rooms.delete(room.code);
+      }
+      return;
+    }
+
+    if (departingMemberId === room.hostMemberId) {
+      if (intentionalLeave) {
+        if (room.hostGraceTimer) {
+          clearTimeout(room.hostGraceTimer);
+          room.hostGraceTimer = null;
+        }
+        promoteNextHost(room);
+      } else {
+        if (room.hostGraceTimer) clearTimeout(room.hostGraceTimer);
+        room.hostGraceTimer = setTimeout(() => {
+          room.hostGraceTimer = null;
+          if (!room.members.has(room.hostMemberId) && room.members.size > 0) {
+            promoteNextHost(room);
+          }
+        }, 10_000);
+        broadcastRoom(room, { type: 'party:state', room: serializeRoom(room) });
+      }
+    } else {
+      broadcastRoom(room, { type: 'party:state', room: serializeRoom(room) });
+    }
+  };
+
+  wss.on('connection', (ws) => {
+    const meta: SocketMeta = {
+      isAlive: true,
+      roomCode: null,
+      memberId: null,
+      chatTimestamps: [],
+    };
+    socketMetaMap.set(ws, meta);
+
+    ws.on('pong', () => {
+      meta.isAlive = true;
+    });
+
+    ws.on('message', (rawData) => {
+      let msg: Record<string, unknown>;
+      try {
+        const parsed = JSON.parse(rawData.toString('utf8'));
+        if (!parsed || typeof parsed !== 'object') return;
+        msg = parsed as Record<string, unknown>;
+      } catch {
+        sendJson(ws, { type: 'party:error', message: 'Invalid WebSocket message format.' });
+        return;
+      }
+
+      const msgType = typeof msg.type === 'string' ? msg.type : '';
+
+      if (msgType === 'party:join') {
+        const code = normalizeRoomCode(msg.code);
+        const displayName = sanitizeName(msg.displayName);
+        if (!code || !displayName) {
+          sendJson(ws, { type: 'party:error', message: 'Room code and display name are required.' });
+          return;
+        }
+
+        const room = rooms.get(code);
+        if (!room) {
+          sendJson(ws, { type: 'party:error', message: 'Watch party room not found or expired.' });
+          return;
+        }
+
+        if (meta.roomCode && meta.roomCode !== code) {
+          detachFromRoom(ws, meta, true);
+        }
+
+        const providedSecret = typeof msg.hostSecret === 'string' ? msg.hostSecret : '';
+        const isHost = timingSafeMatch(providedSecret, room.hostSecret);
+        const requestedId =
+          typeof msg.memberId === 'string' && /^[a-zA-Z0-9-]{8,64}$/.test(msg.memberId)
+            ? msg.memberId
+            : crypto.randomUUID();
+
+        // Replace existing socket cleanly on reconnect
+        const existingMember = room.members.get(requestedId);
+        const memberId = existingMember ? existingMember.id : requestedId;
+        const joinedAtMs = existingMember ? existingMember.joinedAtMs : Date.now();
+
+        if (isHost) {
+          room.hostMemberId = memberId;
+          if (room.hostGraceTimer) {
+            clearTimeout(room.hostGraceTimer);
+            room.hostGraceTimer = null;
+          }
+        }
+
+        room.members.set(memberId, {
+          id: memberId,
+          displayName,
+          isHost: memberId === room.hostMemberId,
+          joinedAtMs,
+          socket: ws,
+        });
+
+        room.emptySinceMs = null;
+        room.lastActivityAtMs = Date.now();
+        meta.roomCode = code;
+        meta.memberId = memberId;
+
+        sendJson(ws, {
+          type: 'party:joined',
+          memberId,
+          isHost: memberId === room.hostMemberId,
+          room: serializeRoom(room),
+        });
+
+        if (!existingMember) {
+          appendSystemMessage(room, `${displayName} joined the room.`);
+        }
+        broadcastRoom(room, { type: 'party:state', room: serializeRoom(room) }, memberId);
+        return;
+      }
+
+      if (msgType === 'party:leave') {
+        detachFromRoom(ws, meta, true);
+        return;
+      }
+
+      if (!meta.roomCode || !meta.memberId) {
+        sendJson(ws, { type: 'party:error', message: 'Join a Watch Together room first.' });
+        return;
+      }
+
+      const room = rooms.get(meta.roomCode);
+      if (!room) {
+        sendJson(ws, { type: 'party:error', message: 'This Watch Together room has ended.' });
+        meta.roomCode = null;
+        meta.memberId = null;
+        return;
+      }
+
+      if (msgType === 'party:chat') {
+        const now = Date.now();
+        meta.chatTimestamps = meta.chatTimestamps.filter((t) => now - t < 10_000);
+        if (meta.chatTimestamps.length >= 10) {
+          sendJson(ws, { type: 'party:error', message: 'You are sending messages too quickly.' });
+          return;
+        }
+        meta.chatTimestamps.push(now);
+
+        const text = sanitizeChatText(msg.text);
+        if (!text) return;
+
+        const member = room.members.get(meta.memberId);
+        if (!member) return;
+
+        const chatMsg: WatchPartyChatMessage = {
+          id: crypto.randomUUID(),
+          memberId: member.id,
+          displayName: member.displayName,
+          isHost: member.id === room.hostMemberId,
+          text,
+          sentAtMs: now,
+        };
+
+        room.chatHistory.push(chatMsg);
+        if (room.chatHistory.length > MAX_CHAT_HISTORY) {
+          room.chatHistory.shift();
+        }
+        room.lastActivityAtMs = now;
+        broadcastRoom(room, { type: 'party:chat', message: chatMsg });
+        return;
+      }
+
+      if (msgType === 'party:sync') {
+        const providedSecret = typeof msg.hostSecret === 'string' ? msg.hostSecret : '';
+        if (meta.memberId !== room.hostMemberId || !timingSafeMatch(providedSecret, room.hostSecret)) {
+          sendJson(ws, { type: 'party:error', message: 'Only the room host can control playback.' });
+          return;
+        }
+
+        const actionRaw = typeof msg.action === 'string' ? msg.action : 'heartbeat';
+        const allowedActions = new Set<WatchPartySyncAction>([
+          'play',
+          'pause',
+          'seek',
+          'heartbeat',
+          'change-media',
+        ]);
+        const action: WatchPartySyncAction = allowedActions.has(actionRaw as WatchPartySyncAction)
+          ? (actionRaw as WatchPartySyncAction)
+          : 'heartbeat';
+
+        const now = Date.now();
+        if (action === 'change-media') {
+          const nextType: WatchPartyMediaType = msg.mediaType === 'tv' ? 'tv' : 'movie';
+          const nextId = clampPositiveInt(msg.tmdbId, 1, 999999999, room.tmdbId);
+          room.mediaType = nextType;
+          room.tmdbId = nextId;
+          room.season = nextType === 'tv' ? clampPositiveInt(msg.season, 1, 200, 1) : 1;
+          room.episode = nextType === 'tv' ? clampPositiveInt(msg.episode, 1, 2000, 1) : 1;
+          if (typeof msg.title === 'string') {
+            room.title = sanitizeTitle(msg.title);
+          }
+          room.playbackSeconds = clampFinite(msg.playbackSeconds, 0, 86400, 0);
+          room.isPlaying = typeof msg.isPlaying === 'boolean' ? msg.isPlaying : true;
+          room.updatedAtMs = now;
+          room.lastActivityAtMs = now;
+
+          broadcastRoom(room, { type: 'party:state', room: serializeRoom(room) });
+          return;
+        }
+
+        if (typeof msg.playbackSeconds === 'number') {
+          room.playbackSeconds = clampFinite(msg.playbackSeconds, 0, 86400, room.playbackSeconds);
+        }
+        if (action === 'play') {
+          room.isPlaying = true;
+        } else if (action === 'pause') {
+          room.isPlaying = false;
+        } else if (typeof msg.isPlaying === 'boolean') {
+          room.isPlaying = msg.isPlaying;
+        }
+
+        room.updatedAtMs = now;
+        room.lastActivityAtMs = now;
+
+        broadcastRoom(
+          room,
+          {
+            type: 'party:playback',
+            action,
+            isPlaying: room.isPlaying,
+            playbackSeconds: room.playbackSeconds,
+            updatedAtMs: now,
+            mediaType: room.mediaType,
+            tmdbId: room.tmdbId,
+            season: room.season,
+            episode: room.episode,
+            title: room.title,
+          },
+          meta.memberId
+        );
+      }
+    });
+
+    ws.on('close', () => {
+      detachFromRoom(ws, meta, false);
+    });
+  });
+
+  const heartbeatInterval = setInterval(() => {
+    for (const client of wss.clients) {
+      const meta = socketMetaMap.get(client);
+      if (!meta) continue;
+      if (!meta.isAlive) {
+        client.terminate();
+        continue;
+      }
+      meta.isAlive = false;
+      client.ping();
+    }
+    evictStaleRooms();
+  }, 25_000);
+
+  wss.on('close', () => {
+    clearInterval(heartbeatInterval);
+  });
+}

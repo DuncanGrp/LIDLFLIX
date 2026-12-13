@@ -1,8 +1,10 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'fs';
+import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { attachWatchPartyServer } from './server/watchParty.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -162,8 +164,10 @@ function asyncRoute(
 
 async function startServer() {
   const app = express();
+  const httpServer = http.createServer(app);
   app.disable('x-powered-by');
   app.use(express.json());
+  attachWatchPartyServer(app, httpServer);
 
   // Allow static deployments (e.g., GitHub Pages) to query this public TMDB proxy via VITE_API_BASE_URL
   app.use('/api/tmdb', (req, res, next) => {
@@ -458,7 +462,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Lidlflix server running on http://0.0.0.0:${PORT}`);
   });
 }

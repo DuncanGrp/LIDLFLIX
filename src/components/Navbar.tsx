@@ -1,13 +1,23 @@
-import { Search } from 'lucide-react';
+import { Search, Users } from 'lucide-react';
+import { useWatchParty } from '../context/WatchPartyContext';
 
 export type NavTab = 'home' | 'movies' | 'tv' | 'search' | 'mylist';
 
 interface NavbarProps {
   activeTab: NavTab;
   onNavigateTab: (tab: NavTab) => void;
+  onLogoClick?: () => void;
+  onOpenActiveParty?: () => void;
 }
 
-export function Navbar({ activeTab, onNavigateTab }: NavbarProps) {
+export function Navbar({
+  activeTab,
+  onNavigateTab,
+  onLogoClick,
+  onOpenActiveParty,
+}: NavbarProps) {
+  const { room, openJoinModal } = useWatchParty();
+
   const linkClass = (tab: NavTab) =>
     `whitespace-nowrap shrink-0 cursor-pointer py-1.5 text-sm font-medium border-b-2 transition-colors ${
       activeTab === tab
@@ -21,9 +31,9 @@ export function Navbar({ activeTab, onNavigateTab }: NavbarProps) {
         {/* Lidl-inspired Lidlflix Brand Wordmark */}
         <button
           type="button"
-          onClick={() => onNavigateTab('home')}
+          onClick={() => (onLogoClick ? onLogoClick() : onNavigateTab('home'))}
           className="font-display text-2xl font-extrabold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000] rounded-sm"
-          aria-label="Lidlflix Home"
+          aria-label="Lidlflix Welcome"
         >
           <span className="inline-flex items-center px-2 py-0.5 rounded bg-[#0050AA] border border-[#FFF000] leading-none">
             <span className="text-[#FFF000]">LIDL</span>
@@ -55,6 +65,30 @@ export function Navbar({ activeTab, onNavigateTab }: NavbarProps) {
             <span>Search</span>
           </button>
         </nav>
+
+        {/* Zone 3: Primary Watch Together Header Action */}
+        <div className="flex items-center shrink-0">
+          {room ? (
+            <button
+              type="button"
+              onClick={() => onOpenActiveParty?.()}
+              className="px-3.5 py-2 rounded-lg bg-[#0050AA] border border-[#FFF000] text-white text-xs font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer hover:brightness-110"
+            >
+              <Users className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+              <span className="font-mono">{room.code}</span>
+              <span className="text-[#CBD5E1] font-normal tabular-nums">({room.members.length})</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openJoinModal()}
+              className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Join Party</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Mobile Compact Navigation Row */}

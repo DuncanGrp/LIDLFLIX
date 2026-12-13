@@ -1,23 +1,35 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { JoinPartyModal } from './components/JoinPartyModal';
 import { Navbar, NavTab } from './components/Navbar';
 import { LibraryProvider, useLibrary } from './context/LibraryContext';
+import { useWatchParty, WatchPartyProvider } from './context/WatchPartyContext';
 import { ExplorePage } from './pages/ExplorePage';
 import { HomePage } from './pages/HomePage';
+import { LandingPage } from './pages/LandingPage';
 import { MovieDetailsPage } from './pages/MovieDetailsPage';
 import { TvDetailsPage } from './pages/TvDetailsPage';
 import { WatchPage } from './pages/WatchPage';
 import { MediaKind } from './types/tmdb';
+import type { WatchPartyRoomState } from './types/watchParty';
 
 type AppRoute =
-  | { view: 'home' }
+  | { view: 'landing' }
+  | { view: 'browse' }
   | { view: 'movies'; genreId?: number }
   | { view: 'tv'; genreId?: number }
   | { view: 'search'; query?: string }
   | { view: 'mylist' }
   | { view: 'movie-details'; tmdbId: number }
   | { view: 'tv-details'; tmdbId: number }
-  | { view: 'watch'; mediaType: MediaKind; tmdbId: number; season?: number; episode?: number };
+  | {
+      view: 'watch';
+      mediaType: MediaKind;
+      tmdbId: number;
+      season?: number;
+      episode?: number;
+      partyCode?: string;
+    };
 
 function parseLocationToRoute(): AppRoute {
   const rawHash = window.location.hash;
@@ -49,15 +61,20 @@ function parseLocationToRoute(): AppRoute {
     const tmdbId = Number(watchMatch[2]);
     const season = Number(params.get('s')) || 1;
     const episode = Number(params.get('e')) || 1;
+    const partyCode = (params.get('party') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     return {
       view: 'watch',
       mediaType,
       tmdbId,
       season: mediaType === 'tv' ? season : undefined,
       episode: mediaType === 'tv' ? episode : undefined,
+      partyCode: partyCode || undefined,
     };
   }
 
+  if (pathname.endsWith('/browse')) {
+    return { view: 'browse' };
+  }
   if (pathname.endsWith('/movies')) {
     const genreId = Number(params.get('genre')) || 0;
     return { view: 'movies', genreId };
@@ -73,13 +90,15 @@ function parseLocationToRoute(): AppRoute {
     return { view: 'mylist' };
   }
 
-  return { view: 'home' };
+  return { view: 'landing' };
 }
 
 function routeToHash(route: AppRoute): string {
   switch (route.view) {
-    case 'home':
+    case 'landing':
       return '#/';
+    case 'browse':
+      return '#/browse';
     case 'movies':
       return route.genreId ? `#/movies?genre=${route.genreId}` : '#/movies';
     case 'tv':
@@ -101,6 +120,7 @@ function routeToHash(route: AppRoute): string {
 
 function LidlflixRouterShell() {
   const { toastMessage, dismissToast, getHistoryEntry } = useLibrary();
+  const { room, openJoinModal } = useWatchParty();
   const [route, setRoute] = useState<AppRoute>(() => parseLocationToRoute());
 
   useEffect(() => {
@@ -129,7 +149,7 @@ function LidlflixRouterShell() {
 
   const handleNavigateTab = useCallback(
     (tab: NavTab) => {
-      if (tab === 'home') navigate({ view: 'home' });
+      if (tab === 'home') navigate({ view: 'browse' });
       else if (tab === 'movies') navigate({ view: 'movies', genreId: 0 });
       else if (tab === 'tv') navigate({ view: 'tv', genreId: 0 });
       else if (tab === 'search') navigate({ view: 'search', query: '' });
@@ -167,9 +187,48 @@ function LidlflixRouterShell() {
     if (window.history.length > 1) {
       window.history.back();
     } else {
-      navigate({ view: 'home' });
+      navigate({ view: 'browse' });
     }
   }, [navigate]);
+
+  // Auto-prompt nickname modal when opening a shared Watch Together invite URL (?party=CODE)
+  useEffect(() => {
+    if (route.view === 'watch' && route.partyCode && room?.code !== route.partyCode) {
+      openJoinModal(route.partyCode);
+    }
+  }, [openJoinModal, room?.code, route]);
+
+  const handleJoinedPartyRoom = useCallback(
+    (joinedRoom: WatchPartyRoomState) => {
+      navigate(
+        {
+          view: 'watch',
+          mediaType: joinedRoom.mediaType,
+          tmdbId: joinedRoom.tmdbId,
+          season: joinedRoom.mediaType === 'tv' ? joinedRoom.season : undefined,
+          episode: joinedRoom.mediaType === 'tv' ? joinedRoom.episode : undefined,
+        },
+        false
+      );
+    },
+    [navigate]
+  );
+
+  if (route.view === 'landing') {
+    return (
+      <>
+        <LandingPage
+          onStartWatching={() => navigate({ view: 'browse' })}
+          onJoinParty={() => openJoinModal()}
+          onBrowseMovies={() => navigate({ view: 'movies', genreId: 0 })}
+          onBrowseTv={() => navigate({ view: 'tv', genreId: 0 })}
+          onOpenSearch={() => navigate({ view: 'search', query: '' })}
+          onOpenMyList={() => navigate({ view: 'mylist' })}
+        />
+        <JoinPartyModal onJoinedRoom={handleJoinedPartyRoom} />
+      </>
+    );
+  }
 
   const activeNavTab: NavTab =
     route.view === 'movies' || route.view === 'movie-details'
@@ -184,10 +243,15 @@ function LidlflixRouterShell() {
 
   return (
     <div className="min-h-screen bg-[#07090F] text-[#F8FAFC] flex flex-col">
-      <Navbar activeTab={activeNavTab} onNavigateTab={handleNavigateTab} />
+      <Navbar
+        activeTab={activeNavTab}
+        onNavigateTab={handleNavigateTab}
+        onLogoClick={() => navigate({ view: 'landing' })}
+        onOpenActiveParty={() => room && handleJoinedPartyRoom(room)}
+      />
 
       <main className="flex-1">
-        {route.view === 'home' && (
+        {route.view === 'browse' && (
           <HomePage
             onSelectDetails={handleSelectDetails}
             onWatch={(kind, id, s, e) => handleWatch(kind, id, s, e)}
@@ -259,7 +323,7 @@ function LidlflixRouterShell() {
           <div className="flex items-center gap-5">
             <button
               type="button"
-              onClick={() => navigate({ view: 'home' })}
+              onClick={() => navigate({ view: 'browse' })}
               className="hover:text-white cursor-pointer"
             >
               Home
@@ -306,6 +370,7 @@ function LidlflixRouterShell() {
           </button>
         </div>
       )}
+      <JoinPartyModal onJoinedRoom={handleJoinedPartyRoom} />
     </div>
   );
 }
@@ -314,7 +379,9 @@ export default function App() {
   return (
     <ErrorBoundary>
       <LibraryProvider>
-        <LidlflixRouterShell />
+        <WatchPartyProvider>
+          <LidlflixRouterShell />
+        </WatchPartyProvider>
       </LibraryProvider>
     </ErrorBoundary>
   );
