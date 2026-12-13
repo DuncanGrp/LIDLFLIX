@@ -1,0 +1,323 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidHttpsOrEmpty(url) {
+      return url is string && url.size() <= 500 && (url == '' || url.matches('^https://.*'));
+    }
+
+    function isValidHttpsRequired(url) {
+      return url is string && url.size() >= 10 && url.size() <= 500 && url.matches('^https://.*');
+    }
+
+    function isValidTmdbPath(p) {
+      return p is string && p.size() <= 200 && (p == '' || p.matches('^/[a-zA-Z0-9_\\-\\.]+$'));
+    }
+
+    function isValidGenre(genre) {
+      return genre in ['Horror', 'Sci-Fi', 'Comedy', 'Mystery & Noir', 'Drama', 'Documentary', 'Action & Adventure'];
+    }
+
+    function isParentTvShow(userId, mediaId) {
+      return (
+        exists(/databases/$(database)/documents/users/$(userId)/customMedia/$(mediaId))
+        && get(/databases/$(database)/documents/users/$(userId)/customMedia/$(mediaId)).data.ownerId == request.auth.uid
+        && get(/databases/$(database)/documents/users/$(userId)/customMedia/$(mediaId)).data.mediaType == 'tv'
+      ) || (
+        existsAfter(/databases/$(database)/documents/users/$(userId)/customMedia/$(mediaId))
+        && getAfter(/databases/$(database)/documents/users/$(userId)/customMedia/$(mediaId)).data.ownerId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(userId)/customMedia/$(mediaId)).data.mediaType == 'tv'
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'photoUrl', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoUrl', 'updatedAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && isValidHttpsOrEmpty(data.photoUrl)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidWatchlistItem(data, userId, mediaId) {
+      return data.keys().hasAll([
+          'mediaId', 'ownerId', 'tmdbId', 'mediaType', 'title',
+          'posterPath', 'backdropPath', 'releaseYear', 'voteAverage', 'addedAt'
+        ])
+        && data.keys().hasOnly([
+          'mediaId', 'ownerId', 'tmdbId', 'mediaType', 'title',
+          'posterPath', 'backdropPath', 'releaseYear', 'voteAverage', 'addedAt'
+        ])
+        && data.mediaId == mediaId
+        && isValidId(data.mediaId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.tmdbId is int
+        && data.tmdbId >= 1
+        && data.mediaType in ['movie', 'tv']
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && isValidTmdbPath(data.posterPath)
+        && isValidTmdbPath(data.backdropPath)
+        && data.releaseYear is string
+        && data.releaseYear.size() <= 10
+        && data.voteAverage is number
+        && data.voteAverage >= 0
+        && data.voteAverage <= 10
+        && data.addedAt == request.time;
+    }
+
+    function isValidHistoryItem(data, userId, mediaId) {
+      return data.keys().hasAll([
+          'mediaId', 'ownerId', 'tmdbId', 'mediaType', 'title',
+          'posterPath', 'backdropPath', 'releaseYear', 'voteAverage',
+          'seasonNumber', 'episodeNumber', 'episodeTitle',
+          'progressSeconds', 'durationSeconds', 'completed', 'lastWatchedAt'
+        ])
+        && data.keys().hasOnly([
+          'mediaId', 'ownerId', 'tmdbId', 'mediaType', 'title',
+          'posterPath', 'backdropPath', 'releaseYear', 'voteAverage',
+          'seasonNumber', 'episodeNumber', 'episodeTitle',
+          'progressSeconds', 'durationSeconds', 'completed', 'lastWatchedAt'
+        ])
+        && data.mediaId == mediaId
+        && isValidId(data.mediaId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.tmdbId is int
+        && data.tmdbId >= 1
+        && data.mediaType in ['movie', 'tv']
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && isValidTmdbPath(data.posterPath)
+        && isValidTmdbPath(data.backdropPath)
+        && data.releaseYear is string
+        && data.releaseYear.size() <= 10
+        && data.voteAverage is number
+        && data.voteAverage >= 0
+        && data.voteAverage <= 10
+        && data.seasonNumber is int
+        && data.seasonNumber >= 0
+        && data.seasonNumber <= 200
+        && data.episodeNumber is int
+        && data.episodeNumber >= 0
+        && data.episodeNumber <= 2000
+        && data.episodeTitle is string
+        && data.episodeTitle.size() <= 200
+        && data.progressSeconds is number
+        && data.progressSeconds >= 0
+        && data.progressSeconds <= 86400
+        && data.durationSeconds is number
+        && data.durationSeconds >= 0
+        && data.durationSeconds <= 86400
+        && data.completed is bool
+        && data.lastWatchedAt == request.time;
+    }
+
+    function isValidCustomMediaItem(data, userId, mediaId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'mediaType', 'title', 'year', 'genre',
+          'creator', 'synopsis', 'runtimeMinutes', 'embedUrl',
+          'sourceUrl', 'posterAsset', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'mediaType', 'title', 'year', 'genre',
+          'creator', 'synopsis', 'runtimeMinutes', 'embedUrl',
+          'sourceUrl', 'posterAsset', 'createdAt', 'updatedAt'
+        ])
+        && data.id == mediaId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.mediaType in ['movie', 'tv']
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.year is int
+        && data.year >= 1888
+        && data.year <= 2100
+        && isValidGenre(data.genre)
+        && data.creator is string
+        && data.creator.size() <= 120
+        && data.synopsis is string
+        && data.synopsis.size() <= 800
+        && data.runtimeMinutes is int
+        && data.runtimeMinutes >= 1
+        && data.runtimeMinutes <= 600
+        && (
+          (data.mediaType == 'movie' && isValidHttpsRequired(data.embedUrl) && isValidHttpsRequired(data.sourceUrl))
+          || (data.mediaType == 'tv' && isValidHttpsOrEmpty(data.embedUrl) && isValidHttpsOrEmpty(data.sourceUrl))
+        )
+        && isValidHttpsOrEmpty(data.posterAsset)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCustomEpisodeItem(data, userId, mediaId, episodeId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'mediaId', 'seasonNumber', 'episodeNumber',
+          'title', 'runtimeMinutes', 'embedUrl', 'sourceUrl',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'mediaId', 'seasonNumber', 'episodeNumber',
+          'title', 'runtimeMinutes', 'embedUrl', 'sourceUrl',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == episodeId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.mediaId == mediaId
+        && isValidId(data.mediaId)
+        && data.seasonNumber is int
+        && data.seasonNumber >= 1
+        && data.seasonNumber <= 100
+        && data.episodeNumber is int
+        && data.episodeNumber >= 1
+        && data.episodeNumber <= 999
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.runtimeMinutes is int
+        && data.runtimeMinutes >= 1
+        && data.runtimeMinutes <= 600
+        && isValidHttpsRequired(data.embedUrl)
+        && isValidHttpsRequired(data.sourceUrl)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // 4. Collection Match Blocks
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming(), userId);
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']);
+      allow delete: if false;
+
+      match /watchlist/{mediaId} {
+        allow get: if isValidId(userId) && isValidId(mediaId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(mediaId) && isOwner(userId) && isValidWatchlistItem(incoming(), userId, mediaId);
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(mediaId) && isOwner(userId);
+      }
+
+      match /history/{mediaId} {
+        allow get: if isValidId(userId) && isValidId(mediaId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(mediaId) && isOwner(userId) && isValidHistoryItem(incoming(), userId, mediaId);
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(mediaId)
+          && isOwner(userId)
+          && isValidHistoryItem(incoming(), userId, mediaId)
+          && incoming().mediaId == existing().mediaId
+          && incoming().ownerId == existing().ownerId
+          && incoming().tmdbId == existing().tmdbId
+          && incoming().mediaType == existing().mediaType
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'posterPath', 'backdropPath', 'releaseYear', 'voteAverage',
+            'seasonNumber', 'episodeNumber', 'episodeTitle',
+            'progressSeconds', 'durationSeconds', 'completed', 'lastWatchedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(mediaId) && isOwner(userId);
+      }
+
+      match /customMedia/{mediaId} {
+        allow get: if isValidId(userId) && isValidId(mediaId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(mediaId)
+          && isOwner(userId)
+          && isValidCustomMediaItem(incoming(), userId, mediaId)
+          && incoming().createdAt == request.time;
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(mediaId)
+          && isOwner(userId)
+          && isValidCustomMediaItem(incoming(), userId, mediaId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().mediaType == existing().mediaType
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'year', 'genre', 'creator', 'synopsis',
+            'runtimeMinutes', 'embedUrl', 'sourceUrl', 'posterAsset', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(mediaId) && isOwner(userId);
+
+        match /episodes/{episodeId} {
+          allow get: if isValidId(userId) && isValidId(mediaId) && isValidId(episodeId) && isOwner(userId);
+          allow list: if isValidId(userId) && isValidId(mediaId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+          allow create: if isVerified()
+            && isValidId(userId)
+            && isValidId(mediaId)
+            && isValidId(episodeId)
+            && isOwner(userId)
+            && isValidCustomEpisodeItem(incoming(), userId, mediaId, episodeId)
+            && incoming().createdAt == request.time
+            && isParentTvShow(userId, mediaId);
+          allow update: if isVerified()
+            && isValidId(userId)
+            && isValidId(mediaId)
+            && isValidId(episodeId)
+            && isOwner(userId)
+            && isValidCustomEpisodeItem(incoming(), userId, mediaId, episodeId)
+            && incoming().id == existing().id
+            && incoming().ownerId == existing().ownerId
+            && incoming().mediaId == existing().mediaId
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'seasonNumber', 'episodeNumber', 'title', 'runtimeMinutes',
+              'embedUrl', 'sourceUrl', 'updatedAt'
+            ])
+            && isParentTvShow(userId, mediaId);
+          allow delete: if isVerified() && isValidId(userId) && isValidId(mediaId) && isValidId(episodeId) && isOwner(userId);
+        }
+      }
+    }
+  }
+}

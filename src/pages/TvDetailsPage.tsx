@@ -1,0 +1,429 @@
+import { useEffect, useState } from 'react';
+import { ArrowLeft, Bookmark, Check, Play, Tv, User as UserIcon } from 'lucide-react';
+import { MediaCarousel } from '../components/MediaCarousel';
+import { useLibrary } from '../context/LibraryContext';
+import {
+  getMediaTitle,
+  getMediaYear,
+  getTmdbBackdropUrl,
+  getTmdbPosterUrl,
+  getTmdbProfileUrl,
+  getTmdbStillUrl,
+  getTvAgeRating,
+  getTvDetails,
+  getTvSeasonDetails,
+} from '../services/tmdb';
+import { MediaKind, TmdbSeasonDetails, TmdbTvDetails } from '../types/tmdb';
+
+interface TvDetailsPageProps {
+  tmdbId: number;
+  onBack: () => void;
+  onWatchEpisode: (tmdbId: number, season: number, episode: number) => void;
+  onSelectDetails: (mediaType: MediaKind, tmdbId: number) => void;
+  onBrowseGenre: (mediaType: MediaKind, genreId: number) => void;
+}
+
+export function TvDetailsPage({
+  tmdbId,
+  onBack,
+  onWatchEpisode,
+  onSelectDetails,
+  onBrowseGenre,
+}: TvDetailsPageProps) {
+  const { isInWatchlist, toggleWatchlist, getHistoryEntry } = useLibrary();
+  const [tv, setTv] = useState<TmdbTvDetails | null>(null);
+  const [selectedSeason, setSelectedSeason] = useState<number>(1);
+  const [seasonDetails, setSeasonDetails] = useState<TmdbSeasonDetails | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [seasonLoading, setSeasonLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const history = getHistoryEntry('tv', tmdbId);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setErrorMsg('');
+
+    getTvDetails(tmdbId)
+      .then((data) => {
+        if (cancelled) return;
+        setTv(data);
+        const regularSeasons = (data.seasons || []).filter((s) => s.season_number >= 1);
+        const firstSeason = regularSeasons[0]?.season_number ?? data.seasons?.[0]?.season_number ?? 1;
+        const preferred =
+          history?.seasonNumber && history.seasonNumber >= 1
+            ? history.seasonNumber
+            : firstSeason;
+        setSelectedSeason(preferred);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setErrorMsg(err instanceof Error ? err.message : 'Unable to load TV show details.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tmdbId]);
+
+  useEffect(() => {
+    if (!tv) return;
+    let cancelled = false;
+    setSeasonLoading(true);
+
+    getTvSeasonDetails(tmdbId, selectedSeason)
+      .then((data) => {
+        if (!cancelled) setSeasonDetails(data);
+      })
+      .catch(() => {
+        if (!cancelled) setSeasonDetails(null);
+      })
+      .finally(() => {
+        if (!cancelled) setSeasonLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tmdbId, selectedSeason, tv]);
+
+  if (loading) {
+    return (
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-6">
+        <div className="h-[400px] rounded-2xl bg-[#0F1420] animate-pulse" />
+        <div className="h-64 rounded-2xl bg-[#0F1420] animate-pulse" />
+      </div>
+    );
+  }
+
+  if (errorMsg || !tv) {
+    return (
+      <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
+        <p className="text-sm text-red-200">{errorMsg || 'TV show not found.'}</p>
+        <button
+          type="button"
+          onClick={onBack}
+          className="px-4 py-2 rounded-lg bg-[#0050AA] text-white text-xs font-semibold cursor-pointer"
+        >
+          Go Back
+        </button>
+      </div>
+    );
+  }
+
+  const title = getMediaTitle(tv);
+  const year = getMediaYear(tv);
+  const backdropUrl = getTmdbBackdropUrl(tv.backdrop_path, 'w1280');
+  const posterUrl = getTmdbPosterUrl(tv.poster_path, 'w500');
+  const ageRating = getTvAgeRating(tv);
+  const cast = (tv.credits?.cast || []).slice(0, 12);
+  const seasons = (tv.seasons || []).filter((s) => s.episode_count > 0);
+  const episodes = seasonDetails?.episodes || [];
+  const recommendations = tv.recommendations?.results || tv.similar?.results || [];
+  const saved = isInWatchlist('tv', tv.id);
+
+  const resumeSeason = history?.seasonNumber && history.seasonNumber >= 1 ? history.seasonNumber : 1;
+  const resumeEpisode = history?.episodeNumber && history.episodeNumber >= 1 ? history.episodeNumber : 1;
+
+  return (
+    <div className="pb-20">
+      {/* Show Backdrop Header */}
+      <div className="relative bg-[#07090F] border-b border-white/10">
+        {backdropUrl && (
+          <img
+            src={backdropUrl}
+            alt={`${title} backdrop`}
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full object-cover opacity-40"
+          />
+        )}
+        <div
+          className="absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#07090F]/80 to-[#07090F]/55"
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-8 lg:py-12 space-y-8">
+          <button
+            type="button"
+            onClick={onBack}
+            className="text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </button>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+            <div className="md:col-span-4 lg:col-span-3">
+              <div className="aspect-[2/3] rounded-2xl overflow-hidden bg-[#0F1420] border border-white/15 shadow-2xl max-w-[280px]">
+                {posterUrl ? (
+                  <img
+                    src={posterUrl}
+                    alt={`${title} poster`}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center p-6 text-center">
+                    <span className="font-display text-xl font-bold text-white">{title}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="md:col-span-8 lg:col-span-9 space-y-5">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#CBD5E1] tabular-nums">
+                  <span>{year || 'TBA'}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-[#FFF000] font-semibold">
+                    TMDB {tv.vote_average > 0 ? tv.vote_average.toFixed(1) : 'NR'}
+                  </span>
+                  {ageRating && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-white">{ageRating}</span>
+                    </>
+                  )}
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {tv.number_of_seasons} {tv.number_of_seasons === 1 ? 'Season' : 'Seasons'}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{tv.number_of_episodes} Episodes</span>
+                </div>
+
+                <h1 className="font-display text-3xl sm:text-5xl font-bold text-white tracking-tight [text-wrap:balance]">
+                  {title}
+                </h1>
+              </div>
+
+              {tv.genres?.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#CBD5E1]">
+                  {tv.genres.map((g, i) => (
+                    <span key={g.id} className="inline-flex items-center gap-2">
+                      {i > 0 && <span aria-hidden="true" className="text-[#64748B]">·</span>}
+                      <button
+                        type="button"
+                        onClick={() => onBrowseGenre('tv', g.id)}
+                        className="hover:text-[#FFF000] underline-offset-4 hover:underline cursor-pointer"
+                      >
+                        {g.name}
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <p className="text-[15px] sm:text-base text-[#E2E8F0] leading-relaxed max-w-3xl">
+                {tv.overview || 'No description available.'}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => onWatchEpisode(tv.id, resumeSeason, resumeEpisode)}
+                  className="px-6 py-3 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] font-bold text-sm inline-flex items-center gap-2 cursor-pointer transition-transform active:scale-[0.98]"
+                >
+                  <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                  <span>
+                    {history?.seasonNumber
+                      ? `Resume S${String(resumeSeason).padStart(2, '0')}E${String(resumeEpisode).padStart(2, '0')}`
+                      : 'Watch S01E01'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    void toggleWatchlist({
+                      tmdbId: tv.id,
+                      mediaType: 'tv',
+                      title,
+                      posterPath: tv.poster_path,
+                      backdropPath: tv.backdrop_path,
+                      releaseYear: year,
+                      voteAverage: tv.vote_average || 0,
+                    })
+                  }
+                  className={`px-5 py-3 rounded-lg border text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors ${
+                    saved
+                      ? 'bg-[#0050AA] border-[#0050AA] text-white'
+                      : 'bg-[#0F1420] border-white/20 hover:border-white/40 text-white'
+                  }`}
+                >
+                  {saved ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
+                  <span>{saved ? 'In My List' : 'Add to My List'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Season Selector & Episodes */}
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 pt-10 space-y-12">
+        <section className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+            <h2 className="font-display text-2xl font-bold text-white">Episodes</h2>
+
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+              {seasons.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSelectedSeason(s.season_number)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                    selectedSeason === s.season_number
+                      ? 'bg-[#0050AA] border-[#0050AA] text-white'
+                      : 'bg-[#0F1420] border-white/10 text-[#CBD5E1] hover:border-white/30'
+                  }`}
+                >
+                  {s.season_number === 0 ? 'Specials' : `Season ${s.season_number}`}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {seasonLoading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-28 rounded-xl bg-[#0F1420] animate-pulse" />
+              ))}
+            </div>
+          ) : episodes.length === 0 ? (
+            <p className="text-sm text-[#94A3B8]">No episode details found for this season.</p>
+          ) : (
+            <div className="space-y-3">
+              {episodes.map((ep) => {
+                const stillUrl = getTmdbStillUrl(ep.still_path, 'w300');
+                const isLastWatched =
+                  history?.seasonNumber === ep.season_number &&
+                  history?.episodeNumber === ep.episode_number;
+
+                return (
+                  <button
+                    key={ep.id}
+                    type="button"
+                    onClick={() => onWatchEpisode(tv.id, ep.season_number, ep.episode_number)}
+                    className={`w-full text-left rounded-xl border p-3.5 sm:p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center transition-colors cursor-pointer group ${
+                      isLastWatched
+                        ? 'bg-[#0050AA]/20 border-[#0050AA]'
+                        : 'bg-[#0F1420] border-white/10 hover:border-[#0050AA]'
+                    }`}
+                  >
+                    <div className="w-full sm:w-48 aspect-video rounded-lg overflow-hidden bg-[#07090F] relative shrink-0">
+                      {stillUrl ? (
+                        <img
+                          src={stillUrl}
+                          alt={ep.name}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Tv className="w-6 h-6 text-[#64748B]" />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <span className="w-10 h-10 rounded-full bg-[#FFF000] text-[#07090F] flex items-center justify-center">
+                          <Play className="w-4 h-4 fill-current" />
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#94A3B8] tabular-nums">
+                        <span className="text-[#FFF000] font-semibold">
+                          E{String(ep.episode_number).padStart(2, '0')}
+                        </span>
+                        {ep.runtime && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{ep.runtime}m</span>
+                          </>
+                        )}
+                        {ep.air_date && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{ep.air_date}</span>
+                          </>
+                        )}
+                        {isLastWatched && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-white">Last Watched</span>
+                          </>
+                        )}
+                      </div>
+
+                      <h3 className="font-display text-base sm:text-lg font-semibold text-white group-hover:text-[#FFF000] transition-colors">
+                        {ep.name}
+                      </h3>
+
+                      <p className="text-sm text-[#CBD5E1] leading-relaxed line-clamp-2">
+                        {ep.overview || 'No episode description available.'}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {cast.length > 0 && (
+          <section className="space-y-4">
+            <h2 className="font-display text-xl font-bold text-white border-b border-white/10 pb-3">
+              Series Cast
+            </h2>
+            <div className="flex gap-4 overflow-x-auto pb-2">
+              {cast.map((member) => {
+                const photo = getTmdbProfileUrl(member.profile_path, 'w185');
+                return (
+                  <div
+                    key={member.id}
+                    className="w-32 shrink-0 bg-[#0F1420] border border-white/10 rounded-xl overflow-hidden"
+                  >
+                    <div className="aspect-[3/4] bg-[#07090F]">
+                      {photo ? (
+                        <img
+                          src={photo}
+                          alt={member.name}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <UserIcon className="w-8 h-8 text-[#64748B]" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-2.5 space-y-0.5">
+                      <p className="text-xs font-semibold text-white truncate">{member.name}</p>
+                      <p className="text-[11px] text-[#94A3B8] truncate">{member.character}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <MediaCarousel
+          title="Recommended TV Shows"
+          items={recommendations}
+          mediaKindOverride="tv"
+          onSelectDetails={onSelectDetails}
+          onQuickWatch={(_, id) => onWatchEpisode(id, 1, 1)}
+        />
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,231 @@
+import type {
+  MediaKind,
+  TmdbGenre,
+  TmdbHomeBundle,
+  TmdbMediaSummary,
+  TmdbMovieDetails,
+  TmdbPaginatedResponse,
+  TmdbPersonDetails,
+  TmdbPersonSummary,
+  TmdbSeasonDetails,
+  TmdbTvDetails,
+  TmdbVideo,
+} from '../types/tmdb';
+
+const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p';
+
+export function getTmdbPosterUrl(
+  path: string | null | undefined,
+  size: 'w185' | 'w342' | 'w500' | 'w780' = 'w500'
+): string {
+  if (!path) return '';
+  return `${TMDB_IMG_BASE}/${size}${path}`;
+}
+
+export function getTmdbBackdropUrl(
+  path: string | null | undefined,
+  size: 'w780' | 'w1280' | 'original' = 'w1280'
+): string {
+  if (!path) return '';
+  return `${TMDB_IMG_BASE}/${size}${path}`;
+}
+
+export function getTmdbStillUrl(
+  path: string | null | undefined,
+  size: 'w300' | 'w780' = 'w300'
+): string {
+  if (!path) return '';
+  return `${TMDB_IMG_BASE}/${size}${path}`;
+}
+
+export function getTmdbProfileUrl(
+  path: string | null | undefined,
+  size: 'w185' | 'h632' = 'w185'
+): string {
+  if (!path) return '';
+  return `${TMDB_IMG_BASE}/${size}${path}`;
+}
+
+export function getMediaTitle(item: Pick<TmdbMediaSummary, 'title' | 'name' | 'original_title' | 'original_name'>): string {
+  return item.title || item.name || item.original_title || item.original_name || 'Untitled';
+}
+
+export function getMediaYear(item: Pick<TmdbMediaSummary, 'release_date' | 'first_air_date'>): string {
+  const dateStr = item.release_date || item.first_air_date || '';
+  return dateStr.length >= 4 ? dateStr.slice(0, 4) : '';
+}
+
+export function inferMediaKind(item: TmdbMediaSummary, fallback: MediaKind = 'movie'): MediaKind {
+  if (item.media_type === 'tv') return 'tv';
+  if (item.media_type === 'movie') return 'movie';
+  if (item.first_air_date !== undefined && item.release_date === undefined) return 'tv';
+  if (item.name !== undefined && item.title === undefined) return 'tv';
+  return fallback;
+}
+
+export function getMovieAgeRating(movie: TmdbMovieDetails): string {
+  const results = movie.release_dates?.results || [];
+  const preferredCountries = ['US', 'GB', 'DE', 'CA'];
+  for (const country of preferredCountries) {
+    const entry = results.find((r) => r.iso_3166_1 === country);
+    const cert = entry?.release_dates?.find((d) => d.certification?.trim().length > 0)?.certification;
+    if (cert) return cert.trim();
+  }
+  for (const entry of results) {
+    const cert = entry.release_dates?.find((d) => d.certification?.trim().length > 0)?.certification;
+    if (cert) return cert.trim();
+  }
+  return '';
+}
+
+export function getTvAgeRating(tv: TmdbTvDetails): string {
+  const results = tv.content_ratings?.results || [];
+  const preferredCountries = ['US', 'GB', 'DE', 'CA'];
+  for (const country of preferredCountries) {
+    const match = results.find((r) => r.iso_3166_1 === country && r.rating?.trim().length > 0);
+    if (match) return match.rating.trim();
+  }
+  return results.find((r) => r.rating?.trim().length > 0)?.rating.trim() || '';
+}
+
+export function getMovieDirector(movie: TmdbMovieDetails): string {
+  const crew = movie.credits?.crew || [];
+  const directors = crew.filter((c) => c.job === 'Director').map((c) => c.name);
+  return directors.join(', ');
+}
+
+export function getBestTrailer(videos?: { results: TmdbVideo[] }): TmdbVideo | null {
+  const list = (videos?.results || []).filter((v) => v.site === 'YouTube' && v.key);
+  if (list.length === 0) return null;
+  return (
+    list.find((v) => v.type === 'Trailer' && v.official) ||
+    list.find((v) => v.type === 'Trailer') ||
+    list.find((v) => v.type === 'Teaser') ||
+    list[0]
+  );
+}
+
+// Client-side memory cache to keep back/forward navigation instant
+const clientCache = new Map<string, { data: unknown; expiresAt: number }>();
+
+async function apiGet<T>(url: string, ttlMs = 3 * 60 * 1000): Promise<T> {
+  const cached = clientCache.get(url);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.data as T;
+  }
+
+  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  const rawText = await res.text();
+  let payload: unknown = null;
+  try {
+    payload = rawText ? JSON.parse(rawText) : null;
+  } catch {
+    payload = null;
+  }
+
+  if (!res.ok) {
+    const errRecord = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+    const message =
+      typeof errRecord?.error === 'string'
+        ? errRecord.error
+        : `Request failed with status ${res.status}`;
+    throw new Error(message);
+  }
+
+  if (!payload || typeof payload !== 'object') {
+    throw new Error('Catalog service returned an invalid response. Please try again.');
+  }
+
+  clientCache.set(url, { data: payload, expiresAt: Date.now() + ttlMs });
+  return payload as T;
+}
+
+export async function getTmdbStatus(): Promise<{ configured: boolean }> {
+  return apiGet<{ configured: boolean }>('/api/tmdb/status', 30 * 1000);
+}
+
+export async function getTmdbHomeBundle(): Promise<TmdbHomeBundle> {
+  const bundle = await apiGet<TmdbHomeBundle>('/api/tmdb/home', 3 * 60 * 1000);
+  if (
+    !bundle ||
+    !Array.isArray(bundle.trendingMovies?.results) ||
+    !Array.isArray(bundle.popularMovies?.results)
+  ) {
+    clientCache.delete('/api/tmdb/home');
+    throw new Error('Catalog response was incomplete. Please retry.');
+  }
+  return bundle;
+}
+
+export async function getGenres(mediaType: MediaKind): Promise<TmdbGenre[]> {
+  const res = await apiGet<{ genres: TmdbGenre[] }>(`/api/tmdb/genres/${mediaType}`, 30 * 60 * 1000);
+  return res.genres || [];
+}
+
+export async function discoverByGenre(
+  mediaType: MediaKind,
+  genreId?: number | null,
+  sortBy = 'popularity.desc',
+  page = 1
+): Promise<TmdbPaginatedResponse<TmdbMediaSummary>> {
+  const params = new URLSearchParams({ sort_by: sortBy, page: String(page) });
+  if (genreId) params.set('with_genres', String(genreId));
+  return apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(
+    `/api/tmdb/discover/${mediaType}?${params.toString()}`
+  );
+}
+
+export async function searchMovies(
+  query: string,
+  page = 1
+): Promise<TmdbPaginatedResponse<TmdbMediaSummary>> {
+  const params = new URLSearchParams({ query, page: String(page) });
+  return apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(
+    `/api/tmdb/search/movie?${params.toString()}`,
+    60 * 1000
+  );
+}
+
+export async function searchTvShows(
+  query: string,
+  page = 1
+): Promise<TmdbPaginatedResponse<TmdbMediaSummary>> {
+  const params = new URLSearchParams({ query, page: String(page) });
+  return apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(
+    `/api/tmdb/search/tv?${params.toString()}`,
+    60 * 1000
+  );
+}
+
+export async function searchPeople(
+  query: string,
+  page = 1
+): Promise<TmdbPaginatedResponse<TmdbPersonSummary>> {
+  const params = new URLSearchParams({ query, page: String(page) });
+  return apiGet<TmdbPaginatedResponse<TmdbPersonSummary>>(
+    `/api/tmdb/search/person?${params.toString()}`,
+    60 * 1000
+  );
+}
+
+export async function getMovieDetails(tmdbId: number): Promise<TmdbMovieDetails> {
+  return apiGet<TmdbMovieDetails>(`/api/tmdb/movie/${tmdbId}`, 10 * 60 * 1000);
+}
+
+export async function getTvDetails(tmdbId: number): Promise<TmdbTvDetails> {
+  return apiGet<TmdbTvDetails>(`/api/tmdb/tv/${tmdbId}`, 10 * 60 * 1000);
+}
+
+export async function getTvSeasonDetails(
+  tmdbId: number,
+  seasonNumber: number
+): Promise<TmdbSeasonDetails> {
+  return apiGet<TmdbSeasonDetails>(
+    `/api/tmdb/tv/${tmdbId}/season/${seasonNumber}`,
+    10 * 60 * 1000
+  );
+}
+
+export async function getPersonDetails(personId: number): Promise<TmdbPersonDetails> {
+  return apiGet<TmdbPersonDetails>(`/api/tmdb/person/${personId}`, 15 * 60 * 1000);
+}

@@ -1,0 +1,152 @@
+export const CINESRC_ORIGIN = 'https://cinesrc.st';
+
+export type CineSrcEventType =
+  | 'cinesrc:ready'
+  | 'cinesrc:play'
+  | 'cinesrc:pause'
+  | 'cinesrc:timeupdate'
+  | 'cinesrc:seeking'
+  | 'cinesrc:seeked'
+  | 'cinesrc:ended'
+  | 'cinesrc:volumechange'
+  | 'cinesrc:nextepisode'
+  | 'cinesrc:error'
+  | 'cinesrc:response';
+
+export interface CineSrcParsedEvent {
+  type: CineSrcEventType;
+  currentTime?: number;
+  duration?: number;
+  volume?: number;
+  muted?: boolean;
+  season?: number;
+  episode?: number;
+  message?: string;
+  command?: string;
+  result?: unknown;
+}
+
+const KNOWN_CINESRC_EVENTS = new Set<CineSrcEventType>([
+  'cinesrc:ready',
+  'cinesrc:play',
+  'cinesrc:pause',
+  'cinesrc:timeupdate',
+  'cinesrc:seeking',
+  'cinesrc:seeked',
+  'cinesrc:ended',
+  'cinesrc:volumechange',
+  'cinesrc:nextepisode',
+  'cinesrc:error',
+  'cinesrc:response',
+]);
+
+export function buildCineSrcMovieUrl(
+  tmdbId: number,
+  options?: { seekSeconds?: number; accentHex?: string }
+): string {
+  const params = new URLSearchParams();
+  params.set('color', options?.accentHex || '#FFF000');
+  if (options?.seekSeconds && options.seekSeconds > 5) {
+    params.set('seek', String(Math.floor(options.seekSeconds)));
+  }
+  return `${CINESRC_ORIGIN}/embed/movie/${tmdbId}?${params.toString()}`;
+}
+
+export function buildCineSrcTvUrl(
+  tmdbId: number,
+  seasonNumber: number,
+  episodeNumber: number,
+  options?: { seekSeconds?: number; accentHex?: string }
+): string {
+  const params = new URLSearchParams();
+  params.set('s', String(Math.max(1, seasonNumber)));
+  params.set('e', String(Math.max(1, episodeNumber)));
+  params.set('color', options?.accentHex || '#FFF000');
+  if (options?.seekSeconds && options.seekSeconds > 5) {
+    params.set('seek', String(Math.floor(options.seekSeconds)));
+  }
+  return `${CINESRC_ORIGIN}/embed/tv/${tmdbId}?${params.toString()}`;
+}
+
+export type CineSrcCommand =
+  | 'play'
+  | 'pause'
+  | 'seek'
+  | 'setVolume'
+  | 'getVolume'
+  | 'getCurrentTime'
+  | 'getPlaybackRate';
+
+export function sendCineSrcCommand(
+  iframe: HTMLIFrameElement | null,
+  command: CineSrcCommand,
+  args: unknown[] = []
+): void {
+  if (!iframe?.contentWindow) return;
+  try {
+    iframe.contentWindow.postMessage(
+      {
+        type: 'cinesrc:command',
+        command,
+        args,
+      },
+      CINESRC_ORIGIN
+    );
+  } catch {
+    // Ignore cross-window errors if iframe is unloading
+  }
+}
+
+function toFiniteNumber(val: unknown): number | undefined {
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (typeof val === 'string' && val.trim() !== '') {
+    const parsed = Number(val);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
+}
+
+/**
+ * Parses incoming window.postMessage payloads from CineSRC safely.
+ * Caller MUST verify event.origin === CINESRC_ORIGIN before passing data.
+ */
+export function parseCineSrcMessage(event: MessageEvent): CineSrcParsedEvent | null {
+  if (event.origin !== CINESRC_ORIGIN) return null;
+
+  let raw = event.data;
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+
+  if (!raw || typeof raw !== 'object') return null;
+  const record = raw as Record<string, unknown>;
+  const rawType = typeof record.type === 'string' ? record.type : typeof record.event === 'string' ? record.event : '';
+  if (!KNOWN_CINESRC_EVENTS.has(rawType as CineSrcEventType)) {
+    return null;
+  }
+
+  const nested =
+    record.data && typeof record.data === 'object'
+      ? (record.data as Record<string, unknown>)
+      : record;
+
+  return {
+    type: rawType as CineSrcEventType,
+    currentTime: toFiniteNumber(nested.currentTime ?? nested.time ?? record.currentTime),
+    duration: toFiniteNumber(nested.duration ?? record.duration),
+    volume: toFiniteNumber(nested.volume ?? record.volume),
+    muted: typeof (nested.muted ?? record.muted) === 'boolean' ? Boolean(nested.muted ?? record.muted) : undefined,
+    season: toFiniteNumber(nested.season ?? nested.s ?? record.season),
+    episode: toFiniteNumber(nested.episode ?? nested.e ?? record.episode),
+    message:
+      typeof (nested.message ?? nested.error ?? record.message) === 'string'
+        ? String(nested.message ?? nested.error ?? record.message)
+        : undefined,
+    command: typeof record.command === 'string' ? record.command : undefined,
+    result: record.result,
+  };
+}

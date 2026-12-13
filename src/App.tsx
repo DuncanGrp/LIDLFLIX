@@ -1,0 +1,306 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { Navbar, NavTab } from './components/Navbar';
+import { LibraryProvider, useLibrary } from './context/LibraryContext';
+import { ExplorePage } from './pages/ExplorePage';
+import { HomePage } from './pages/HomePage';
+import { MovieDetailsPage } from './pages/MovieDetailsPage';
+import { TvDetailsPage } from './pages/TvDetailsPage';
+import { WatchPage } from './pages/WatchPage';
+import { MediaKind } from './types/tmdb';
+
+type AppRoute =
+  | { view: 'home' }
+  | { view: 'movies'; genreId?: number }
+  | { view: 'tv'; genreId?: number }
+  | { view: 'search'; query?: string }
+  | { view: 'mylist' }
+  | { view: 'movie-details'; tmdbId: number }
+  | { view: 'tv-details'; tmdbId: number }
+  | { view: 'watch'; mediaType: MediaKind; tmdbId: number; season?: number; episode?: number };
+
+function parseLocationToRoute(): AppRoute {
+  const { pathname, search } = window.location;
+  const params = new URLSearchParams(search);
+
+  const movieMatch = pathname.match(/^\/movie\/(\d+)$/);
+  if (movieMatch) {
+    return { view: 'movie-details', tmdbId: Number(movieMatch[1]) };
+  }
+
+  const tvMatch = pathname.match(/^\/tv\/(\d+)$/);
+  if (tvMatch) {
+    return { view: 'tv-details', tmdbId: Number(tvMatch[1]) };
+  }
+
+  const watchMatch = pathname.match(/^\/watch\/(movie|tv)\/(\d+)$/);
+  if (watchMatch) {
+    const mediaType = watchMatch[1] as MediaKind;
+    const tmdbId = Number(watchMatch[2]);
+    const season = Number(params.get('s')) || 1;
+    const episode = Number(params.get('e')) || 1;
+    return {
+      view: 'watch',
+      mediaType,
+      tmdbId,
+      season: mediaType === 'tv' ? season : undefined,
+      episode: mediaType === 'tv' ? episode : undefined,
+    };
+  }
+
+  if (pathname === '/movies') {
+    const genreId = Number(params.get('genre')) || 0;
+    return { view: 'movies', genreId };
+  }
+  if (pathname === '/tv') {
+    const genreId = Number(params.get('genre')) || 0;
+    return { view: 'tv', genreId };
+  }
+  if (pathname === '/search') {
+    return { view: 'search', query: params.get('q') || '' };
+  }
+  if (pathname === '/my-list') {
+    return { view: 'mylist' };
+  }
+
+  return { view: 'home' };
+}
+
+function routeToUrl(route: AppRoute): string {
+  switch (route.view) {
+    case 'home':
+      return '/';
+    case 'movies':
+      return route.genreId ? `/movies?genre=${route.genreId}` : '/movies';
+    case 'tv':
+      return route.genreId ? `/tv?genre=${route.genreId}` : '/tv';
+    case 'search':
+      return route.query ? `/search?q=${encodeURIComponent(route.query)}` : '/search';
+    case 'mylist':
+      return '/my-list';
+    case 'movie-details':
+      return `/movie/${route.tmdbId}`;
+    case 'tv-details':
+      return `/tv/${route.tmdbId}`;
+    case 'watch':
+      return route.mediaType === 'tv'
+        ? `/watch/tv/${route.tmdbId}?s=${route.season || 1}&e=${route.episode || 1}`
+        : `/watch/movie/${route.tmdbId}`;
+  }
+}
+
+function LidlflixRouterShell() {
+  const { toastMessage, dismissToast, getHistoryEntry } = useLibrary();
+  const [route, setRoute] = useState<AppRoute>(() => parseLocationToRoute());
+
+  useEffect(() => {
+    const onPopState = () => {
+      setRoute(parseLocationToRoute());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigate = useCallback((nextRoute: AppRoute, replace = false) => {
+    const nextUrl = routeToUrl(nextRoute);
+    if (replace) {
+      window.history.replaceState({}, '', nextUrl);
+    } else {
+      window.history.pushState({}, '', nextUrl);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    setRoute(nextRoute);
+  }, []);
+
+  const handleNavigateTab = useCallback(
+    (tab: NavTab) => {
+      if (tab === 'home') navigate({ view: 'home' });
+      else if (tab === 'movies') navigate({ view: 'movies', genreId: 0 });
+      else if (tab === 'tv') navigate({ view: 'tv', genreId: 0 });
+      else if (tab === 'search') navigate({ view: 'search', query: '' });
+      else if (tab === 'mylist') navigate({ view: 'mylist' });
+    },
+    [navigate]
+  );
+
+  const handleSelectDetails = useCallback(
+    (mediaType: MediaKind, tmdbId: number) => {
+      navigate(
+        mediaType === 'tv'
+          ? { view: 'tv-details', tmdbId }
+          : { view: 'movie-details', tmdbId }
+      );
+    },
+    [navigate]
+  );
+
+  const handleWatch = useCallback(
+    (mediaType: MediaKind, tmdbId: number, season?: number, episode?: number, replace = false) => {
+      if (mediaType === 'tv') {
+        const hist = getHistoryEntry('tv', tmdbId);
+        const targetSeason = season ?? (hist?.seasonNumber && hist.seasonNumber >= 1 ? hist.seasonNumber : 1);
+        const targetEpisode = episode ?? (hist?.episodeNumber && hist.episodeNumber >= 1 ? hist.episodeNumber : 1);
+        navigate({ view: 'watch', mediaType: 'tv', tmdbId, season: targetSeason, episode: targetEpisode }, replace);
+      } else {
+        navigate({ view: 'watch', mediaType: 'movie', tmdbId }, replace);
+      }
+    },
+    [getHistoryEntry, navigate]
+  );
+
+  const handleBack = useCallback(() => {
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      navigate({ view: 'home' });
+    }
+  }, [navigate]);
+
+  const activeNavTab: NavTab =
+    route.view === 'movies' || route.view === 'movie-details'
+      ? 'movies'
+      : route.view === 'tv' || route.view === 'tv-details'
+        ? 'tv'
+        : route.view === 'search'
+          ? 'search'
+          : route.view === 'mylist'
+            ? 'mylist'
+            : 'home';
+
+  return (
+    <div className="min-h-screen bg-[#07090F] text-[#F8FAFC] flex flex-col">
+      <Navbar activeTab={activeNavTab} onNavigateTab={handleNavigateTab} />
+
+      <main className="flex-1">
+        {route.view === 'home' && (
+          <HomePage
+            onSelectDetails={handleSelectDetails}
+            onWatch={(kind, id, s, e) => handleWatch(kind, id, s, e)}
+            onOpenSearch={(q) => navigate({ view: 'search', query: q })}
+            onBrowseGenre={(kind, genreId) =>
+              navigate(kind === 'tv' ? { view: 'tv', genreId } : { view: 'movies', genreId })
+            }
+          />
+        )}
+
+        {(route.view === 'movies' ||
+          route.view === 'tv' ||
+          route.view === 'search' ||
+          route.view === 'mylist') && (
+          <ExplorePage
+            mode={route.view}
+            initialGenreId={route.view === 'movies' || route.view === 'tv' ? route.genreId : 0}
+            initialQuery={route.view === 'search' ? route.query : ''}
+            onSelectDetails={handleSelectDetails}
+            onWatch={(kind, id) => handleWatch(kind, id)}
+          />
+        )}
+
+        {route.view === 'movie-details' && (
+          <MovieDetailsPage
+            tmdbId={route.tmdbId}
+            onBack={handleBack}
+            onWatchMovie={(id) => handleWatch('movie', id)}
+            onSelectDetails={handleSelectDetails}
+            onBrowseGenre={(kind, genreId) =>
+              navigate(kind === 'tv' ? { view: 'tv', genreId } : { view: 'movies', genreId })
+            }
+          />
+        )}
+
+        {route.view === 'tv-details' && (
+          <TvDetailsPage
+            tmdbId={route.tmdbId}
+            onBack={handleBack}
+            onWatchEpisode={(id, s, e) => handleWatch('tv', id, s, e)}
+            onSelectDetails={handleSelectDetails}
+            onBrowseGenre={(kind, genreId) =>
+              navigate(kind === 'tv' ? { view: 'tv', genreId } : { view: 'movies', genreId })
+            }
+          />
+        )}
+
+        {route.view === 'watch' && (
+          <WatchPage
+            mediaType={route.mediaType}
+            tmdbId={route.tmdbId}
+            season={route.season}
+            episode={route.episode}
+            onReturnToDetails={handleSelectDetails}
+            onSelectDetails={handleSelectDetails}
+            onChangeWatchTarget={(kind, id, s, e, replace) =>
+              handleWatch(kind, id, s, e, replace)
+            }
+          />
+        )}
+      </main>
+
+      <footer className="border-t border-white/10 py-8 px-5 sm:px-6 lg:px-10">
+        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">
+          <p>
+            <span className="font-display font-bold text-[#FFF000]">LIDL</span>
+            <span className="font-display font-bold text-white">FLIX</span> — Metadata provided by TMDB.
+          </p>
+          <div className="flex items-center gap-5">
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'home' })}
+              className="hover:text-white cursor-pointer"
+            >
+              Home
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'movies', genreId: 0 })}
+              className="hover:text-white cursor-pointer"
+            >
+              Movies
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'tv', genreId: 0 })}
+              className="hover:text-white cursor-pointer"
+            >
+              TV Shows
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'mylist' })}
+              className="hover:text-white cursor-pointer"
+            >
+              My List
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-50 max-w-sm bg-[#0F1420] border border-[#0050AA] text-white px-4 py-3 rounded-xl shadow-2xl flex items-center justify-between gap-3 text-xs font-medium"
+        >
+          <span>{toastMessage}</span>
+          <button
+            type="button"
+            onClick={dismissToast}
+            className="text-[#94A3B8] hover:text-white cursor-pointer"
+            aria-label="Dismiss notification"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <LibraryProvider>
+        <LidlflixRouterShell />
+      </LibraryProvider>
+    </ErrorBoundary>
+  );
+}

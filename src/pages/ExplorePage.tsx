@@ -1,0 +1,562 @@
+import { useEffect, useState } from 'react';
+import { ArrowLeft, Search, User as UserIcon, X } from 'lucide-react';
+import { TmdbMediaCard } from '../components/TmdbMediaCard';
+import { useLibrary } from '../context/LibraryContext';
+import {
+  discoverByGenre,
+  getGenres,
+  getMediaTitle,
+  getPersonDetails,
+  getTmdbProfileUrl,
+  inferMediaKind,
+  searchMovies,
+  searchPeople,
+  searchTvShows,
+} from '../services/tmdb';
+import {
+  MediaKind,
+  TmdbGenre,
+  TmdbMediaSummary,
+  TmdbPersonDetails,
+  TmdbPersonSummary,
+} from '../types/tmdb';
+
+export type ExploreMode = 'movies' | 'tv' | 'search' | 'mylist';
+
+interface ExplorePageProps {
+  mode: ExploreMode;
+  initialGenreId?: number;
+  initialQuery?: string;
+  onSelectDetails: (mediaType: MediaKind, tmdbId: number) => void;
+  onWatch: (mediaType: MediaKind, tmdbId: number) => void;
+}
+
+export function ExplorePage({
+  mode,
+  initialGenreId = 0,
+  initialQuery = '',
+  onSelectDetails,
+  onWatch,
+}: ExplorePageProps) {
+  const { watchlist } = useLibrary();
+
+  // Browse state (movies / tv)
+  const [genres, setGenres] = useState<TmdbGenre[]>([]);
+  const [selectedGenreId, setSelectedGenreId] = useState<number>(initialGenreId);
+  const [sortBy, setSortBy] = useState<string>('popularity.desc');
+  const [browseItems, setBrowseItems] = useState<TmdbMediaSummary[]>([]);
+  const [browsePage, setBrowsePage] = useState(1);
+  const [browseTotalPages, setBrowseTotalPages] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // Search state
+  const [queryText, setQueryText] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
+  const [searchScope, setSearchScope] = useState<'movie' | 'tv' | 'person'>('movie');
+  const [movieResults, setMovieResults] = useState<TmdbMediaSummary[]>([]);
+  const [tvResults, setTvResults] = useState<TmdbMediaSummary[]>([]);
+  const [personResults, setPersonResults] = useState<TmdbPersonSummary[]>([]);
+  const [selectedPerson, setSelectedPerson] = useState<TmdbPersonDetails | null>(null);
+  const [personLoading, setPersonLoading] = useState(false);
+
+  useEffect(() => {
+    setSelectedGenreId(initialGenreId);
+    setBrowsePage(1);
+  }, [initialGenreId, mode]);
+
+  useEffect(() => {
+    if (initialQuery) {
+      setQueryText(initialQuery);
+      setDebouncedQuery(initialQuery);
+    }
+  }, [initialQuery]);
+
+  // Debounce search input
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQuery(queryText.trim()), 320);
+    return () => window.clearTimeout(t);
+  }, [queryText]);
+
+  // Load genres for movies/tv mode
+  useEffect(() => {
+    if (mode !== 'movies' && mode !== 'tv') return;
+    const kind: MediaKind = mode === 'tv' ? 'tv' : 'movie';
+    let cancelled = false;
+    getGenres(kind)
+      .then((list) => {
+        if (!cancelled) setGenres(list);
+      })
+      .catch(() => {
+        if (!cancelled) setGenres([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode]);
+
+  // Load browse results for movies/tv
+  useEffect(() => {
+    if (mode !== 'movies' && mode !== 'tv') return;
+    const kind: MediaKind = mode === 'tv' ? 'tv' : 'movie';
+    let cancelled = false;
+    setLoading(true);
+    setErrorMsg('');
+
+    discoverByGenre(kind, selectedGenreId || null, sortBy, browsePage)
+      .then((res) => {
+        if (!cancelled) {
+          setBrowseItems(res.results || []);
+          setBrowseTotalPages(Math.min(500, res.total_pages || 1));
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setErrorMsg(err instanceof Error ? err.message : 'Failed to load catalog.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, selectedGenreId, sortBy, browsePage]);
+
+  // Execute search across Movies, TV Shows, and People
+  useEffect(() => {
+    if (mode !== 'search') return;
+    if (!debouncedQuery) {
+      setMovieResults([]);
+      setTvResults([]);
+      setPersonResults([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    setErrorMsg('');
+    setSelectedPerson(null);
+
+    Promise.all([
+      searchMovies(debouncedQuery, 1),
+      searchTvShows(debouncedQuery, 1),
+      searchPeople(debouncedQuery, 1),
+    ])
+      .then(([movies, tv, people]) => {
+        if (!cancelled) {
+          setMovieResults(movies.results || []);
+          setTvResults(tv.results || []);
+          setPersonResults(people.results || []);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setErrorMsg(err instanceof Error ? err.message : 'Search request failed.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, debouncedQuery]);
+
+  const openPerson = async (personId: number) => {
+    setPersonLoading(true);
+    try {
+      const details = await getPersonDetails(personId);
+      setSelectedPerson(details);
+    } catch {
+      // Ignore transient lookup error
+    } finally {
+      setPersonLoading(false);
+    }
+  };
+
+  if (mode === 'mylist') {
+    const asSummaries: TmdbMediaSummary[] = watchlist.map((w) => ({
+      id: w.tmdbId,
+      media_type: w.mediaType,
+      title: w.mediaType === 'movie' ? w.title : undefined,
+      name: w.mediaType === 'tv' ? w.title : undefined,
+      overview: '',
+      poster_path: w.posterPath || null,
+      backdrop_path: w.backdropPath || null,
+      release_date: w.mediaType === 'movie' ? w.releaseYear : undefined,
+      first_air_date: w.mediaType === 'tv' ? w.releaseYear : undefined,
+      vote_average: w.voteAverage,
+      vote_count: 0,
+      popularity: 0,
+    }));
+
+    return (
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-6">
+        <div className="border-b border-white/10 pb-4 flex items-baseline justify-between gap-4">
+          <div>
+            <h1 className="font-display text-3xl font-bold text-white">My List</h1>
+            <p className="text-sm text-[#94A3B8] mt-1">
+              Your saved TMDB movies and TV series, synced across devices when signed in.
+            </p>
+          </div>
+          <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
+            {asSummaries.length} {asSummaries.length === 1 ? 'title' : 'titles'}
+          </span>
+        </div>
+
+        {asSummaries.length === 0 ? (
+          <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-10 text-center space-y-2">
+            <p className="font-display text-lg font-semibold text-white">Your My List is empty</p>
+            <p className="text-sm text-[#94A3B8]">
+              Use the bookmark icon on any movie or TV show to save it for later.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
+            {asSummaries.map((item) => (
+              <TmdbMediaCard
+                key={`${item.media_type}_${item.id}`}
+                item={item}
+                onSelectDetails={onSelectDetails}
+                onQuickWatch={onWatch}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (mode === 'search') {
+    const activeCount =
+      searchScope === 'movie'
+        ? movieResults.length
+        : searchScope === 'tv'
+          ? tvResults.length
+          : personResults.length;
+
+    return (
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-8">
+        <div className="space-y-4">
+          <h1 className="font-display text-3xl font-bold text-white">Search TMDB</h1>
+          <div className="relative max-w-2xl">
+            <Search
+              className="w-5 h-5 text-[#94A3B8] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              autoFocus
+              value={queryText}
+              onChange={(e) => setQueryText(e.target.value)}
+              placeholder="Type a movie title, TV show, or actor/director name..."
+              aria-label="Search movies, TV shows, and people"
+              className="w-full pl-12 pr-10 py-3.5 rounded-xl bg-[#0F1420] border border-white/15 focus:border-[#0050AA] focus:outline-none text-base text-white placeholder:text-[#64748B]"
+            />
+            {queryText && (
+              <button
+                type="button"
+                onClick={() => setQueryText('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white p-1 cursor-pointer"
+                aria-label="Clear search"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {(
+              [
+                { id: 'movie', label: `Movies (${movieResults.length})` },
+                { id: 'tv', label: `TV Shows (${tvResults.length})` },
+                { id: 'person', label: `People (${personResults.length})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setSearchScope(tab.id);
+                  setSelectedPerson(null);
+                }}
+                className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                  searchScope === tab.id
+                    ? 'bg-[#FFF000] text-[#07090F]'
+                    : 'bg-[#0F1420] border border-white/10 text-[#94A3B8] hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {errorMsg && (
+          <div className="p-4 rounded-xl bg-[#E60A14]/15 border border-[#E60A14]/40 text-sm text-red-200">
+            {errorMsg}
+          </div>
+        )}
+
+        {personLoading && (
+          <p className="text-sm text-[#94A3B8]">Loading person filmography...</p>
+        )}
+
+        {selectedPerson ? (
+          <div className="space-y-6 bg-[#0F1420] border border-white/10 rounded-2xl p-6">
+            <button
+              type="button"
+              onClick={() => setSelectedPerson(null)}
+              className="text-xs font-semibold text-[#FFF000] inline-flex items-center gap-1.5 cursor-pointer hover:underline"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to people results</span>
+            </button>
+
+            <div className="flex flex-col sm:flex-row gap-6 items-start">
+              {selectedPerson.profile_path ? (
+                <img
+                  src={getTmdbProfileUrl(selectedPerson.profile_path, 'w185')}
+                  alt={selectedPerson.name}
+                  referrerPolicy="no-referrer"
+                  className="w-28 h-36 rounded-xl object-cover shrink-0 border border-white/10"
+                />
+              ) : (
+                <div className="w-28 h-36 rounded-xl bg-[#07090F] flex items-center justify-center shrink-0">
+                  <UserIcon className="w-8 h-8 text-[#94A3B8]" />
+                </div>
+              )}
+              <div className="space-y-2">
+                <h2 className="font-display text-2xl font-bold text-white">{selectedPerson.name}</h2>
+                <p className="text-xs font-mono text-[#94A3B8]">
+                  {selectedPerson.known_for_department}
+                  {selectedPerson.place_of_birth ? ` · ${selectedPerson.place_of_birth}` : ''}
+                </p>
+                {selectedPerson.biography && (
+                  <p className="text-sm text-[#CBD5E1] leading-relaxed line-clamp-4 max-w-3xl">
+                    {selectedPerson.biography}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="font-display text-lg font-semibold text-white">Known For</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-4">
+                {(selectedPerson.combined_credits?.cast || [])
+                  .filter((c) => c.media_type === 'movie' || c.media_type === 'tv')
+                  .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+                  .slice(0, 12)
+                  .map((credit) => (
+                    <TmdbMediaCard
+                      key={`${credit.media_type}_${credit.id}`}
+                      item={credit}
+                      onSelectDetails={onSelectDetails}
+                      onQuickWatch={onWatch}
+                    />
+                  ))}
+              </div>
+            </div>
+          </div>
+        ) : !debouncedQuery ? (
+          <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-10 text-center">
+            <p className="text-sm text-[#94A3B8]">
+              Start typing above to search live across TMDB Movies, TV Shows, and People.
+            </p>
+          </div>
+        ) : loading ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="aspect-[2/3] rounded-xl bg-[#0F1420] animate-pulse" />
+            ))}
+          </div>
+        ) : activeCount === 0 ? (
+          <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-10 text-center">
+            <p className="text-sm text-[#94A3B8]">
+              No {searchScope === 'movie' ? 'movies' : searchScope === 'tv' ? 'TV shows' : 'people'} matched &ldquo;{debouncedQuery}&rdquo;.
+            </p>
+          </div>
+        ) : searchScope === 'person' ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
+            {personResults.map((person) => {
+              const photo = getTmdbProfileUrl(person.profile_path, 'w185');
+              const knownTitles = (person.known_for || [])
+                .map((k) => getMediaTitle(k))
+                .slice(0, 2)
+                .join(', ');
+
+              return (
+                <button
+                  key={person.id}
+                  type="button"
+                  onClick={() => void openPerson(person.id)}
+                  className="bg-[#0F1420] border border-white/10 hover:border-[#0050AA] rounded-xl overflow-hidden text-left transition-transform hover:-translate-y-1 cursor-pointer"
+                >
+                  <div className="aspect-[2/3] bg-[#07090F]">
+                    {photo ? (
+                      <img
+                        src={photo}
+                        alt={person.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <UserIcon className="w-10 h-10 text-[#64748B]" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-3 space-y-0.5">
+                    <p className="font-display text-sm font-semibold text-white truncate">
+                      {person.name}
+                    </p>
+                    <p className="text-xs text-[#94A3B8] truncate">
+                      {person.known_for_department || 'Cast & Crew'}
+                    </p>
+                    {knownTitles && (
+                      <p className="text-[11px] text-[#64748B] truncate">{knownTitles}</p>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
+            {(searchScope === 'movie' ? movieResults : tvResults).map((item) => (
+              <TmdbMediaCard
+                key={`${searchScope}_${item.id}`}
+                item={item}
+                mediaKindOverride={searchScope === 'tv' ? 'tv' : 'movie'}
+                onSelectDetails={onSelectDetails}
+                onQuickWatch={onWatch}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Movies or TV Shows genre browser
+  const kind: MediaKind = mode === 'tv' ? 'tv' : 'movie';
+
+  return (
+    <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-white">
+            {kind === 'tv' ? 'TV Shows' : 'Movies'}
+          </h1>
+          <p className="text-sm text-[#94A3B8] mt-0.5">
+            Filter live TMDB {kind === 'tv' ? 'television series' : 'feature films'} by genre.
+          </p>
+        </div>
+
+        <select
+          value={sortBy}
+          onChange={(e) => {
+            setSortBy(e.target.value);
+            setBrowsePage(1);
+          }}
+          aria-label="Sort order"
+          className="px-3.5 py-2 rounded-lg bg-[#0F1420] border border-white/15 text-xs font-medium text-white"
+        >
+          <option value="popularity.desc">Most Popular</option>
+          <option value="vote_average.desc">Top Rated</option>
+          <option value={kind === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'}>
+            Newest Releases
+          </option>
+        </select>
+      </div>
+
+      {/* Genre Buttons */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedGenreId(0);
+            setBrowsePage(1);
+          }}
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+            selectedGenreId === 0
+              ? 'bg-[#FFF000] border-[#FFF000] text-[#07090F]'
+              : 'bg-[#0F1420] border-white/10 text-[#CBD5E1] hover:border-white/30'
+          }`}
+        >
+          All Genres
+        </button>
+        {genres.map((g) => (
+          <button
+            key={g.id}
+            type="button"
+            onClick={() => {
+              setSelectedGenreId(g.id);
+              setBrowsePage(1);
+            }}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+              selectedGenreId === g.id
+                ? 'bg-[#0050AA] border-[#0050AA] text-white'
+                : 'bg-[#0F1420] border-white/10 text-[#CBD5E1] hover:border-white/30'
+            }`}
+          >
+            {g.name}
+          </button>
+        ))}
+      </div>
+
+      {errorMsg && (
+        <div className="p-4 rounded-xl bg-[#E60A14]/15 border border-[#E60A14]/40 text-sm text-red-200">
+          {errorMsg}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
+          {Array.from({ length: 12 }).map((_, idx) => (
+            <div key={idx} className="aspect-[2/3] rounded-xl bg-[#0F1420] animate-pulse" />
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
+            {browseItems.map((item) => (
+              <TmdbMediaCard
+                key={`${kind}_${item.id}`}
+                item={item}
+                mediaKindOverride={inferMediaKind(item, kind)}
+                onSelectDetails={onSelectDetails}
+                onQuickWatch={onWatch}
+              />
+            ))}
+          </div>
+
+          <div className="flex items-center justify-center gap-3 pt-4">
+            <button
+              type="button"
+              disabled={browsePage <= 1}
+              onClick={() => setBrowsePage((p) => Math.max(1, p - 1))}
+              className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 text-xs font-medium text-white disabled:opacity-40 cursor-pointer"
+            >
+              Previous
+            </button>
+            <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
+              Page {browsePage} of {browseTotalPages}
+            </span>
+            <button
+              type="button"
+              disabled={browsePage >= browseTotalPages}
+              onClick={() => setBrowsePage((p) => Math.min(browseTotalPages, p + 1))}
+              className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 text-xs font-medium text-white disabled:opacity-40 cursor-pointer"
+            >
+              Next
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

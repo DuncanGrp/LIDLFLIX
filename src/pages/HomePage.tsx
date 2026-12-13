@@ -1,0 +1,457 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Play, Search, X } from 'lucide-react';
+import { FeaturedHero } from '../components/FeaturedHero';
+import { MediaCarousel } from '../components/MediaCarousel';
+import { useLibrary } from '../context/LibraryContext';
+import {
+  getMovieDetails,
+  getTmdbHomeBundle,
+  getTmdbPosterUrl,
+  getTvDetails,
+} from '../services/tmdb';
+import { MediaKind, TmdbHomeBundle, TmdbMediaSummary } from '../types/tmdb';
+
+interface HomePageProps {
+  onSelectDetails: (mediaType: MediaKind, tmdbId: number) => void;
+  onWatch: (mediaType: MediaKind, tmdbId: number, season?: number, episode?: number) => void;
+  onOpenSearch: (initialQuery: string) => void;
+  onBrowseGenre: (mediaType: MediaKind, genreId: number) => void;
+}
+
+export function HomePage({
+  onSelectDetails,
+  onWatch,
+  onOpenSearch,
+  onBrowseGenre,
+}: HomePageProps) {
+  const { history, watchlist, removeFromHistory } = useLibrary();
+
+  const [bundle, setBundle] = useState<TmdbHomeBundle | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [quickQuery, setQuickQuery] = useState('');
+  const [topRatedTab, setTopRatedTab] = useState<'all' | 'movie' | 'tv'>('all');
+  const [personalizedRecs, setPersonalizedRecs] = useState<TmdbMediaSummary[]>([]);
+  const [recSeedTitle, setRecSeedTitle] = useState<string>('');
+
+  const loadHome = async () => {
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const data = await getTmdbHomeBundle();
+      setBundle(data);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to load TMDB catalog right now.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadHome();
+  }, []);
+
+  // Dynamically populate "Recommended For You" from user's latest watched/saved title or top trending
+  useEffect(() => {
+    if (!bundle) return;
+    let cancelled = false;
+
+    const seed = history[0]
+      ? { id: history[0].tmdbId, type: history[0].mediaType, title: history[0].title }
+      : watchlist[0]
+        ? { id: watchlist[0].tmdbId, type: watchlist[0].mediaType, title: watchlist[0].title }
+        : bundle.trendingMovies?.results?.[0]
+          ? {
+              id: bundle.trendingMovies.results[0].id,
+              type: 'movie' as MediaKind,
+              title: bundle.trendingMovies.results[0].title || 'Trending',
+            }
+          : null;
+
+    if (!seed) return;
+
+    (async () => {
+      try {
+        if (seed.type === 'movie') {
+          const details = await getMovieDetails(seed.id);
+          if (!cancelled) {
+            const recs = details.recommendations?.results?.length
+              ? details.recommendations.results
+              : details.similar?.results || [];
+            setPersonalizedRecs(recs.map((r) => ({ ...r, media_type: 'movie' })));
+            setRecSeedTitle(history[0] || watchlist[0] ? seed.title : '');
+          }
+        } else {
+          const details = await getTvDetails(seed.id);
+          if (!cancelled) {
+            const recs = details.recommendations?.results?.length
+              ? details.recommendations.results
+              : details.similar?.results || [];
+            setPersonalizedRecs(recs.map((r) => ({ ...r, media_type: 'tv' })));
+            setRecSeedTitle(history[0] || watchlist[0] ? seed.title : '');
+          }
+        }
+      } catch {
+        // Silently fall back to trending movies if recommendation lookup fails
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [bundle, history, watchlist]);
+
+  const recentlyReleased = useMemo(() => {
+    if (!bundle) return [];
+    const seen = new Set<number>();
+    const combined: TmdbMediaSummary[] = [];
+    const nowPlaying = bundle.nowPlayingMovies?.results ?? [];
+    const upcoming = bundle.upcomingMovies?.results ?? [];
+    for (const m of [...nowPlaying, ...upcoming]) {
+      if (!seen.has(m.id)) {
+        seen.add(m.id);
+        combined.push({ ...m, media_type: 'movie' });
+      }
+    }
+    return combined;
+  }, [bundle]);
+
+  const topRatedItems = useMemo(() => {
+    if (!bundle) return [];
+    const movies = (bundle.topRatedMovies?.results ?? []).map((m) => ({
+      ...m,
+      media_type: 'movie' as const,
+    }));
+    const tv = (bundle.topRatedTv?.results ?? []).map((t) => ({
+      ...t,
+      media_type: 'tv' as const,
+    }));
+    if (topRatedTab === 'movie') return movies;
+    if (topRatedTab === 'tv') return tv;
+    const interleaved: TmdbMediaSummary[] = [];
+    const len = Math.max(movies.length, tv.length);
+    for (let i = 0; i < len; i++) {
+      if (movies[i]) interleaved.push(movies[i]);
+      if (tv[i]) interleaved.push(tv[i]);
+    }
+    return interleaved;
+  }, [bundle, topRatedTab]);
+
+  const handleQuickSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (quickQuery.trim()) {
+      onOpenSearch(quickQuery.trim());
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-10">
+        <div className="h-[440px] rounded-2xl bg-[#0F1420] border border-white/10 animate-pulse" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-5">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="aspect-[2/3] rounded-xl bg-[#0F1420] animate-pulse" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (errorMsg || !bundle) {
+    return (
+      <div className="max-w-2xl mx-auto px-6 py-20 text-center space-y-5">
+        <div className="bg-[#0F1420] border border-[#E60A14]/40 rounded-2xl p-8 space-y-4">
+          <h1 className="font-display text-2xl font-bold text-white">TMDB Connection Needed</h1>
+          <p className="text-sm text-[#CBD5E1] leading-relaxed">
+            {errorMsg || 'Could not load TMDB catalog.'}
+          </p>
+          <p className="text-xs text-[#94A3B8]">
+            Ensure <span className="font-mono text-[#FFF000]">TMDB_API_KEY</span> or{' '}
+            <span className="font-mono text-[#FFF000]">TMDB_ACCESS_TOKEN</span> is set in your server Secrets.
+          </p>
+          <button
+            type="button"
+            onClick={() => void loadHome()}
+            className="px-5 py-2.5 rounded-lg bg-[#FFF000] text-[#07090F] font-bold text-sm cursor-pointer"
+          >
+            Retry Connection
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const trendingMovies = bundle.trendingMovies?.results ?? [];
+  const trendingAll = bundle.trendingAll?.results ?? [];
+  const popularMovies = bundle.popularMovies?.results ?? [];
+  const popularTv = bundle.popularTv?.results ?? [];
+  const movieGenres = bundle.movieGenres?.genres ?? [];
+
+  const recommendedList =
+    personalizedRecs.length > 0 ? personalizedRecs : trendingMovies;
+
+  return (
+    <div className="pb-20">
+      {/* 1. Featured Movies Hero */}
+      <FeaturedHero
+        items={trendingMovies}
+        onWatch={(kind, id) => onWatch(kind, id)}
+        onSelectDetails={onSelectDetails}
+      />
+
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 space-y-12">
+        {/* Quick Global Search & Genre Strip */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#0F1420] border border-white/10 rounded-2xl p-4">
+          <form onSubmit={handleQuickSearchSubmit} className="relative flex-1 max-w-lg">
+            <Search
+              className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={quickQuery}
+              onChange={(e) => setQuickQuery(e.target.value)}
+              placeholder="Search TMDB movies, TV shows, or actors..."
+              aria-label="Search TMDB movies, TV shows, or actors"
+              className="w-full pl-10 pr-24 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+            />
+            <button
+              type="submit"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3.5 py-1.5 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white text-xs font-semibold cursor-pointer"
+            >
+              Search
+            </button>
+          </form>
+
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
+            {movieGenres.slice(0, 7).map((genre) => (
+              <button
+                key={genre.id}
+                type="button"
+                onClick={() => onBrowseGenre('movie', genre.id)}
+                className="px-3 py-1.5 rounded-lg bg-[#07090F] border border-white/10 hover:border-[#FFF000] text-xs font-medium text-[#CBD5E1] hover:text-white whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              >
+                {genre.name}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 2. Continue Watching */}
+        <section className="space-y-4">
+          <div className="flex items-end justify-between gap-4 border-b border-white/10 pb-3">
+            <div>
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
+                Continue Watching
+              </h2>
+              <p className="text-xs text-[#94A3B8] mt-0.5">
+                Pick up right where you left off across movies and episodes.
+              </p>
+            </div>
+            {history.length > 0 && (
+              <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
+                {history.length} {history.length === 1 ? 'title' : 'titles'}
+              </span>
+            )}
+          </div>
+
+          {history.length === 0 ? (
+            <div className="rounded-xl bg-[#0F1420] border border-white/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p className="text-sm text-[#94A3B8]">
+                Start watching any movie or TV episode and your CineSRC playback timestamp will save here automatically.
+              </p>
+              {trendingMovies[0] && (
+                <button
+                  type="button"
+                  onClick={() => onWatch('movie', trendingMovies[0].id)}
+                  className="px-4 py-2 rounded-lg bg-[#FFF000] text-[#07090F] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Start Watching Now
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {history.slice(0, 8).map((entry) => {
+                const poster = getTmdbPosterUrl(entry.posterPath, 'w185');
+                const pct =
+                  entry.durationSeconds > 0
+                    ? Math.min(100, Math.round((entry.progressSeconds / entry.durationSeconds) * 100))
+                    : 0;
+                const minsLeft =
+                  entry.durationSeconds > entry.progressSeconds
+                    ? Math.max(1, Math.round((entry.durationSeconds - entry.progressSeconds) / 60))
+                    : 0;
+
+                return (
+                  <div
+                    key={entry.mediaId}
+                    className="bg-[#0F1420] border border-white/10 hover:border-[#0050AA] rounded-xl p-3 flex items-center gap-3 transition-colors"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onWatch(
+                          entry.mediaType,
+                          entry.tmdbId,
+                          entry.seasonNumber || undefined,
+                          entry.episodeNumber || undefined
+                        )
+                      }
+                      className="w-14 h-20 rounded-lg overflow-hidden bg-[#07090F] shrink-0 cursor-pointer"
+                      aria-label={`Resume ${entry.title}`}
+                    >
+                      {poster ? (
+                        <img
+                          src={poster}
+                          alt={entry.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-xs font-mono text-[#94A3B8]">
+                          {entry.mediaType.toUpperCase()}
+                        </div>
+                      )}
+                    </button>
+
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onSelectDetails(entry.mediaType, entry.tmdbId)}
+                        className="font-display text-sm font-semibold text-white hover:text-[#FFF000] truncate block w-full text-left cursor-pointer"
+                      >
+                        {entry.title}
+                      </button>
+                      <p className="text-xs font-mono text-[#94A3B8] tabular-nums truncate">
+                        {entry.mediaType === 'tv' && entry.seasonNumber > 0
+                          ? `S${String(entry.seasonNumber).padStart(2, '0')}E${String(entry.episodeNumber).padStart(2, '0')}`
+                          : entry.releaseYear || 'Movie'}
+                        {minsLeft > 0 ? ` · ${minsLeft}m left` : entry.completed ? ' · Completed' : ''}
+                      </p>
+                      <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-[#FFF000]"
+                          style={{ width: `${Math.max(pct, entry.completed ? 100 : 8)}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onWatch(
+                            entry.mediaType,
+                            entry.tmdbId,
+                            entry.seasonNumber || undefined,
+                            entry.episodeNumber || undefined
+                          )
+                        }
+                        className="w-8 h-8 rounded-lg bg-[#FFF000] text-[#07090F] flex items-center justify-center cursor-pointer hover:brightness-95"
+                        title="Resume"
+                        aria-label={`Resume ${entry.title}`}
+                      >
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void removeFromHistory(entry.mediaId)}
+                        className="w-8 h-8 rounded-lg bg-[#07090F] border border-white/10 text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer"
+                        title="Remove"
+                        aria-label={`Remove ${entry.title} from Continue Watching`}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* 3. Trending Now */}
+        <MediaCarousel
+          title="Trending Now"
+          subtitle="Movies and series surging on TMDB today."
+          items={trendingAll.filter((i) => i.media_type !== 'person')}
+          onSelectDetails={onSelectDetails}
+          onQuickWatch={(kind, id) => onWatch(kind, id)}
+        />
+
+        {/* 4. Popular Movies */}
+        <MediaCarousel
+          title="Popular Movies"
+          items={popularMovies}
+          mediaKindOverride="movie"
+          onSelectDetails={onSelectDetails}
+          onQuickWatch={(kind, id) => onWatch(kind, id)}
+          actionLabel="Explore All Movies"
+          onActionClick={() => onBrowseGenre('movie', 0)}
+        />
+
+        {/* 5. Popular TV Shows */}
+        <MediaCarousel
+          title="Popular TV Shows"
+          items={popularTv}
+          mediaKindOverride="tv"
+          onSelectDetails={onSelectDetails}
+          onQuickWatch={(kind, id) => onWatch(kind, id, 1, 1)}
+          actionLabel="Explore All TV Shows"
+          onActionClick={() => onBrowseGenre('tv', 0)}
+        />
+
+        {/* 6. Recently Released */}
+        <MediaCarousel
+          title="Recently Released"
+          subtitle="Now playing in theaters and upcoming releases."
+          items={recentlyReleased}
+          mediaKindOverride="movie"
+          onSelectDetails={onSelectDetails}
+          onQuickWatch={(kind, id) => onWatch(kind, id)}
+        />
+
+        {/* 7. Top Rated (with Movie/TV switch) */}
+        <MediaCarousel
+          title="Top Rated"
+          subtitle="Highest-rated cinema and television on TMDB."
+          items={topRatedItems}
+          onSelectDetails={onSelectDetails}
+          onQuickWatch={(kind, id) => onWatch(kind, id)}
+          headerControls={
+            <div className="flex items-center gap-1 p-1 bg-[#0F1420] border border-white/10 rounded-lg mr-1">
+              {(['all', 'movie', 'tv'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setTopRatedTab(tab)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                    topRatedTab === tab ? 'bg-[#0050AA] text-white' : 'text-[#94A3B8] hover:text-white'
+                  }`}
+                >
+                  {tab === 'all' ? 'All' : tab === 'movie' ? 'Movies' : 'TV'}
+                </button>
+              ))}
+            </div>
+          }
+        />
+
+        {/* 8. Recommended For You */}
+        <MediaCarousel
+          title="Recommended For You"
+          subtitle={
+            recSeedTitle
+              ? `Based on ${recSeedTitle}`
+              : 'Curated dynamically from TMDB recommendations'
+          }
+          items={recommendedList}
+          onSelectDetails={onSelectDetails}
+          onQuickWatch={(kind, id) => onWatch(kind, id)}
+        />
+      </div>
+    </div>
+  );
+}

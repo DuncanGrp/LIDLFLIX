@@ -1,0 +1,454 @@
+import 'dotenv/config';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.PORT) || 3000;
+const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+
+interface CacheEntry {
+  data: unknown;
+  expiresAt: number;
+}
+
+const tmdbCache = new Map<string, CacheEntry>();
+const MAX_CACHE_ENTRIES = 500;
+
+function getTmdbCredentials(): { apiKey: string; accessToken: string } {
+  return {
+    apiKey: (process.env.TMDB_API_KEY || '').trim(),
+    accessToken: (process.env.TMDB_ACCESS_TOKEN || '').trim(),
+  };
+}
+
+function isTmdbConfigured(): boolean {
+  const { apiKey, accessToken } = getTmdbCredentials();
+  return Boolean(accessToken || apiKey);
+}
+
+function getFromCache(key: string): unknown | null {
+  const entry = tmdbCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    tmdbCache.delete(key);
+    return null;
+  }
+  return entry.data;
+}
+
+function setInCache(key: string, data: unknown, ttlMs: number): void {
+  if (tmdbCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = tmdbCache.keys().next().value;
+    if (oldestKey) tmdbCache.delete(oldestKey);
+  }
+  tmdbCache.set(key, {
+    data,
+    expiresAt: Date.now() + ttlMs,
+  });
+}
+
+class TmdbHttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function fetchTmdb(
+  tmdbPath: string,
+  params: Record<string, string> = {},
+  ttlMs = 5 * 60 * 1000
+): Promise<unknown> {
+  const { apiKey, accessToken } = getTmdbCredentials();
+  if (!accessToken && !apiKey) {
+    throw new TmdbHttpError(
+      503,
+      'TMDB credentials are not configured on the server. Add TMDB_API_KEY or TMDB_ACCESS_TOKEN in Secrets.'
+    );
+  }
+
+  const searchParams = new URLSearchParams();
+  searchParams.set('language', 'en-US');
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== '') {
+      searchParams.set(k, v);
+    }
+  }
+
+  const cacheKey = `${tmdbPath}?${searchParams.toString()}`;
+  const cached = getFromCache(cacheKey);
+  if (cached !== null) {
+    return cached;
+  }
+
+  if (!accessToken && apiKey) {
+    searchParams.set('api_key', apiKey);
+  }
+
+  const targetUrl = `${TMDB_BASE_URL}${tmdbPath}?${searchParams.toString()}`;
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  };
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
+
+  const attemptRequest = async (): Promise<globalThis.Response> => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      return await fetch(targetUrl, { headers, signal: controller.signal });
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+
+  let res = await attemptRequest();
+  if (res.status === 429) {
+    const retryAfterSec = Math.min(2, Math.max(1, Number(res.headers.get('retry-after')) || 1));
+    await new Promise((r) => setTimeout(r, retryAfterSec * 1000));
+    res = await attemptRequest();
+  }
+
+  if (!res.ok) {
+    if (res.status === 401) {
+      throw new TmdbHttpError(401, 'TMDB API authentication failed. Please verify your TMDB secret.');
+    }
+    if (res.status === 404) {
+      throw new TmdbHttpError(404, 'Requested TMDB resource was not found.');
+    }
+    if (res.status === 429) {
+      throw new TmdbHttpError(429, 'TMDB rate limit reached. Please try again shortly.');
+    }
+    throw new TmdbHttpError(res.status, `TMDB request failed with status ${res.status}.`);
+  }
+
+  const data = await res.json();
+  setInCache(cacheKey, data, ttlMs);
+  return data;
+}
+
+function parsePositiveInt(raw: string | undefined, max = 999999999): number | null {
+  if (!raw || !/^\d{1,10}$/.test(raw)) return null;
+  const num = Number(raw);
+  if (!Number.isSafeInteger(num) || num < 0 || num > max) return null;
+  return num;
+}
+
+function parsePage(raw: unknown): string {
+  if (typeof raw !== 'string') return '1';
+  const parsed = parsePositiveInt(raw, 500);
+  return parsed && parsed >= 1 ? String(parsed) : '1';
+}
+
+function parseGenres(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  if (!/^\d+(,\d+)*$/.test(raw) || raw.length > 100) return '';
+  return raw;
+}
+
+function asyncRoute(
+  handler: (req: Request, res: Response) => Promise<void>
+) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    handler(req, res).catch(next);
+  };
+}
+
+async function startServer() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json());
+
+  // Health & TMDB readiness check (never exposes secrets)
+  app.get('/api/tmdb/status', (_req, res) => {
+    res.json({ configured: isTmdbConfigured() });
+  });
+
+  // Aggregated homepage payload for fast single-roundtrip rendering
+  app.get(
+    '/api/tmdb/home',
+    asyncRoute(async (_req, res) => {
+      const [
+        trendingMovies,
+        trendingAll,
+        popularMovies,
+        popularTv,
+        topRatedMovies,
+        topRatedTv,
+        upcomingMovies,
+        nowPlayingMovies,
+        movieGenres,
+        tvGenres,
+      ] = await Promise.all([
+        fetchTmdb('/trending/movie/week', { page: '1' }, 5 * 60 * 1000),
+        fetchTmdb('/trending/all/day', { page: '1' }, 5 * 60 * 1000),
+        fetchTmdb('/movie/popular', { page: '1' }, 5 * 60 * 1000),
+        fetchTmdb('/tv/popular', { page: '1' }, 5 * 60 * 1000),
+        fetchTmdb('/movie/top_rated', { page: '1' }, 10 * 60 * 1000),
+        fetchTmdb('/tv/top_rated', { page: '1' }, 10 * 60 * 1000),
+        fetchTmdb('/movie/upcoming', { page: '1' }, 10 * 60 * 1000),
+        fetchTmdb('/movie/now_playing', { page: '1' }, 5 * 60 * 1000),
+        fetchTmdb('/genre/movie/list', {}, 60 * 60 * 1000),
+        fetchTmdb('/genre/tv/list', {}, 60 * 60 * 1000),
+      ]);
+
+      res.json({
+        trendingMovies,
+        trendingAll,
+        popularMovies,
+        popularTv,
+        topRatedMovies,
+        topRatedTv,
+        upcomingMovies,
+        nowPlayingMovies,
+        movieGenres,
+        tvGenres,
+      });
+    })
+  );
+
+  // Trending
+  app.get(
+    '/api/tmdb/trending/:mediaType/:timeWindow',
+    asyncRoute(async (req, res) => {
+      const mediaType = req.params.mediaType;
+      const timeWindow = req.params.timeWindow;
+      if (!['all', 'movie', 'tv'].includes(mediaType) || !['day', 'week'].includes(timeWindow)) {
+        res.status(400).json({ error: 'Invalid trending media type or time window.' });
+        return;
+      }
+      const data = await fetchTmdb(
+        `/trending/${mediaType}/${timeWindow}`,
+        { page: parsePage(req.query.page) },
+        5 * 60 * 1000
+      );
+      res.json(data);
+    })
+  );
+
+  // Movie & TV lists
+  const ALLOWED_MOVIE_LISTS = new Set(['popular', 'top_rated', 'upcoming', 'now_playing']);
+  app.get(
+    '/api/tmdb/movie/list/:category',
+    asyncRoute(async (req, res) => {
+      const { category } = req.params;
+      if (!ALLOWED_MOVIE_LISTS.has(category)) {
+        res.status(400).json({ error: 'Invalid movie list category.' });
+        return;
+      }
+      const data = await fetchTmdb(
+        `/movie/${category}`,
+        { page: parsePage(req.query.page) },
+        5 * 60 * 1000
+      );
+      res.json(data);
+    })
+  );
+
+  const ALLOWED_TV_LISTS = new Set(['popular', 'top_rated', 'on_the_air', 'airing_today']);
+  app.get(
+    '/api/tmdb/tv/list/:category',
+    asyncRoute(async (req, res) => {
+      const { category } = req.params;
+      if (!ALLOWED_TV_LISTS.has(category)) {
+        res.status(400).json({ error: 'Invalid TV list category.' });
+        return;
+      }
+      const data = await fetchTmdb(
+        `/tv/${category}`,
+        { page: parsePage(req.query.page) },
+        5 * 60 * 1000
+      );
+      res.json(data);
+    })
+  );
+
+  // Genres
+  app.get(
+    '/api/tmdb/genres/:mediaType',
+    asyncRoute(async (req, res) => {
+      const { mediaType } = req.params;
+      if (mediaType !== 'movie' && mediaType !== 'tv') {
+        res.status(400).json({ error: 'Invalid genre media type.' });
+        return;
+      }
+      const data = await fetchTmdb(`/genre/${mediaType}/list`, {}, 60 * 60 * 1000);
+      res.json(data);
+    })
+  );
+
+  // Discover by genre
+  app.get(
+    '/api/tmdb/discover/:mediaType',
+    asyncRoute(async (req, res) => {
+      const { mediaType } = req.params;
+      if (mediaType !== 'movie' && mediaType !== 'tv') {
+        res.status(400).json({ error: 'Invalid discover media type.' });
+        return;
+      }
+      const allowedSorts = new Set([
+        'popularity.desc',
+        'vote_average.desc',
+        'primary_release_date.desc',
+        'first_air_date.desc',
+      ]);
+      const rawSort = typeof req.query.sort_by === 'string' ? req.query.sort_by : 'popularity.desc';
+      const sortBy = allowedSorts.has(rawSort) ? rawSort : 'popularity.desc';
+      const genres = parseGenres(req.query.with_genres);
+
+      const params: Record<string, string> = {
+        page: parsePage(req.query.page),
+        sort_by: sortBy,
+        include_adult: 'false',
+      };
+      if (genres) params.with_genres = genres;
+      if (sortBy === 'vote_average.desc') params['vote_count.gte'] = '200';
+
+      const data = await fetchTmdb(`/discover/${mediaType}`, params, 5 * 60 * 1000);
+      res.json(data);
+    })
+  );
+
+  // Search (movie, tv, person, multi)
+  app.get(
+    '/api/tmdb/search/:searchType',
+    asyncRoute(async (req, res) => {
+      const { searchType } = req.params;
+      if (!['movie', 'tv', 'person', 'multi'].includes(searchType)) {
+        res.status(400).json({ error: 'Invalid search type.' });
+        return;
+      }
+      const rawQuery = typeof req.query.query === 'string' ? req.query.query.trim() : '';
+      if (!rawQuery || rawQuery.length > 120) {
+        res.status(400).json({ error: 'Search query must be between 1 and 120 characters.' });
+        return;
+      }
+      const data = await fetchTmdb(
+        `/search/${searchType}`,
+        {
+          query: rawQuery,
+          page: parsePage(req.query.page),
+          include_adult: 'false',
+        },
+        2 * 60 * 1000
+      );
+      res.json(data);
+    })
+  );
+
+  // Movie Details (with credits, videos, release_dates, recommendations, similar)
+  app.get(
+    '/api/tmdb/movie/:id',
+    asyncRoute(async (req, res) => {
+      const id = parsePositiveInt(req.params.id);
+      if (!id) {
+        res.status(400).json({ error: 'Invalid movie ID.' });
+        return;
+      }
+      const data = await fetchTmdb(
+        `/movie/${id}`,
+        { append_to_response: 'credits,videos,release_dates,recommendations,similar' },
+        15 * 60 * 1000
+      );
+      res.json(data);
+    })
+  );
+
+  // TV Show Details (with credits, videos, content_ratings, recommendations, similar)
+  app.get(
+    '/api/tmdb/tv/:id',
+    asyncRoute(async (req, res) => {
+      const id = parsePositiveInt(req.params.id);
+      if (!id) {
+        res.status(400).json({ error: 'Invalid TV show ID.' });
+        return;
+      }
+      const data = await fetchTmdb(
+        `/tv/${id}`,
+        { append_to_response: 'credits,videos,content_ratings,recommendations,similar' },
+        15 * 60 * 1000
+      );
+      res.json(data);
+    })
+  );
+
+  // TV Season Episodes
+  app.get(
+    '/api/tmdb/tv/:id/season/:seasonNumber',
+    asyncRoute(async (req, res) => {
+      const id = parsePositiveInt(req.params.id);
+      const seasonNumber = parsePositiveInt(req.params.seasonNumber, 200);
+      if (!id || seasonNumber === null) {
+        res.status(400).json({ error: 'Invalid TV show ID or season number.' });
+        return;
+      }
+      const data = await fetchTmdb(`/tv/${id}/season/${seasonNumber}`, {}, 15 * 60 * 1000);
+      res.json(data);
+    })
+  );
+
+  // Person Details + Filmography
+  app.get(
+    '/api/tmdb/person/:id',
+    asyncRoute(async (req, res) => {
+      const id = parsePositiveInt(req.params.id);
+      if (!id) {
+        res.status(400).json({ error: 'Invalid person ID.' });
+        return;
+      }
+      const data = await fetchTmdb(
+        `/person/${id}`,
+        { append_to_response: 'combined_credits' },
+        30 * 60 * 1000
+      );
+      res.json(data);
+    })
+  );
+
+  // Ensure unmatched /api/* routes return JSON 404 instead of SPA index.html
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  // API error handler
+  app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof TmdbHttpError) {
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
+    console.error('TMDB proxy error:', err instanceof Error ? err.message : 'Unknown error');
+    res.status(502).json({ error: 'Failed to reach TMDB service. Please try again shortly.' });
+  });
+
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      const indexFile = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexFile)) {
+        res.sendFile(indexFile);
+      } else {
+        res.status(404).send('Build output not found.');
+      }
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Lidlflix server running on http://0.0.0.0:${PORT}`);
+  });
+}
+
+void startServer();

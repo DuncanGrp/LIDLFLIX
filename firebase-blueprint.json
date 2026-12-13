@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private owner-scoped profile for a signed-in Lidlflix user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "photoUrl", "updatedAt"]
+    },
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "A TMDB movie or TV show saved to the user's My List.",
+      "type": "object",
+      "properties": {
+        "mediaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tmdbId": {
+          "type": "number"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["movie", "tv"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "posterPath": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "backdropPath": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "releaseYear": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "voteAverage": {
+          "type": "number"
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "mediaId",
+        "ownerId",
+        "tmdbId",
+        "mediaType",
+        "title",
+        "posterPath",
+        "backdropPath",
+        "releaseYear",
+        "voteAverage",
+        "addedAt"
+      ]
+    },
+    "HistoryItem": {
+      "title": "HistoryItem",
+      "description": "Continue-watching playback state and CineSRC progress seconds for a TMDB title.",
+      "type": "object",
+      "properties": {
+        "mediaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tmdbId": {
+          "type": "number"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["movie", "tv"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "posterPath": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "backdropPath": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "releaseYear": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "voteAverage": {
+          "type": "number"
+        },
+        "seasonNumber": {
+          "type": "number"
+        },
+        "episodeNumber": {
+          "type": "number"
+        },
+        "episodeTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "progressSeconds": {
+          "type": "number"
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "lastWatchedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "mediaId",
+        "ownerId",
+        "tmdbId",
+        "mediaType",
+        "title",
+        "posterPath",
+        "backdropPath",
+        "releaseYear",
+        "voteAverage",
+        "seasonNumber",
+        "episodeNumber",
+        "episodeTitle",
+        "progressSeconds",
+        "durationSeconds",
+        "completed",
+        "lastWatchedAt"
+      ]
+    },
+    "CustomMediaItem": {
+      "title": "CustomMediaItem",
+      "description": "Legacy user custom media collection retained for security coverage.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mediaType": { "type": "string", "enum": ["movie", "tv"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 }
+      },
+      "required": ["id", "ownerId", "mediaType", "title"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Owner-scoped user profile record."
+    },
+    "/users/{userId}/watchlist/{mediaId}": {
+      "schema": { "$ref": "WatchlistItem" },
+      "description": "User My List bookmarks for TMDB movies and TV shows."
+    },
+    "/users/{userId}/history/{mediaId}": {
+      "schema": { "$ref": "HistoryItem" },
+      "description": "Continue-watching playback progress and TV episode tracking."
+    },
+    "/users/{userId}/customMedia/{mediaId}": {
+      "schema": { "$ref": "CustomMediaItem" },
+      "description": "Retained user custom media collection."
+    }
+  }
+}
