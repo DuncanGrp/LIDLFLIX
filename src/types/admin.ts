@@ -1,5 +1,10 @@
-export type FeedbackTopic = 'Title Request' | 'Playback Feedback' | 'General Question';
+export type FeedbackTopic =
+  | 'Title Request'
+  | 'Playback Feedback'
+  | 'Video Not Playing'
+  | 'General Question';
 export type FeedbackStatus = 'pending' | 'added';
+
 
 export interface FeedbackSubmission {
   id: string;

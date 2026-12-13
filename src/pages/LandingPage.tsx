@@ -614,6 +614,7 @@ export function LandingPage({
                   >
                     <option value="Title Request">Title Request</option>
                     <option value="Playback Feedback">Playback Feedback</option>
+                    <option value="Video Not Playing">Video Not Playing</option>
                     <option value="General Question">General Question</option>
                   </select>
                 </label>

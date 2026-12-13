@@ -276,6 +276,7 @@ export function attachAdminRoutes(app: Express): void {
     const allowedTopics: FeedbackTopic[] = [
       'Title Request',
       'Playback Feedback',
+      'Video Not Playing',
       'General Question',
     ];
     const topic: FeedbackTopic = allowedTopics.includes(topicRaw as FeedbackTopic)
