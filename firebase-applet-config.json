@@ -3,6 +3,7 @@
   "appId": "1:302343941035:web:284236fe94a6e44e1d40ee",
   "apiKey": "AIzaSyDoUkTBR4N91g0Zg12VkzEUEuzlwMi6RKw",
   "authDomain": "cryptic-catalyst-4cf5x.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-2ca6d8c7-0982-4c80-9b4b-18d1423213ff",
   "storageBucket": "cryptic-catalyst-4cf5x.firebasestorage.app",
   "messagingSenderId": "302343941035",
   "measurementId": "",

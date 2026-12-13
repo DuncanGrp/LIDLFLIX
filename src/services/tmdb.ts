@@ -107,7 +107,26 @@ export function getBestTrailer(videos?: { results: TmdbVideo[] }): TmdbVideo | n
 
 // Client-side memory cache to keep back/forward navigation instant
 const clientCache = new Map<string, { data: unknown; expiresAt: number }>();
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const STATIC_BACKEND_FALLBACK = 'https://lidlflix.onrender.com';
+
+function resolveApiBase(): string {
+  const configured = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (configured) return configured;
+
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname.toLowerCase();
+    if (
+      host === 'lidlflix.co.uk' ||
+      host === 'www.lidlflix.co.uk' ||
+      host.endsWith('.github.io')
+    ) {
+      return STATIC_BACKEND_FALLBACK;
+    }
+  }
+  return '';
+}
+
+const API_BASE = resolveApiBase();
 
 async function apiGet<T>(url: string, ttlMs = 3 * 60 * 1000): Promise<T> {
   const fullUrl = url.startsWith('/') ? `${API_BASE}${url}` : url;
