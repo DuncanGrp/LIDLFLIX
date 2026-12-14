@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AccountModal } from './components/AccountModal';
+import { AuthModal } from './components/AuthModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { JoinPartyModal } from './components/JoinPartyModal';
 import { Navbar, NavTab } from './components/Navbar';
+import { AccountProvider } from './context/AccountContext';
 import { AdminProvider, useAdmin } from './context/AdminContext';
 import { LibraryProvider, useLibrary } from './context/LibraryContext';
 import { useWatchParty, WatchPartyProvider } from './context/WatchPartyContext';
@@ -254,6 +257,33 @@ function LidlflixRouterShell() {
     [navigate]
   );
 
+  const toastEl = toastMessage ? (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-5 right-5 z-50 max-w-sm bg-[#0F1420] border border-[#0050AA] text-white px-4 py-3 rounded-xl shadow-2xl flex items-center justify-between gap-3 text-xs font-medium"
+    >
+      <span>{toastMessage}</span>
+      <button
+        type="button"
+        onClick={dismissToast}
+        className="text-[#94A3B8] hover:text-white cursor-pointer"
+        aria-label="Dismiss notification"
+      >
+        Dismiss
+      </button>
+    </div>
+  ) : null;
+
+  const globalModals = (
+    <>
+      <JoinPartyModal onJoinedRoom={handleJoinedPartyRoom} />
+      <AuthModal />
+      <AccountModal onOpenMyList={() => navigate({ view: 'mylist' })} />
+      {toastEl}
+    </>
+  );
+
   if (route.view === 'landing') {
     return (
       <>
@@ -267,7 +297,7 @@ function LidlflixRouterShell() {
           onOpenMyList={() => navigate({ view: 'mylist' })}
           onOpenAdmin={() => navigate({ view: 'admin' })}
         />
-        <JoinPartyModal onJoinedRoom={handleJoinedPartyRoom} />
+        {globalModals}
       </>
     );
   }
@@ -431,24 +461,7 @@ function LidlflixRouterShell() {
         </div>
       </footer>
 
-      {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 max-w-sm bg-[#0F1420] border border-[#0050AA] text-white px-4 py-3 rounded-xl shadow-2xl flex items-center justify-between gap-3 text-xs font-medium"
-        >
-          <span>{toastMessage}</span>
-          <button
-            type="button"
-            onClick={dismissToast}
-            className="text-[#94A3B8] hover:text-white cursor-pointer"
-            aria-label="Dismiss notification"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-      <JoinPartyModal onJoinedRoom={handleJoinedPartyRoom} />
+      {globalModals}
     </div>
   );
 }
@@ -457,11 +470,13 @@ export default function App() {
   return (
     <ErrorBoundary>
       <AdminProvider>
-        <LibraryProvider>
-          <WatchPartyProvider>
-            <LidlflixRouterShell />
-          </WatchPartyProvider>
-        </LibraryProvider>
+        <AccountProvider>
+          <LibraryProvider>
+            <WatchPartyProvider>
+              <LidlflixRouterShell />
+            </WatchPartyProvider>
+          </LibraryProvider>
+        </AccountProvider>
       </AdminProvider>
     </ErrorBoundary>
   );

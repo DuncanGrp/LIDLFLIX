@@ -1,4 +1,5 @@
-import { Search, Users } from 'lucide-react';
+import { LogIn, Search, User, Users } from 'lucide-react';
+import { useAccount } from '../context/AccountContext';
 import { useWatchParty } from '../context/WatchPartyContext';
 
 export type NavTab = 'home' | 'movies' | 'tv' | 'surprise' | 'search' | 'mylist';
@@ -16,6 +17,7 @@ export function Navbar({
   onLogoClick,
   onOpenActiveParty,
 }: NavbarProps) {
+  const { user, openAuthModal, openAccountModal } = useAccount();
   const { room, openJoinModal } = useWatchParty();
 
   const linkClass = (tab: NavTab) =>
@@ -27,7 +29,7 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 bg-[#07090F]/92 backdrop-blur-md border-b border-white/10">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-6">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4 sm:gap-6">
         {/* Lidl-inspired Lidlflix Brand Wordmark */}
         <button
           type="button"
@@ -69,8 +71,29 @@ export function Navbar({
           </button>
         </nav>
 
-        {/* Zone 3: Primary Watch Together Header Action */}
-        <div className="flex items-center shrink-0">
+        {/* Zone 3: Account & Watch Together Actions */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          {user ? (
+            <button
+              type="button"
+              onClick={openAccountModal}
+              className="px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              aria-label={`Account settings for ${user.displayName}`}
+            >
+              <User className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
+              <span className="max-w-[110px] truncate">{user.displayName}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openAuthModal('login')}
+              className="px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              <LogIn className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
+              <span>Sign In</span>
+            </button>
+          )}
+
           {room ? (
             <button
               type="button"
@@ -85,7 +108,7 @@ export function Navbar({
             <button
               type="button"
               onClick={() => openJoinModal()}
-              className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3.5 sm:px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Join Party</span>

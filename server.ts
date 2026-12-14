@@ -6,6 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { attachWatchPartyServer } from './server/watchParty.ts';
 import { attachAdminRoutes } from './server/adminRoutes.ts';
+import { attachUserRoutes } from './server/userRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -198,6 +199,7 @@ async function startServer() {
   app.use(express.json());
   attachWatchPartyServer(app, httpServer);
   attachAdminRoutes(app);
+  attachUserRoutes(app);
 
   // Allow static deployments (e.g., GitHub Pages) to query this public TMDB proxy via VITE_API_BASE_URL
   app.use('/api/tmdb', (req, res, next) => {

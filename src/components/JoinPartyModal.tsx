@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Users, X } from 'lucide-react';
+import { useAccount } from '../context/AccountContext';
 import { useWatchParty } from '../context/WatchPartyContext';
 import type { WatchPartyRoomState } from '../types/watchParty';
 
@@ -8,6 +9,7 @@ interface JoinPartyModalProps {
 }
 
 export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
+  const { user } = useAccount();
   const {
     isJoinModalOpen,
     prefillCode,
@@ -17,16 +19,16 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
   } = useWatchParty();
 
   const [codeInput, setCodeInput] = useState('');
-  const [nameInput, setNameInput] = useState(savedDisplayName || '');
+  const [nameInput, setNameInput] = useState(savedDisplayName || user?.displayName || '');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     if (!isJoinModalOpen) return;
     setCodeInput(prefillCode || '');
-    setNameInput(savedDisplayName || '');
+    setNameInput(savedDisplayName || user?.displayName || '');
     setErrorMsg('');
-  }, [isJoinModalOpen, prefillCode, savedDisplayName]);
+  }, [isJoinModalOpen, prefillCode, savedDisplayName, user?.displayName]);
 
   useEffect(() => {
     if (!isJoinModalOpen) return;

@@ -4,16 +4,19 @@ import {
   ChevronRight,
   Film,
   Home,
+  LogIn,
   Mail,
   Play,
   Search,
   Send,
   Shuffle,
   Tv,
+  User,
   Users,
   Zap,
 } from 'lucide-react';
 
+import { useAccount } from '../context/AccountContext';
 import { submitFeedback } from '../services/admin';
 import type { FeedbackTopic } from '../types/admin';
 
@@ -40,6 +43,7 @@ export function LandingPage({
   onOpenMyList,
   onOpenAdmin,
 }: LandingPageProps) {
+  const { user, openAuthModal, openAccountModal } = useAccount();
   const [activeNav, setActiveNav] = useState<LandingNavSection>('home');
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
@@ -157,8 +161,29 @@ export function LandingPage({
             </button>
           </nav>
 
-          {/* Zone 3: Top-Right Start Watching Action */}
-          <div className="flex items-center shrink-0">
+          {/* Zone 3: Account & Start Watching Actions */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            {user ? (
+              <button
+                type="button"
+                onClick={openAccountModal}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0F1420] border border-white/25 hover:border-[#FFF000] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                aria-label={`Account settings for ${user.displayName}`}
+              >
+                <User className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
+                <span className="max-w-[110px] truncate">{user.displayName}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAuthModal('login')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0F1420] border border-white/25 hover:border-[#FFF000] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              >
+                <LogIn className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
+                <span>Sign In</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onStartWatching}
@@ -267,6 +292,26 @@ export function LandingPage({
                 <Shuffle className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
                 <span>Surprise Me</span>
               </button>
+
+              {user ? (
+                <button
+                  type="button"
+                  onClick={openAccountModal}
+                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-[#0F1420] border border-[#0050AA] hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                >
+                  <User className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
+                  <span className="max-w-[160px] truncate">{user.displayName}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('register')}
+                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-[#0F1420] border border-white/25 hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                >
+                  <User className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
+                  <span>Create Account</span>
+                </button>
+              )}
             </div>
           </div>
 
