@@ -1,5 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { fetchCustomCatalog } from '../services/admin';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth } from '../firebase';
+import {
+  checkIsFirebaseAdmin,
+  fetchCustomCatalogFromFirestore,
+  signOutFirebaseAdmin,
+} from '../services/firebaseAdmin';
 import type { AdminCatalogItem } from '../types/admin';
 import type { TmdbMediaSummary } from '../types/tmdb';
 
@@ -38,10 +44,11 @@ export function adminItemToSummary(item: AdminCatalogItem): TmdbMediaSummary {
 }
 
 interface AdminContextValue {
-  adminToken: string | null;
+  adminUser: User | null;
+  adminAuthChecking: boolean;
   isAdminAuthenticated: boolean;
-  setAdminSession: (token: string, expiresAtMs: number) => void;
-  clearAdminSession: () => void;
+  clearAdminSession: () => Promise<void>;
+  refreshAdminStatus: () => Promise<boolean>;
   customCatalog: AdminCatalogItem[];
   customCatalogLoaded: boolean;
   refreshCustomCatalog: () => Promise<void>;
@@ -52,15 +59,48 @@ interface AdminContextValue {
 const AdminContext = createContext<AdminContextValue | null>(null);
 
 export function AdminProvider({ children }: { children: React.ReactNode }) {
-  // Strictly held in React memory — never persisted to localStorage or sessionStorage
-  const [adminToken, setAdminToken] = useState<string | null>(null);
-  const [tokenExpiresAtMs, setTokenExpiresAtMs] = useState<number>(0);
+  const [adminUser, setAdminUser] = useState<User | null>(null);
+  const [adminAuthChecking, setAdminAuthChecking] = useState(true);
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+
   const [customCatalog, setCustomCatalog] = useState<AdminCatalogItem[]>([]);
   const [customCatalogLoaded, setCustomCatalogLoaded] = useState(false);
 
+  const refreshAdminStatus = useCallback(async (): Promise<boolean> => {
+    const current = auth.currentUser;
+    if (current) {
+      try {
+        await current.reload();
+      } catch {
+        // Non-fatal
+      }
+    }
+    const ok = await checkIsFirebaseAdmin(auth.currentUser);
+    setAdminUser(auth.currentUser);
+    setIsAdminAuthenticated(ok);
+    setAdminAuthChecking(false);
+    return ok;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      if (!active) return;
+      const ok = await checkIsFirebaseAdmin(fbUser);
+      if (!active) return;
+      setAdminUser(fbUser);
+      setIsAdminAuthenticated(ok);
+      setAdminAuthChecking(false);
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
   const refreshCustomCatalog = useCallback(async () => {
     try {
-      const items = await fetchCustomCatalog();
+      const items = await fetchCustomCatalogFromFirestore();
       setCustomCatalog(items);
     } catch {
       // Non-fatal on offline/initial load
@@ -73,17 +113,15 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     void refreshCustomCatalog();
   }, [refreshCustomCatalog]);
 
-  const setAdminSession = useCallback((token: string, expiresAtMs: number) => {
-    setAdminToken(token);
-    setTokenExpiresAtMs(expiresAtMs);
+  const clearAdminSession = useCallback(async () => {
+    try {
+      await signOutFirebaseAdmin();
+    } catch {
+      // Clear local flags
+    }
+    setAdminUser(null);
+    setIsAdminAuthenticated(false);
   }, []);
-
-  const clearAdminSession = useCallback(() => {
-    setAdminToken(null);
-    setTokenExpiresAtMs(0);
-  }, []);
-
-  const isAdminAuthenticated = Boolean(adminToken && Date.now() < tokenExpiresAtMs);
 
   const getCustomItemById = useCallback(
     (customId: string) => customCatalog.find((c) => c.id === customId),
@@ -101,10 +139,11 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   return (
     <AdminContext.Provider
       value={{
-        adminToken: isAdminAuthenticated ? adminToken : null,
+        adminUser,
+        adminAuthChecking,
         isAdminAuthenticated,
-        setAdminSession,
         clearAdminSession,
+        refreshAdminStatus,
         customCatalog,
         customCatalogLoaded,
         refreshCustomCatalog,

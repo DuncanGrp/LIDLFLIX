@@ -1,46 +1,114 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Eye, EyeOff, Loader2, LogIn, UserPlus, X } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  LogIn,
+  Mail,
+  RefreshCw,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { useAccount } from '../context/AccountContext';
 
 export function AuthModal() {
-  const { authModalMode, openAuthModal, closeAuthModal, login, register } = useAccount();
+  const {
+    user,
+    authModalMode,
+    openAuthModal,
+    closeAuthModal,
+    login,
+    register,
+    sendPasswordReset,
+    resendVerificationEmail,
+    checkEmailVerification,
+    logout,
+  } = useAccount();
 
+  const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  const [resetMode, setResetMode] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+
+  const [pendingVerifyEmail, setPendingVerifyEmail] = useState<string | null>(null);
+  const [verifyNotice, setVerifyNotice] = useState('');
+  const [checkingVerify, setCheckingVerify] = useState(false);
+  const [resendingVerify, setResendingVerify] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    if (!authModalMode) return;
+    if (!authModalMode) {
+      setPendingVerifyEmail(null);
+      setVerifyNotice('');
+      setResetMode(false);
+      setResetSent(false);
+      return;
+    }
     setErrorMsg('');
     setPassword('');
     setConfirmPassword('');
     setShowPassword(false);
+    setResetMode(false);
+    setResetSent(false);
+    setPendingVerifyEmail(null);
+    setVerifyNotice('');
   }, [authModalMode]);
 
   useEffect(() => {
     if (!authModalMode) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) {
+      if (e.key === 'Escape' && !submitting && !checkingVerify && !resendingVerify) {
         closeAuthModal();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [authModalMode, closeAuthModal, submitting]);
+  }, [authModalMode, checkingVerify, closeAuthModal, resendingVerify, submitting]);
 
   if (!authModalMode) return null;
 
   const isRegister = authModalMode === 'register';
+  const showVerificationScreen = Boolean(
+    pendingVerifyEmail || (user && !user.emailVerified && authModalMode)
+  );
+  const verifyTargetEmail = pendingVerifyEmail || user?.email || email;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanUsername = username.trim();
+    const cleanEmail = email.trim();
 
-    if (!/^[a-zA-Z0-9._]{3,24}$/.test(cleanUsername)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+
+    if (resetMode) {
+      setErrorMsg('');
+      setSubmitting(true);
+      try {
+        await sendPasswordReset(cleanEmail);
+        setResetSent(true);
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Unable to send reset email right now.'
+        );
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    const cleanUsername = username.trim();
+    if (isRegister && !/^[a-zA-Z0-9._]{3,24}$/.test(cleanUsername)) {
       setErrorMsg(
         'Username must be 3–24 characters using only letters, numbers, dots, or underscores.'
       );
@@ -61,16 +129,29 @@ export function AuthModal() {
     setSubmitting(true);
     try {
       if (isRegister) {
-        await register({
+        const res = await register({
+          email: cleanEmail,
           username: cleanUsername,
           displayName: displayName.trim() || cleanUsername,
           password,
         });
+        if (res.needsEmailVerification) {
+          setPendingVerifyEmail(res.user.email || cleanEmail);
+          setVerifyNotice(
+            'We sent a verification link to your email. Click the link, then press "I\'ve Verified" below.'
+          );
+        }
       } else {
-        await login({
-          username: cleanUsername,
+        const signedIn = await login({
+          email: cleanEmail,
           password,
         });
+        if (!signedIn.emailVerified) {
+          setPendingVerifyEmail(signedIn.email || cleanEmail);
+          setVerifyNotice(
+            'Please verify your email address so your watchlist and comments sync across devices.'
+          );
+        }
       }
     } catch (err) {
       setErrorMsg(
@@ -81,16 +162,46 @@ export function AuthModal() {
     }
   };
 
+  const handleCheckVerification = async () => {
+    setErrorMsg('');
+    setCheckingVerify(true);
+    try {
+      const verified = await checkEmailVerification();
+      if (!verified) {
+        setErrorMsg(
+          'Your email is not verified yet. Open the link in your inbox (check spam if needed), then try again.'
+        );
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not check verification status.');
+    } finally {
+      setCheckingVerify(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setErrorMsg('');
+    setResendingVerify(true);
+    try {
+      await resendVerificationEmail();
+      setVerifyNotice('Verification email resent. Check your inbox and spam folder.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not resend verification email.');
+    } finally {
+      setResendingVerify(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
-      onClick={() => !submitting && closeAuthModal()}
+      onClick={() => !submitting && !checkingVerify && closeAuthModal()}
     >
       <div
-        className="w-full max-w-md bg-[#0F1420] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl"
+        className="w-full max-w-md bg-[#0F1420] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -99,18 +210,28 @@ export function AuthModal() {
               LIDLFLIX Account
             </p>
             <h2 id="auth-modal-title" className="font-display text-2xl font-bold text-white">
-              {isRegister ? 'Create Your Account' : 'Sign In'}
+              {showVerificationScreen
+                ? 'Verify Your Email'
+                : resetMode
+                  ? 'Reset Password'
+                  : isRegister
+                    ? 'Create Your Account'
+                    : 'Sign In'}
             </h2>
             <p className="text-xs text-[#94A3B8]">
-              {isRegister
-                ? 'Save your My List and Continue Watching so you can log in from any device.'
-                : 'Access your My List, Continue Watching, and profile anywhere.'}
+              {showVerificationScreen
+                ? 'One quick step so your saved list and comments sync securely across devices.'
+                : resetMode
+                  ? 'Enter your account email and we will send a password reset link.'
+                  : isRegister
+                    ? 'Save your My List and Continue Watching so you can log in from any device.'
+                    : 'Access your My List, Continue Watching, and profile anywhere.'}
             </p>
           </div>
 
           <button
             type="button"
-            disabled={submitting}
+            disabled={submitting || checkingVerify}
             onClick={closeAuthModal}
             className="w-8 h-8 rounded-lg bg-[#07090F] border border-white/10 text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
             aria-label="Close sign in dialog"
@@ -119,173 +240,341 @@ export function AuthModal() {
           </button>
         </div>
 
-        {/* Mode switcher */}
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#07090F] border border-white/10">
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => openAuthModal('login')}
-            className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              !isRegister
-                ? 'bg-[#0050AA] text-white'
-                : 'text-[#94A3B8] hover:text-white'
-            }`}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => openAuthModal('register')}
-            className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              isRegister
-                ? 'bg-[#0050AA] text-white'
-                : 'text-[#94A3B8] hover:text-white'
-            }`}
-          >
-            Create Account
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <div className="space-y-1.5">
-            <label
-              htmlFor="lidlflix-auth-username"
-              className="block text-xs font-semibold text-[#E2E8F0]"
-            >
-              Username
-            </label>
-            <input
-              id="lidlflix-auth-username"
-              name="username"
-              type="text"
-              autoComplete="username"
-              autoCapitalize="none"
-              autoCorrect="off"
-              maxLength={24}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="e.g. alex.stream"
-              className="w-full px-3.5 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
-            />
-            {isRegister && (
-              <p className="text-[11px] text-[#94A3B8]">
-                3–24 characters using letters, numbers, dots, or underscores.
+        {showVerificationScreen ? (
+          <div className="space-y-4">
+            <div className="rounded-xl bg-[#07090F] border border-[#0050AA] p-4 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#FFF000]">
+                <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Verification sent to {verifyTargetEmail}</span>
+              </div>
+              <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                {verifyNotice ||
+                  'Click the verification link in your inbox, then press "I\'ve Verified" below.'}
               </p>
-            )}
-          </div>
-
-          {isRegister && (
-            <div className="space-y-1.5">
-              <label
-                htmlFor="lidlflix-auth-displayname"
-                className="block text-xs font-semibold text-[#E2E8F0]"
-              >
-                Display Name <span className="text-[#94A3B8] font-normal">(optional)</span>
-              </label>
-              <input
-                id="lidlflix-auth-displayname"
-                name="displayName"
-                type="text"
-                autoComplete="name"
-                maxLength={40}
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Name shown in your profile and Watch Together"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
-              />
             </div>
-          )}
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="lidlflix-auth-password"
-              className="block text-xs font-semibold text-[#E2E8F0]"
+            {errorMsg && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg bg-[#E60A14]/15 border border-[#E60A14]/40 px-3 py-2.5 text-xs text-red-200"
+              >
+                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={checkingVerify}
+              onClick={() => void handleCheckVerification()}
+              className="w-full py-2.5 px-4 rounded-xl bg-[#FFF000] hover:brightness-95 disabled:opacity-60 text-[#07090F] font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              Password
-            </label>
-            <div className="relative">
-              <input
-                id="lidlflix-auth-password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete={isRegister ? 'new-password' : 'current-password'}
-                maxLength={128}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={isRegister ? 'At least 6 characters' : 'Enter your password'}
-                className="w-full pl-3.5 pr-10 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
-              />
+              {checkingVerify ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                  <span>Checking...</span>
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>I&apos;ve Verified — Continue</span>
+                </>
+              )}
+            </button>
+
+            <div className="flex items-center justify-between gap-2 text-xs">
               <button
                 type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white p-1 cursor-pointer"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                disabled={resendingVerify}
+                onClick={() => void handleResendVerification()}
+                className="text-[#FFF000] hover:underline font-semibold cursor-pointer disabled:opacity-60"
               >
-                {showPassword ? (
-                  <EyeOff className="w-4 h-4" aria-hidden="true" />
-                ) : (
-                  <Eye className="w-4 h-4" aria-hidden="true" />
-                )}
+                {resendingVerify ? 'Sending...' : 'Resend Verification Email'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="text-[#94A3B8] hover:text-white cursor-pointer"
+              >
+                Use Different Account
               </button>
             </div>
           </div>
-
-          {isRegister && (
+        ) : resetMode ? (
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div className="space-y-1.5">
               <label
-                htmlFor="lidlflix-auth-confirm"
+                htmlFor="lidlflix-reset-email"
                 className="block text-xs font-semibold text-[#E2E8F0]"
               >
-                Confirm Password
+                Email Address
               </label>
               <input
-                id="lidlflix-auth-confirm"
-                name="confirmPassword"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="new-password"
-                maxLength={128}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter your password"
+                id="lidlflix-reset-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
                 className="w-full px-3.5 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
               />
             </div>
-          )}
 
-          {errorMsg && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-lg bg-[#E60A14]/15 border border-[#E60A14]/40 px-3 py-2.5 text-xs text-red-200"
-            >
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#FFF000] hover:brightness-95 disabled:opacity-60 text-[#07090F] font-display font-bold text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-all"
-          >
-            {submitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-                <span>{isRegister ? 'Creating Account...' : 'Signing In...'}</span>
-              </>
-            ) : isRegister ? (
-              <>
-                <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Create Free Account</span>
-              </>
-            ) : (
-              <>
-                <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Sign In</span>
-              </>
+            {resetSent && (
+              <div className="flex items-start gap-2 rounded-lg bg-emerald-500/15 border border-emerald-500/35 px-3 py-2.5 text-xs text-emerald-200">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>Password reset email sent! Check your inbox and spam folder.</span>
+              </div>
             )}
-          </button>
-        </form>
+
+            {errorMsg && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg bg-[#E60A14]/15 border border-[#E60A14]/40 px-3 py-2.5 text-xs text-red-200"
+              >
+                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-2.5 px-4 rounded-xl bg-[#FFF000] hover:brightness-95 disabled:opacity-60 text-[#07090F] font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                  <span>Sending Reset Link...</span>
+                </>
+              ) : (
+                <>
+                  <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Send Reset Link</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setResetMode(false);
+                setResetSent(false);
+                setErrorMsg('');
+              }}
+              className="w-full text-center text-xs text-[#94A3B8] hover:text-white cursor-pointer"
+            >
+              Back to Sign In
+            </button>
+          </form>
+        ) : (
+          <>
+            {/* Mode switcher */}
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#07090F] border border-white/10">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => openAuthModal('login')}
+                className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  !isRegister
+                    ? 'bg-[#0050AA] text-white'
+                    : 'text-[#94A3B8] hover:text-white'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => openAuthModal('register')}
+                className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isRegister
+                    ? 'bg-[#0050AA] text-white'
+                    : 'text-[#94A3B8] hover:text-white'
+                }`}
+              >
+                Create Account
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="lidlflix-auth-email"
+                  className="block text-xs font-semibold text-[#E2E8F0]"
+                >
+                  Email Address
+                </label>
+                <input
+                  id="lidlflix-auth-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                />
+              </div>
+
+              {isRegister && (
+                <>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="lidlflix-auth-username"
+                      className="block text-xs font-semibold text-[#E2E8F0]"
+                    >
+                      Username
+                    </label>
+                    <input
+                      id="lidlflix-auth-username"
+                      name="username"
+                      type="text"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      maxLength={24}
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="e.g. alex.stream"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                    />
+                    <p className="text-[11px] text-[#94A3B8]">
+                      3–24 characters using letters, numbers, dots, or underscores.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="lidlflix-auth-displayname"
+                      className="block text-xs font-semibold text-[#E2E8F0]"
+                    >
+                      Display Name <span className="text-[#94A3B8] font-normal">(optional)</span>
+                    </label>
+                    <input
+                      id="lidlflix-auth-displayname"
+                      name="displayName"
+                      type="text"
+                      autoComplete="name"
+                      maxLength={40}
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      placeholder="Name shown in comments and Watch Together"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                    />
+                  </div>
+                </>
+              )}
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="lidlflix-auth-password"
+                    className="block text-xs font-semibold text-[#E2E8F0]"
+                  >
+                    Password
+                  </label>
+                  {!isRegister && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetMode(true);
+                        setErrorMsg('');
+                      }}
+                      className="text-[11px] text-[#FFF000] hover:underline cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <input
+                    id="lidlflix-auth-password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={isRegister ? 'new-password' : 'current-password'}
+                    maxLength={128}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={isRegister ? 'At least 6 characters' : 'Enter your password'}
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white p-1 cursor-pointer"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {isRegister && (
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="lidlflix-auth-confirm"
+                    className="block text-xs font-semibold text-[#E2E8F0]"
+                  >
+                    Confirm Password
+                  </label>
+                  <input
+                    id="lidlflix-auth-confirm"
+                    name="confirmPassword"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    maxLength={128}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter your password"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                  />
+                </div>
+              )}
+
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-lg bg-[#E60A14]/15 border border-[#E60A14]/40 px-3 py-2.5 text-xs text-red-200"
+                >
+                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#FFF000] hover:brightness-95 disabled:opacity-60 text-[#07090F] font-display font-bold text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-all"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                    <span>{isRegister ? 'Creating Account...' : 'Signing In...'}</span>
+                  </>
+                ) : isRegister ? (
+                  <>
+                    <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Create Free Account</span>
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Sign In</span>
+                  </>
+                )}
+              </button>
+            </form>
+          </>
+        )}
       </div>
     </div>
   );

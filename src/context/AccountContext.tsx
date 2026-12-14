@@ -1,12 +1,19 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '../firebase';
 import {
-  changeAccountPassword,
-  fetchAuthSession,
-  loginAccount,
-  logoutAccount,
-  registerAccount,
-  updateAccountProfile,
-} from '../services/account';
+  buildFallbackAccountUser,
+  changeFirebaseUserPassword,
+  ensureAccountUserProfiles,
+  loginWithEmail,
+  logoutFirebaseUser,
+  mapFirebaseAuthError,
+  registerWithEmail,
+  reloadCurrentUserAndEnsureProfiles,
+  requestPasswordReset,
+  resendVerificationForCurrentUser,
+  updateFirebaseDisplayName,
+} from '../services/firebaseAccount';
 import type { AccountUser } from '../types/account';
 
 export type AuthModalMode = 'login' | 'register';
@@ -24,11 +31,15 @@ interface AccountContextValue {
   openAccountModal: () => void;
   closeAccountModal: () => void;
   register: (input: {
+    email: string;
     username: string;
     displayName?: string;
     password: string;
-  }) => Promise<AccountUser>;
-  login: (input: { username: string; password: string }) => Promise<AccountUser>;
+  }) => Promise<{ user: AccountUser; needsEmailVerification: boolean }>;
+  login: (input: { email: string; password: string }) => Promise<AccountUser>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  resendVerificationEmail: () => Promise<void>;
+  checkEmailVerification: () => Promise<boolean>;
   updateDisplayName: (displayName: string) => Promise<AccountUser>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -39,36 +50,49 @@ interface AccountContextValue {
 const AccountContext = createContext<AccountContextValue | null>(null);
 
 export function AccountProvider({ children }: { children: React.ReactNode }) {
-  // In-memory Bearer token acts as fallback alongside HttpOnly persistent cookie session
-  const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<AccountUser | null>(null);
   const [authOrigin, setAuthOrigin] = useState<AuthOriginKind>(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode | null>(null);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
 
-  // Restore persistent HttpOnly session cookie on initial page load
+  const interactiveAuthRef = useRef(false);
+
   useEffect(() => {
-    let cancelled = false;
-    fetchAuthSession()
-      .then((res) => {
-        if (cancelled) return;
-        if (res.authenticated && res.user) {
-          setUser((prev) => prev || res.user);
-          setAuthOrigin((prev) => prev || 'restored');
-        }
-      })
-      .catch(() => {
-        // Non-fatal: continue in guest mode if server is temporarily unreachable
-      })
-      .finally(() => {
-        if (!cancelled) {
+    let active = true;
+
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!active) return;
+
+      if (!firebaseUser) {
+        setUser(null);
+        setAuthOrigin(null);
+        setAuthChecking(false);
+        return;
+      }
+
+      const origin: AuthOriginKind = interactiveAuthRef.current ? 'interactive' : 'restored';
+      interactiveAuthRef.current = false;
+
+      try {
+        const profile = await ensureAccountUserProfiles(firebaseUser);
+        if (!active) return;
+        setUser(profile);
+        setAuthOrigin((prev) => prev || origin);
+      } catch {
+        if (!active) return;
+        setUser(buildFallbackAccountUser(firebaseUser));
+        setAuthOrigin((prev) => prev || origin);
+      } finally {
+        if (active) {
           setAuthChecking(false);
         }
-      });
+      }
+    });
 
     return () => {
-      cancelled = true;
+      active = false;
+      unsubscribe();
     };
   }, []);
 
@@ -91,24 +115,75 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const register = useCallback(
-    async (input: { username: string; displayName?: string; password: string }) => {
-      const session = await registerAccount(input);
-      setToken(session.token);
-      setUser(session.user);
-      setAuthOrigin('interactive');
-      setAuthModalMode(null);
-      return session.user;
+    async (input: {
+      email: string;
+      username: string;
+      displayName?: string;
+      password: string;
+    }) => {
+      interactiveAuthRef.current = true;
+      try {
+        const result = await registerWithEmail(input);
+        setUser(result.user);
+        setAuthOrigin('interactive');
+        if (!result.needsEmailVerification) {
+          setAuthModalMode(null);
+        }
+        return result;
+      } catch (err) {
+        interactiveAuthRef.current = false;
+        throw new Error(mapFirebaseAuthError(err));
+      }
     },
     []
   );
 
-  const login = useCallback(async (input: { username: string; password: string }) => {
-    const session = await loginAccount(input);
-    setToken(session.token);
-    setUser(session.user);
-    setAuthOrigin('interactive');
-    setAuthModalMode(null);
-    return session.user;
+  const login = useCallback(async (input: { email: string; password: string }) => {
+    interactiveAuthRef.current = true;
+    try {
+      const accountUser = await loginWithEmail(input);
+      setUser(accountUser);
+      setAuthOrigin('interactive');
+      if (accountUser.emailVerified) {
+        setAuthModalMode(null);
+      }
+      return accountUser;
+    } catch (err) {
+      interactiveAuthRef.current = false;
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }, []);
+
+  const sendPasswordReset = useCallback(async (email: string) => {
+    try {
+      await requestPasswordReset(email);
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }, []);
+
+  const resendVerificationEmail = useCallback(async () => {
+    try {
+      await resendVerificationForCurrentUser();
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }, []);
+
+  const checkEmailVerification = useCallback(async () => {
+    try {
+      const updated = await reloadCurrentUserAndEnsureProfiles();
+      if (updated) {
+        setUser(updated);
+        if (updated.emailVerified) {
+          setAuthModalMode(null);
+        }
+        return updated.emailVerified;
+      }
+      return false;
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    }
   }, []);
 
   const updateDisplayName = useCallback(
@@ -116,11 +191,16 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       if (!user) {
         throw new Error('Please sign in first.');
       }
-      const res = await updateAccountProfile(token, { displayName });
-      setUser(res.user);
-      return res.user;
+      const nextName = await updateFirebaseDisplayName(user.uid, displayName);
+      const updatedUser: AccountUser = {
+        ...user,
+        displayName: nextName,
+        updatedAtMs: Date.now(),
+      };
+      setUser(updatedUser);
+      return updatedUser;
     },
-    [token, user]
+    [user]
   );
 
   const changePassword = useCallback(
@@ -128,36 +208,41 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       if (!user) {
         throw new Error('Please sign in first.');
       }
-      await changeAccountPassword(token, { currentPassword, newPassword });
+      try {
+        await changeFirebaseUserPassword(currentPassword, newPassword);
+      } catch (err) {
+        throw new Error(mapFirebaseAuthError(err));
+      }
     },
-    [token, user]
+    [user]
   );
 
   const logout = useCallback(async () => {
     try {
-      await logoutAccount();
+      await logoutFirebaseUser();
     } catch {
-      // Clear client state even if offline
+      // Clear local state cleanly
     }
-    setToken(null);
     setUser(null);
     setAuthOrigin(null);
     setIsAccountModalOpen(false);
+    setAuthModalMode(null);
   }, []);
 
   const refreshSession = useCallback(async () => {
+    const current = auth.currentUser;
+    if (!current) return;
     try {
-      const res = await fetchAuthSession();
-      if (res.authenticated && res.user) {
-        setUser(res.user);
+      const updated = await reloadCurrentUserAndEnsureProfiles();
+      if (updated) {
+        setUser(updated);
       }
     } catch {
-      // Ignore transient network errors
+      // Non-fatal
     }
   }, []);
 
   const clearExpiredSession = useCallback(() => {
-    setToken(null);
     setUser(null);
     setAuthOrigin(null);
     setIsAccountModalOpen(false);
@@ -167,7 +252,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     <AccountContext.Provider
       value={{
         user,
-        token,
+        token: null,
         authOrigin,
         authChecking,
         authModalMode,
@@ -178,6 +263,9 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         closeAccountModal,
         register,
         login,
+        sendPasswordReset,
+        resendVerificationEmail,
+        checkEmailVerification,
         updateDisplayName,
         changePassword,
         logout,

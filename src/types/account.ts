@@ -2,9 +2,12 @@ import type { HistoryRecord, WatchlistRecord } from './tmdb';
 
 export interface AccountUser {
   id: string;
+  uid: string;
+  email: string;
   username: string;
   displayName: string;
   verified: boolean;
+  emailVerified: boolean;
   createdAtMs: number;
   updatedAtMs: number;
 }

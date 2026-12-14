@@ -1,0 +1,679 @@
+import {
+  EmailAuthProvider,
+  createUserWithEmailAndPassword,
+  reauthenticateWithCredential,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updatePassword,
+  updateProfile,
+  type User,
+} from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+  type Timestamp,
+} from 'firebase/firestore';
+import { auth, db, googleProvider } from '../firebase';
+import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
+import type { AccountLibrarySnapshot, AccountUser } from '../types/account';
+import type { HistoryRecord, WatchlistRecord } from '../types/tmdb';
+
+const PENDING_PROFILE_PREFIX = 'lidlflix_pending_profile_v1_';
+
+interface PendingProfileMeta {
+  username: string;
+  displayName: string;
+}
+
+export function sanitizeUsername(raw: string, fallbackUid = ''): string {
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._]+/g, '.')
+    .replace(/\.{2,}/g, '.')
+    .replace(/^\.+|\.+$/g, '')
+    .slice(0, 24);
+
+  if (/^[a-zA-Z0-9._]{3,24}$/.test(cleaned)) {
+    return cleaned;
+  }
+  const suffix = fallbackUid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'viewer';
+  return `user_${suffix}`.slice(0, 24);
+}
+
+export function sanitizeDisplayName(raw: string, fallback: string): string {
+  const cleaned = raw.trim().slice(0, 40);
+  return cleaned || fallback.slice(0, 40) || 'Viewer';
+}
+
+function savePendingProfileMeta(uid: string, meta: PendingProfileMeta): void {
+  try {
+    localStorage.setItem(`${PENDING_PROFILE_PREFIX}${uid}`, JSON.stringify(meta));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function readPendingProfileMeta(uid: string): PendingProfileMeta | null {
+  try {
+    const raw = localStorage.getItem(`${PENDING_PROFILE_PREFIX}${uid}`);
+    if (!raw) return null;
+    return JSON.parse(raw) as PendingProfileMeta;
+  } catch {
+    return null;
+  }
+}
+
+function clearPendingProfileMeta(uid: string): void {
+  try {
+    localStorage.removeItem(`${PENDING_PROFILE_PREFIX}${uid}`);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function toMillis(val: unknown, fallback = Date.now()): number {
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (val && typeof val === 'object' && 'toMillis' in val && typeof (val as Timestamp).toMillis === 'function') {
+    return (val as Timestamp).toMillis();
+  }
+  return fallback;
+}
+
+function clampStr(val: string | null | undefined, max: number): string {
+  return (val || '').trim().slice(0, max);
+}
+
+function sanitizeTmdbPath(val: string | null | undefined): string {
+  const trimmed = clampStr(val, 200);
+  if (!trimmed) return '';
+  return /^\/[a-zA-Z0-9_\-.]+$/.test(trimmed) ? trimmed : '';
+}
+
+function clampNum(val: number | undefined, min: number, max: number, fallback = 0): number {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+  return Math.min(max, Math.max(min, val));
+}
+
+function clampInt(val: number | undefined, min: number, max: number, fallback = 0): number {
+  return Math.round(clampNum(val, min, max, fallback));
+}
+
+function sanitizePhotoUrl(url: string | null | undefined): string {
+  const trimmed = clampStr(url, 500);
+  return trimmed.startsWith('https://') ? trimmed : '';
+}
+
+export function mapFirebaseAuthError(err: unknown): string {
+  const code =
+    err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
+  switch (code) {
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Try signing in instead.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Incorrect email or password.';
+    case 'auth/weak-password':
+      return 'Password must be at least 6 characters.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment and try again.';
+    case 'auth/requires-recent-login':
+      return 'Please sign out and sign back in before changing your password.';
+    case 'auth/operation-not-allowed':
+      return 'Email & Password sign-in is not enabled yet in Firebase Console (Authentication -> Sign-in method -> Email/Password).';
+    case 'auth/popup-closed-by-user':
+      return 'Sign-in window was closed before completing.';
+    default:
+      return err instanceof Error ? err.message : 'Unable to complete request. Please try again.';
+  }
+}
+
+export function buildFallbackAccountUser(firebaseUser: User): AccountUser {
+  const pending = readPendingProfileMeta(firebaseUser.uid);
+  const emailPrefix = firebaseUser.email?.split('@')[0] || '';
+  const username = sanitizeUsername(pending?.username || emailPrefix, firebaseUser.uid);
+  const displayName = sanitizeDisplayName(
+    pending?.displayName || firebaseUser.displayName || username,
+    username
+  );
+  return {
+    id: firebaseUser.uid,
+    uid: firebaseUser.uid,
+    email: firebaseUser.email || '',
+    username,
+    displayName,
+    verified: false,
+    emailVerified: firebaseUser.emailVerified,
+    createdAtMs: Date.now(),
+    updatedAtMs: Date.now(),
+  };
+}
+
+export async function ensureAccountUserProfiles(
+  firebaseUser: User,
+  preferred?: { username?: string; displayName?: string }
+): Promise<AccountUser> {
+  if (!firebaseUser.emailVerified) {
+    return buildFallbackAccountUser(firebaseUser);
+  }
+
+  const uid = firebaseUser.uid;
+  const userPath = `users/${uid}`;
+  const publicPath = `publicProfiles/${uid}`;
+  const userRef = doc(db, 'users', uid);
+  const publicRef = doc(db, 'publicProfiles', uid);
+
+  let userSnap;
+  try {
+    userSnap = await getDoc(userRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, userPath);
+  }
+
+  let publicSnap;
+  try {
+    publicSnap = await getDoc(publicRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, publicPath);
+  }
+
+  const pending = readPendingProfileMeta(uid);
+  const emailPrefix = firebaseUser.email?.split('@')[0] || '';
+  const fallbackUsername = sanitizeUsername(
+    preferred?.username || pending?.username || emailPrefix,
+    uid
+  );
+  const fallbackDisplayName = sanitizeDisplayName(
+    preferred?.displayName || pending?.displayName || firebaseUser.displayName || fallbackUsername,
+    fallbackUsername
+  );
+
+  if (userSnap.exists()) {
+    const data = userSnap.data();
+    const username = sanitizeUsername(String(data.username || fallbackUsername), uid);
+    const displayName = sanitizeDisplayName(String(data.displayName || fallbackDisplayName), username);
+    const verified = Boolean(data.verified);
+
+    if (!publicSnap.exists()) {
+      try {
+        await setDoc(publicRef, {
+          uid,
+          username,
+          displayName,
+          verified,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, publicPath);
+      }
+    }
+
+    clearPendingProfileMeta(uid);
+    return {
+      id: uid,
+      uid,
+      email: firebaseUser.email || '',
+      username,
+      displayName,
+      verified,
+      emailVerified: true,
+      createdAtMs: toMillis(data.createdAt),
+      updatedAtMs: toMillis(data.updatedAt),
+    };
+  }
+
+  // Create both private and public profiles in a single atomic batch
+  const batch = writeBatch(db);
+  batch.set(userRef, {
+    uid,
+    username: fallbackUsername,
+    displayName: fallbackDisplayName,
+    photoUrl: sanitizePhotoUrl(firebaseUser.photoURL),
+    verified: false,
+    watchlistCount: 0,
+    historyCount: 0,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(publicRef, {
+    uid,
+    username: fallbackUsername,
+    displayName: fallbackDisplayName,
+    verified: false,
+    updatedAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, userPath);
+  }
+
+  clearPendingProfileMeta(uid);
+  return {
+    id: uid,
+    uid,
+    email: firebaseUser.email || '',
+    username: fallbackUsername,
+    displayName: fallbackDisplayName,
+    verified: false,
+    emailVerified: true,
+    createdAtMs: Date.now(),
+    updatedAtMs: Date.now(),
+  };
+}
+
+export async function registerWithEmail(input: {
+  email: string;
+  username: string;
+  displayName?: string;
+  password: string;
+}): Promise<{ user: AccountUser; needsEmailVerification: boolean }> {
+  const cleanEmail = input.email.trim();
+  const cleanUsername = sanitizeUsername(input.username, 'viewer');
+  const cleanDisplayName = sanitizeDisplayName(input.displayName || cleanUsername, cleanUsername);
+
+  const cred = await createUserWithEmailAndPassword(auth, cleanEmail, input.password);
+  savePendingProfileMeta(cred.user.uid, {
+    username: cleanUsername,
+    displayName: cleanDisplayName,
+  });
+
+  try {
+    await updateProfile(cred.user, { displayName: cleanDisplayName });
+  } catch {
+    // Non-fatal
+  }
+
+  try {
+    await sendEmailVerification(cred.user);
+  } catch {
+    // Non-fatal: user can resend from UI
+  }
+
+  const accountUser = await ensureAccountUserProfiles(cred.user, {
+    username: cleanUsername,
+    displayName: cleanDisplayName,
+  });
+
+  return {
+    user: accountUser,
+    needsEmailVerification: !cred.user.emailVerified,
+  };
+}
+
+export async function loginWithEmail(input: {
+  email: string;
+  password: string;
+}): Promise<AccountUser> {
+  const cred = await signInWithEmailAndPassword(auth, input.email.trim(), input.password);
+  return ensureAccountUserProfiles(cred.user);
+}
+
+export async function loginWithGooglePopup(): Promise<AccountUser> {
+  const cred = await signInWithPopup(auth, googleProvider);
+  return ensureAccountUserProfiles(cred.user);
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth, email.trim());
+}
+
+export async function resendVerificationForCurrentUser(): Promise<void> {
+  const current = auth.currentUser;
+  if (!current) {
+    throw new Error('Please sign in first.');
+  }
+  await sendEmailVerification(current);
+}
+
+export async function reloadCurrentUserAndEnsureProfiles(): Promise<AccountUser | null> {
+  const current = auth.currentUser;
+  if (!current) return null;
+  await current.reload();
+  await current.getIdToken(true);
+  return ensureAccountUserProfiles(current);
+}
+
+export async function updateFirebaseDisplayName(
+  uid: string,
+  displayName: string
+): Promise<string> {
+  const current = auth.currentUser;
+  if (!current || current.uid !== uid) {
+    throw new Error('Please sign in first.');
+  }
+  if (!current.emailVerified) {
+    throw new Error('Please verify your email before editing your profile.');
+  }
+
+  const clean = sanitizeDisplayName(displayName, current.displayName || 'Viewer');
+  try {
+    await updateProfile(current, { displayName: clean });
+  } catch {
+    // Continue to Firestore update
+  }
+
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'users', uid), {
+    displayName: clean,
+    updatedAt: serverTimestamp(),
+  });
+  batch.update(doc(db, 'publicProfiles', uid), {
+    displayName: clean,
+    updatedAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
+  }
+
+  return clean;
+}
+
+export async function changeFirebaseUserPassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  const current = auth.currentUser;
+  if (!current || !current.email) {
+    throw new Error('Please sign in with your email and password first.');
+  }
+  const credential = EmailAuthProvider.credential(current.email, currentPassword);
+  await reauthenticateWithCredential(current, credential);
+  await updatePassword(current, newPassword);
+}
+
+export async function logoutFirebaseUser(): Promise<void> {
+  await signOut(auth);
+}
+
+function mapWatchlistDoc(id: string, data: Record<string, unknown>): WatchlistRecord {
+  return {
+    mediaId: String(data.mediaId || id),
+    tmdbId: clampInt(Number(data.tmdbId), 1, 999999999, 1),
+    mediaType: data.mediaType === 'tv' ? 'tv' : 'movie',
+    title: clampStr(String(data.title || 'Untitled'), 200),
+    posterPath: sanitizeTmdbPath(String(data.posterPath || '')),
+    backdropPath: sanitizeTmdbPath(String(data.backdropPath || '')),
+    releaseYear: clampStr(String(data.releaseYear || ''), 10),
+    voteAverage: clampNum(Number(data.voteAverage), 0, 10, 0),
+    addedAtMs: toMillis(data.addedAt),
+  };
+}
+
+function mapHistoryDoc(id: string, data: Record<string, unknown>): HistoryRecord {
+  return {
+    mediaId: String(data.mediaId || id),
+    tmdbId: clampInt(Number(data.tmdbId), 1, 999999999, 1),
+    mediaType: data.mediaType === 'tv' ? 'tv' : 'movie',
+    title: clampStr(String(data.title || 'Untitled'), 200),
+    posterPath: sanitizeTmdbPath(String(data.posterPath || '')),
+    backdropPath: sanitizeTmdbPath(String(data.backdropPath || '')),
+    releaseYear: clampStr(String(data.releaseYear || ''), 10),
+    voteAverage: clampNum(Number(data.voteAverage), 0, 10, 0),
+    seasonNumber: clampInt(Number(data.seasonNumber), 0, 200, 0),
+    episodeNumber: clampInt(Number(data.episodeNumber), 0, 2000, 0),
+    episodeTitle: clampStr(String(data.episodeTitle || ''), 200),
+    progressSeconds: clampNum(Number(data.progressSeconds), 0, 86400, 0),
+    durationSeconds: clampNum(Number(data.durationSeconds), 0, 86400, 0),
+    completed: Boolean(data.completed),
+    lastWatchedAtMs: toMillis(data.lastWatchedAt),
+  };
+}
+
+export async function fetchLibraryFromFirestore(uid: string): Promise<AccountLibrarySnapshot> {
+  const watchlistPath = `users/${uid}/watchlist`;
+  const historyPath = `users/${uid}/history`;
+
+  let watchSnap;
+  try {
+    watchSnap = await getDocs(
+      query(collection(db, 'users', uid, 'watchlist'), where('ownerId', '==', uid), limit(500))
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, watchlistPath);
+  }
+
+  let histSnap;
+  try {
+    histSnap = await getDocs(
+      query(collection(db, 'users', uid, 'history'), where('ownerId', '==', uid), limit(500))
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, historyPath);
+  }
+
+  const watchlist = watchSnap.docs
+    .map((d) => mapWatchlistDoc(d.id, d.data() as Record<string, unknown>))
+    .sort((a, b) => b.addedAtMs - a.addedAtMs);
+
+  const history = histSnap.docs
+    .map((d) => mapHistoryDoc(d.id, d.data() as Record<string, unknown>))
+    .sort((a, b) => b.lastWatchedAtMs - a.lastWatchedAtMs);
+
+  return {
+    watchlist,
+    history,
+    syncedAtMs: Date.now(),
+  };
+}
+
+async function updateProfileCounts(
+  uid: string,
+  counts: { watchlistCount?: number; historyCount?: number }
+): Promise<void> {
+  const payload: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+  if (typeof counts.watchlistCount === 'number') {
+    payload.watchlistCount = clampInt(counts.watchlistCount, 0, 5000, 0);
+  }
+  if (typeof counts.historyCount === 'number') {
+    payload.historyCount = clampInt(counts.historyCount, 0, 5000, 0);
+  }
+  try {
+    await updateDoc(doc(db, 'users', uid), payload);
+  } catch {
+    // Non-fatal if profile doc count update cannot run yet
+  }
+}
+
+export async function mergeLibraryToFirestore(
+  uid: string,
+  guestWatchlist: WatchlistRecord[],
+  guestHistory: HistoryRecord[]
+): Promise<AccountLibrarySnapshot> {
+  const existing = await fetchLibraryFromFirestore(uid);
+  const existingWatchIds = new Set(existing.watchlist.map((w) => w.mediaId));
+  const existingHistIds = new Set(existing.history.map((h) => h.mediaId));
+
+  const newWatchlistItems = guestWatchlist.filter(
+    (w) => /^[a-zA-Z0-9_-]{1,128}$/.test(w.mediaId) && w.tmdbId >= 1 && !existingWatchIds.has(w.mediaId)
+  );
+  const newHistoryItems = guestHistory.filter(
+    (h) => /^[a-zA-Z0-9_-]{1,128}$/.test(h.mediaId) && h.tmdbId >= 1 && !existingHistIds.has(h.mediaId)
+  );
+
+  const ops: Array<() => Promise<void>> = [];
+  if (newWatchlistItems.length > 0 || newHistoryItems.length > 0) {
+    const batch = writeBatch(db);
+    let countInBatch = 0;
+
+    for (const item of newWatchlistItems.slice(0, 200)) {
+      batch.set(doc(db, 'users', uid, 'watchlist', item.mediaId), {
+        mediaId: item.mediaId,
+        ownerId: uid,
+        tmdbId: clampInt(item.tmdbId, 1, 999999999, 1),
+        mediaType: item.mediaType === 'tv' ? 'tv' : 'movie',
+        title: clampStr(item.title, 200) || 'Untitled',
+        posterPath: sanitizeTmdbPath(item.posterPath),
+        backdropPath: sanitizeTmdbPath(item.backdropPath),
+        releaseYear: clampStr(item.releaseYear, 10),
+        voteAverage: clampNum(item.voteAverage, 0, 10, 0),
+        addedAt: serverTimestamp(),
+      });
+      countInBatch += 1;
+    }
+
+    for (const item of newHistoryItems.slice(0, 200)) {
+      batch.set(doc(db, 'users', uid, 'history', item.mediaId), {
+        mediaId: item.mediaId,
+        ownerId: uid,
+        tmdbId: clampInt(item.tmdbId, 1, 999999999, 1),
+        mediaType: item.mediaType === 'tv' ? 'tv' : 'movie',
+        title: clampStr(item.title, 200) || 'Untitled',
+        posterPath: sanitizeTmdbPath(item.posterPath),
+        backdropPath: sanitizeTmdbPath(item.backdropPath),
+        releaseYear: clampStr(item.releaseYear, 10),
+        voteAverage: clampNum(item.voteAverage, 0, 10, 0),
+        seasonNumber: clampInt(item.seasonNumber, 0, 200, 0),
+        episodeNumber: clampInt(item.episodeNumber, 0, 2000, 0),
+        episodeTitle: clampStr(item.episodeTitle, 200),
+        progressSeconds: clampNum(item.progressSeconds, 0, 86400, 0),
+        durationSeconds: clampNum(item.durationSeconds, 0, 86400, 0),
+        completed: Boolean(item.completed),
+        lastWatchedAt: serverTimestamp(),
+      });
+      countInBatch += 1;
+    }
+
+    if (countInBatch > 0) {
+      ops.push(async () => {
+        try {
+          await batch.commit();
+        } catch (error) {
+          handleFirestoreError(error, OperationType.WRITE, `users/${uid}`);
+        }
+      });
+    }
+  }
+
+  for (const op of ops) {
+    await op();
+  }
+
+  const mergedWatchlist = [...newWatchlistItems, ...existing.watchlist].sort(
+    (a, b) => b.addedAtMs - a.addedAtMs
+  );
+  const mergedHistory = [...newHistoryItems, ...existing.history].sort(
+    (a, b) => b.lastWatchedAtMs - a.lastWatchedAtMs
+  );
+
+  const mergedNewCount = newWatchlistItems.length + newHistoryItems.length;
+  if (mergedNewCount > 0) {
+    await updateProfileCounts(uid, {
+      watchlistCount: mergedWatchlist.length,
+      historyCount: mergedHistory.length,
+    });
+  }
+
+  return {
+    watchlist: mergedWatchlist,
+    history: mergedHistory,
+    syncedAtMs: Date.now(),
+    mergedNewCount,
+  };
+}
+
+export async function putWatchlistItemInFirestore(
+  uid: string,
+  item: WatchlistRecord,
+  nextCount: number
+): Promise<void> {
+  const path = `users/${uid}/watchlist/${item.mediaId}`;
+  try {
+    await setDoc(doc(db, 'users', uid, 'watchlist', item.mediaId), {
+      mediaId: item.mediaId,
+      ownerId: uid,
+      tmdbId: clampInt(item.tmdbId, 1, 999999999, 1),
+      mediaType: item.mediaType === 'tv' ? 'tv' : 'movie',
+      title: clampStr(item.title, 200) || 'Untitled',
+      posterPath: sanitizeTmdbPath(item.posterPath),
+      backdropPath: sanitizeTmdbPath(item.backdropPath),
+      releaseYear: clampStr(item.releaseYear, 10),
+      voteAverage: clampNum(item.voteAverage, 0, 10, 0),
+      addedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+  await updateProfileCounts(uid, { watchlistCount: nextCount });
+}
+
+export async function deleteWatchlistItemInFirestore(
+  uid: string,
+  mediaId: string,
+  nextCount: number
+): Promise<void> {
+  const path = `users/${uid}/watchlist/${mediaId}`;
+  try {
+    await deleteDoc(doc(db, 'users', uid, 'watchlist', mediaId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+  await updateProfileCounts(uid, { watchlistCount: nextCount });
+}
+
+export async function putHistoryItemInFirestore(
+  uid: string,
+  item: HistoryRecord,
+  nextCount: number
+): Promise<void> {
+  const path = `users/${uid}/history/${item.mediaId}`;
+  try {
+    await setDoc(doc(db, 'users', uid, 'history', item.mediaId), {
+      mediaId: item.mediaId,
+      ownerId: uid,
+      tmdbId: clampInt(item.tmdbId, 1, 999999999, 1),
+      mediaType: item.mediaType === 'tv' ? 'tv' : 'movie',
+      title: clampStr(item.title, 200) || 'Untitled',
+      posterPath: sanitizeTmdbPath(item.posterPath),
+      backdropPath: sanitizeTmdbPath(item.backdropPath),
+      releaseYear: clampStr(item.releaseYear, 10),
+      voteAverage: clampNum(item.voteAverage, 0, 10, 0),
+      seasonNumber: clampInt(item.seasonNumber, 0, 200, 0),
+      episodeNumber: clampInt(item.episodeNumber, 0, 2000, 0),
+      episodeTitle: clampStr(item.episodeTitle, 200),
+      progressSeconds: clampNum(item.progressSeconds, 0, 86400, 0),
+      durationSeconds: clampNum(item.durationSeconds, 0, 86400, 0),
+      completed: Boolean(item.completed),
+      lastWatchedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+  await updateProfileCounts(uid, { historyCount: nextCount });
+}
+
+export async function deleteHistoryItemInFirestore(
+  uid: string,
+  mediaId: string,
+  nextCount: number
+): Promise<void> {
+  const path = `users/${uid}/history/${mediaId}`;
+  try {
+    await deleteDoc(doc(db, 'users', uid, 'history', mediaId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+  await updateProfileCounts(uid, { historyCount: nextCount });
+}

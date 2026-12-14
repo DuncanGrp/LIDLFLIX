@@ -6,6 +6,8 @@ import {
   KeyRound,
   Loader2,
   LogOut,
+  Mail,
+  RefreshCw,
   User,
   X,
 } from 'lucide-react';
@@ -24,6 +26,8 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     closeAccountModal,
     updateDisplayName,
     changePassword,
+    resendVerificationEmail,
+    checkEmailVerification,
     logout,
     refreshSession,
   } = useAccount();
@@ -33,6 +37,10 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
   const [savingName, setSavingName] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileSaved, setProfileSaved] = useState(false);
+
+  const [checkingVerify, setCheckingVerify] = useState(false);
+  const [resendingVerify, setResendingVerify] = useState(false);
+  const [verifyFeedback, setVerifyFeedback] = useState('');
 
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -47,6 +55,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     setDisplayName(user.displayName);
     setProfileError('');
     setProfileSaved(false);
+    setVerifyFeedback('');
     setShowPasswordForm(false);
     setCurrentPassword('');
     setNewPassword('');
@@ -132,6 +141,36 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     }
   };
 
+  const handleResendVerify = async () => {
+    setResendingVerify(true);
+    setVerifyFeedback('');
+    try {
+      await resendVerificationEmail();
+      setVerifyFeedback('Verification link resent! Check your inbox and spam folder.');
+    } catch (err) {
+      setVerifyFeedback(err instanceof Error ? err.message : 'Unable to resend link right now.');
+    } finally {
+      setResendingVerify(false);
+    }
+  };
+
+  const handleCheckVerify = async () => {
+    setCheckingVerify(true);
+    setVerifyFeedback('');
+    try {
+      const ok = await checkEmailVerification();
+      if (ok) {
+        showToast('Email verified — your account is now syncing across devices!');
+      } else {
+        setVerifyFeedback('Not verified yet. Open the link sent to your email and try again.');
+      }
+    } catch (err) {
+      setVerifyFeedback(err instanceof Error ? err.message : 'Could not check status.');
+    } finally {
+      setCheckingVerify(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
@@ -164,7 +203,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
               </div>
               <p className="text-xs font-mono text-[#94A3B8] truncate">
                 @{user.username}
-                {user.verified ? ' · Verified' : ''}
+                {user.email ? ` · ${user.email}` : ''}
               </p>
             </div>
           </div>
@@ -179,7 +218,42 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
           </button>
         </div>
 
-        {/* Clean unboxed synced stats */}
+        {/* Email verification alert when pending */}
+        {!user.emailVerified && (
+          <div className="rounded-xl bg-[#07090F] border border-[#FFF000]/40 p-4 space-y-3">
+            <div className="flex items-start gap-2 text-xs text-[#FFF000] font-semibold">
+              <Mail className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>Verify your email to enable cloud sync &amp; comments</span>
+            </div>
+            <p className="text-xs text-[#CBD5E1] leading-relaxed">
+              Your local saves stay safe on this device until your email ({user.email}) is verified.
+            </p>
+            {verifyFeedback && (
+              <p className="text-xs text-[#FFF000]">{verifyFeedback}</p>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={checkingVerify}
+                onClick={() => void handleCheckVerify()}
+                className="px-3 py-1.5 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${checkingVerify ? 'animate-spin' : ''}`} />
+                <span>{checkingVerify ? 'Checking...' : "I've Verified"}</span>
+              </button>
+              <button
+                type="button"
+                disabled={resendingVerify}
+                onClick={() => void handleResendVerify()}
+                className="px-3 py-1.5 rounded-lg bg-[#0F1420] border border-white/15 hover:border-white/35 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+              >
+                {resendingVerify ? 'Sending...' : 'Resend Link'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Synced stats */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-y border-white/10 py-3 text-xs text-[#CBD5E1]">
           <div className="flex items-center gap-2 tabular-nums">
             <span>{watchlist.length} in My List</span>
@@ -221,16 +295,17 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
               id="account-display-name"
               type="text"
               maxLength={40}
+              disabled={!user.emailVerified}
               value={displayName}
               onChange={(e) => {
                 setDisplayName(e.target.value);
                 setProfileSaved(false);
               }}
-              className="flex-1 min-w-0 px-3.5 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white"
+              className="flex-1 min-w-0 px-3.5 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white disabled:opacity-60"
             />
             <button
               type="submit"
-              disabled={savingName || displayName.trim() === user.displayName}
+              disabled={!user.emailVerified || savingName || displayName.trim() === user.displayName}
               className="px-4 py-2 rounded-lg bg-[#0050AA] hover:brightness-110 disabled:opacity-50 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
             >
               {savingName ? 'Saving...' : 'Save'}
@@ -318,7 +393,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
         <div className="border-t border-white/10 pt-4 flex items-center justify-end">
           <button
             type="button"
-            onClick={logout}
+            onClick={() => void logout()}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#07090F] border border-white/15 hover:border-red-400/60 hover:text-red-200 text-xs font-semibold text-[#E2E8F0] whitespace-nowrap cursor-pointer transition-colors"
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Private owner-scoped profile for a signed-in Lidlflix user.",
+      "description": "Owner and admin-scoped user account profile stored in Firestore.",
       "type": "object",
       "properties": {
         "uid": {
@@ -11,21 +11,82 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9._]{3,24}$"
+        },
         "displayName": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 100
+          "maxLength": 40
         },
         "photoUrl": {
           "type": "string",
           "maxLength": 500
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "watchlistCount": {
+          "type": "number"
+        },
+        "historyCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
           "format": "date-time"
         }
       },
-      "required": ["uid", "displayName", "photoUrl", "updatedAt"]
+      "required": [
+        "uid",
+        "username",
+        "displayName",
+        "photoUrl",
+        "verified",
+        "watchlistCount",
+        "historyCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII public display metadata (username, displayName, verified tick) for watch page comments.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9._]{3,24}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "username", "displayName", "verified", "updatedAt"]
     },
     "WatchlistItem": {
       "title": "WatchlistItem",
@@ -176,6 +237,203 @@
         "lastWatchedAt"
       ]
     },
+    "WatchComment": {
+      "title": "WatchComment",
+      "description": "Viewer comment posted on a movie, TV show, or custom watch screen.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "pattern": "^((movie|tv)_[1-9][0-9]{0,9}|custom_[a-zA-Z0-9_\\-]{1,80})$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9._]{3,24}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "seasonNumber": {
+          "type": "number"
+        },
+        "episodeNumber": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "targetKey",
+        "authorId",
+        "username",
+        "displayName",
+        "text",
+        "seasonNumber",
+        "episodeNumber",
+        "createdAt"
+      ]
+    },
+    "CatalogAddition": {
+      "title": "CatalogAddition",
+      "description": "Admin-published catalog title or custom stream URL displayed site-wide.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["catalog", "custom"]
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["movie", "tv"]
+        },
+        "tmdbId": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "year": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "genre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "overview": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "posterUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "backdropUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "streamUrl": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "voteAverage": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "mediaType",
+        "tmdbId",
+        "title",
+        "year",
+        "genre",
+        "overview",
+        "posterUrl",
+        "backdropUrl",
+        "streamUrl",
+        "voteAverage",
+        "createdAt"
+      ]
+    },
+    "FeedbackEntry": {
+      "title": "FeedbackEntry",
+      "description": "Title request or broken video report submitted from the Contact form.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "topic": {
+          "type": "string",
+          "enum": ["Title Request", "Playback Feedback", "Video Not Playing", "General Question"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "added"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "email", "topic", "message", "status", "createdAt"]
+    },
+    "AdminRoleMarker": {
+      "title": "AdminRoleMarker",
+      "description": "Explicit admin RBAC marker document keyed by admin UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "grantedAt"]
+    },
     "CustomMediaItem": {
       "title": "CustomMediaItem",
       "description": "Legacy user custom media collection retained for security coverage.",
@@ -192,7 +450,11 @@
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "UserProfile" },
-      "description": "Owner-scoped user profile record."
+      "description": "Owner and admin-scoped user profile record."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "PublicProfile" },
+      "description": "Public non-PII display profile and verified tick lookup."
     },
     "/users/{userId}/watchlist/{mediaId}": {
       "schema": { "$ref": "WatchlistItem" },
@@ -205,6 +467,22 @@
     "/users/{userId}/customMedia/{mediaId}": {
       "schema": { "$ref": "CustomMediaItem" },
       "description": "Retained user custom media collection."
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "WatchComment" },
+      "description": "Watch screen comments across movies, TV shows, and custom titles."
+    },
+    "/catalogItems/{itemId}": {
+      "schema": { "$ref": "CatalogAddition" },
+      "description": "Admin-added movies, TV shows, and custom video stream links."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "FeedbackEntry" },
+      "description": "Viewer requests and playback reports managed by Admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "AdminRoleMarker" },
+      "description": "Admin role assignment markers."
     }
   }
 }

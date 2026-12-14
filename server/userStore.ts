@@ -81,9 +81,12 @@ function persistStore(next: LidlflixUsersStoreData): void {
 export function toPublicUser(user: StoredUserAccount): AccountUser {
   return {
     id: user.id,
+    uid: user.id,
+    email: '',
     username: user.username,
     displayName: user.displayName,
     verified: Boolean(user.verified),
+    emailVerified: true,
     createdAtMs: user.createdAtMs,
     updatedAtMs: user.updatedAtMs,
   };

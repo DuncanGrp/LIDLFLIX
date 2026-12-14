@@ -1,13 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AccountApiError,
-  deleteAccountHistoryItem,
-  deleteAccountWatchlistItem,
-  fetchAccountLibrary,
-  mergeAccountLibrary,
-  putAccountHistoryItem,
-  putAccountWatchlistItem,
-} from '../services/account';
+  deleteHistoryItemInFirestore,
+  deleteWatchlistItemInFirestore,
+  fetchLibraryFromFirestore,
+  mergeLibraryToFirestore,
+  putHistoryItemInFirestore,
+  putWatchlistItemInFirestore,
+} from '../services/firebaseAccount';
 import { HistoryRecord, MediaKind, WatchlistRecord } from '../types/tmdb';
 import { useAccount } from './AccountContext';
 
@@ -109,7 +108,8 @@ function clampInt(val: number | undefined, min: number, max: number, fallback = 
 }
 
 export function LibraryProvider({ children }: { children: React.ReactNode }) {
-  const { user, token, authOrigin, clearExpiredSession } = useAccount();
+  const { user, authOrigin } = useAccount();
+  const canCloudSync = Boolean(user && user.emailVerified);
 
   const [watchlist, setWatchlist] = useState<WatchlistRecord[]>(() =>
     readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, [])
@@ -132,18 +132,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(t);
   }, [toastMessage]);
 
-  // Persist to localStorage only in guest mode so signed-in user libraries stay isolated
+  // Persist to localStorage whenever not cloud-synced (guest or pending email verification)
   useEffect(() => {
-    if (user) return;
+    if (canCloudSync) return;
     writeLocalJson(LS_WATCHLIST, watchlist);
-  }, [user, watchlist]);
+  }, [canCloudSync, watchlist]);
 
   useEffect(() => {
-    if (user) return;
+    if (canCloudSync) return;
     writeLocalJson(LS_HISTORY, history);
-  }, [history, user]);
+  }, [canCloudSync, history]);
 
-  // Sync guest library on interactive sign-in, or load cloud library silently when session restores
+  // Sync guest library on interactive verified sign-in, or load cloud library silently when session restores
   useEffect(() => {
     if (!user) {
       if (syncedUserIdRef.current !== null) {
@@ -155,12 +155,15 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (syncedUserIdRef.current === user.id) {
+    if (!user.emailVerified) {
+      return;
+    }
+
+    if (syncedUserIdRef.current === user.uid) {
       return;
     }
 
     let cancelled = false;
-    const activeToken = token;
     const activeUser = user;
     const guestWatchlist = readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, []);
     const guestHistory = readLocalJson<HistoryRecord[]>(LS_HISTORY, []);
@@ -169,16 +172,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     setSyncingLibrary(true);
 
     const syncPromise = hasGuestSaves
-      ? mergeAccountLibrary(activeToken, {
-          watchlist: guestWatchlist,
-          history: guestHistory,
-        })
-      : fetchAccountLibrary(activeToken);
+      ? mergeLibraryToFirestore(activeUser.uid, guestWatchlist, guestHistory)
+      : fetchLibraryFromFirestore(activeUser.uid);
 
     syncPromise
       .then((snapshot) => {
         if (cancelled) return;
-        syncedUserIdRef.current = activeUser.id;
+        syncedUserIdRef.current = activeUser.uid;
         setWatchlist(snapshot.watchlist);
         setHistory(snapshot.history);
         if (hasGuestSaves) {
@@ -202,14 +202,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       })
       .catch((err) => {
         if (cancelled) return;
-        if (err instanceof AccountApiError && err.status === 401) {
-          clearExpiredSession();
-          return;
-        }
         if (authOrigin === 'interactive') {
           showToast(
             err instanceof Error
-              ? err.message
+              ? 'Signed in, but could not sync your saved list right now.'
               : 'Signed in, but could not load your saved list right now.'
           );
         }
@@ -223,7 +219,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [authOrigin, clearExpiredSession, showToast, token, user]);
+  }, [authOrigin, showToast, user]);
 
   const watchlistIds = useMemo(() => new Set(watchlist.map((w) => w.mediaId)), [watchlist]);
   const historyMap = useMemo(() => {
@@ -246,9 +242,10 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     async (item: WatchlistInput) => {
       const mediaId = makeMediaKey(item.mediaType, item.tmdbId);
       const exists = watchlistIds.has(mediaId);
+      const nextCount = exists ? Math.max(0, watchlist.length - 1) : watchlist.length + 1;
       const nextRecord: WatchlistRecord = {
         mediaId,
-        tmdbId: clampInt(item.tmdbId, -999999999, 999999999, 1) || 1,
+        tmdbId: clampInt(item.tmdbId, 1, 999999999, 1) || 1,
         mediaType: item.mediaType === 'tv' ? 'tv' : 'movie',
         title: clampStr(item.title, 200) || 'Untitled',
         posterPath: sanitizeTmdbPath(item.posterPath),
@@ -263,22 +260,19 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       );
       showToast(exists ? `Removed "${item.title}" from My List.` : `Added "${item.title}" to My List.`);
 
-      if (user) {
+      if (user && user.emailVerified) {
         try {
           if (exists) {
-            await deleteAccountWatchlistItem(token, mediaId);
+            await deleteWatchlistItemInFirestore(user.uid, mediaId, nextCount);
           } else {
-            await putAccountWatchlistItem(token, nextRecord);
+            await putWatchlistItemInFirestore(user.uid, nextRecord, nextCount);
           }
-        } catch (err) {
-          if (err instanceof AccountApiError && err.status === 401) {
-            clearExpiredSession();
-            showToast('Your sign-in session expired. Please sign in again.');
-          }
+        } catch {
+          showToast('Saved locally; cloud sync will retry shortly.');
         }
       }
     },
-    [clearExpiredSession, showToast, token, user, watchlistIds]
+    [showToast, user, watchlist.length, watchlistIds]
   );
 
   const saveWatchProgress = useCallback(
@@ -293,9 +287,11 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       }
       lastHistorySaveRef.current.set(mediaId, now);
 
+      const nextCount = existing ? history.length : history.length + 1;
+
       const nextRecord: HistoryRecord = {
         mediaId,
-        tmdbId: clampInt(input.tmdbId, -999999999, 999999999, 1) || 1,
+        tmdbId: clampInt(input.tmdbId, 1, 999999999, 1) || 1,
         mediaType: input.mediaType === 'tv' ? 'tv' : 'movie',
         title: clampStr(input.title, 200) || 'Untitled',
         posterPath: sanitizeTmdbPath(input.posterPath),
@@ -313,35 +309,32 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
       setHistory((prev) => [nextRecord, ...prev.filter((h) => h.mediaId !== mediaId)]);
 
-      if (user) {
+      if (user && user.emailVerified) {
         try {
-          await putAccountHistoryItem(token, nextRecord);
-        } catch (err) {
-          if (err instanceof AccountApiError && err.status === 401) {
-            clearExpiredSession();
-          }
+          await putHistoryItemInFirestore(user.uid, nextRecord, nextCount);
+        } catch {
+          // Non-fatal background sync
         }
       }
     },
-    [clearExpiredSession, historyMap, token, user]
+    [history.length, historyMap, user]
   );
 
   const removeFromHistory = useCallback(
     async (mediaId: string) => {
+      const nextCount = Math.max(0, history.filter((h) => h.mediaId !== mediaId).length);
       setHistory((prev) => prev.filter((h) => h.mediaId !== mediaId));
       showToast('Removed from Continue Watching.');
 
-      if (user) {
+      if (user && user.emailVerified) {
         try {
-          await deleteAccountHistoryItem(token, mediaId);
-        } catch (err) {
-          if (err instanceof AccountApiError && err.status === 401) {
-            clearExpiredSession();
-          }
+          await deleteHistoryItemInFirestore(user.uid, mediaId, nextCount);
+        } catch {
+          // Non-fatal
         }
       }
     },
-    [clearExpiredSession, showToast, token, user]
+    [history, showToast, user]
   );
 
   const value: LibraryContextValue = {

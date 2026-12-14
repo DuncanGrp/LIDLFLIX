@@ -6,11 +6,11 @@ import {
   Copy,
   Film,
   Inbox,
-  KeyRound,
   LayoutDashboard,
   Link2,
   Lock,
   LogOut,
+  Mail,
   Pencil,
   Play,
   Plus,
@@ -21,22 +21,24 @@ import {
   Tv,
   Users,
 } from 'lucide-react';
+import { sendEmailVerification } from 'firebase/auth';
 import { VerifiedBadge } from '../components/VerifiedBadge';
 import { useAdmin } from '../context/AdminContext';
+import { ADMIN_BOOTSTRAP_EMAIL } from '../firebase';
 import {
-  AdminApiError,
-  claimAdminPassword,
-  createAdminCatalogItem,
-  deleteAdminCatalogItem,
-  deleteAdminUser,
-  deleteFeedback,
-  fetchAdminFeedback,
-  fetchAdminUsers,
-  getAdminStatus,
-  loginAdmin,
-  updateAdminUser,
-  updateFeedbackStatus,
-} from '../services/admin';
+  createAdminCatalogItemInFirestore,
+  deleteAdminCatalogItemFromFirestore,
+  deleteAdminUserFromFirestore,
+  deleteFeedbackFromFirestore,
+  fetchAdminFeedbackFromFirestore,
+  fetchAdminUsersFromFirestore,
+  registerBootstrapAdminWithEmail,
+  signInAdminWithEmail,
+  signInAdminWithGoogle,
+  updateAdminUserInFirestore,
+  updateFeedbackStatusInFirestore,
+} from '../services/firebaseAdmin';
+import { requestPasswordReset } from '../services/firebaseAccount';
 import {
   getGenres,
   getMediaTitle,
@@ -46,7 +48,6 @@ import {
   searchTvShows,
 } from '../services/tmdb';
 import type {
-  AdminAuthStatus,
   AdminCatalogItem,
   AdminMediaType,
   AdminUserSummary,
@@ -107,21 +108,23 @@ export function AdminPage({
   onBackToSite,
 }: AdminPageProps) {
   const {
-    adminToken,
+    adminUser,
+    adminAuthChecking,
     isAdminAuthenticated,
-    setAdminSession,
     clearAdminSession,
+    refreshAdminStatus,
     customCatalog,
     refreshCustomCatalog,
   } = useAdmin();
 
-  // Auth gate state
-  const [authStatus, setAuthStatus] = useState<AdminAuthStatus | null>(null);
-  const [statusLoading, setStatusLoading] = useState(true);
+  // Firebase Admin auth gate state
+  const [emailInput, setEmailInput] = useState(ADMIN_BOOTSTRAP_EMAIL);
   const [passwordInput, setPasswordInput] = useState('');
   const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [adminEmailMode, setAdminEmailMode] = useState<'signin' | 'signup'>('signin');
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
 
   // Dashboard state
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -162,55 +165,22 @@ export function AdminPage({
   const [userSearchQuery, setUserSearchQuery] = useState('');
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editDisplayName, setEditDisplayName] = useState('');
-  const [editNewPassword, setEditNewPassword] = useState('');
   const [editVerified, setEditVerified] = useState(false);
   const [savingUserEdit, setSavingUserEdit] = useState(false);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
 
-  const handleAuthError = useCallback(
-    (err: unknown) => {
-      if (err instanceof AdminApiError && err.status === 401) {
-        clearAdminSession();
-        setAuthError('Your admin session expired. Please unlock again.');
-        return;
-      }
-      setActionError(err instanceof Error ? err.message : 'Admin request failed.');
-    },
-    [clearAdminSession]
-  );
-
-  const checkAdminStatus = useCallback(async () => {
-    if (isAdminAuthenticated) {
-      setStatusLoading(false);
-      return;
-    }
-    setStatusLoading(true);
-    setAuthError('');
-    try {
-      const res = await getAdminStatus();
-      setAuthStatus(res);
-    } catch (err) {
-      setAuthStatus(null);
-      setAuthError(
-        err instanceof Error ? err.message : 'Unable to reach Admin service.'
-      );
-    } finally {
-      setStatusLoading(false);
-    }
-  }, [isAdminAuthenticated]);
-
-  useEffect(() => {
-    void checkAdminStatus();
-  }, [checkAdminStatus]);
+  const handleAuthError = useCallback((err: unknown) => {
+    setActionError(err instanceof Error ? err.message : 'Admin request failed.');
+  }, []);
 
   const loadDashboardData = useCallback(async () => {
-    if (!adminToken) return;
+    if (!isAdminAuthenticated) return;
     setDashboardLoading(true);
     setActionError('');
     try {
       const [items, users] = await Promise.all([
-        fetchAdminFeedback(adminToken),
-        fetchAdminUsers(adminToken),
+        fetchAdminFeedbackFromFirestore(),
+        fetchAdminUsersFromFirestore(),
         refreshCustomCatalog(),
       ]);
       setFeedbackList(items);
@@ -220,13 +190,13 @@ export function AdminPage({
     } finally {
       setDashboardLoading(false);
     }
-  }, [adminToken, handleAuthError, refreshCustomCatalog]);
+  }, [handleAuthError, isAdminAuthenticated, refreshCustomCatalog]);
 
   useEffect(() => {
-    if (isAdminAuthenticated && adminToken) {
+    if (isAdminAuthenticated) {
       void loadDashboardData();
     }
-  }, [adminToken, isAdminAuthenticated, loadDashboardData]);
+  }, [isAdminAuthenticated, loadDashboardData]);
 
   useEffect(() => {
     if (!isAdminAuthenticated) return;
@@ -261,32 +231,50 @@ export function AdminPage({
     }
   };
 
-  const handleAuthSubmit = async (e: React.FormEvent) => {
+  const handleGoogleAdminSignIn = async () => {
+    setAuthError('');
+    setAuthNotice('');
+    setAuthSubmitting(true);
+    try {
+      await signInAdminWithGoogle();
+      await refreshAdminStatus();
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Google sign-in failed.');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleEmailAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    setAuthNotice('');
 
-    if (!passwordInput.trim()) {
-      setAuthError('Please enter your admin password.');
+    const cleanEmail = emailInput.trim();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setAuthError('Please enter a valid admin email address.');
       return;
     }
 
-    if (authStatus?.needsSetup) {
-      if (passwordInput.trim().length < 6) {
-        setAuthError('Password must be at least 6 characters.');
-        return;
-      }
-      if (passwordInput !== confirmPasswordInput) {
-        setAuthError('Passwords do not match.');
-        return;
-      }
+    if (passwordInput.length < 6) {
+      setAuthError('Password must be at least 6 characters.');
+      return;
+    }
+
+    if (adminEmailMode === 'signup' && passwordInput !== confirmPasswordInput) {
+      setAuthError('Passwords do not match.');
+      return;
     }
 
     setAuthSubmitting(true);
     try {
-      const session = authStatus?.needsSetup
-        ? await claimAdminPassword(passwordInput.trim())
-        : await loginAdmin(passwordInput);
-      setAdminSession(session.token, session.expiresAtMs);
+      if (adminEmailMode === 'signup') {
+        await registerBootstrapAdminWithEmail(cleanEmail, passwordInput);
+        setAuthNotice('Admin account created! Verify your email inbox link, then refresh below.');
+      } else {
+        await signInAdminWithEmail(cleanEmail, passwordInput);
+      }
+      await refreshAdminStatus();
       setPasswordInput('');
       setConfirmPasswordInput('');
     } catch (err) {
@@ -296,12 +284,27 @@ export function AdminPage({
     }
   };
 
+  const handleForgotAdminPassword = async () => {
+    const cleanEmail = emailInput.trim();
+    if (!cleanEmail) {
+      setAuthError('Enter your admin email above first.');
+      return;
+    }
+    setAuthError('');
+    setAuthNotice('');
+    try {
+      await requestPasswordReset(cleanEmail);
+      setAuthNotice(`Password reset link sent to ${cleanEmail}.`);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Could not send reset email.');
+    }
+  };
+
   const handleToggleFeedbackStatus = async (entry: FeedbackSubmission) => {
-    if (!adminToken) return;
     setActionError('');
     const nextStatus: FeedbackStatus = entry.status === 'added' ? 'pending' : 'added';
     try {
-      const updated = await updateFeedbackStatus(adminToken, entry.id, nextStatus);
+      const updated = await updateFeedbackStatusInFirestore(entry.id, nextStatus);
       setFeedbackList((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
       setActionBanner(
         nextStatus === 'added'
@@ -314,10 +317,9 @@ export function AdminPage({
   };
 
   const handleDeleteFeedback = async (id: string) => {
-    if (!adminToken) return;
     setActionError('');
     try {
-      await deleteFeedback(adminToken, id);
+      await deleteFeedbackFromFirestore(id);
       setFeedbackList((prev) => prev.filter((f) => f.id !== id));
       setConfirmDeleteFeedbackId(null);
       setActionBanner('Feedback entry deleted.');
@@ -383,7 +385,6 @@ export function AdminPage({
   };
 
   const handleAddFromSearch = async (summary: TmdbMediaSummary) => {
-    if (!adminToken) return;
     const mediaType: AdminMediaType = summary.media_type === 'tv' ? 'tv' : 'movie';
     const title = getMediaTitle(summary);
     const year = getMediaYear(summary);
@@ -395,7 +396,7 @@ export function AdminPage({
     setActionBanner('');
 
     try {
-      await createAdminCatalogItem(adminToken, {
+      await createAdminCatalogItemInFirestore({
         source: 'catalog',
         mediaType,
         tmdbId: summary.id,
@@ -418,7 +419,6 @@ export function AdminPage({
 
   const handleAddCustomSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!adminToken) return;
     setActionError('');
     setActionBanner('');
 
@@ -470,7 +470,7 @@ export function AdminPage({
 
     setSubmittingCustom(true);
     try {
-      const created = await createAdminCatalogItem(adminToken, {
+      const created = await createAdminCatalogItemInFirestore({
         source: 'custom',
         mediaType: customType,
         title,
@@ -499,10 +499,9 @@ export function AdminPage({
   };
 
   const handleDeleteCatalogItem = async (item: AdminCatalogItem) => {
-    if (!adminToken) return;
     setActionError('');
     try {
-      await deleteAdminCatalogItem(adminToken, item.id);
+      await deleteAdminCatalogItemFromFirestore(item.id);
       await refreshCustomCatalog();
       setConfirmDeleteCatalogId(null);
       setActionBanner(`Removed "${item.title}" from Admin additions.`);
@@ -514,7 +513,6 @@ export function AdminPage({
   const startEditingUser = (u: AdminUserSummary) => {
     setEditingUserId(u.id);
     setEditDisplayName(u.displayName);
-    setEditNewPassword('');
     setEditVerified(Boolean(u.verified));
     setConfirmDeleteUserId(null);
     setActionError('');
@@ -522,43 +520,30 @@ export function AdminPage({
 
   const handleSaveUserEdit = async (e: React.FormEvent, userItem: AdminUserSummary) => {
     e.preventDefault();
-    if (!adminToken) return;
     const cleanName = editDisplayName.trim();
-    const cleanPass = editNewPassword;
 
     if (!cleanName) {
       setActionError('Display name cannot be empty.');
-      return;
-    }
-    if (cleanPass && (cleanPass.length < 6 || cleanPass.length > 128)) {
-      setActionError('New password must be between 6 and 128 characters.');
       return;
     }
 
     setSavingUserEdit(true);
     setActionError('');
     try {
-      const payload: { displayName?: string; newPassword?: string; verified?: boolean } = {};
+      const payload: { displayName?: string; verified?: boolean } = {};
       if (cleanName !== userItem.displayName) {
         payload.displayName = cleanName;
-      }
-      if (cleanPass) {
-        payload.newPassword = cleanPass;
       }
       if (editVerified !== Boolean(userItem.verified)) {
         payload.verified = editVerified;
       }
-      if (
-        payload.displayName === undefined &&
-        payload.newPassword === undefined &&
-        payload.verified === undefined
-      ) {
+      if (payload.displayName === undefined && payload.verified === undefined) {
         setEditingUserId(null);
         setSavingUserEdit(false);
         return;
       }
 
-      const updated = await updateAdminUser(adminToken, userItem.id, payload);
+      const updated = await updateAdminUserInFirestore(userItem.id, payload);
       setUsersList((prev) =>
         prev.map((u) =>
           u.id === userItem.id
@@ -572,9 +557,8 @@ export function AdminPage({
         )
       );
       setEditingUserId(null);
-      setEditNewPassword('');
 
-      if (payload.verified !== undefined && !payload.displayName && !payload.newPassword) {
+      if (payload.verified !== undefined && !payload.displayName) {
         setActionBanner(
           updated.verified
             ? `Verified @${userItem.username} — they now have a verified tick next to their name.`
@@ -591,10 +575,9 @@ export function AdminPage({
   };
 
   const handleDeleteUser = async (userItem: AdminUserSummary) => {
-    if (!adminToken) return;
     setActionError('');
     try {
-      await deleteAdminUser(adminToken, userItem.id);
+      await deleteAdminUserFromFirestore(userItem.id);
       setUsersList((prev) => prev.filter((u) => u.id !== userItem.id));
       setConfirmDeleteUserId(null);
       if (editingUserId === userItem.id) setEditingUserId(null);
@@ -647,8 +630,17 @@ export function AdminPage({
           ? 'Movies & TV Manager'
           : 'User Accounts';
 
-  // Locked View (Private Hidden Dashboard Sign-In)
+  // Locked View (Private Hidden Dashboard Sign-In via Firebase Auth)
   if (!isAdminAuthenticated) {
+    const isAdminEmailUnverified = Boolean(
+      adminUser &&
+        adminUser.email?.toLowerCase() === ADMIN_BOOTSTRAP_EMAIL &&
+        !adminUser.emailVerified
+    );
+    const isWrongSignedInUser = Boolean(
+      adminUser && adminUser.email?.toLowerCase() !== ADMIN_BOOTSTRAP_EMAIL
+    );
+
     return (
       <div className="min-h-screen bg-[#07090F] flex flex-col items-center justify-center px-5 py-12">
         <div className="w-full max-w-md space-y-4">
@@ -671,82 +663,213 @@ export function AdminPage({
                   LIDLFLIX Private Dashboard
                 </p>
                 <h1 className="font-display text-2xl font-bold text-white">
-                  {authStatus?.needsSetup ? 'Set Admin Password' : 'Admin Dashboard Sign In'}
+                  Admin Dashboard Sign In
                 </h1>
               </div>
             </div>
 
-            {statusLoading ? (
+            {adminAuthChecking ? (
               <div className="h-28 rounded-xl bg-[#07090F] animate-pulse" />
-            ) : !authStatus ? (
+            ) : isAdminEmailUnverified && adminUser ? (
               <div className="space-y-4">
-                <p role="alert" className="text-xs text-[#FCA5A5] leading-relaxed">
-                  {authError || 'Could not reach the Admin service right now.'}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => void checkAdminStatus()}
-                  className="w-full px-5 py-3 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                  <span>Retry Connection</span>
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleAuthSubmit} className="space-y-4">
-                <p className="text-xs text-[#94A3B8] leading-relaxed">
-                  {authStatus?.needsSetup
-                    ? 'First-time setup: enter your chosen admin password below. It is hashed and stored securely on the server.'
-                    : 'Enter your admin password to manage accounts, viewer requests, and movies or TV shows.'}
-                </p>
+                <div className="rounded-xl bg-[#07090F] border border-[#0050AA] p-4 space-y-2">
+                  <p className="text-xs font-semibold text-[#FFF000] inline-flex items-center gap-2">
+                    <Mail className="w-4 h-4 shrink-0" />
+                    <span>Verify {adminUser.email}</span>
+                  </p>
+                  <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                    Click the verification link sent to your inbox, then press Check Status below.
+                  </p>
+                </div>
 
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-[#CBD5E1]">
-                    {authStatus?.needsSetup ? 'New Admin Password' : 'Password'}
-                  </span>
-                  <input
-                    type="password"
-                    autoFocus
-                    autoComplete="current-password"
-                    value={passwordInput}
-                    onChange={(e) => setPasswordInput(e.target.value)}
-                    placeholder="Enter admin password"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
-                  />
-                </label>
-
-                {authStatus?.needsSetup && (
-                  <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold text-[#CBD5E1]">Confirm Password</span>
-                    <input
-                      type="password"
-                      autoComplete="new-password"
-                      value={confirmPasswordInput}
-                      onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                      placeholder="Re-enter admin password"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
-                    />
-                  </label>
-                )}
-
+                {authNotice && <p className="text-xs text-emerald-300">{authNotice}</p>}
                 {authError && (
-                  <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
+                  <p role="alert" className="text-xs text-[#FCA5A5]">
                     {authError}
                   </p>
                 )}
 
                 <button
-                  type="submit"
-                  disabled={authSubmitting}
-                  className="w-full px-5 py-3 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] font-display font-bold text-sm cursor-pointer disabled:opacity-60 transition-transform active:scale-[0.99]"
+                  type="button"
+                  onClick={() => void refreshAdminStatus()}
+                  className="w-full px-5 py-3 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  {authSubmitting
-                    ? 'Verifying...'
-                    : authStatus?.needsSetup
-                      ? 'Save Password & Unlock'
-                      : 'Unlock Dashboard'}
+                  <RefreshCw className="w-4 h-4" />
+                  <span>I&apos;ve Verified — Unlock Dashboard</span>
                 </button>
-              </form>
+
+                <div className="flex items-center justify-between text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void sendEmailVerification(adminUser)
+                        .then(() => setAuthNotice('Verification email resent.'))
+                        .catch((err) =>
+                          setAuthError(
+                            err instanceof Error ? err.message : 'Unable to resend email.'
+                          )
+                        );
+                    }}
+                    className="text-[#FFF000] hover:underline font-semibold cursor-pointer"
+                  >
+                    Resend Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void clearAdminSession()}
+                    className="text-[#94A3B8] hover:text-white cursor-pointer"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              </div>
+            ) : isWrongSignedInUser && adminUser ? (
+              <div className="space-y-4">
+                <p className="text-xs text-[#FCA5A5] leading-relaxed">
+                  Signed in as <span className="text-white font-semibold">{adminUser.email}</span>,
+                  which does not have Admin access. Sign in with your Admin account (
+                  <span className="font-mono text-[#FFF000]">{ADMIN_BOOTSTRAP_EMAIL}</span>) to
+                  open this dashboard.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void clearAdminSession()}
+                  className="w-full px-5 py-3 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] font-display font-bold text-sm cursor-pointer"
+                >
+                  Sign Out &amp; Switch Account
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                <p className="text-xs text-[#94A3B8] leading-relaxed">
+                  Secured by Google Firebase Auth — your admin access never resets when the site
+                  redeploys.
+                </p>
+
+                <button
+                  type="button"
+                  disabled={authSubmitting}
+                  onClick={() => void handleGoogleAdminSignIn()}
+                  className="w-full px-5 py-3 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-transform active:scale-[0.99]"
+                >
+                  <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{authSubmitting ? 'Connecting...' : 'Sign in with Google'}</span>
+                </button>
+
+                <div className="flex items-center gap-3 text-[11px] font-mono uppercase text-[#64748B]">
+                  <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
+                  <span>or email &amp; password</span>
+                  <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
+                </div>
+
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#07090F] border border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdminEmailMode('signin');
+                      setAuthError('');
+                    }}
+                    className={`py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                      adminEmailMode === 'signin'
+                        ? 'bg-[#0050AA] text-white'
+                        : 'text-[#94A3B8] hover:text-white'
+                    }`}
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdminEmailMode('signup');
+                      setAuthError('');
+                    }}
+                    className={`py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                      adminEmailMode === 'signup'
+                        ? 'bg-[#0050AA] text-white'
+                        : 'text-[#94A3B8] hover:text-white'
+                    }`}
+                  >
+                    First-Time Setup
+                  </button>
+                </div>
+
+                <form onSubmit={handleEmailAdminSubmit} className="space-y-3.5" noValidate>
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-semibold text-[#CBD5E1]">Admin Email</span>
+                    <input
+                      type="email"
+                      autoComplete="email"
+                      value={emailInput}
+                      onChange={(e) => setEmailInput(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white"
+                    />
+                  </label>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-semibold text-[#CBD5E1]">Password</label>
+                      {adminEmailMode === 'signin' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleForgotAdminPassword()}
+                          className="text-[11px] text-[#FFF000] hover:underline cursor-pointer"
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="password"
+                      autoComplete={
+                        adminEmailMode === 'signup' ? 'new-password' : 'current-password'
+                      }
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      placeholder={
+                        adminEmailMode === 'signup'
+                          ? 'Choose password (6+ characters)'
+                          : 'Enter password'
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                    />
+                  </div>
+
+                  {adminEmailMode === 'signup' && (
+                    <label className="block space-y-1.5">
+                      <span className="text-xs font-semibold text-[#CBD5E1]">
+                        Confirm Password
+                      </span>
+                      <input
+                        type="password"
+                        autoComplete="new-password"
+                        value={confirmPasswordInput}
+                        onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                        placeholder="Re-enter password"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                      />
+                    </label>
+                  )}
+
+                  {authNotice && <p className="text-xs text-emerald-300">{authNotice}</p>}
+                  {authError && (
+                    <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
+                      {authError}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={authSubmitting}
+                    className="w-full px-5 py-2.5 rounded-xl bg-[#0050AA] hover:brightness-110 text-white font-display font-bold text-sm cursor-pointer disabled:opacity-60"
+                  >
+                    {authSubmitting
+                      ? 'Verifying...'
+                      : adminEmailMode === 'signup'
+                        ? 'Create Admin Login'
+                        : 'Sign In with Email'}
+                  </button>
+                </form>
+              </div>
             )}
           </div>
         </div>
@@ -827,7 +950,7 @@ export function AdminPage({
           </button>
           <button
             type="button"
-            onClick={clearAdminSession}
+            onClick={() => void clearAdminSession()}
             className="w-full px-3.5 py-2 rounded-lg bg-[#0F1420] border border-white/10 hover:border-[#E60A14] text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-2 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
@@ -893,7 +1016,7 @@ export function AdminPage({
 
               <button
                 type="button"
-                onClick={clearAdminSession}
+                onClick={() => void clearAdminSession()}
                 className="lg:hidden px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1827,36 +1950,18 @@ export function AdminPage({
                             onSubmit={(e) => void handleSaveUserEdit(e, userItem)}
                             className="space-y-4 pt-4 border-t border-white/10"
                           >
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              <label className="block space-y-1">
-                                <span className="text-xs font-semibold text-[#CBD5E1]">
-                                  Display Name
-                                </span>
-                                <input
-                                  type="text"
-                                  maxLength={40}
-                                  value={editDisplayName}
-                                  onChange={(e) => setEditDisplayName(e.target.value)}
-                                  className="w-full px-3 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white"
-                                />
-                              </label>
-
-                              <label className="block space-y-1">
-                                <span className="text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1">
-                                  <KeyRound className="w-3 h-3 text-[#FFF000]" aria-hidden="true" />
-                                  <span>Reset Password (optional)</span>
-                                </span>
-                                <input
-                                  type="password"
-                                  minLength={6}
-                                  maxLength={128}
-                                  value={editNewPassword}
-                                  onChange={(e) => setEditNewPassword(e.target.value)}
-                                  placeholder="Leave blank to keep current"
-                                  className="w-full px-3 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
-                                />
-                              </label>
-                            </div>
+                            <label className="block space-y-1 max-w-md">
+                              <span className="text-xs font-semibold text-[#CBD5E1]">
+                                Display Name
+                              </span>
+                              <input
+                                type="text"
+                                maxLength={40}
+                                value={editDisplayName}
+                                onChange={(e) => setEditDisplayName(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white"
+                              />
+                            </label>
 
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#07090F] border border-white/10 rounded-xl px-4 py-3">
                               <label className="inline-flex items-center gap-3 cursor-pointer select-none">

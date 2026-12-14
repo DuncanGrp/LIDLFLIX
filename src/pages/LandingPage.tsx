@@ -18,7 +18,7 @@ import {
 
 import { VerifiedBadge } from '../components/VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
-import { submitFeedback } from '../services/admin';
+import { submitFeedbackToFirestore } from '../services/firebaseAdmin';
 import type { FeedbackTopic } from '../types/admin';
 
 interface LandingPageProps {
@@ -86,7 +86,7 @@ export function LandingPage({
     setFormError('');
     setSubmittingForm(true);
     try {
-      const saved = await submitFeedback({
+      const saved = await submitFeedbackToFirestore({
         name: trimmedName,
         email: trimmedEmail,
         topic,
