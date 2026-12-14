@@ -16,6 +16,7 @@ import {
   Zap,
 } from 'lucide-react';
 
+import { VerifiedBadge } from '../components/VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
 import { submitFeedback } from '../services/admin';
 import type { FeedbackTopic } from '../types/admin';
@@ -170,6 +171,7 @@ export function LandingPage({
               >
                 <User className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
                 <span className="max-w-[110px] truncate">{user.displayName}</span>
+                {user.verified && <VerifiedBadge size="sm" />}
               </button>
             ) : (
               <button
@@ -299,6 +301,7 @@ export function LandingPage({
                 >
                   <User className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
                   <span className="max-w-[160px] truncate">{user.displayName}</span>
+                  {user.verified && <VerifiedBadge size="sm" />}
                 </button>
               ) : (
                 <button

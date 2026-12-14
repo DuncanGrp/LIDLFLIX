@@ -32,6 +32,7 @@ interface AccountContextValue {
   updateDisplayName: (displayName: string) => Promise<AccountUser>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
+  refreshSession: () => Promise<void>;
   clearExpiredSession: () => void;
 }
 
@@ -144,6 +145,17 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     setIsAccountModalOpen(false);
   }, []);
 
+  const refreshSession = useCallback(async () => {
+    try {
+      const res = await fetchAuthSession();
+      if (res.authenticated && res.user) {
+        setUser(res.user);
+      }
+    } catch {
+      // Ignore transient network errors
+    }
+  }, []);
+
   const clearExpiredSession = useCallback(() => {
     setToken(null);
     setUser(null);
@@ -169,6 +181,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         updateDisplayName,
         changePassword,
         logout,
+        refreshSession,
         clearExpiredSession,
       }}
     >

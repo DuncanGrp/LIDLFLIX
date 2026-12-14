@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { AlertTriangle, ArrowLeft, Film, Tv } from 'lucide-react';
+import { CommentsSection } from '../components/CommentsSection';
 import { useAdmin } from '../context/AdminContext';
 import { getTmdbBackdropUrl, getTmdbPosterUrl } from '../services/tmdb';
 
@@ -141,6 +142,12 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
           </p>
         )}
       </section>
+
+      <CommentsSection
+        targetKey={item.id.startsWith('custom_') ? item.id : `custom_${item.id}`}
+        title={item.title}
+        mediaType={item.mediaType}
+      />
     </div>
   );
 }

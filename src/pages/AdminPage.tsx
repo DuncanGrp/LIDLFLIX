@@ -21,6 +21,7 @@ import {
   Tv,
   Users,
 } from 'lucide-react';
+import { VerifiedBadge } from '../components/VerifiedBadge';
 import { useAdmin } from '../context/AdminContext';
 import {
   AdminApiError,
@@ -162,6 +163,7 @@ export function AdminPage({
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editDisplayName, setEditDisplayName] = useState('');
   const [editNewPassword, setEditNewPassword] = useState('');
+  const [editVerified, setEditVerified] = useState(false);
   const [savingUserEdit, setSavingUserEdit] = useState(false);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
 
@@ -513,6 +515,7 @@ export function AdminPage({
     setEditingUserId(u.id);
     setEditDisplayName(u.displayName);
     setEditNewPassword('');
+    setEditVerified(Boolean(u.verified));
     setConfirmDeleteUserId(null);
     setActionError('');
   };
@@ -535,14 +538,21 @@ export function AdminPage({
     setSavingUserEdit(true);
     setActionError('');
     try {
-      const payload: { displayName?: string; newPassword?: string } = {};
+      const payload: { displayName?: string; newPassword?: string; verified?: boolean } = {};
       if (cleanName !== userItem.displayName) {
         payload.displayName = cleanName;
       }
       if (cleanPass) {
         payload.newPassword = cleanPass;
       }
-      if (!payload.displayName && !payload.newPassword) {
+      if (editVerified !== Boolean(userItem.verified)) {
+        payload.verified = editVerified;
+      }
+      if (
+        payload.displayName === undefined &&
+        payload.newPassword === undefined &&
+        payload.verified === undefined
+      ) {
         setEditingUserId(null);
         setSavingUserEdit(false);
         return;
@@ -552,17 +562,27 @@ export function AdminPage({
       setUsersList((prev) =>
         prev.map((u) =>
           u.id === userItem.id
-            ? { ...u, displayName: updated.displayName, updatedAtMs: Date.now() }
+            ? {
+                ...u,
+                displayName: updated.displayName,
+                verified: Boolean(updated.verified),
+                updatedAtMs: Date.now(),
+              }
             : u
         )
       );
       setEditingUserId(null);
       setEditNewPassword('');
-      setActionBanner(
-        payload.newPassword
-          ? `Updated account settings and password for @${userItem.username}.`
-          : `Updated display name for @${userItem.username} to "${updated.displayName}".`
-      );
+
+      if (payload.verified !== undefined && !payload.displayName && !payload.newPassword) {
+        setActionBanner(
+          updated.verified
+            ? `Verified @${userItem.username} — they now have a verified tick next to their name.`
+            : `Removed verified tick from @${userItem.username}.`
+        );
+      } else {
+        setActionBanner(`Updated account settings for @${userItem.username}.`);
+      }
     } catch (err) {
       handleAuthError(err);
     } finally {
@@ -1067,7 +1087,10 @@ export function AdminPage({
                       {usersList.slice(0, 5).map((u) => (
                         <div key={u.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                           <div className="min-w-0">
-                            <p className="font-semibold text-white truncate">{u.displayName}</p>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <p className="font-semibold text-white truncate">{u.displayName}</p>
+                              {u.verified && <VerifiedBadge size="sm" />}
+                            </div>
                             <p className="font-mono text-[#94A3B8] truncate">@{u.username}</p>
                           </div>
                           <span className="font-mono text-[#CBD5E1] tabular-nums shrink-0">
@@ -1745,6 +1768,7 @@ export function AdminPage({
                               <span className="font-display text-base font-bold text-white truncate">
                                 {userItem.displayName}
                               </span>
+                              {userItem.verified && <VerifiedBadge />}
                               <span className="font-mono text-xs text-[#FFF000]">
                                 @{userItem.username}
                               </span>
@@ -1801,52 +1825,72 @@ export function AdminPage({
                         {isEditing && (
                           <form
                             onSubmit={(e) => void handleSaveUserEdit(e, userItem)}
-                            className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-white/10"
+                            className="space-y-4 pt-4 border-t border-white/10"
                           >
-                            <label className="block space-y-1">
-                              <span className="text-xs font-semibold text-[#CBD5E1]">
-                                Display Name
-                              </span>
-                              <input
-                                type="text"
-                                maxLength={40}
-                                value={editDisplayName}
-                                onChange={(e) => setEditDisplayName(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white"
-                              />
-                            </label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <label className="block space-y-1">
+                                <span className="text-xs font-semibold text-[#CBD5E1]">
+                                  Display Name
+                                </span>
+                                <input
+                                  type="text"
+                                  maxLength={40}
+                                  value={editDisplayName}
+                                  onChange={(e) => setEditDisplayName(e.target.value)}
+                                  className="w-full px-3 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white"
+                                />
+                              </label>
 
-                            <label className="block space-y-1">
-                              <span className="text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1">
-                                <KeyRound className="w-3 h-3 text-[#FFF000]" aria-hidden="true" />
-                                <span>Reset Password (optional)</span>
-                              </span>
-                              <input
-                                type="password"
-                                minLength={6}
-                                maxLength={128}
-                                value={editNewPassword}
-                                onChange={(e) => setEditNewPassword(e.target.value)}
-                                placeholder="Leave blank to keep current"
-                                className="w-full px-3 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
-                              />
-                            </label>
+                              <label className="block space-y-1">
+                                <span className="text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1">
+                                  <KeyRound className="w-3 h-3 text-[#FFF000]" aria-hidden="true" />
+                                  <span>Reset Password (optional)</span>
+                                </span>
+                                <input
+                                  type="password"
+                                  minLength={6}
+                                  maxLength={128}
+                                  value={editNewPassword}
+                                  onChange={(e) => setEditNewPassword(e.target.value)}
+                                  placeholder="Leave blank to keep current"
+                                  className="w-full px-3 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                                />
+                              </label>
+                            </div>
 
-                            <div className="flex items-end gap-2">
-                              <button
-                                type="submit"
-                                disabled={savingUserEdit}
-                                className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 disabled:opacity-60 text-[#07090F] text-xs font-bold cursor-pointer whitespace-nowrap"
-                              >
-                                {savingUserEdit ? 'Saving...' : 'Save Changes'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingUserId(null)}
-                                className="px-3 py-2 rounded-lg bg-[#07090F] border border-white/15 text-xs text-[#CBD5E1] cursor-pointer"
-                              >
-                                Cancel
-                              </button>
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#07090F] border border-white/10 rounded-xl px-4 py-3">
+                              <label className="inline-flex items-center gap-3 cursor-pointer select-none">
+                                <input
+                                  type="checkbox"
+                                  checked={editVerified}
+                                  onChange={(e) => setEditVerified(e.target.checked)}
+                                  className="w-4 h-4 accent-[#0EA5E9] rounded cursor-pointer"
+                                />
+                                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white">
+                                  <span>Verified account</span>
+                                  <VerifiedBadge size="sm" />
+                                </span>
+                                <span className="text-xs text-[#94A3B8]">
+                                  Shows a tick next to their name
+                                </span>
+                              </label>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="submit"
+                                  disabled={savingUserEdit}
+                                  className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 disabled:opacity-60 text-[#07090F] text-xs font-bold cursor-pointer whitespace-nowrap"
+                                >
+                                  {savingUserEdit ? 'Saving...' : 'Save Changes'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingUserId(null)}
+                                  className="px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 text-xs text-[#CBD5E1] cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
                             </div>
                           </form>
                         )}

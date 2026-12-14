@@ -22,7 +22,7 @@ const USER_TOKEN_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
 const authIpAttempts = new Map<string, number[]>();
 
-interface AuthenticatedRequest extends Request {
+export interface AuthenticatedRequest extends Request {
   authUser?: StoredUserAccount;
 }
 
@@ -187,7 +187,7 @@ function clearSessionCookie(req: Request, res: Response): void {
   }
 }
 
-function applyTrustedCors(req: Request, res: Response, next: NextFunction): void {
+export function applyTrustedCors(req: Request, res: Response, next: NextFunction): void {
   const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
   if (origin && isAllowedOrigin(origin, req)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
@@ -243,7 +243,7 @@ function hasValidCookieMutationGuard(req: Request): boolean {
   return xrw === 'LIDLFLIX';
 }
 
-function requireUserAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+export function requireUserAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
   const { user, viaCookie } = resolveUserFromRequest(req);
   if (!user) {
     res.status(401).json({ error: 'Please sign in to access your account.' });
@@ -263,7 +263,7 @@ function requireUserAuth(req: AuthenticatedRequest, res: Response, next: NextFun
   next();
 }
 
-function isRateLimited(
+export function isRateLimited(
   map: Map<string, number[]>,
   ip: string,
   windowMs: number,
@@ -280,7 +280,7 @@ function isRateLimited(
   return false;
 }
 
-function sanitizeText(raw: unknown, maxLen: number): string {
+export function sanitizeText(raw: unknown, maxLen: number): string {
   if (typeof raw !== 'string') return '';
   return raw.replace(/[\r\n\t]+/g, ' ').trim().slice(0, maxLen);
 }

@@ -11,6 +11,7 @@ export interface StoredUserAccount {
   username: string;
   usernameKey: string;
   displayName: string;
+  verified?: boolean;
   salt: string;
   passwordHash: string;
   createdAtMs: number;
@@ -82,6 +83,7 @@ export function toPublicUser(user: StoredUserAccount): AccountUser {
     id: user.id,
     username: user.username,
     displayName: user.displayName,
+    verified: Boolean(user.verified),
     createdAtMs: user.createdAtMs,
     updatedAtMs: user.updatedAtMs,
   };
@@ -111,6 +113,7 @@ export function createUserAccount(input: {
     username: input.username,
     usernameKey: input.username.toLowerCase(),
     displayName: input.displayName,
+    verified: false,
     salt: input.salt,
     passwordHash: input.passwordHash,
     createdAtMs: now,
@@ -158,6 +161,25 @@ export function updateUserPasswordHash(
     ...store.users[idx],
     salt,
     passwordHash,
+    updatedAtMs: Date.now(),
+  };
+  const nextUsers = [...store.users];
+  nextUsers[idx] = updated;
+  persistStore({ ...store, users: nextUsers });
+  return updated;
+}
+
+export function updateUserVerified(
+  userId: string,
+  verified: boolean
+): StoredUserAccount | null {
+  const store = ensureStoreLoaded();
+  const idx = store.users.findIndex((u) => u.id === userId);
+  if (idx === -1) return null;
+
+  const updated: StoredUserAccount = {
+    ...store.users[idx],
+    verified: Boolean(verified),
     updatedAtMs: Date.now(),
   };
   const nextUsers = [...store.users];
@@ -340,6 +362,7 @@ export function listAllUsersWithCounts(): AdminUserSummary[] {
         id: u.id,
         username: u.username,
         displayName: u.displayName,
+        verified: Boolean(u.verified),
         watchlistCount: Array.isArray(lib?.watchlist) ? lib.watchlist.length : 0,
         historyCount: Array.isArray(lib?.history) ? lib.history.length : 0,
         createdAtMs: u.createdAtMs,

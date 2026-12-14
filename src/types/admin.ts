@@ -44,6 +44,7 @@ export interface AdminUserSummary {
   id: string;
   username: string;
   displayName: string;
+  verified: boolean;
   watchlistCount: number;
   historyCount: number;
   createdAtMs: number;

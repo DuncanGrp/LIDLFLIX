@@ -204,10 +204,10 @@ export async function fetchAdminUsers(token: string): Promise<AdminUserSummary[]
 export async function updateAdminUser(
   token: string,
   id: string,
-  input: { displayName?: string; newPassword?: string }
-): Promise<{ id: string; username: string; displayName: string }> {
+  input: { displayName?: string; newPassword?: string; verified?: boolean }
+): Promise<{ id: string; username: string; displayName: string; verified: boolean }> {
   const res = await apiRequest<{
-    user: { id: string; username: string; displayName: string };
+    user: { id: string; username: string; displayName: string; verified: boolean };
   }>(`/api/admin/users/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: { Authorization: `Bearer ${token}` },

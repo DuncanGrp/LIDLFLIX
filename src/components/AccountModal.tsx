@@ -9,6 +9,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { VerifiedBadge } from './VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
 import { useLibrary } from '../context/LibraryContext';
 
@@ -24,6 +25,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     updateDisplayName,
     changePassword,
     logout,
+    refreshSession,
   } = useAccount();
   const { watchlist, history, syncingLibrary, showToast } = useLibrary();
 
@@ -52,6 +54,11 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     setPasswordError('');
     setPasswordSaved(false);
   }, [isAccountModalOpen, user]);
+
+  useEffect(() => {
+    if (!isAccountModalOpen) return;
+    void refreshSession();
+  }, [isAccountModalOpen, refreshSession]);
 
   useEffect(() => {
     if (!isAccountModalOpen) return;
@@ -146,14 +153,18 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
               )}
             </div>
             <div className="min-w-0">
-              <h2
-                id="account-modal-title"
-                className="font-display text-xl font-bold text-white truncate"
-              >
-                {user.displayName}
-              </h2>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h2
+                  id="account-modal-title"
+                  className="font-display text-xl font-bold text-white truncate"
+                >
+                  {user.displayName}
+                </h2>
+                {user.verified && <VerifiedBadge />}
+              </div>
               <p className="text-xs font-mono text-[#94A3B8] truncate">
                 @{user.username}
+                {user.verified ? ' · Verified' : ''}
               </p>
             </div>
           </div>

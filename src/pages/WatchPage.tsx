@@ -14,6 +14,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { CommentsSection } from '../components/CommentsSection';
 import { MediaCarousel } from '../components/MediaCarousel';
 import { WatchTogetherPanel } from '../components/WatchTogetherPanel';
 import { useLibrary } from '../context/LibraryContext';
@@ -1163,6 +1164,15 @@ export function WatchPage({
           </div>
         </section>
       )}
+
+      {/* Viewer Comments */}
+      <CommentsSection
+        targetKey={`${mediaType}_${tmdbId}`}
+        title={activeTitle}
+        mediaType={mediaType}
+        seasonNumber={mediaType === 'tv' ? displayEpisodeMeta.season : undefined}
+        episodeNumber={mediaType === 'tv' ? displayEpisodeMeta.episode : undefined}
+      />
 
       {/* Recommended Content Underneath */}
       <MediaCarousel

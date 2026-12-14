@@ -4,6 +4,7 @@ export interface AccountUser {
   id: string;
   username: string;
   displayName: string;
+  verified: boolean;
   createdAtMs: number;
   updatedAtMs: number;
 }

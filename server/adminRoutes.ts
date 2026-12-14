@@ -25,7 +25,9 @@ import {
   toPublicUser,
   updateUserDisplayName,
   updateUserPasswordHash,
+  updateUserVerified,
 } from './userStore.ts';
+import { deleteCommentById, deleteCommentsByUser } from './commentStore.ts';
 
 const EPHEMERAL_SESSION_KEY = crypto.randomBytes(32).toString('hex');
 const TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
@@ -519,9 +521,12 @@ export function attachAdminRoutes(app: Express): void {
 
     const hasDisplayName = typeof body.displayName === 'string';
     const hasNewPassword = typeof body.newPassword === 'string' && body.newPassword.length > 0;
+    const hasVerified = typeof body.verified === 'boolean';
 
-    if (!hasDisplayName && !hasNewPassword) {
-      res.status(400).json({ error: 'Provide a display name or new password to update.' });
+    if (!hasDisplayName && !hasNewPassword && !hasVerified) {
+      res
+        .status(400)
+        .json({ error: 'Provide a display name, new password, or verified status to update.' });
       return;
     }
 
@@ -548,6 +553,11 @@ export function attachAdminRoutes(app: Express): void {
       if (repassed) updated = repassed;
     }
 
+    if (hasVerified) {
+      const reverified = updateUserVerified(id, body.verified as boolean);
+      if (reverified) updated = reverified;
+    }
+
     res.json({ user: toPublicUser(updated) });
   });
 
@@ -558,6 +568,21 @@ export function attachAdminRoutes(app: Express): void {
       res.status(404).json({ error: 'Account not found.' });
       return;
     }
+    deleteCommentsByUser(id);
     res.json({ ok: true });
   });
+
+  // Protected: delete any comment from a watch page
+  app.delete(
+    '/api/admin/comments/:commentId',
+    requireAdminAuth,
+    (req: Request, res: Response) => {
+      const commentId = sanitizeText(req.params.commentId, 120);
+      if (!commentId || !deleteCommentById(commentId)) {
+        res.status(404).json({ error: 'Comment not found.' });
+        return;
+      }
+      res.json({ ok: true });
+    }
+  );
 }
