@@ -182,9 +182,15 @@ export async function getTmdbHomeBundle(): Promise<TmdbHomeBundle> {
 
 export const TRUE_CRIME_GENRE_ID = 99080;
 export const HARRY_POTTER_GENRE_ID = 99081;
+export const ANIME_GENRE_ID = 99082;
 
-function injectCustomGenres(genres: TmdbGenre[]): TmdbGenre[] {
-  let next = [...genres];
+export function injectCustomGenres(genres: TmdbGenre[]): TmdbGenre[] {
+  const next = [...genres];
+  if (!next.some((g) => g.id === ANIME_GENRE_ID || g.name.toLowerCase() === 'anime')) {
+    const animIdx = next.findIndex((g) => g.id === 16 || g.name.toLowerCase() === 'animation');
+    const insertAt = animIdx >= 0 ? animIdx + 1 : next.length;
+    next.splice(insertAt, 0, { id: ANIME_GENRE_ID, name: 'Anime' });
+  }
   if (!next.some((g) => g.id === TRUE_CRIME_GENRE_ID || g.name.toLowerCase() === 'true crime')) {
     const crimeIdx = next.findIndex((g) => g.id === 80 || g.name.toLowerCase() === 'crime');
     const insertAt = crimeIdx >= 0 ? crimeIdx + 1 : next.length;
@@ -213,6 +219,7 @@ export interface DiscoverCatalogOptions {
   yearTo?: number;
   runtimeMin?: number;
   runtimeMax?: number;
+  originalLanguage?: string;
 }
 
 export async function discoverByGenre(
@@ -256,17 +263,28 @@ export async function discoverCatalog(
     sort_by: options.sortBy || 'popularity.desc',
     page: String(options.page || 1),
   });
+  let isAnime = false;
+  let isNonAnimeAnimation = false;
   if (options.genreIds && options.genreIds.length > 0) {
     const expanded = new Set<number>();
     for (const id of options.genreIds) {
-      if (id === TRUE_CRIME_GENRE_ID) {
+      if (id === ANIME_GENRE_ID) {
+        isAnime = true;
+        expanded.add(16);
+      } else if (id === TRUE_CRIME_GENRE_ID) {
         expanded.add(99);
         expanded.add(80);
       } else {
         expanded.add(id);
       }
     }
+    isNonAnimeAnimation = !isAnime && expanded.has(16);
     params.set('with_genres', Array.from(expanded).join(','));
+  }
+  if (isAnime) {
+    params.set('with_original_language', 'ja');
+  } else if (options.originalLanguage) {
+    params.set('with_original_language', options.originalLanguage);
   }
   if (typeof options.minRating === 'number' && options.minRating > 0) {
     params.set('vote_average.gte', String(options.minRating));
@@ -291,9 +309,16 @@ export async function discoverCatalog(
     params.set('with_runtime.lte', String(options.runtimeMax));
   }
 
-  return apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(
+  const response = await apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(
     `/api/tmdb/discover/${mediaType}?${params.toString()}`
   );
+  if (isNonAnimeAnimation && Array.isArray(response.results)) {
+    return {
+      ...response,
+      results: response.results.filter((item) => item.original_language !== 'ja'),
+    };
+  }
+  return response;
 }
 
 export async function searchMovies(

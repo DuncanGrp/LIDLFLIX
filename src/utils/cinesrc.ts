@@ -40,15 +40,43 @@ const KNOWN_CINESRC_EVENTS = new Set<CineSrcEventType>([
   'cinesrc:response',
 ]);
 
-export function buildCineSrcMovieUrl(
-  tmdbId: number,
-  options?: { seekSeconds?: number; accentHex?: string }
-): string {
-  const params = new URLSearchParams();
+export interface CineSrcEmbedOptions {
+  seekSeconds?: number;
+  accentHex?: string;
+  subtitles?: string;
+  subtitleLang?: string;
+  audioLang?: string;
+  muted?: boolean;
+}
+
+function appendCommonEmbedParams(params: URLSearchParams, options?: CineSrcEmbedOptions): void {
   params.set('color', options?.accentHex || '#FFF000');
   if (options?.seekSeconds && options.seekSeconds > 5) {
     params.set('seek', String(Math.floor(options.seekSeconds)));
   }
+  if (options?.muted) {
+    params.set('muted', 'true');
+  }
+  if (options?.subtitles === 'off') {
+    params.set('subtitles', 'off');
+  } else if (options?.subtitleLang && options.subtitleLang !== 'off') {
+    params.set('subtitles', 'auto');
+    if (options.subtitleLang !== 'auto') {
+      params.set('subtitlelang', options.subtitleLang);
+    }
+  }
+  if (options?.audioLang && options.audioLang !== 'default') {
+    params.set('audio', options.audioLang);
+    params.set('lang', options.audioLang);
+  }
+}
+
+export function buildCineSrcMovieUrl(
+  tmdbId: number,
+  options?: CineSrcEmbedOptions
+): string {
+  const params = new URLSearchParams();
+  appendCommonEmbedParams(params, options);
   return `${CINESRC_ORIGIN}/embed/movie/${tmdbId}?${params.toString()}`;
 }
 
@@ -56,15 +84,12 @@ export function buildCineSrcTvUrl(
   tmdbId: number,
   seasonNumber: number,
   episodeNumber: number,
-  options?: { seekSeconds?: number; accentHex?: string }
+  options?: CineSrcEmbedOptions
 ): string {
   const params = new URLSearchParams();
   params.set('s', String(Math.max(1, seasonNumber)));
   params.set('e', String(Math.max(1, episodeNumber)));
-  params.set('color', options?.accentHex || '#FFF000');
-  if (options?.seekSeconds && options.seekSeconds > 5) {
-    params.set('seek', String(Math.floor(options.seekSeconds)));
-  }
+  appendCommonEmbedParams(params, options);
   return `${CINESRC_ORIGIN}/embed/tv/${tmdbId}?${params.toString()}`;
 }
 
@@ -74,7 +99,9 @@ export type CineSrcCommand =
   | 'seek'
   | 'setVolume'
   | 'getVolume'
+  | 'getDuration'
   | 'getCurrentTime'
+  | 'setPlaybackRate'
   | 'getPlaybackRate';
 
 export function sendCineSrcCommand(

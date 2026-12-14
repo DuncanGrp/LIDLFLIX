@@ -5,10 +5,12 @@ import { MediaCarousel } from '../components/MediaCarousel';
 import { adminItemToSummary, useAdmin } from '../context/AdminContext';
 import { useLibrary } from '../context/LibraryContext';
 import {
+  ANIME_GENRE_ID,
   getMovieDetails,
   getTmdbHomeBundle,
   getTmdbPosterUrl,
   getTvDetails,
+  injectCustomGenres,
 } from '../services/tmdb';
 import { MediaKind, TmdbHomeBundle, TmdbMediaSummary } from '../types/tmdb';
 
@@ -212,7 +214,8 @@ export function HomePage({
   const trendingAll = bundle.trendingAll?.results ?? [];
   const popularMovies = bundle.popularMovies?.results ?? [];
   const popularTv = bundle.popularTv?.results ?? [];
-  const movieGenres = bundle.movieGenres?.genres ?? [];
+  const popularAnime = bundle.popularAnime?.results ?? [];
+  const movieGenres = injectCustomGenres(bundle.movieGenres?.genres ?? []);
 
   const recommendedList =
     personalizedRecs.length > 0 ? personalizedRecs : trendingMovies;
@@ -252,11 +255,13 @@ export function HomePage({
           </form>
 
           <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
-            {movieGenres.slice(0, 7).map((genre) => (
+            {movieGenres.slice(0, 8).map((genre) => (
               <button
                 key={genre.id}
                 type="button"
-                onClick={() => onBrowseGenre('movie', genre.id)}
+                onClick={() =>
+                  onBrowseGenre(genre.id === ANIME_GENRE_ID ? 'tv' : 'movie', genre.id)
+                }
                 className="px-3 py-1.5 rounded-lg bg-[#07090F] border border-white/10 hover:border-[#FFF000] text-xs font-medium text-[#CBD5E1] hover:text-white whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 {genre.name}
@@ -440,6 +445,20 @@ export function HomePage({
           actionLabel="Explore All TV Shows"
           onActionClick={() => onBrowseGenre('tv', 0)}
         />
+
+        {/* 5b. Popular Anime */}
+        {popularAnime.length > 0 && (
+          <MediaCarousel
+            title="Popular Anime"
+            subtitle="Trending Japanese animated series."
+            items={popularAnime}
+            mediaKindOverride="tv"
+            onSelectDetails={onSelectDetails}
+            onQuickWatch={(kind, id) => onWatch(kind, id, 1, 1)}
+            actionLabel="Explore Anime"
+            onActionClick={() => onBrowseGenre('tv', ANIME_GENRE_ID)}
+          />
+        )}
 
         {/* 6. Recently Released */}
         <MediaCarousel

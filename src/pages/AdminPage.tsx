@@ -71,6 +71,7 @@ const CUSTOM_GENRE_OPTIONS = [
   'Action',
   'Adventure',
   'Animation',
+  'Anime',
   'Comedy',
   'Crime',
   'Documentary',

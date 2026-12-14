@@ -4,17 +4,11 @@ import {
   ArrowLeft,
   Bookmark,
   Check,
-  ChevronLeft,
-  ChevronRight,
-  Maximize,
-  Pause,
-  Play,
   RotateCw,
   Users,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { CommentsSection } from '../components/CommentsSection';
+import { LidlflixPlayerControls, PlayerTrackOption } from '../components/LidlflixPlayerControls';
 import { MediaCarousel } from '../components/MediaCarousel';
 import { WatchTogetherPanel } from '../components/WatchTogetherPanel';
 import { useLibrary } from '../context/LibraryContext';
@@ -58,16 +52,47 @@ interface WatchPageProps {
   ) => void;
 }
 
-function formatClock(sec: number): string {
-  if (!Number.isFinite(sec) || sec <= 0) return '0:00';
-  const total = Math.floor(sec);
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  if (h > 0) {
-    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+const SUBTITLE_STORAGE_KEY = 'lidlflix_subtitle_lang';
+const AUDIO_STORAGE_KEY = 'lidlflix_audio_lang';
+
+const SUBTITLE_OPTIONS: PlayerTrackOption[] = [
+  { id: 'off', label: 'Off' },
+  { id: 'auto', label: 'Auto' },
+  { id: 'English', label: 'English' },
+  { id: 'Spanish', label: 'Spanish' },
+  { id: 'French', label: 'French' },
+  { id: 'German', label: 'German' },
+  { id: 'Japanese', label: 'Japanese' },
+  { id: 'Korean', label: 'Korean' },
+  { id: 'Portuguese', label: 'Portuguese' },
+  { id: 'Italian', label: 'Italian' },
+  { id: 'Arabic', label: 'Arabic' },
+];
+
+const AUDIO_OPTIONS: PlayerTrackOption[] = [
+  { id: 'default', label: 'Original / Default' },
+  { id: 'English', label: 'English' },
+  { id: 'Japanese', label: 'Japanese' },
+  { id: 'Spanish', label: 'Spanish' },
+  { id: 'French', label: 'French' },
+  { id: 'German', label: 'German' },
+  { id: 'Korean', label: 'Korean' },
+];
+
+function readSavedPref(key: string, fallback: string): string {
+  try {
+    return window.localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
   }
-  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function writeSavedPref(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export function WatchPage({
@@ -115,12 +140,21 @@ export function WatchPage({
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [autoNext, setAutoNext] = useState(true);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [subtitleLang, setSubtitleLang] = useState(() => readSavedPref(SUBTITLE_STORAGE_KEY, 'off'));
+  const [audioLang, setAudioLang] = useState(() => readSavedPref(AUDIO_STORAGE_KEY, 'default'));
+  const [trackSeekOverride, setTrackSeekOverride] = useState<number | null>(null);
+  const [streamMenuUnlocked, setStreamMenuUnlocked] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [playerError, setPlayerError] = useState<string | null>(null);
 
   const historyEntry = getHistoryEntry(mediaType, tmdbId);
 
-  // Capture initial resume timestamp ONLY when switching media/episode (or matching active Watch Party timestamp)
+  // Capture initial resume timestamp when switching media/episode (or matching active Watch Party / track reload timestamp)
   const initialSeekSeconds = useMemo(() => {
+    if (trackSeekOverride !== null && trackSeekOverride > 5) {
+      return Math.floor(trackSeekOverride);
+    }
     if (
       room &&
       !isHost &&
@@ -145,22 +179,33 @@ export function WatchPage({
     }
     return historyEntry.progressSeconds > 10 ? Math.floor(historyEntry.progressSeconds) : 0;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [iframeTarget.mediaType, iframeTarget.tmdbId, iframeTarget.season, iframeTarget.episode]);
+  }, [
+    iframeTarget.mediaType,
+    iframeTarget.tmdbId,
+    iframeTarget.season,
+    iframeTarget.episode,
+    iframeTarget.reloadNonce,
+    trackSeekOverride,
+  ]);
 
   const iframeSrc = useMemo(() => {
+    const embedOpts = {
+      seekSeconds: initialSeekSeconds,
+      accentHex: '#FFF000',
+      subtitles: subtitleLang === 'off' ? 'off' : 'auto',
+      subtitleLang,
+      audioLang,
+    };
     if (iframeTarget.mediaType === 'tv') {
       return buildCineSrcTvUrl(
         iframeTarget.tmdbId,
         iframeTarget.season,
         iframeTarget.episode,
-        { seekSeconds: initialSeekSeconds, accentHex: '#FFF000' }
+        embedOpts
       );
     }
-    return buildCineSrcMovieUrl(iframeTarget.tmdbId, {
-      seekSeconds: initialSeekSeconds,
-      accentHex: '#FFF000',
-    });
-  }, [iframeTarget, initialSeekSeconds]);
+    return buildCineSrcMovieUrl(iframeTarget.tmdbId, embedOpts);
+  }, [audioLang, iframeTarget, initialSeekSeconds, subtitleLang]);
 
   const suppressIframeSyncRef = useRef<{ season: number; episode: number } | null>(null);
 
@@ -191,6 +236,8 @@ export function WatchPage({
       }
       setPlayerReady(false);
       setPlayerError(null);
+      setTrackSeekOverride(null);
+      setStreamMenuUnlocked(false);
       setCurrentTime(0);
       setDuration(0);
       return { mediaType, tmdbId, season, episode, reloadNonce: prev.reloadNonce };
@@ -203,6 +250,8 @@ export function WatchPage({
       suppressIframeSyncRef.current = null;
       setPlayerReady(false);
       setPlayerError(null);
+      setTrackSeekOverride(null);
+      setStreamMenuUnlocked(false);
       setCurrentTime(0);
       setDuration(0);
       setIframeTarget((prev) => ({
@@ -406,6 +455,7 @@ export function WatchPage({
   const durationRef = useRef(0);
   const isPlayingRef = useRef(false);
   const autoNextRef = useRef(autoNext);
+  const playbackRateRef = useRef(playbackRate);
   const nextEpisodeTargetRef = useRef(nextEpisodeTarget);
   const persistProgressRef = useRef(persistProgress);
   const activeTitleRef = useRef(activeTitle);
@@ -429,6 +479,10 @@ export function WatchPage({
   useEffect(() => {
     autoNextRef.current = autoNext;
   }, [autoNext]);
+
+  useEffect(() => {
+    playbackRateRef.current = playbackRate;
+  }, [playbackRate]);
 
   useEffect(() => {
     nextEpisodeTargetRef.current = nextEpisodeTarget;
@@ -561,6 +615,11 @@ export function WatchPage({
           setPlayerReady(true);
           setPlayerError(null);
           sendCineSrcCommand(iframeRef.current, 'getVolume');
+          sendCineSrcCommand(iframeRef.current, 'getDuration');
+          sendCineSrcCommand(iframeRef.current, 'getCurrentTime');
+          if (playbackRateRef.current !== 1) {
+            sendCineSrcCommand(iframeRef.current, 'setPlaybackRate', [playbackRateRef.current]);
+          }
           const activeRoom = roomRef.current;
           if (activeRoom && !isHostRef.current) {
             const elapsed = activeRoom.isPlaying
@@ -643,6 +702,22 @@ export function WatchPage({
         case 'cinesrc:response': {
           if (parsed.command === 'getVolume' && typeof parsed.result === 'number') {
             setVolume(parsed.result);
+          } else if (
+            parsed.command === 'getDuration' &&
+            typeof parsed.result === 'number' &&
+            Number.isFinite(parsed.result) &&
+            parsed.result > 0
+          ) {
+            durationRef.current = parsed.result;
+            setDuration(parsed.result);
+          } else if (
+            parsed.command === 'getCurrentTime' &&
+            typeof parsed.result === 'number' &&
+            Number.isFinite(parsed.result) &&
+            parsed.result >= 0
+          ) {
+            currentTimeRef.current = parsed.result;
+            setCurrentTime(parsed.result);
           }
           break;
         }
@@ -720,7 +795,7 @@ export function WatchPage({
     return () => window.removeEventListener('message', handleMessage);
   }, [applyRemoteStateToIframe, mediaType, tmdbId, onChangeWatchTarget]);
 
-  const handleTogglePlayPause = () => {
+  const handleTogglePlayPause = useCallback(() => {
     if (room && !isHost) return;
     const nextPlaying = !isPlaying;
     setIsPlaying(nextPlaying);
@@ -732,22 +807,25 @@ export function WatchPage({
         playbackSeconds: currentTimeRef.current,
       });
     }
-  };
+  }, [emitHostSync, isHost, isPlaying, room]);
 
-  const handleSeekTo = (nextSeconds: number) => {
-    if (room && !isHost) return;
-    const clamped = Math.max(0, Math.min(duration || nextSeconds, nextSeconds));
-    currentTimeRef.current = clamped;
-    setCurrentTime(clamped);
-    sendCineSrcCommand(iframeRef.current, 'seek', [clamped]);
-    if (room && isHost) {
-      emitHostSync({
-        action: 'seek',
-        isPlaying,
-        playbackSeconds: clamped,
-      });
-    }
-  };
+  const handleSeekTo = useCallback(
+    (nextSeconds: number) => {
+      if (room && !isHost) return;
+      const clamped = Math.max(0, Math.min(duration || nextSeconds, nextSeconds));
+      currentTimeRef.current = clamped;
+      setCurrentTime(clamped);
+      sendCineSrcCommand(iframeRef.current, 'seek', [clamped]);
+      if (room && isHost) {
+        emitHostSync({
+          action: 'seek',
+          isPlaying,
+          playbackSeconds: clamped,
+        });
+      }
+    },
+    [duration, emitHostSync, isHost, isPlaying, room]
+  );
 
   const handleResyncGuest = useCallback(() => {
     if (!room) return;
@@ -755,18 +833,18 @@ export function WatchPage({
     applyRemoteStateToIframe(room.isPlaying, room.playbackSeconds + elapsed, true);
   }, [applyRemoteStateToIframe, room]);
 
-  const handleVolumeChange = (nextVol: number) => {
+  const handleVolumeChange = useCallback((nextVol: number) => {
     setVolume(nextVol);
     setMuted(nextVol === 0);
     sendCineSrcCommand(iframeRef.current, 'setVolume', [nextVol]);
-  };
+  }, []);
 
-  const handleToggleMute = () => {
+  const handleToggleMute = useCallback(() => {
     const nextVol = muted || volume === 0 ? 1 : 0;
     handleVolumeChange(nextVol);
-  };
+  }, [handleVolumeChange, muted, volume]);
 
-  const handleFullscreen = () => {
+  const handleFullscreen = useCallback(() => {
     const target = playerContainerRef.current;
     if (!target) return;
     if (document.fullscreenElement) {
@@ -774,11 +852,76 @@ export function WatchPage({
     } else {
       void target.requestFullscreen?.();
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(document.fullscreenElement === playerContainerRef.current);
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key === ' ' || e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        handleTogglePlayPause();
+      } else if (e.key === 'ArrowLeft' && duration > 0) {
+        e.preventDefault();
+        handleSeekTo(Math.max(0, currentTimeRef.current - 10));
+      } else if (e.key === 'ArrowRight' && duration > 0) {
+        e.preventDefault();
+        handleSeekTo(Math.min(duration, currentTimeRef.current + 10));
+      } else if (e.key.toLowerCase() === 'm') {
+        handleToggleMute();
+      } else if (e.key.toLowerCase() === 'f') {
+        handleFullscreen();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [duration, handleFullscreen, handleSeekTo, handleToggleMute, handleTogglePlayPause]);
+
+  const handleSelectSubtitle = useCallback((nextLang: string) => {
+    setSubtitleLang(nextLang);
+    writeSavedPref(SUBTITLE_STORAGE_KEY, nextLang);
+    setTrackSeekOverride(Math.floor(currentTimeRef.current));
+    setPlayerReady(false);
+    setPlayerError(null);
+    setIframeTarget((prev) => ({ ...prev, reloadNonce: prev.reloadNonce + 1 }));
+  }, []);
+
+  const handleSelectAudio = useCallback((nextAudio: string) => {
+    setAudioLang(nextAudio);
+    writeSavedPref(AUDIO_STORAGE_KEY, nextAudio);
+    setTrackSeekOverride(Math.floor(currentTimeRef.current));
+    setPlayerReady(false);
+    setPlayerError(null);
+    setIframeTarget((prev) => ({ ...prev, reloadNonce: prev.reloadNonce + 1 }));
+  }, []);
+
+  const handleChangePlaybackRate = useCallback((rate: number) => {
+    setPlaybackRate(rate);
+    sendCineSrcCommand(iframeRef.current, 'setPlaybackRate', [rate]);
+  }, []);
 
   const handleRetryPlayer = () => {
     setPlayerError(null);
     setPlayerReady(false);
+    setTrackSeekOverride(Math.floor(currentTimeRef.current));
     setIframeTarget((prev) => ({ ...prev, reloadNonce: prev.reloadNonce + 1 }));
   };
 
@@ -862,7 +1005,7 @@ export function WatchPage({
             className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl"
           >
             {!playerReady && !playerError && (
-              <div className="absolute inset-0 z-10 bg-[#07090F] flex flex-col items-center justify-center gap-3 pointer-events-none">
+              <div className="absolute inset-0 z-20 bg-[#07090F] flex flex-col items-center justify-center gap-3 pointer-events-none">
                 <div className="w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
                 <p className="text-xs font-mono text-[#CBD5E1]">
                   Connecting to video player...
@@ -871,7 +1014,7 @@ export function WatchPage({
             )}
 
             {playerError && (
-              <div className="absolute inset-0 z-20 bg-[#07090F]/95 flex flex-col items-center justify-center p-6 text-center gap-4">
+              <div className="absolute inset-0 z-30 bg-[#07090F]/95 flex flex-col items-center justify-center p-6 text-center gap-4">
                 <AlertTriangle className="w-10 h-10 text-[#E60A14]" />
                 <div className="space-y-1 max-w-md">
                   <h2 className="font-display text-lg font-bold text-white">Playback Error</h2>
@@ -893,126 +1036,62 @@ export function WatchPage({
               ref={iframeRef}
               src={iframeSrc}
               title={`Lidlflix Player — ${activeTitle}`}
-              className="w-full h-full border-0"
+              className={`w-full h-full border-0 ${
+                streamMenuUnlocked ? '' : 'pointer-events-none select-none'
+              }`}
               allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
               allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin"
               onLoad={() => setPlayerReady(true)}
             />
-          </div>
 
-          {/* Companion Player Control & Telemetry Strip */}
-          <div className="bg-[#0F1420] border border-white/10 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                disabled={Boolean(room && !isHost)}
-                onClick={handleTogglePlayPause}
-                title={room && !isHost ? 'Host controls playback' : undefined}
-                className="px-3.5 py-1.5 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-                <span>{isPlaying ? 'Pause' : 'Play'}</span>
-              </button>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleToggleMute}
-                  className="w-8 h-8 rounded-lg bg-[#07090F] border border-white/10 text-white flex items-center justify-center cursor-pointer"
-                  aria-label={muted ? 'Unmute' : 'Mute'}
-                >
-                  {muted || volume === 0 ? (
-                    <VolumeX className="w-4 h-4 text-[#94A3B8]" />
-                  ) : (
-                    <Volume2 className="w-4 h-4 text-[#FFF000]" />
-                  )}
-                </button>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={muted ? 0 : volume}
-                  onChange={(e) => handleVolumeChange(Number(e.target.value))}
-                  aria-label="Volume"
-                  className="w-20 accent-[#FFF000] cursor-pointer"
-                />
-              </div>
-
-              <span className="text-xs font-mono text-[#CBD5E1] tabular-nums">
-                {formatClock(currentTime)}
-                {duration > 0 ? ` / ${formatClock(duration)}` : ''}
-                {isSeeking ? ' · Seeking' : ''}
-              </span>
-
-              {duration > 0 && (
-                <input
-                  type="range"
-                  min={0}
-                  max={Math.floor(duration)}
-                  step={1}
-                  disabled={Boolean(room && !isHost)}
-                  value={Math.min(Math.floor(currentTime), Math.floor(duration))}
-                  onChange={(e) => handleSeekTo(Number(e.target.value))}
-                  aria-label="Seek timeline"
-                  className="w-28 sm:w-44 accent-[#FFF000] cursor-pointer disabled:opacity-50"
-                />
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              {mediaType === 'tv' && (
-                <>
-                  <label className="inline-flex items-center gap-2 text-xs text-[#CBD5E1] cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={autoNext}
-                      disabled={Boolean(room && !isHost)}
-                      onChange={(e) => setAutoNext(e.target.checked)}
-                      className="accent-[#FFF000] rounded"
-                    />
-                    <span>Auto-Next Episode</span>
-                  </label>
-
-                  <button
-                    type="button"
-                    disabled={!prevEpisodeTarget || Boolean(room && !isHost)}
-                    onClick={() =>
-                      prevEpisodeTarget &&
-                      handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode)
-                    }
-                    className="px-3 py-1.5 rounded-lg bg-[#07090F] border border-white/15 hover:border-white/35 text-xs font-semibold text-white inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                    <span>Prev Ep</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={!nextEpisodeTarget || Boolean(room && !isHost)}
-                    onClick={() =>
-                      nextEpisodeTarget &&
-                      handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
-                    }
-                    className="px-3 py-1.5 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
-                  >
-                    <span>Next Ep</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </>
-              )}
-
-              <button
-                type="button"
-                onClick={handleFullscreen}
-                className="w-8 h-8 rounded-lg bg-[#07090F] border border-white/15 hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer"
-                title="Toggle Fullscreen"
-                aria-label="Toggle Fullscreen"
-              >
-                <Maximize className="w-4 h-4" />
-              </button>
-            </div>
+            <LidlflixPlayerControls
+              title={activeTitle}
+              subtitle={
+                mediaType === 'tv'
+                  ? `S${String(displayEpisodeMeta.season).padStart(2, '0')}E${String(displayEpisodeMeta.episode).padStart(2, '0')}${
+                      activeEpisodeObj?.name ? ` · ${activeEpisodeObj.name}` : ''
+                    }`
+                  : activeYear || undefined
+              }
+              isPlaying={isPlaying}
+              isSeeking={isSeeking}
+              currentTime={currentTime}
+              duration={duration}
+              volume={volume}
+              muted={muted}
+              isFullscreen={isFullscreen}
+              controlsLocked={Boolean(room && !isHost)}
+              hideCenterPlay={!playerReady || Boolean(playerError)}
+              onTogglePlayPause={handleTogglePlayPause}
+              onSeekTo={handleSeekTo}
+              onVolumeChange={handleVolumeChange}
+              onToggleMute={handleToggleMute}
+              onToggleFullscreen={handleFullscreen}
+              subtitleOptions={SUBTITLE_OPTIONS}
+              selectedSubtitleId={subtitleLang}
+              onSelectSubtitle={handleSelectSubtitle}
+              audioOptions={AUDIO_OPTIONS}
+              selectedAudioId={audioLang}
+              onSelectAudio={handleSelectAudio}
+              playbackRate={playbackRate}
+              onChangePlaybackRate={handleChangePlaybackRate}
+              streamMenuUnlocked={streamMenuUnlocked}
+              onToggleStreamMenu={() => setStreamMenuUnlocked((prev) => !prev)}
+              showEpisodeControls={mediaType === 'tv'}
+              autoNext={autoNext}
+              onToggleAutoNext={setAutoNext}
+              hasPrevEpisode={Boolean(prevEpisodeTarget)}
+              hasNextEpisode={Boolean(nextEpisodeTarget)}
+              onPrevEpisode={() =>
+                prevEpisodeTarget &&
+                handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode)
+              }
+              onNextEpisode={() =>
+                nextEpisodeTarget &&
+                handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
+              }
+            />
           </div>
         </div>
 

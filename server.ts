@@ -234,6 +234,7 @@ async function startServer() {
         topRatedTv,
         upcomingMovies,
         nowPlayingMovies,
+        popularAnime,
         movieGenres,
         tvGenres,
       ] = await Promise.all([
@@ -245,6 +246,17 @@ async function startServer() {
         fetchTmdb('/tv/top_rated', { page: '1' }, 10 * 60 * 1000),
         fetchTmdb('/movie/upcoming', { page: '1' }, 10 * 60 * 1000),
         fetchTmdb('/movie/now_playing', { page: '1' }, 5 * 60 * 1000),
+        fetchTmdb(
+          '/discover/tv',
+          {
+            with_genres: '16',
+            with_original_language: 'ja',
+            sort_by: 'popularity.desc',
+            include_adult: 'false',
+            page: '1',
+          },
+          10 * 60 * 1000
+        ).catch(() => ({ page: 1, results: [], total_pages: 1, total_results: 0 })),
         fetchTmdb('/genre/movie/list', {}, 60 * 60 * 1000),
         fetchTmdb('/genre/tv/list', {}, 60 * 60 * 1000),
       ]);
@@ -258,6 +270,7 @@ async function startServer() {
         topRatedTv,
         upcomingMovies,
         nowPlayingMovies,
+        popularAnime,
         movieGenres,
         tvGenres,
       });
@@ -322,6 +335,7 @@ async function startServer() {
 
   const TRUE_CRIME_GENRE_ID = 99080;
   const HARRY_POTTER_GENRE_ID = 99081;
+  const ANIME_GENRE_ID = 99082;
 
   // Genres
   app.get(
@@ -337,6 +351,11 @@ async function startServer() {
       };
       const genres = data.genres || [];
       const next = [...genres];
+      if (!next.some((g) => g.id === ANIME_GENRE_ID || g.name.toLowerCase() === 'anime')) {
+        const animIdx = next.findIndex((g) => g.id === 16 || g.name.toLowerCase() === 'animation');
+        const insertAt = animIdx >= 0 ? animIdx + 1 : next.length;
+        next.splice(insertAt, 0, { id: ANIME_GENRE_ID, name: 'Anime' });
+      }
       if (mediaType === 'movie') {
         if (!next.some((g) => g.id === TRUE_CRIME_GENRE_ID)) {
           const crimeIdx = next.findIndex((g) => g.id === 80 || g.name.toLowerCase() === 'crime');
@@ -364,7 +383,7 @@ async function startServer() {
       }
 
       const genresStr = typeof req.query.with_genres === 'string' ? req.query.with_genres : '';
-      const genreIdList = genresStr.split(',').map(Number);
+      const genreIdList = genresStr.split(',').map(Number).filter((n) => Number.isFinite(n) && n > 0);
 
       if (mediaType === 'movie' && genreIdList.includes(HARRY_POTTER_GENRE_ID)) {
         const hpIds = [671, 672, 673, 674, 675, 767, 12444, 12445];
@@ -396,14 +415,47 @@ async function startServer() {
       ]);
       const rawSort = typeof req.query.sort_by === 'string' ? req.query.sort_by : 'popularity.desc';
       const sortBy = allowedSorts.has(rawSort) ? rawSort : 'popularity.desc';
-      const genres = parseGenres(req.query.with_genres);
+      const rawGenres = parseGenres(req.query.with_genres);
+      const isAnimeQuery = genreIdList.includes(ANIME_GENRE_ID);
+
+      const expandedSet = new Set<number>();
+      if (rawGenres) {
+        for (const id of rawGenres.split(',').map(Number)) {
+          if (id === ANIME_GENRE_ID) {
+            expandedSet.add(16);
+          } else if (id === TRUE_CRIME_GENRE_ID) {
+            expandedSet.add(99);
+            expandedSet.add(80);
+          } else if (id > 0) {
+            expandedSet.add(id);
+          }
+        }
+      }
+      const expandedGenres = Array.from(expandedSet).join(',');
 
       const params: Record<string, string> = {
         page: parsePage(req.query.page),
         sort_by: sortBy,
         include_adult: 'false',
       };
-      if (genres) params.with_genres = genres;
+      if (expandedGenres) params.with_genres = expandedGenres;
+
+      const rawOrigLang =
+        typeof req.query.with_original_language === 'string'
+          ? req.query.with_original_language.trim().toLowerCase()
+          : '';
+      const isExplicitAnime = isAnimeQuery || rawOrigLang === 'ja';
+      const excludeJapaneseAnimation = !isExplicitAnime && expandedSet.has(16);
+
+      if (isAnimeQuery) {
+        params.with_original_language = 'ja';
+      } else if (/^[a-z]{2}$/.test(rawOrigLang)) {
+        params.with_original_language = rawOrigLang;
+      }
+
+      if (excludeJapaneseAnimation) {
+        params.without_keywords = '210024';
+      }
 
       const minRating = parseFloatBounded(req.query['vote_average.gte'], 0, 10);
       if (minRating) params['vote_average.gte'] = minRating;
@@ -432,8 +484,66 @@ async function startServer() {
       if (runtimeMin) params['with_runtime.gte'] = runtimeMin;
       if (runtimeMax) params['with_runtime.lte'] = runtimeMax;
 
-      const data = await fetchTmdb(`/discover/${mediaType}`, params, 5 * 60 * 1000);
-      res.json(data);
+      if (!excludeJapaneseAnimation) {
+        const data = await fetchTmdb(`/discover/${mediaType}`, params, 5 * 60 * 1000);
+        res.json(data);
+        return;
+      }
+
+      const requestedPage = Number(params.page) || 1;
+      type DiscoverPage = {
+        page: number;
+        results: Array<{ id: number; original_language?: string }>;
+        total_pages: number;
+        total_results: number;
+      };
+
+      const firstData = (await fetchTmdb(
+        `/discover/${mediaType}`,
+        params,
+        5 * 60 * 1000
+      )) as DiscoverPage;
+
+      const seenIds = new Set<number>();
+      const nonJapaneseResults: Array<{ id: number; original_language?: string }> = [];
+      const pushFiltered = (items: Array<{ id: number; original_language?: string }> = []) => {
+        for (const item of items) {
+          if (item.original_language === 'ja' || seenIds.has(item.id)) continue;
+          seenIds.add(item.id);
+          nonJapaneseResults.push(item);
+        }
+      };
+
+      pushFiltered(firstData.results);
+
+      const maxPages = Math.min(500, firstData.total_pages || 1);
+      if (nonJapaneseResults.length < 20 && requestedPage < maxPages) {
+        const extraPageNumbers = [requestedPage + 1, requestedPage + 2].filter(
+          (p) => p <= maxPages
+        );
+        const extraPages = await Promise.all(
+          extraPageNumbers.map((p) =>
+            fetchTmdb(
+              `/discover/${mediaType}`,
+              { ...params, page: String(p) },
+              5 * 60 * 1000
+            )
+              .then((d) => d as DiscoverPage)
+              .catch(() => null)
+          )
+        );
+        for (const extra of extraPages) {
+          if (extra) pushFiltered(extra.results);
+          if (nonJapaneseResults.length >= 20) break;
+        }
+      }
+
+      res.json({
+        page: requestedPage,
+        results: nonJapaneseResults.slice(0, 20),
+        total_pages: firstData.total_pages || 1,
+        total_results: firstData.total_results || nonJapaneseResults.length,
+      });
     })
   );
 

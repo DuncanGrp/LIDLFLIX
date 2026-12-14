@@ -20,6 +20,7 @@ export interface TmdbMediaSummary {
   vote_average: number;
   vote_count: number;
   popularity: number;
+  original_language?: string;
   genre_ids?: number[];
   customId?: string;
   genreLabel?: string;
@@ -176,6 +177,7 @@ export interface TmdbHomeBundle {
   topRatedTv: TmdbPaginatedResponse<TmdbMediaSummary>;
   upcomingMovies: TmdbPaginatedResponse<TmdbMediaSummary>;
   nowPlayingMovies: TmdbPaginatedResponse<TmdbMediaSummary>;
+  popularAnime?: TmdbPaginatedResponse<TmdbMediaSummary>;
   movieGenres: { genres: TmdbGenre[] };
   tvGenres: { genres: TmdbGenre[] };
 }

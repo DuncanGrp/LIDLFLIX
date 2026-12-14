@@ -1,12 +1,27 @@
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Film, Tv } from 'lucide-react';
 import { CommentsSection } from '../components/CommentsSection';
+import { LidlflixPlayerControls, PlayerTrackOption } from '../components/LidlflixPlayerControls';
 import { useAdmin } from '../context/AdminContext';
 import { getTmdbBackdropUrl, getTmdbPosterUrl } from '../services/tmdb';
 
 interface CustomWatchPageProps {
   customId: string;
   onBack: () => void;
+}
+
+interface NativeAudioTrack {
+  id: string;
+  label?: string;
+  language?: string;
+  enabled: boolean;
+}
+
+interface NativeAudioTrackList {
+  length: number;
+  [index: number]: NativeAudioTrack;
+  addEventListener?: (type: string, listener: () => void) => void;
+  removeEventListener?: (type: string, listener: () => void) => void;
 }
 
 function getSafeHttpsUrl(raw?: string): string {
@@ -19,9 +34,40 @@ function getSafeHttpsUrl(raw?: string): string {
   }
 }
 
+function convertSrtToVtt(raw: string): string {
+  const normalized = raw.replace(/\r+/g, '').trim();
+  const converted = normalized.replace(
+    /(\d{2}:\d{2}:\d{2}),(\d{3})/g,
+    '$1.$2'
+  );
+  return `WEBVTT\n\n${converted}\n`;
+}
+
 export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   const { customCatalogLoaded, getCustomItemById } = useAdmin();
   const item = getCustomItemById(customId);
+
+  const playerContainerRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [videoError, setVideoError] = useState(false);
+
+  const [subtitleTracks, setSubtitleTracks] = useState<PlayerTrackOption[]>([
+    { id: 'off', label: 'Off' },
+  ]);
+  const [selectedSubtitleId, setSelectedSubtitleId] = useState('off');
+  const [uploadedTrackUrl, setUploadedTrackUrl] = useState<string | null>(null);
+  const [uploadedTrackLabel, setUploadedTrackLabel] = useState('Custom Subtitles');
+
+  const [audioTracks, setAudioTracks] = useState<PlayerTrackOption[]>([]);
+  const [selectedAudioId, setSelectedAudioId] = useState('default');
 
   const safeStreamUrl = useMemo(
     () => getSafeHttpsUrl(item?.streamUrl),
@@ -37,6 +83,220 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
       return false;
     }
   }, [safeStreamUrl]);
+
+  useEffect(() => {
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setPlaybackRate(1);
+    setVideoError(false);
+    setSelectedSubtitleId('off');
+    setSelectedAudioId('default');
+  }, [safeStreamUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (uploadedTrackUrl) {
+        URL.revokeObjectURL(uploadedTrackUrl);
+      }
+    };
+  }, [uploadedTrackUrl]);
+
+  const syncNativeTracks = useCallback(() => {
+    const video = videoRef.current as (HTMLVideoElement & {
+      audioTracks?: NativeAudioTrackList;
+    }) | null;
+    if (!video) return;
+
+    const nextSubs: PlayerTrackOption[] = [{ id: 'off', label: 'Off' }];
+    let activeSub = 'off';
+    const textList = video.textTracks;
+    for (let i = 0; i < textList.length; i++) {
+      const tr = textList[i];
+      const label = tr.label || tr.language || `Track ${i + 1}`;
+      nextSubs.push({ id: String(i), label });
+      if (tr.mode === 'showing') {
+        activeSub = String(i);
+      }
+    }
+    setSubtitleTracks(nextSubs);
+    setSelectedSubtitleId(activeSub);
+
+    const audioList = video.audioTracks;
+    if (audioList && audioList.length > 0) {
+      const nextAudio: PlayerTrackOption[] = [];
+      let activeAudio = '0';
+      for (let i = 0; i < audioList.length; i++) {
+        const at = audioList[i];
+        const label = at.label || at.language || `Audio Track ${i + 1}`;
+        nextAudio.push({ id: String(i), label });
+        if (at.enabled) {
+          activeAudio = String(i);
+        }
+      }
+      setAudioTracks(nextAudio);
+      setSelectedAudioId(activeAudio);
+    } else {
+      setAudioTracks([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(document.fullscreenElement === playerContainerRef.current);
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  const handleTogglePlayPause = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused || video.ended) {
+      void video.play().catch(() => {
+        // Autoplay or playback failure handled by state/error events
+      });
+    } else {
+      video.pause();
+    }
+  }, []);
+
+  const handleSeekTo = useCallback((seconds: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    const maxDur = Number.isFinite(video.duration) ? video.duration : seconds;
+    const clamped = Math.max(0, Math.min(maxDur, seconds));
+    video.currentTime = clamped;
+    setCurrentTime(clamped);
+  }, []);
+
+  const handleVolumeChange = useCallback((nextVol: number) => {
+    const video = videoRef.current;
+    if (video) {
+      video.volume = nextVol;
+      video.muted = nextVol === 0;
+    }
+    setVolume(nextVol);
+    setMuted(nextVol === 0);
+  }, []);
+
+  const handleToggleMute = useCallback(() => {
+    const nextVol = muted || volume === 0 ? 1 : 0;
+    handleVolumeChange(nextVol);
+  }, [handleVolumeChange, muted, volume]);
+
+  const handleChangePlaybackRate = useCallback((rate: number) => {
+    const video = videoRef.current;
+    if (video) {
+      video.playbackRate = rate;
+    }
+    setPlaybackRate(rate);
+  }, []);
+
+  const handleSelectSubtitle = useCallback((id: string) => {
+    const video = videoRef.current;
+    if (!video) return;
+    const tracks = video.textTracks;
+    for (let i = 0; i < tracks.length; i++) {
+      tracks[i].mode = String(i) === id ? 'showing' : 'disabled';
+    }
+    setSelectedSubtitleId(id);
+  }, []);
+
+  const handleUploadSubtitleFile = useCallback(
+    async (file: File) => {
+      const text = await file.text();
+      const vttContent = file.name.toLowerCase().endsWith('.srt')
+        ? convertSrtToVtt(text)
+        : text.startsWith('WEBVTT')
+          ? text
+          : `WEBVTT\n\n${text}`;
+      const blob = new Blob([vttContent], { type: 'text/vtt' });
+      const nextUrl = URL.createObjectURL(blob);
+      setUploadedTrackUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return nextUrl;
+      });
+      setUploadedTrackLabel(file.name.replace(/\.(vtt|srt)$/i, '') || 'Loaded Subtitles');
+      window.setTimeout(() => {
+        const video = videoRef.current;
+        if (!video) return;
+        const tracks = video.textTracks;
+        const targetIdx = tracks.length - 1;
+        for (let i = 0; i < tracks.length; i++) {
+          tracks[i].mode = i === targetIdx ? 'showing' : 'disabled';
+        }
+        syncNativeTracks();
+        if (targetIdx >= 0) {
+          setSelectedSubtitleId(String(targetIdx));
+        }
+      }, 60);
+    },
+    [syncNativeTracks]
+  );
+
+  const handleSelectAudio = useCallback((id: string) => {
+    const video = videoRef.current as (HTMLVideoElement & {
+      audioTracks?: NativeAudioTrackList;
+    }) | null;
+    if (!video?.audioTracks) return;
+    for (let i = 0; i < video.audioTracks.length; i++) {
+      video.audioTracks[i].enabled = String(i) === id;
+    }
+    setSelectedAudioId(id);
+  }, []);
+
+  const handleFullscreen = useCallback(() => {
+    const target = playerContainerRef.current;
+    if (!target) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+    } else {
+      void target.requestFullscreen?.();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isDirectVideo) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key === ' ' || e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        handleTogglePlayPause();
+      } else if (e.key === 'ArrowLeft' && duration > 0) {
+        e.preventDefault();
+        handleSeekTo(Math.max(0, currentTime - 10));
+      } else if (e.key === 'ArrowRight' && duration > 0) {
+        e.preventDefault();
+        handleSeekTo(Math.min(duration, currentTime + 10));
+      } else if (e.key.toLowerCase() === 'm') {
+        handleToggleMute();
+      } else if (e.key.toLowerCase() === 'f') {
+        handleFullscreen();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    currentTime,
+    duration,
+    handleFullscreen,
+    handleSeekTo,
+    handleToggleMute,
+    handleTogglePlayPause,
+    isDirectVideo,
+  ]);
 
   if (!customCatalogLoaded) {
     return (
@@ -83,15 +343,85 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
         </button>
       </div>
 
-      <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl">
+      <div
+        ref={playerContainerRef}
+        className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl"
+      >
         {isDirectVideo ? (
-          <video
-            src={safeStreamUrl}
-            poster={poster || undefined}
-            controls
-            playsInline
-            className="w-full h-full bg-black"
-          />
+          <>
+            <video
+              ref={videoRef}
+              src={safeStreamUrl}
+              poster={poster || undefined}
+              playsInline
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              onEnded={() => setIsPlaying(false)}
+              onLoadedMetadata={(e) => {
+                const dur = e.currentTarget.duration;
+                if (Number.isFinite(dur) && dur > 0) setDuration(dur);
+                syncNativeTracks();
+              }}
+              onTimeUpdate={(e) => {
+                setCurrentTime(e.currentTarget.currentTime);
+                const dur = e.currentTarget.duration;
+                if (Number.isFinite(dur) && dur > 0) setDuration(dur);
+              }}
+              onVolumeChange={(e) => {
+                setVolume(e.currentTarget.volume);
+                setMuted(e.currentTarget.muted);
+              }}
+              onError={() => {
+                setIsPlaying(false);
+                setVideoError(true);
+              }}
+              className="w-full h-full bg-black pointer-events-none select-none"
+            >
+              {uploadedTrackUrl && (
+                <track
+                  kind="subtitles"
+                  label={uploadedTrackLabel}
+                  src={uploadedTrackUrl}
+                  default
+                />
+              )}
+            </video>
+
+            {videoError ? (
+              <div className="absolute inset-0 z-20 bg-[#07090F]/95 flex flex-col items-center justify-center p-6 text-center gap-3">
+                <AlertTriangle className="w-10 h-10 text-[#E60A14]" />
+                <p className="text-sm text-[#CBD5E1]">
+                  Unable to load this video stream. Check the stream URL in the admin dashboard.
+                </p>
+              </div>
+            ) : (
+              <LidlflixPlayerControls
+                title={item.title}
+                subtitle={item.year || undefined}
+                isPlaying={isPlaying}
+                currentTime={currentTime}
+                duration={duration}
+                volume={volume}
+                muted={muted}
+                isFullscreen={isFullscreen}
+                onTogglePlayPause={handleTogglePlayPause}
+                onSeekTo={handleSeekTo}
+                onVolumeChange={handleVolumeChange}
+                onToggleMute={handleToggleMute}
+                onToggleFullscreen={handleFullscreen}
+                subtitleOptions={subtitleTracks}
+                selectedSubtitleId={selectedSubtitleId}
+                onSelectSubtitle={handleSelectSubtitle}
+                onUploadSubtitleFile={(file) => void handleUploadSubtitleFile(file)}
+                audioOptions={audioTracks}
+                selectedAudioId={selectedAudioId}
+                onSelectAudio={handleSelectAudio}
+                audioEmptyNote="This video file uses a single default audio track."
+                playbackRate={playbackRate}
+                onChangePlaybackRate={handleChangePlaybackRate}
+              />
+            )}
+          </>
         ) : (
           <iframe
             src={safeStreamUrl}
