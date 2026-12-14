@@ -18,6 +18,11 @@ interface CacheEntry {
   expiresAt: number;
 }
 
+interface TmdbGenre {
+  id: number;
+  name: string;
+}
+
 const tmdbCache = new Map<string, CacheEntry>();
 const MAX_CACHE_ENTRIES = 500;
 
@@ -310,6 +315,9 @@ async function startServer() {
     })
   );
 
+  const TRUE_CRIME_GENRE_ID = 99080;
+  const HARRY_POTTER_GENRE_ID = 99081;
+
   // Genres
   app.get(
     '/api/tmdb/genres/:mediaType',
@@ -319,8 +327,24 @@ async function startServer() {
         res.status(400).json({ error: 'Invalid genre media type.' });
         return;
       }
-      const data = await fetchTmdb(`/genre/${mediaType}/list`, {}, 60 * 60 * 1000);
-      res.json(data);
+      const data = (await fetchTmdb(`/genre/${mediaType}/list`, {}, 60 * 60 * 1000)) as {
+        genres: TmdbGenre[];
+      };
+      const genres = data.genres || [];
+      const next = [...genres];
+      if (mediaType === 'movie') {
+        if (!next.some((g) => g.id === TRUE_CRIME_GENRE_ID)) {
+          const crimeIdx = next.findIndex((g) => g.id === 80 || g.name.toLowerCase() === 'crime');
+          const insertAt = crimeIdx >= 0 ? crimeIdx + 1 : next.length;
+          next.splice(insertAt, 0, { id: TRUE_CRIME_GENRE_ID, name: 'True Crime' });
+        }
+        if (!next.some((g) => g.id === HARRY_POTTER_GENRE_ID)) {
+          const fantasyIdx = next.findIndex((g) => g.id === 14 || g.name.toLowerCase() === 'fantasy');
+          const insertAt = fantasyIdx >= 0 ? fantasyIdx + 1 : 0;
+          next.splice(insertAt, 0, { id: HARRY_POTTER_GENRE_ID, name: 'Harry Potter' });
+        }
+      }
+      res.json({ genres: next });
     })
   );
 
@@ -333,6 +357,31 @@ async function startServer() {
         res.status(400).json({ error: 'Invalid discover media type.' });
         return;
       }
+
+      const genresStr = typeof req.query.with_genres === 'string' ? req.query.with_genres : '';
+      const genreIdList = genresStr.split(',').map(Number);
+
+      if (mediaType === 'movie' && genreIdList.includes(HARRY_POTTER_GENRE_ID)) {
+        const hpIds = [671, 672, 673, 674, 675, 767, 12444, 12445];
+        const results = await Promise.all(
+          hpIds.map(async (id) => {
+            try {
+              return await fetchTmdb(`/movie/${id}`, {}, 15 * 60 * 1000);
+            } catch {
+              return null;
+            }
+          })
+        );
+        const valid = results.filter((r): r is unknown => r !== null);
+        res.json({
+          page: 1,
+          results: valid,
+          total_pages: 1,
+          total_results: valid.length,
+        });
+        return;
+      }
+
       const allowedSorts = new Set([
         'popularity.desc',
         'vote_average.desc',

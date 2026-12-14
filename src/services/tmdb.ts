@@ -181,15 +181,20 @@ export async function getTmdbHomeBundle(): Promise<TmdbHomeBundle> {
 }
 
 export const TRUE_CRIME_GENRE_ID = 99080;
+export const HARRY_POTTER_GENRE_ID = 99081;
 
 function injectCustomGenres(genres: TmdbGenre[]): TmdbGenre[] {
-  if (genres.some((g) => g.id === TRUE_CRIME_GENRE_ID || g.name.toLowerCase() === 'true crime')) {
-    return genres;
+  let next = [...genres];
+  if (!next.some((g) => g.id === TRUE_CRIME_GENRE_ID || g.name.toLowerCase() === 'true crime')) {
+    const crimeIdx = next.findIndex((g) => g.id === 80 || g.name.toLowerCase() === 'crime');
+    const insertAt = crimeIdx >= 0 ? crimeIdx + 1 : next.length;
+    next.splice(insertAt, 0, { id: TRUE_CRIME_GENRE_ID, name: 'True Crime' });
   }
-  const next = [...genres];
-  const crimeIdx = next.findIndex((g) => g.id === 80 || g.name.toLowerCase() === 'crime');
-  const insertAt = crimeIdx >= 0 ? crimeIdx + 1 : next.length;
-  next.splice(insertAt, 0, { id: TRUE_CRIME_GENRE_ID, name: 'True Crime' });
+  if (!next.some((g) => g.id === HARRY_POTTER_GENRE_ID || g.name.toLowerCase() === 'harry potter')) {
+    const fantasyIdx = next.findIndex((g) => g.id === 14 || g.name.toLowerCase() === 'fantasy');
+    const insertAt = fantasyIdx >= 0 ? fantasyIdx + 1 : 0;
+    next.splice(insertAt, 0, { id: HARRY_POTTER_GENRE_ID, name: 'Harry Potter' });
+  }
   return next;
 }
 
@@ -227,6 +232,26 @@ export async function discoverCatalog(
   mediaType: MediaKind,
   options: DiscoverCatalogOptions = {}
 ): Promise<TmdbPaginatedResponse<TmdbMediaSummary>> {
+  if (mediaType === 'movie' && options.genreIds && options.genreIds.includes(HARRY_POTTER_GENRE_ID)) {
+    const hpIds = [671, 672, 673, 674, 675, 767, 12444, 12445];
+    const results = await Promise.all(
+      hpIds.map(async (id) => {
+        try {
+          return await apiGet<TmdbMediaSummary>(`/api/tmdb/movie/${id}`);
+        } catch {
+          return null;
+        }
+      })
+    );
+    const valid = results.filter((r): r is TmdbMediaSummary => r !== null);
+    return {
+      page: 1,
+      results: valid,
+      total_pages: 1,
+      total_results: valid.length,
+    };
+  }
+
   const params = new URLSearchParams({
     sort_by: options.sortBy || 'popularity.desc',
     page: String(options.page || 1),
