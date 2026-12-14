@@ -20,6 +20,7 @@ export function AuthModal() {
     openAuthModal,
     closeAuthModal,
     login,
+    loginWithGoogle,
     register,
     sendPasswordReset,
     resendVerificationEmail,
@@ -176,6 +177,20 @@ export function AuthModal() {
       setErrorMsg(err instanceof Error ? err.message : 'Could not check verification status.');
     } finally {
       setCheckingVerify(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      await loginWithGoogle();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to sign in with Google right now.'
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -371,6 +386,40 @@ export function AuthModal() {
           </form>
         ) : (
           <>
+            {/* Google Sign-In */}
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void handleGoogleSignIn()}
+              className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F1F5F9] disabled:opacity-60 text-[#0F172A] font-display font-bold text-sm inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.02 21.17 7.19 24 12 24z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.02 14.03c-.25-.74-.39-1.53-.39-2.35s.14-1.61.39-2.35V6.19H1.01C.37 7.47 0 8.9 0 11.68s.37 4.21 1.01 5.49l4.01-3.14z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.19 0 3.02 2.83 1.01 6.86l4.01 3.14c.98-2.95 3.73-5.25 6.98-5.25z"
+                />
+              </svg>
+              <span>{submitting ? 'Connecting...' : 'Continue with Google'}</span>
+            </button>
+
+            <div className="flex items-center gap-3 text-[11px] font-mono uppercase text-[#64748B]">
+              <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
+              <span>or use email &amp; password</span>
+              <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
+            </div>
+
             {/* Mode switcher */}
             <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#07090F] border border-white/10">
               <button

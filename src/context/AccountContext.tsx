@@ -6,6 +6,7 @@ import {
   changeFirebaseUserPassword,
   ensureAccountUserProfiles,
   loginWithEmail,
+  loginWithGooglePopup,
   logoutFirebaseUser,
   mapFirebaseAuthError,
   registerWithEmail,
@@ -37,6 +38,7 @@ interface AccountContextValue {
     password: string;
   }) => Promise<{ user: AccountUser; needsEmailVerification: boolean }>;
   login: (input: { email: string; password: string }) => Promise<AccountUser>;
+  loginWithGoogle: () => Promise<AccountUser>;
   sendPasswordReset: (email: string) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
   checkEmailVerification: () => Promise<boolean>;
@@ -154,6 +156,20 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const loginWithGoogle = useCallback(async () => {
+    interactiveAuthRef.current = true;
+    try {
+      const accountUser = await loginWithGooglePopup();
+      setUser(accountUser);
+      setAuthOrigin('interactive');
+      setAuthModalMode(null);
+      return accountUser;
+    } catch (err) {
+      interactiveAuthRef.current = false;
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }, []);
+
   const sendPasswordReset = useCallback(async (email: string) => {
     try {
       await requestPasswordReset(email);
@@ -263,6 +279,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         closeAccountModal,
         register,
         login,
+        loginWithGoogle,
         sendPasswordReset,
         resendVerificationEmail,
         checkEmailVerification,
