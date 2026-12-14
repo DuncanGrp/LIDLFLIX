@@ -137,6 +137,13 @@ export function mapFirebaseAuthError(err: unknown): string {
       return 'Please sign out and sign back in before changing your password.';
     case 'auth/operation-not-allowed':
       return 'Email & Password sign-in is not enabled yet in Firebase Console (Authentication -> Sign-in method -> Email/Password).';
+    case 'auth/unauthorized-domain': {
+      const host =
+        typeof window !== 'undefined' && window.location.hostname
+          ? window.location.hostname
+          : 'lidlflix.co.uk';
+      return `Domain "${host}" is not authorized in Firebase yet. Add "${host}" under Firebase Console -> Authentication -> Settings -> Authorized domains.`;
+    }
     case 'auth/popup-closed-by-user':
       return 'Sign-in window was closed before completing.';
     default:
@@ -204,11 +211,67 @@ export async function ensureAccountUserProfiles(
     fallbackUsername
   );
 
+  const REQUIRED_USER_KEYS = [
+    'uid',
+    'username',
+    'displayName',
+    'photoUrl',
+    'verified',
+    'watchlistCount',
+    'historyCount',
+    'createdAt',
+    'updatedAt',
+  ];
+
   if (userSnap.exists()) {
     const data = userSnap.data();
     const username = sanitizeUsername(String(data.username || fallbackUsername), uid);
     const displayName = sanitizeDisplayName(String(data.displayName || fallbackDisplayName), username);
     const verified = Boolean(data.verified);
+    const watchlistCount = clampInt(Number(data.watchlistCount), 0, 5000, 0);
+    const historyCount = clampInt(Number(data.historyCount), 0, 5000, 0);
+    const photoUrl = sanitizePhotoUrl(typeof data.photoUrl === 'string' ? data.photoUrl : firebaseUser.photoURL);
+    const hasCreatedTimestamp =
+      data.createdAt &&
+      typeof data.createdAt === 'object' &&
+      'toMillis' in data.createdAt &&
+      typeof (data.createdAt as Timestamp).toMillis === 'function';
+
+    const dataKeys = Object.keys(data);
+    const isNormalizedUserDoc =
+      dataKeys.length === REQUIRED_USER_KEYS.length &&
+      REQUIRED_USER_KEYS.every((k) => k in data) &&
+      data.uid === uid &&
+      typeof data.username === 'string' &&
+      /^[a-zA-Z0-9._]{3,24}$/.test(data.username) &&
+      typeof data.displayName === 'string' &&
+      data.displayName.length >= 1 &&
+      data.displayName.length <= 40 &&
+      typeof data.photoUrl === 'string' &&
+      typeof data.verified === 'boolean' &&
+      typeof data.watchlistCount === 'number' &&
+      Number.isInteger(data.watchlistCount) &&
+      typeof data.historyCount === 'number' &&
+      Number.isInteger(data.historyCount) &&
+      hasCreatedTimestamp;
+
+    if (!isNormalizedUserDoc) {
+      try {
+        await setDoc(userRef, {
+          uid,
+          username,
+          displayName,
+          photoUrl,
+          verified,
+          watchlistCount,
+          historyCount,
+          createdAt: hasCreatedTimestamp ? data.createdAt : serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, userPath);
+      }
+    }
 
     if (!publicSnap.exists()) {
       try {

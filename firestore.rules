@@ -372,17 +372,18 @@ service cloud.firestore {
         && isValidId(userId)
         && isOwner(userId)
         && isValidPublicProfile(incoming(), userId)
-        && incoming().verified == false;
+        && (incoming().verified == false || isAdmin());
       allow update: if isValidId(userId)
         && isValidPublicProfile(incoming(), userId)
-        && incoming().uid == existing().uid
+        && (!('uid' in existing()) || incoming().uid == existing().uid)
         && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'verified', 'updatedAt'])) ||
+          isAdmin() ||
           (
             isVerified()
             && isOwner(userId)
-            && incoming().verified == existing().verified
-            && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'updatedAt'])
+            && incoming().verified == (('verified' in existing() && existing().verified is bool) ? existing().verified : false)
+            && incoming().diff(existing()).addedKeys().hasOnly(['uid', 'username', 'displayName', 'verified', 'updatedAt'])
+            && incoming().diff(existing()).changedKeys().hasOnly(['uid', 'username', 'displayName', 'updatedAt'])
           )
         );
       allow delete: if isAdmin() && isValidId(userId);
@@ -400,15 +401,19 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if isValidId(userId)
         && isValidUserProfile(incoming(), userId)
-        && incoming().uid == existing().uid
-        && incoming().createdAt == existing().createdAt
+        && (!('uid' in existing()) || incoming().uid == existing().uid)
+        && (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt)
         && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'verified', 'updatedAt'])) ||
+          isAdmin() ||
           (
             isVerified()
             && isOwner(userId)
-            && incoming().verified == existing().verified
-            && incoming().diff(existing()).affectedKeys().hasOnly([
+            && incoming().verified == (('verified' in existing() && existing().verified is bool) ? existing().verified : false)
+            && incoming().diff(existing()).addedKeys().hasOnly([
+              'uid', 'username', 'displayName', 'photoUrl',
+              'verified', 'watchlistCount', 'historyCount', 'createdAt', 'updatedAt'
+            ])
+            && incoming().diff(existing()).changedKeys().hasOnly([
               'username', 'displayName', 'photoUrl', 'watchlistCount', 'historyCount', 'updatedAt'
             ])
           )

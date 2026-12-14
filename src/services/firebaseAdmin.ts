@@ -367,35 +367,44 @@ export async function updateAdminUserInFirestore(
   }
 
   const currentData = userSnap.data() as Record<string, unknown>;
+  const usernameFallback = `user_${uid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'viewer'}`;
+  const rawUsername = clampStr(currentData.username, 24).toLowerCase();
+  const safeUsername = /^[a-zA-Z0-9._]{3,24}$/.test(rawUsername) ? rawUsername : usernameFallback;
   const nextDisplayName =
     input.displayName !== undefined
-      ? clampStr(input.displayName, 40) || String(currentData.displayName || 'Viewer')
-      : String(currentData.displayName || 'Viewer');
+      ? clampStr(input.displayName, 40) || String(currentData.displayName || safeUsername)
+      : clampStr(currentData.displayName, 40) || safeUsername;
   const nextVerified =
     input.verified !== undefined ? Boolean(input.verified) : Boolean(currentData.verified);
+  const rawPhoto = clampStr(currentData.photoUrl, 500);
+  const safePhotoUrl = rawPhoto.startsWith('https://') ? rawPhoto : '';
+  const safeWatchlistCount = clampInt(currentData.watchlistCount, 0, 5000, 0);
+  const safeHistoryCount = clampInt(currentData.historyCount, 0, 5000, 0);
+  const hasCreatedTimestamp =
+    currentData.createdAt &&
+    typeof currentData.createdAt === 'object' &&
+    'toMillis' in currentData.createdAt &&
+    typeof (currentData.createdAt as Timestamp).toMillis === 'function';
 
   const batch = writeBatch(db);
-  batch.update(userRef, {
+  batch.set(userRef, {
+    uid,
+    username: safeUsername,
+    displayName: nextDisplayName,
+    photoUrl: safePhotoUrl,
+    verified: nextVerified,
+    watchlistCount: safeWatchlistCount,
+    historyCount: safeHistoryCount,
+    createdAt: hasCreatedTimestamp ? currentData.createdAt : serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(publicRef, {
+    uid,
+    username: safeUsername,
     displayName: nextDisplayName,
     verified: nextVerified,
     updatedAt: serverTimestamp(),
   });
-
-  let publicExists = false;
-  try {
-    const publicSnap = await getDoc(publicRef);
-    publicExists = publicSnap.exists();
-  } catch {
-    publicExists = false;
-  }
-
-  if (publicExists) {
-    batch.update(publicRef, {
-      displayName: nextDisplayName,
-      verified: nextVerified,
-      updatedAt: serverTimestamp(),
-    });
-  }
 
   try {
     await batch.commit();
@@ -405,7 +414,7 @@ export async function updateAdminUserInFirestore(
 
   return {
     id: uid,
-    username: clampStr(currentData.username, 24) || 'viewer',
+    username: safeUsername,
     displayName: nextDisplayName,
     verified: nextVerified,
   };
