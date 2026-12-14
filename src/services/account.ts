@@ -34,6 +34,7 @@ async function accountRequest<T>(path: string, options: RequestInit = {}): Promi
   const fullUrl = path.startsWith('/') ? `${API_BASE}${path}` : path;
   const headers: Record<string, string> = {
     Accept: 'application/json',
+    'X-Requested-With': 'LIDLFLIX',
     ...(options.headers as Record<string, string> | undefined),
   };
   if (options.body && !headers['Content-Type']) {
@@ -42,7 +43,11 @@ async function accountRequest<T>(path: string, options: RequestInit = {}): Promi
 
   let res: Response;
   try {
-    res = await fetch(fullUrl, { ...options, headers });
+    res = await fetch(fullUrl, {
+      ...options,
+      credentials: 'include',
+      headers,
+    });
   } catch {
     if (API_BASE) {
       throw new AccountApiError(
@@ -81,10 +86,18 @@ async function accountRequest<T>(path: string, options: RequestInit = {}): Promi
   return payload as T;
 }
 
-function authHeaders(token: string): Record<string, string> {
+function authHeaders(token: string | null): Record<string, string> {
+  if (!token) return {};
   return {
     Authorization: `Bearer ${token}`,
   };
+}
+
+export async function fetchAuthSession(): Promise<{
+  authenticated: boolean;
+  user: AccountUser | null;
+}> {
+  return accountRequest('/api/auth/session');
 }
 
 export async function registerAccount(input: {
@@ -108,8 +121,14 @@ export async function loginAccount(input: {
   });
 }
 
+export async function logoutAccount(): Promise<{ ok: boolean }> {
+  return accountRequest('/api/auth/logout', {
+    method: 'POST',
+  });
+}
+
 export async function updateAccountProfile(
-  token: string,
+  token: string | null,
   input: { displayName: string }
 ): Promise<{ user: AccountUser }> {
   return accountRequest('/api/auth/profile', {
@@ -120,7 +139,7 @@ export async function updateAccountProfile(
 }
 
 export async function changeAccountPassword(
-  token: string,
+  token: string | null,
   input: { currentPassword: string; newPassword: string }
 ): Promise<{ ok: boolean }> {
   return accountRequest('/api/auth/password', {
@@ -130,14 +149,14 @@ export async function changeAccountPassword(
   });
 }
 
-export async function fetchAccountLibrary(token: string): Promise<AccountLibrarySnapshot> {
+export async function fetchAccountLibrary(token: string | null): Promise<AccountLibrarySnapshot> {
   return accountRequest('/api/account/library', {
     headers: authHeaders(token),
   });
 }
 
 export async function mergeAccountLibrary(
-  token: string,
+  token: string | null,
   input: { watchlist: WatchlistRecord[]; history: HistoryRecord[] }
 ): Promise<AccountLibrarySnapshot> {
   return accountRequest('/api/account/library/merge', {
@@ -148,7 +167,7 @@ export async function mergeAccountLibrary(
 }
 
 export async function putAccountWatchlistItem(
-  token: string,
+  token: string | null,
   item: WatchlistRecord
 ): Promise<AccountLibrarySnapshot> {
   return accountRequest('/api/account/library/watchlist', {
@@ -159,7 +178,7 @@ export async function putAccountWatchlistItem(
 }
 
 export async function deleteAccountWatchlistItem(
-  token: string,
+  token: string | null,
   mediaId: string
 ): Promise<AccountLibrarySnapshot> {
   return accountRequest(`/api/account/library/watchlist/${encodeURIComponent(mediaId)}`, {
@@ -169,7 +188,7 @@ export async function deleteAccountWatchlistItem(
 }
 
 export async function putAccountHistoryItem(
-  token: string,
+  token: string | null,
   item: HistoryRecord
 ): Promise<AccountLibrarySnapshot> {
   return accountRequest('/api/account/library/history', {
@@ -180,7 +199,7 @@ export async function putAccountHistoryItem(
 }
 
 export async function deleteAccountHistoryItem(
-  token: string,
+  token: string | null,
   mediaId: string
 ): Promise<AccountLibrarySnapshot> {
   return accountRequest(`/api/account/library/history/${encodeURIComponent(mediaId)}`, {

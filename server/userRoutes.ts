@@ -130,14 +130,75 @@ function isAllowedOrigin(origin: string | undefined, req: Request): boolean {
   return false;
 }
 
+const SESSION_COOKIE_NAME = 'lidlflix_user_session';
+
+function parseCookieHeader(cookieHeader: string | undefined, name: string): string {
+  if (!cookieHeader) return '';
+  const pairs = cookieHeader.split(';');
+  for (const pair of pairs) {
+    const idx = pair.indexOf('=');
+    if (idx === -1) continue;
+    const key = pair.slice(0, idx).trim();
+    if (key === name) {
+      const rawVal = pair.slice(idx + 1).trim();
+      try {
+        return decodeURIComponent(rawVal);
+      } catch {
+        return rawVal;
+      }
+    }
+  }
+  return '';
+}
+
+function isHttpsRequest(req: Request): boolean {
+  if (req.secure) return true;
+  const proto = (req.get('x-forwarded-proto') || '').split(',')[0].trim().toLowerCase();
+  return proto === 'https';
+}
+
+function setSessionCookie(req: Request, res: Response, token: string): void {
+  const maxAgeSec = Math.floor(USER_TOKEN_TTL_MS / 1000);
+  const encoded = encodeURIComponent(token);
+  if (isHttpsRequest(req)) {
+    res.append(
+      'Set-Cookie',
+      `${SESSION_COOKIE_NAME}=${encoded}; Path=/; Max-Age=${maxAgeSec}; HttpOnly; Secure; SameSite=None; Partitioned`
+    );
+  } else {
+    res.append(
+      'Set-Cookie',
+      `${SESSION_COOKIE_NAME}=${encoded}; Path=/; Max-Age=${maxAgeSec}; HttpOnly; SameSite=Lax`
+    );
+  }
+}
+
+function clearSessionCookie(req: Request, res: Response): void {
+  if (isHttpsRequest(req)) {
+    res.append(
+      'Set-Cookie',
+      `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`
+    );
+  } else {
+    res.append(
+      'Set-Cookie',
+      `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`
+    );
+  }
+}
+
 function applyTrustedCors(req: Request, res: Response, next: NextFunction): void {
   const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
   if (origin && isAllowedOrigin(origin, req)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Vary', 'Origin');
   }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type, Authorization');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'Accept, Content-Type, Authorization, X-Requested-With'
+  );
   if (req.method === 'OPTIONS') {
     if (origin && !isAllowedOrigin(origin, req)) {
       res.status(403).end();
@@ -149,18 +210,53 @@ function applyTrustedCors(req: Request, res: Response, next: NextFunction): void
   next();
 }
 
-function requireUserAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+function resolveUserFromRequest(req: Request): {
+  user: StoredUserAccount | null;
+  viaCookie: boolean;
+} {
   const authHeader = req.get('authorization') || '';
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
-  const token = match ? match[1].trim() : '';
-  const userId = verifyUserToken(token);
-  if (!userId) {
+  const bearerToken = match ? match[1].trim() : '';
+  if (bearerToken) {
+    const userId = verifyUserToken(bearerToken);
+    return { user: userId ? findUserById(userId) : null, viaCookie: false };
+  }
+
+  const cookieToken = parseCookieHeader(req.headers.cookie, SESSION_COOKIE_NAME);
+  if (cookieToken) {
+    const userId = verifyUserToken(cookieToken);
+    return { user: userId ? findUserById(userId) : null, viaCookie: true };
+  }
+
+  return { user: null, viaCookie: false };
+}
+
+function hasValidCookieMutationGuard(req: Request): boolean {
+  const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+  const xrw = (req.get('x-requested-with') || '').trim();
+  if (origin && !isAllowedOrigin(origin, req)) {
+    return false;
+  }
+  if (origin && isAllowedOrigin(origin, req)) {
+    return true;
+  }
+  return xrw === 'LIDLFLIX';
+}
+
+function requireUserAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  const { user, viaCookie } = resolveUserFromRequest(req);
+  if (!user) {
     res.status(401).json({ error: 'Please sign in to access your account.' });
     return;
   }
-  const user = findUserById(userId);
-  if (!user) {
-    res.status(401).json({ error: 'Account session expired. Please sign in again.' });
+  if (
+    viaCookie &&
+    req.method !== 'GET' &&
+    req.method !== 'HEAD' &&
+    req.method !== 'OPTIONS' &&
+    !hasValidCookieMutationGuard(req)
+  ) {
+    res.status(403).json({ error: 'Cross-site request validation failed.' });
     return;
   }
   req.authUser = user;
@@ -322,6 +418,7 @@ export function attachUserRoutes(app: Express): void {
       passwordHash,
     });
     const session = signUserToken(created.id);
+    setSessionCookie(req, res, session.token);
     res.status(201).json({
       ...session,
       user: toPublicUser(created),
@@ -361,10 +458,31 @@ export function attachUserRoutes(app: Express): void {
     }
 
     const session = signUserToken(user.id);
+    setSessionCookie(req, res, session.token);
     res.json({
       ...session,
       user: toPublicUser(user),
     });
+  });
+
+  // Restore session cleanly on page load without console 401 noise
+  app.get('/api/auth/session', (req: Request, res: Response) => {
+    const { user } = resolveUserFromRequest(req);
+    if (!user) {
+      res.json({ authenticated: false, user: null });
+      return;
+    }
+    res.json({ authenticated: true, user: toPublicUser(user) });
+  });
+
+  // Sign out and clear HttpOnly session cookie
+  app.post('/api/auth/logout', (req: Request, res: Response) => {
+    if (!hasValidCookieMutationGuard(req)) {
+      res.status(403).json({ error: 'Cross-site request validation failed.' });
+      return;
+    }
+    clearSessionCookie(req, res);
+    res.json({ ok: true });
   });
 
   // Get current authenticated user profile

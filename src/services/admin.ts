@@ -3,6 +3,7 @@ import type {
   AdminCatalogItem,
   AdminCatalogSource,
   AdminMediaType,
+  AdminUserSummary,
   FeedbackStatus,
   FeedbackSubmission,
   FeedbackTopic,
@@ -188,6 +189,35 @@ export async function createAdminCatalogItem(
 
 export async function deleteAdminCatalogItem(token: string, id: string): Promise<void> {
   await apiRequest(`/api/admin/catalog/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export async function fetchAdminUsers(token: string): Promise<AdminUserSummary[]> {
+  const res = await apiRequest<{ users: AdminUserSummary[] }>('/api/admin/users', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.users || [];
+}
+
+export async function updateAdminUser(
+  token: string,
+  id: string,
+  input: { displayName?: string; newPassword?: string }
+): Promise<{ id: string; username: string; displayName: string }> {
+  const res = await apiRequest<{
+    user: { id: string; username: string; displayName: string };
+  }>(`/api/admin/users/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+  });
+  return res.user;
+}
+
+export async function deleteAdminUser(token: string, id: string): Promise<void> {
+  await apiRequest(`/api/admin/users/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
   });

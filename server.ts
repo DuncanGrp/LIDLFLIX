@@ -195,6 +195,7 @@ function asyncRoute(
 async function startServer() {
   const app = express();
   const httpServer = http.createServer(app);
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(express.json());
   attachWatchPartyServer(app, httpServer);

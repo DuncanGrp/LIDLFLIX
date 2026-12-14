@@ -39,3 +39,13 @@ export interface AdminAuthStatus {
   configured: boolean;
   needsSetup: boolean;
 }
+
+export interface AdminUserSummary {
+  id: string;
+  username: string;
+  displayName: string;
+  watchlistCount: number;
+  historyCount: number;
+  createdAtMs: number;
+  updatedAtMs: number;
+}

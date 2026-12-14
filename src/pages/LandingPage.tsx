@@ -28,7 +28,6 @@ interface LandingPageProps {
   onBrowseTv: () => void;
   onOpenSearch: () => void;
   onOpenMyList: () => void;
-  onOpenAdmin: () => void;
 }
 
 type LandingNavSection = 'home' | 'about' | 'why' | 'contact';
@@ -41,7 +40,6 @@ export function LandingPage({
   onBrowseTv,
   onOpenSearch,
   onOpenMyList,
-  onOpenAdmin,
 }: LandingPageProps) {
   const { user, openAuthModal, openAccountModal } = useAccount();
   const [activeNav, setActiveNav] = useState<LandingNavSection>('home');
@@ -737,13 +735,6 @@ export function LandingPage({
               className="hover:text-white cursor-pointer"
             >
               My List
-            </button>
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              className="text-[#64748B] hover:text-white cursor-pointer"
-            >
-              Admin
             </button>
           </div>
         </div>

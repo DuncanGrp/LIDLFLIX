@@ -3,6 +3,7 @@ import {
   AccountApiError,
   deleteAccountHistoryItem,
   deleteAccountWatchlistItem,
+  fetchAccountLibrary,
   mergeAccountLibrary,
   putAccountHistoryItem,
   putAccountWatchlistItem,
@@ -108,7 +109,7 @@ function clampInt(val: number | undefined, min: number, max: number, fallback = 
 }
 
 export function LibraryProvider({ children }: { children: React.ReactNode }) {
-  const { user, token, clearExpiredSession } = useAccount();
+  const { user, token, authOrigin, clearExpiredSession } = useAccount();
 
   const [watchlist, setWatchlist] = useState<WatchlistRecord[]>(() =>
     readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, [])
@@ -133,18 +134,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
   // Persist to localStorage only in guest mode so signed-in user libraries stay isolated
   useEffect(() => {
-    if (user && token) return;
+    if (user) return;
     writeLocalJson(LS_WATCHLIST, watchlist);
-  }, [token, user, watchlist]);
+  }, [user, watchlist]);
 
   useEffect(() => {
-    if (user && token) return;
+    if (user) return;
     writeLocalJson(LS_HISTORY, history);
-  }, [history, token, user]);
+  }, [history, user]);
 
-  // Sync guest library into cloud account when signing in, and reset cleanly on sign-out
+  // Sync guest library on interactive sign-in, or load cloud library silently when session restores
   useEffect(() => {
-    if (!user || !token) {
+    if (!user) {
       if (syncedUserIdRef.current !== null) {
         syncedUserIdRef.current = null;
         setWatchlist(readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, []));
@@ -163,38 +164,55 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     const activeUser = user;
     const guestWatchlist = readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, []);
     const guestHistory = readLocalJson<HistoryRecord[]>(LS_HISTORY, []);
+    const hasGuestSaves = guestWatchlist.length > 0 || guestHistory.length > 0;
 
     setSyncingLibrary(true);
-    mergeAccountLibrary(activeToken, {
-      watchlist: guestWatchlist,
-      history: guestHistory,
-    })
+
+    const syncPromise = hasGuestSaves
+      ? mergeAccountLibrary(activeToken, {
+          watchlist: guestWatchlist,
+          history: guestHistory,
+        })
+      : fetchAccountLibrary(activeToken);
+
+    syncPromise
       .then((snapshot) => {
         if (cancelled) return;
         syncedUserIdRef.current = activeUser.id;
         setWatchlist(snapshot.watchlist);
         setHistory(snapshot.history);
-        removeLocalKey(LS_WATCHLIST);
-        removeLocalKey(LS_HISTORY);
+        if (hasGuestSaves) {
+          removeLocalKey(LS_WATCHLIST);
+          removeLocalKey(LS_HISTORY);
+        }
         const mergedCount = snapshot.mergedNewCount || 0;
-        showToast(
-          mergedCount > 0
-            ? `Signed in as ${activeUser.displayName} — synced ${mergedCount} saved ${
-                mergedCount === 1 ? 'item' : 'items'
-              } to your account.`
-            : `Signed in as ${activeUser.displayName}.`
-        );
+        if (authOrigin === 'interactive') {
+          showToast(
+            mergedCount > 0
+              ? `Signed in as ${activeUser.displayName} — synced ${mergedCount} saved ${
+                  mergedCount === 1 ? 'item' : 'items'
+                } to your account.`
+              : `Signed in as ${activeUser.displayName}.`
+          );
+        } else if (mergedCount > 0) {
+          showToast(
+            `Synced ${mergedCount} saved ${mergedCount === 1 ? 'item' : 'items'} to your account.`
+          );
+        }
       })
       .catch((err) => {
         if (cancelled) return;
         if (err instanceof AccountApiError && err.status === 401) {
           clearExpiredSession();
+          return;
         }
-        showToast(
-          err instanceof Error
-            ? err.message
-            : 'Signed in, but could not load your saved list right now.'
-        );
+        if (authOrigin === 'interactive') {
+          showToast(
+            err instanceof Error
+              ? err.message
+              : 'Signed in, but could not load your saved list right now.'
+          );
+        }
       })
       .finally(() => {
         if (!cancelled) {
@@ -205,7 +223,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [clearExpiredSession, showToast, token, user]);
+  }, [authOrigin, clearExpiredSession, showToast, token, user]);
 
   const watchlistIds = useMemo(() => new Set(watchlist.map((w) => w.mediaId)), [watchlist]);
   const historyMap = useMemo(() => {
@@ -245,7 +263,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       );
       showToast(exists ? `Removed "${item.title}" from My List.` : `Added "${item.title}" to My List.`);
 
-      if (user && token) {
+      if (user) {
         try {
           if (exists) {
             await deleteAccountWatchlistItem(token, mediaId);
@@ -295,7 +313,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
       setHistory((prev) => [nextRecord, ...prev.filter((h) => h.mediaId !== mediaId)]);
 
-      if (user && token) {
+      if (user) {
         try {
           await putAccountHistoryItem(token, nextRecord);
         } catch (err) {
@@ -313,7 +331,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       setHistory((prev) => prev.filter((h) => h.mediaId !== mediaId));
       showToast('Removed from Continue Watching.');
 
-      if (user && token) {
+      if (user) {
         try {
           await deleteAccountHistoryItem(token, mediaId);
         } catch (err) {

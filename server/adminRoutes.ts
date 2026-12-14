@@ -18,6 +18,14 @@ import {
   saveAdminCredential,
   updateFeedbackStatus,
 } from './adminStore.ts';
+import {
+  deleteUserAccount,
+  findUserById,
+  listAllUsersWithCounts,
+  toPublicUser,
+  updateUserDisplayName,
+  updateUserPasswordHash,
+} from './userStore.ts';
 
 const EPHEMERAL_SESSION_KEY = crypto.randomBytes(32).toString('hex');
 const TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
@@ -485,6 +493,69 @@ export function attachAdminRoutes(app: Express): void {
     const id = sanitizeText(req.params.id, 120);
     if (!id || !deleteCustomCatalogItem(id)) {
       res.status(404).json({ error: 'Catalog addition not found.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  // Protected: list all registered viewer accounts with library counts
+  app.get('/api/admin/users', requireAdminAuth, (_req: Request, res: Response) => {
+    res.json({ users: listAllUsersWithCounts() });
+  });
+
+  // Protected: update viewer account display name or reset password
+  app.patch('/api/admin/users/:id', requireAdminAuth, (req: Request, res: Response) => {
+    const id = sanitizeText(req.params.id, 120);
+    const existingUser = id ? findUserById(id) : null;
+    if (!existingUser) {
+      res.status(404).json({ error: 'Account not found.' });
+      return;
+    }
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+      string,
+      unknown
+    >;
+
+    const hasDisplayName = typeof body.displayName === 'string';
+    const hasNewPassword = typeof body.newPassword === 'string' && body.newPassword.length > 0;
+
+    if (!hasDisplayName && !hasNewPassword) {
+      res.status(400).json({ error: 'Provide a display name or new password to update.' });
+      return;
+    }
+
+    let updated = existingUser;
+    if (hasDisplayName) {
+      const cleanName = sanitizeText(body.displayName, 40);
+      if (!cleanName) {
+        res.status(400).json({ error: 'Display name must be between 1 and 40 characters.' });
+        return;
+      }
+      const renamed = updateUserDisplayName(id, cleanName);
+      if (renamed) updated = renamed;
+    }
+
+    if (hasNewPassword) {
+      const nextPass = body.newPassword as string;
+      if (nextPass.length < 6 || nextPass.length > 128) {
+        res.status(400).json({ error: 'Password must be between 6 and 128 characters.' });
+        return;
+      }
+      const nextSalt = crypto.randomBytes(16).toString('hex');
+      const nextHash = hashPasswordScrypt(nextPass, nextSalt);
+      const repassed = updateUserPasswordHash(id, nextSalt, nextHash);
+      if (repassed) updated = repassed;
+    }
+
+    res.json({ user: toPublicUser(updated) });
+  });
+
+  // Protected: delete a viewer account and its synced library
+  app.delete('/api/admin/users/:id', requireAdminAuth, (req: Request, res: Response) => {
+    const id = sanitizeText(req.params.id, 120);
+    if (!id || !deleteUserAccount(id)) {
+      res.status(404).json({ error: 'Account not found.' });
       return;
     }
     res.json({ ok: true });

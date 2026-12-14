@@ -107,7 +107,7 @@ function parseLocationToRoute(): AppRoute {
   if (pathname.endsWith('/my-list')) {
     return { view: 'mylist' };
   }
-  if (pathname.endsWith('/admin')) {
+  if (/\/admin\/?$/.test(pathname)) {
     return { view: 'admin' };
   }
 
@@ -295,10 +295,23 @@ function LidlflixRouterShell() {
           onBrowseTv={() => navigate({ view: 'tv', genreId: 0 })}
           onOpenSearch={() => navigate({ view: 'search', query: '' })}
           onOpenMyList={() => navigate({ view: 'mylist' })}
-          onOpenAdmin={() => navigate({ view: 'admin' })}
         />
         {globalModals}
       </>
+    );
+  }
+
+  if (route.view === 'admin') {
+    return (
+      <div className="min-h-screen bg-[#07090F] text-[#F8FAFC] flex flex-col">
+        <AdminPage
+          onWatchCatalog={(kind, id) => handleWatch(kind, id)}
+          onSelectCatalogDetails={handleSelectDetails}
+          onWatchCustom={(customId) => navigate({ view: 'watch-custom', customId })}
+          onBackToSite={() => navigate({ view: 'browse' })}
+        />
+        {globalModals}
+      </div>
     );
   }
 
@@ -398,14 +411,6 @@ function LidlflixRouterShell() {
         {route.view === 'watch-custom' && (
           <CustomWatchPage customId={route.customId} onBack={handleBack} />
         )}
-
-        {route.view === 'admin' && (
-          <AdminPage
-            onWatchCatalog={(kind, id) => handleWatch(kind, id)}
-            onSelectCatalogDetails={handleSelectDetails}
-            onWatchCustom={(customId) => navigate({ view: 'watch-custom', customId })}
-          />
-        )}
       </main>
 
       <footer className="border-t border-white/10 py-8 px-5 sm:px-6 lg:px-10">
@@ -449,13 +454,6 @@ function LidlflixRouterShell() {
               className="hover:text-white cursor-pointer"
             >
               My List
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate({ view: 'admin' })}
-              className="text-[#64748B] hover:text-white cursor-pointer"
-            >
-              Admin
             </button>
           </div>
         </div>

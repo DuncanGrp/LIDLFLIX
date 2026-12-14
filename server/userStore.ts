@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import type { AccountUser } from '../src/types/account.ts';
+import type { AdminUserSummary } from '../src/types/admin.ts';
 import type { HistoryRecord, WatchlistRecord } from '../src/types/tmdb.ts';
 
 export interface StoredUserAccount {
@@ -328,3 +329,36 @@ export function removeUserHistoryItem(userId: string, mediaId: string): StoredUs
 
   return nextLib;
 }
+
+export function listAllUsersWithCounts(): AdminUserSummary[] {
+  const store = ensureStoreLoaded();
+  return [...store.users]
+    .sort((a, b) => b.createdAtMs - a.createdAtMs)
+    .map((u) => {
+      const lib = store.libraries[u.id];
+      return {
+        id: u.id,
+        username: u.username,
+        displayName: u.displayName,
+        watchlistCount: Array.isArray(lib?.watchlist) ? lib.watchlist.length : 0,
+        historyCount: Array.isArray(lib?.history) ? lib.history.length : 0,
+        createdAtMs: u.createdAtMs,
+        updatedAtMs: u.updatedAtMs,
+      };
+    });
+}
+
+export function deleteUserAccount(userId: string): boolean {
+  const store = ensureStoreLoaded();
+  const nextUsers = store.users.filter((u) => u.id !== userId);
+  if (nextUsers.length === store.users.length) return false;
+  const nextLibraries = { ...store.libraries };
+  delete nextLibraries[userId];
+  persistStore({
+    ...store,
+    users: nextUsers,
+    libraries: nextLibraries,
+  });
+  return true;
+}
+
