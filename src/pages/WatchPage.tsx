@@ -30,14 +30,17 @@ import {
   TmdbTvDetails,
 } from '../types/tmdb';
 import {
+  buildCineSrcMovieUrl,
+  buildCineSrcTvUrl,
   CINESRC_ORIGIN,
   parseCineSrcMessage,
   sendCineSrcCommand,
 } from '../utils/cinesrc';
 import {
-  DEFAULT_STREAMING_SERVER_ID,
-  getStreamingServerById,
-  StreamingServerId,
+  getCineSrcServerById,
+  getNextCineSrcServerId,
+  readPreferredCineSrcServer,
+  writePreferredCineSrcServer,
 } from '../utils/streamingServers';
 
 interface WatchPageProps {
@@ -135,22 +138,15 @@ export function WatchPage({
     episode: number;
   }>({ season, episode });
 
-  // Server & Player State (Server 1 CineSRC loads by default)
-  const [activeServerId, setActiveServerId] = useState<StreamingServerId>(
-    DEFAULT_STREAMING_SERVER_ID
+  // CineSRC Server & Player State
+  const [selectedCineSrcServer, setSelectedCineSrcServer] = useState<string>(() =>
+    readPreferredCineSrcServer()
   );
-  const activeServer = useMemo(
-    () => getStreamingServerById(activeServerId),
-    [activeServerId]
+  const [activeCineSrcSourceId, setActiveCineSrcSourceId] = useState<string | null>(null);
+  const selectedServerMeta = useMemo(
+    () => getCineSrcServerById(selectedCineSrcServer),
+    [selectedCineSrcServer]
   );
-  const isSyncedServer = activeServer.controlMode === 'synced';
-  const [isNestedPreviewFrame] = useState(() => {
-    try {
-      return window.self !== window.top;
-    } catch {
-      return true;
-    }
-  });
 
   const [playerReady, setPlayerReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -210,29 +206,23 @@ export function WatchPage({
 
   const iframeSrc = useMemo(() => {
     const embedOpts = {
-      seekSeconds: initialSeekSeconds,
+      startTimeSeconds: initialSeekSeconds,
+      preferredServerId: selectedCineSrcServer,
       accentHex: '#FFF000',
       subtitles: subtitleLang === 'off' ? 'off' : 'auto',
       subtitleLang,
       audioLang,
     };
     if (iframeTarget.mediaType === 'tv') {
-      return activeServer.buildTvUrl(
+      return buildCineSrcTvUrl(
         iframeTarget.tmdbId,
         iframeTarget.season,
         iframeTarget.episode,
         embedOpts
       );
     }
-    return activeServer.buildMovieUrl(iframeTarget.tmdbId, embedOpts);
-  }, [activeServer, audioLang, iframeTarget, initialSeekSeconds, subtitleLang]);
-
-  // If resuming >99s on CineSRC, URL ?seek= is omitted (CineSRC only accepts 1..99) and applied via postMessage on ready/play
-  const pendingPostReadySeekRef = useRef<number>(0);
-  useEffect(() => {
-    pendingPostReadySeekRef.current =
-      isSyncedServer && initialSeekSeconds > 99 ? initialSeekSeconds : 0;
-  }, [iframeSrc, initialSeekSeconds, isSyncedServer]);
+    return buildCineSrcMovieUrl(iframeTarget.tmdbId, embedOpts);
+  }, [audioLang, iframeTarget, initialSeekSeconds, selectedCineSrcServer, subtitleLang]);
 
   const suppressIframeSyncRef = useRef<{ season: number; episode: number } | null>(null);
   const prevMediaTargetRef = useRef({ mediaType, tmdbId, season, episode });
@@ -263,6 +253,7 @@ export function WatchPage({
       prevMediaTargetRef.current = { mediaType, tmdbId, season, episode };
       setPlayerReady(false);
       setPlayerError(null);
+      setActiveCineSrcSourceId(null);
       setTrackSeekOverride(null);
       setStreamMenuUnlocked(false);
       setCurrentTime(0);
@@ -283,6 +274,7 @@ export function WatchPage({
       suppressIframeSyncRef.current = null;
       setPlayerReady(false);
       setPlayerError(null);
+      setActiveCineSrcSourceId(null);
       setTrackSeekOverride(null);
       setStreamMenuUnlocked(false);
       setCurrentTime(0);
@@ -374,10 +366,9 @@ export function WatchPage({
   // Safety timeout so loading overlay clears smoothly if upstream embed suppresses ready event
   useEffect(() => {
     if (playerReady) return;
-    const delayMs = isSyncedServer ? 4500 : 2500;
-    const t = window.setTimeout(() => setPlayerReady(true), delayMs);
+    const t = window.setTimeout(() => setPlayerReady(true), 4500);
     return () => window.clearTimeout(t);
-  }, [iframeSrc, isSyncedServer, playerReady]);
+  }, [iframeSrc, playerReady]);
 
   const activeDetails = mediaType === 'tv' ? tv : movie;
   const activeTitle = activeDetails ? getMediaTitle(activeDetails) : `Title #${tmdbId}`;
@@ -511,12 +502,7 @@ export function WatchPage({
   const roomRef = useRef(room);
   const isHostRef = useRef(isHost);
   const emitHostSyncRef = useRef(emitHostSync);
-  const activeServerIdRef = useRef<StreamingServerId>(activeServerId);
   const applyingRemoteSyncUntilRef = useRef(0);
-
-  useEffect(() => {
-    activeServerIdRef.current = activeServerId;
-  }, [activeServerId]);
 
   useEffect(() => {
     currentTimeRef.current = currentTime;
@@ -655,10 +641,9 @@ export function WatchPage({
     return () => window.clearInterval(interval);
   }, [isHost, room]);
 
-  // Official CineSRC postMessage Event Listener (origin verified, active on Server 1 only)
+  // Official CineSRC postMessage Event Listener (origin verified)
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      if (activeServerIdRef.current !== 'cinesrc') return;
       if (event.origin !== CINESRC_ORIGIN) return;
       const parsed = parseCineSrcMessage(event);
       if (!parsed) return;
@@ -682,12 +667,6 @@ export function WatchPage({
               : 0;
             applyRemoteStateToIframe(activeRoom.isPlaying, activeRoom.playbackSeconds + elapsed, true);
           } else {
-            if (pendingPostReadySeekRef.current > 99) {
-              const targetSeek = pendingPostReadySeekRef.current;
-              currentTimeRef.current = targetSeek;
-              setCurrentTime(targetSeek);
-              sendCineSrcCommand(iframeRef.current, 'seek', [targetSeek]);
-            }
             sendCineSrcCommand(iframeRef.current, 'play');
           }
           break;
@@ -695,13 +674,6 @@ export function WatchPage({
         case 'cinesrc:play': {
           setPlayerReady(true);
           setIsPlaying(true);
-          if (pendingPostReadySeekRef.current > 99 && (!roomRef.current || isHostRef.current)) {
-            const targetSeek = pendingPostReadySeekRef.current;
-            pendingPostReadySeekRef.current = 0;
-            currentTimeRef.current = targetSeek;
-            setCurrentTime(targetSeek);
-            sendCineSrcCommand(iframeRef.current, 'seek', [targetSeek]);
-          }
           if (roomRef.current && isHostRef.current && !isApplyingRemote) {
             emitHostSyncRef.current({
               action: 'play',
@@ -765,6 +737,23 @@ export function WatchPage({
         case 'cinesrc:volumechange': {
           if (parsed.volume !== undefined) setVolume(parsed.volume);
           if (parsed.muted !== undefined) setMuted(parsed.muted);
+          break;
+        }
+        case 'cinesrc:ratechange': {
+          if (parsed.playbackRate !== undefined) setPlaybackRate(parsed.playbackRate);
+          break;
+        }
+        case 'cinesrc:loadedmetadata': {
+          if (parsed.duration !== undefined && parsed.duration > 0) {
+            durationRef.current = parsed.duration;
+            setDuration(parsed.duration);
+          }
+          break;
+        }
+        case 'cinesrc:sourceused': {
+          if (parsed.sourceId) {
+            setActiveCineSrcSourceId(parsed.sourceId);
+          }
           break;
         }
         case 'cinesrc:response': {
@@ -966,8 +955,6 @@ export function WatchPage({
         return;
       }
 
-      if (!isSyncedServer) return;
-
       if (e.key === ' ' || e.key.toLowerCase() === 'k') {
         e.preventDefault();
         handleTogglePlayPause();
@@ -990,7 +977,6 @@ export function WatchPage({
     handleSeekTo,
     handleToggleMute,
     handleTogglePlayPause,
-    isSyncedServer,
   ]);
 
   const handleSelectSubtitle = useCallback((nextLang: string) => {
@@ -1019,28 +1005,23 @@ export function WatchPage({
   const handleRetryPlayer = () => {
     setPlayerError(null);
     setPlayerReady(false);
-    setTrackSeekOverride(isSyncedServer ? Math.floor(currentTimeRef.current) : null);
+    setActiveCineSrcSourceId(null);
+    setTrackSeekOverride(currentTimeRef.current > 5 ? Math.floor(currentTimeRef.current) : null);
     setIframeTarget((prev) => ({ ...prev, reloadNonce: prev.reloadNonce + 1 }));
   };
 
-  const handleSelectServer = useCallback(
-    (nextServerId: StreamingServerId) => {
-      if (nextServerId === activeServerId) return;
-      setActiveServerId(nextServerId);
-      setPlayerError(null);
-      setPlayerReady(false);
-      setStreamMenuUnlocked(false);
-      setIsPlaying(false);
-      setIsSeeking(false);
-      setTrackSeekOverride(
-        nextServerId === 'cinesrc' && currentTimeRef.current > 5
-          ? Math.floor(currentTimeRef.current)
-          : null
-      );
-      setIframeTarget((prev) => ({ ...prev, reloadNonce: prev.reloadNonce + 1 }));
-    },
-    [activeServerId]
-  );
+  const handleSelectCineSrcServer = useCallback((nextServerId: string) => {
+    writePreferredCineSrcServer(nextServerId);
+    setSelectedCineSrcServer(nextServerId);
+    setActiveCineSrcSourceId(null);
+    setPlayerError(null);
+    setPlayerReady(false);
+    setStreamMenuUnlocked(false);
+    setIsPlaying(false);
+    setIsSeeking(false);
+    setTrackSeekOverride(currentTimeRef.current > 5 ? Math.floor(currentTimeRef.current) : null);
+    setIframeTarget((prev) => ({ ...prev, reloadNonce: prev.reloadNonce + 1 }));
+  }, []);
 
   const saved = isInWatchlist(mediaType, tmdbId);
   const recommendations =
@@ -1125,7 +1106,7 @@ export function WatchPage({
               <div className="absolute inset-0 z-20 bg-[#07090F] flex flex-col items-center justify-center gap-3 pointer-events-none">
                 <div className="w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
                 <p className="text-xs font-mono text-[#CBD5E1]">
-                  Connecting to {activeServer.name}...
+                  Connecting to CineSRC ({selectedServerMeta.name})...
                 </p>
               </div>
             )}
@@ -1146,121 +1127,93 @@ export function WatchPage({
                     <RotateCw className="w-3.5 h-3.5" />
                     <span>Retry Stream</span>
                   </button>
-                  {activeServer.id !== 'vidsrc_buzz' && (
-                    <button
-                      type="button"
-                      onClick={() => handleSelectServer('vidsrc_buzz')}
-                      className="px-4 py-2 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-                    >
-                      Try Server 2 (VidSrc.buzz)
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSelectCineSrcServer(
+                        getNextCineSrcServerId(
+                          selectedCineSrcServer === 'auto' && activeCineSrcSourceId
+                            ? activeCineSrcSourceId
+                            : selectedCineSrcServer
+                        )
+                      )
+                    }
+                    className="px-4 py-2 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  >
+                    Try Next Server
+                  </button>
                 </div>
               </div>
             )}
 
             <iframe
-              key={`${activeServer.id}_${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
+              key={`${selectedCineSrcServer}_${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
               ref={iframeRef}
               src={iframeSrc}
-              title={`Lidlflix Player — ${activeTitle} (${activeServer.name})`}
+              title={`Lidlflix Player — ${activeTitle}`}
               className={`w-full h-full border-0 ${
-                !isSyncedServer || streamMenuUnlocked
-                  ? 'pointer-events-auto'
-                  : 'pointer-events-none select-none'
+                streamMenuUnlocked ? 'pointer-events-auto' : 'pointer-events-none select-none'
               }`}
               allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
               allowFullScreen
-              referrerPolicy={activeServer.referrerPolicy}
+              referrerPolicy="origin"
               onLoad={() => setPlayerReady(true)}
             />
 
-            {isSyncedServer && (
-              <LidlflixPlayerControls
-                key={activeServer.id}
-                title={activeTitle}
-                subtitle={
-                  mediaType === 'tv'
-                    ? `S${String(displayEpisodeMeta.season).padStart(2, '0')}E${String(displayEpisodeMeta.episode).padStart(2, '0')}${
-                        activeEpisodeObj?.name ? ` · ${activeEpisodeObj.name}` : ''
-                      }`
-                    : activeYear || undefined
-                }
-                isPlaying={isPlaying}
-                isSeeking={isSeeking}
-                currentTime={currentTime}
-                duration={duration > 0 ? duration : fallbackDuration}
-                volume={volume}
-                muted={muted}
-                isFullscreen={isFullscreen}
-                controlsLocked={Boolean(room && !isHost)}
-                hideCenterPlay={!playerReady || Boolean(playerError)}
-                onTogglePlayPause={handleTogglePlayPause}
-                onSeekTo={handleSeekTo}
-                onVolumeChange={handleVolumeChange}
-                onToggleMute={handleToggleMute}
-                onToggleFullscreen={handleFullscreen}
-                subtitleOptions={SUBTITLE_OPTIONS}
-                selectedSubtitleId={subtitleLang}
-                onSelectSubtitle={handleSelectSubtitle}
-                audioOptions={AUDIO_OPTIONS}
-                selectedAudioId={audioLang}
-                onSelectAudio={handleSelectAudio}
-                playbackRate={playbackRate}
-                onChangePlaybackRate={handleChangePlaybackRate}
-                streamMenuUnlocked={streamMenuUnlocked}
-                onToggleStreamMenu={() => setStreamMenuUnlocked((prev) => !prev)}
-                showEpisodeControls={mediaType === 'tv'}
-                autoNext={autoNext}
-                onToggleAutoNext={setAutoNext}
-                hasPrevEpisode={Boolean(prevEpisodeTarget)}
-                hasNextEpisode={Boolean(nextEpisodeTarget)}
-                onPrevEpisode={() =>
-                  prevEpisodeTarget &&
-                  handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode)
-                }
-                onNextEpisode={() =>
-                  nextEpisodeTarget &&
-                  handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
-                }
-              />
-            )}
+            <LidlflixPlayerControls
+              title={activeTitle}
+              subtitle={
+                mediaType === 'tv'
+                  ? `S${String(displayEpisodeMeta.season).padStart(2, '0')}E${String(displayEpisodeMeta.episode).padStart(2, '0')}${
+                      activeEpisodeObj?.name ? ` · ${activeEpisodeObj.name}` : ''
+                    }`
+                  : activeYear || undefined
+              }
+              isPlaying={isPlaying}
+              isSeeking={isSeeking}
+              currentTime={currentTime}
+              duration={duration > 0 ? duration : fallbackDuration}
+              volume={volume}
+              muted={muted}
+              isFullscreen={isFullscreen}
+              controlsLocked={Boolean(room && !isHost)}
+              hideCenterPlay={!playerReady || Boolean(playerError)}
+              onTogglePlayPause={handleTogglePlayPause}
+              onSeekTo={handleSeekTo}
+              onVolumeChange={handleVolumeChange}
+              onToggleMute={handleToggleMute}
+              onToggleFullscreen={handleFullscreen}
+              subtitleOptions={SUBTITLE_OPTIONS}
+              selectedSubtitleId={subtitleLang}
+              onSelectSubtitle={handleSelectSubtitle}
+              audioOptions={AUDIO_OPTIONS}
+              selectedAudioId={audioLang}
+              onSelectAudio={handleSelectAudio}
+              playbackRate={playbackRate}
+              onChangePlaybackRate={handleChangePlaybackRate}
+              streamMenuUnlocked={streamMenuUnlocked}
+              onToggleStreamMenu={() => setStreamMenuUnlocked((prev) => !prev)}
+              showEpisodeControls={mediaType === 'tv'}
+              autoNext={autoNext}
+              onToggleAutoNext={setAutoNext}
+              hasPrevEpisode={Boolean(prevEpisodeTarget)}
+              hasNextEpisode={Boolean(nextEpisodeTarget)}
+              onPrevEpisode={() =>
+                prevEpisodeTarget &&
+                handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode)
+              }
+              onNextEpisode={() =>
+                nextEpisodeTarget &&
+                handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
+              }
+            />
           </div>
 
-          {isNestedPreviewFrame && activeServer.id === 'vidsrc_buzz' && (
-            <div className="rounded-xl bg-[#0F1420] border border-white/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#CBD5E1]">
-              <span>
-                VidSrc.buzz blocks nested preview frames (like the AI Studio preview pane). Open the app in its own browser tab for Server 2, or use Server 1 here.
-              </span>
-              <button
-                type="button"
-                onClick={() => handleSelectServer('cinesrc')}
-                className="px-3 py-1.5 rounded-lg bg-[#FFF000] text-[#07090F] font-bold whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Use Server 1
-              </button>
-            </div>
-          )}
-
-          {room && !isSyncedServer && (
-            <div className="rounded-xl bg-[#0F1420] border border-white/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#CBD5E1]">
-              <span>
-                Watch Together room synchronization requires Server 1 (CineSRC). Server 2 plays independently.
-              </span>
-              <button
-                type="button"
-                onClick={() => handleSelectServer('cinesrc')}
-                className="px-3 py-1.5 rounded-lg bg-[#FFF000] text-[#07090F] font-bold whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Switch to Server 1
-              </button>
-            </div>
-          )}
-
-          {/* Server Switcher & Quick Controls Bar Under Player */}
+          {/* CineSRC Server Switcher & Quick Controls Bar Under Player */}
           <ServerSelector
-            activeServerId={activeServer.id}
-            onSelectServer={handleSelectServer}
+            selectedServerId={selectedCineSrcServer}
+            activeSourceId={activeCineSrcSourceId}
+            onSelectServer={handleSelectCineSrcServer}
             onReloadStream={handleRetryPlayer}
             isFullscreen={isFullscreen}
             onToggleFullscreen={handleFullscreen}
@@ -1346,7 +1299,7 @@ export function WatchPage({
             <p className="text-sm sm:text-[15px] text-[#CBD5E1] leading-relaxed max-w-4xl">
               {(mediaType === 'tv' && activeEpisodeObj?.overview) ||
                 activeDetails?.overview ||
-                `Streaming via ${activeServer.name}.`}
+                'Streaming on LIDLFLIX.'}
             </p>
           </>
         )}

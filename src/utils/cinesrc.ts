@@ -9,7 +9,10 @@ export type CineSrcEventType =
   | 'cinesrc:seeked'
   | 'cinesrc:ended'
   | 'cinesrc:volumechange'
+  | 'cinesrc:ratechange'
+  | 'cinesrc:loadedmetadata'
   | 'cinesrc:nextepisode'
+  | 'cinesrc:sourceused'
   | 'cinesrc:error'
   | 'cinesrc:response';
 
@@ -19,8 +22,10 @@ export interface CineSrcParsedEvent {
   duration?: number;
   volume?: number;
   muted?: boolean;
+  playbackRate?: number;
   season?: number;
   episode?: number;
+  sourceId?: string;
   message?: string;
   command?: string;
   result?: unknown;
@@ -35,13 +40,17 @@ const KNOWN_CINESRC_EVENTS = new Set<CineSrcEventType>([
   'cinesrc:seeked',
   'cinesrc:ended',
   'cinesrc:volumechange',
+  'cinesrc:ratechange',
+  'cinesrc:loadedmetadata',
   'cinesrc:nextepisode',
+  'cinesrc:sourceused',
   'cinesrc:error',
   'cinesrc:response',
 ]);
 
 export interface CineSrcEmbedOptions {
-  seekSeconds?: number;
+  startTimeSeconds?: number;
+  preferredServerId?: string;
   accentHex?: string;
   subtitles?: string;
   subtitleLang?: string;
@@ -51,8 +60,13 @@ export interface CineSrcEmbedOptions {
 
 function appendCommonEmbedParams(params: URLSearchParams, options?: CineSrcEmbedOptions): void {
   params.set('color', options?.accentHex || '#FFF000');
-  if (options?.seekSeconds && options.seekSeconds >= 1 && options.seekSeconds <= 99) {
-    params.set('seek', String(Math.floor(options.seekSeconds)));
+  if (options?.startTimeSeconds && options.startTimeSeconds > 5) {
+    params.set('t', String(Math.floor(options.startTimeSeconds)));
+    params.set('continueprompt', 'false');
+  }
+  if (options?.preferredServerId && options.preferredServerId !== 'auto') {
+    params.set('prioritize', 'true');
+    params.set('lastserver', options.preferredServerId);
   }
   if (options?.muted) {
     params.set('muted', 'true');
@@ -167,8 +181,13 @@ export function parseCineSrcMessage(event: MessageEvent): CineSrcParsedEvent | n
     duration: toFiniteNumber(nested.duration ?? record.duration),
     volume: toFiniteNumber(nested.volume ?? record.volume),
     muted: typeof (nested.muted ?? record.muted) === 'boolean' ? Boolean(nested.muted ?? record.muted) : undefined,
+    playbackRate: toFiniteNumber(nested.playbackRate ?? record.playbackRate),
     season: toFiniteNumber(nested.season ?? nested.s ?? record.season),
     episode: toFiniteNumber(nested.episode ?? nested.e ?? record.episode),
+    sourceId:
+      typeof (nested.sourceId ?? record.sourceId) === 'string'
+        ? String(nested.sourceId ?? record.sourceId)
+        : undefined,
     message:
       typeof (nested.message ?? nested.error ?? record.message) === 'string'
         ? String(nested.message ?? nested.error ?? record.message)
