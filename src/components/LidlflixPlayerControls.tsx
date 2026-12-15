@@ -256,6 +256,16 @@ export function LidlflixPlayerControls({
             Host controls playback
           </span>
         )}
+
+        <button
+          type="button"
+          onClick={onToggleFullscreen}
+          className="sm:hidden w-8 h-8 rounded-lg bg-black/80 border border-white/20 text-white flex items-center justify-center cursor-pointer ml-auto"
+          title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+          aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+        >
+          {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5 text-[#FFF000]" />}
+        </button>
       </div>
 
       {/* Center Play Overlay when Paused */}
@@ -524,10 +534,10 @@ export function LidlflixPlayerControls({
                   onClick={() => onSeekTo(Math.max(0, currentTime - 10))}
                   title="Rewind 10 seconds"
                   aria-label="Rewind 10 seconds"
-                  className="h-9 px-2 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white text-[11px] font-mono font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                  className="hidden sm:inline-flex h-9 px-2 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">10s</span>
+                  <span>10s</span>
                 </button>
 
                 <button
@@ -536,10 +546,10 @@ export function LidlflixPlayerControls({
                   onClick={() => onSeekTo(Math.min(maxDuration, currentTime + 10))}
                   title="Forward 10 seconds"
                   aria-label="Forward 10 seconds"
-                  className="h-9 px-2 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white text-[11px] font-mono font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                  className="hidden sm:inline-flex h-9 px-2 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                 >
                   <RotateCw className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">10s</span>
+                  <span>10s</span>
                 </button>
               </>
             )}
@@ -578,7 +588,7 @@ export function LidlflixPlayerControls({
           </div>
 
           {/* Right Controls: TV Episode Controls, Subtitles, Audio, Fullscreen */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {showEpisodeControls && (
               <>
                 {onToggleAutoNext && (
