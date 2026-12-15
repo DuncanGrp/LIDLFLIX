@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   CheckCircle2,
   ChevronRight,
+  Coffee,
   Film,
   Home,
   LogIn,
@@ -30,6 +31,7 @@ interface LandingPageProps {
   onBrowseTv: () => void;
   onOpenSearch: () => void;
   onOpenMyList: () => void;
+  onOpenDonate?: () => void;
 }
 
 type LandingNavSection = 'home' | 'about' | 'why' | 'contact';
@@ -42,6 +44,7 @@ export function LandingPage({
   onBrowseTv,
   onOpenSearch,
   onOpenMyList,
+  onOpenDonate,
 }: LandingPageProps) {
   const { user, openAuthModal, openAccountModal } = useAccount();
   const [activeNav, setActiveNav] = useState<LandingNavSection>('home');
@@ -731,6 +734,16 @@ export function LandingPage({
             <span className="font-display font-bold text-white">FLIX</span> — Entertainment for Everyone.
           </p>
           <div className="flex flex-wrap items-center gap-5">
+            {onOpenDonate && (
+              <button
+                type="button"
+                onClick={onOpenDonate}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF000]/10 hover:bg-[#FFF000]/20 border border-[#FFF000]/30 text-[#FFF000] font-semibold transition-colors cursor-pointer"
+              >
+                <Coffee className="w-3.5 h-3.5 shrink-0" />
+                <span>Feel free to donate</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onStartWatching}

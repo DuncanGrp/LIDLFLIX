@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Coffee } from 'lucide-react';
 import { AccountModal } from './components/AccountModal';
 import { AuthModal } from './components/AuthModal';
+import { DonateModal } from './components/DonateModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { JoinPartyModal } from './components/JoinPartyModal';
 import { Navbar, NavTab } from './components/Navbar';
@@ -150,6 +152,7 @@ function LidlflixRouterShell() {
   const { getCustomItemByNumericId } = useAdmin();
   const { room, openJoinModal } = useWatchParty();
   const [route, setRoute] = useState<AppRoute>(() => parseLocationToRoute());
+  const [isDonateOpen, setIsDonateOpen] = useState(false);
 
   useEffect(() => {
     const onLocationChange = () => {
@@ -280,6 +283,7 @@ function LidlflixRouterShell() {
       <JoinPartyModal onJoinedRoom={handleJoinedPartyRoom} />
       <AuthModal />
       <AccountModal onOpenMyList={() => navigate({ view: 'mylist' })} />
+      <DonateModal isOpen={isDonateOpen} onClose={() => setIsDonateOpen(false)} />
       {toastEl}
     </>
   );
@@ -295,6 +299,7 @@ function LidlflixRouterShell() {
           onBrowseTv={() => navigate({ view: 'tv', genreId: 0 })}
           onOpenSearch={() => navigate({ view: 'search', query: '' })}
           onOpenMyList={() => navigate({ view: 'mylist' })}
+          onOpenDonate={() => setIsDonateOpen(true)}
         />
         {globalModals}
       </>
@@ -420,6 +425,14 @@ function LidlflixRouterShell() {
             <span className="font-display font-bold text-white">FLIX</span> — Movies &amp; TV Series Streaming.
           </p>
           <div className="flex flex-wrap items-center gap-5">
+            <button
+              type="button"
+              onClick={() => setIsDonateOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF000]/10 hover:bg-[#FFF000]/20 border border-[#FFF000]/30 text-[#FFF000] font-semibold transition-colors cursor-pointer"
+            >
+              <Coffee className="w-3.5 h-3.5 shrink-0" />
+              <span>Feel free to donate</span>
+            </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'browse' })}
