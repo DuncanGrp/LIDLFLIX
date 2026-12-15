@@ -3,7 +3,7 @@ import { VerifiedBadge } from './VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
 import { useWatchParty } from '../context/WatchPartyContext';
 
-export type NavTab = 'home' | 'movies' | 'tv' | 'surprise' | 'search' | 'mylist';
+export type NavTab = 'home' | 'platforms' | 'movies' | 'tv' | 'surprise' | 'search' | 'mylist';
 
 interface NavbarProps {
   activeTab: NavTab;
@@ -57,6 +57,9 @@ export function Navbar({
         <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
           <button type="button" onClick={() => onNavigateTab('home')} className={linkClass('home')}>
             Home
+          </button>
+          <button type="button" onClick={() => onNavigateTab('platforms')} className={linkClass('platforms')}>
+            Platforms
           </button>
           <button type="button" onClick={() => onNavigateTab('movies')} className={linkClass('movies')}>
             Movies
@@ -129,7 +132,7 @@ export function Navbar({
 
       {/* Mobile Compact Navigation Row */}
       <div className="md:hidden border-t border-white/10 px-5 py-2 flex items-center justify-between gap-3 overflow-x-auto">
-        {(['home', 'movies', 'tv', 'surprise', 'mylist', 'search'] as const).map((tab) => (
+        {(['home', 'platforms', 'movies', 'tv', 'surprise', 'mylist', 'search'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -140,15 +143,17 @@ export function Navbar({
           >
             {tab === 'home'
               ? 'Home'
-              : tab === 'movies'
-                ? 'Movies'
-                : tab === 'tv'
-                  ? 'TV Shows'
-                  : tab === 'surprise'
-                    ? 'Surprise Me'
-                    : tab === 'mylist'
-                      ? 'My List'
-                      : 'Search'}
+              : tab === 'platforms'
+                ? 'Platforms'
+                : tab === 'movies'
+                  ? 'Movies'
+                  : tab === 'tv'
+                    ? 'TV Shows'
+                    : tab === 'surprise'
+                      ? 'Surprise Me'
+                      : tab === 'mylist'
+                        ? 'My List'
+                        : 'Search'}
           </button>
         ))}
       </div>

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Play, Search, X } from 'lucide-react';
+import { ChevronRight, Play, Search, X } from 'lucide-react';
 import { FeaturedHero } from '../components/FeaturedHero';
 import { MediaCarousel } from '../components/MediaCarousel';
+import { PlatformLogo } from '../components/PlatformLogo';
 import { Snowflakes } from '../components/Snowflakes';
 import { adminItemToSummary, useAdmin } from '../context/AdminContext';
 import { useLibrary } from '../context/LibraryContext';
@@ -11,9 +12,11 @@ import {
   getTmdbHomeBundle,
   getTmdbPosterUrl,
   getTvDetails,
+  getWatchProviders,
   injectCustomGenres,
 } from '../services/tmdb';
 import { MediaKind, TmdbHomeBundle, TmdbMediaSummary } from '../types/tmdb';
+import { readPreferredWatchRegion, STREAMING_PLATFORMS } from '../utils/streamingPlatforms';
 
 interface HomePageProps {
   onSelectDetails: (mediaType: MediaKind, tmdbId: number) => void;
@@ -21,6 +24,7 @@ interface HomePageProps {
   onOpenSearch: (initialQuery: string) => void;
   onBrowseGenre: (mediaType: MediaKind, genreId: number) => void;
   onOpenSurprise: () => void;
+  onOpenPlatform: (platformId?: string) => void;
 }
 
 export function HomePage({
@@ -29,6 +33,7 @@ export function HomePage({
   onOpenSearch,
   onBrowseGenre,
   onOpenSurprise,
+  onOpenPlatform,
 }: HomePageProps) {
   const { history, watchlist, removeFromHistory } = useLibrary();
   const { customCatalog } = useAdmin();
@@ -45,6 +50,7 @@ export function HomePage({
   const [topRatedTab, setTopRatedTab] = useState<'all' | 'movie' | 'tv'>('all');
   const [personalizedRecs, setPersonalizedRecs] = useState<TmdbMediaSummary[]>([]);
   const [recSeedTitle, setRecSeedTitle] = useState<string>('');
+  const [providerLogos, setProviderLogos] = useState<Record<number, string>>({});
 
   const loadHome = async () => {
     setLoading(true);
@@ -63,6 +69,27 @@ export function HomePage({
 
   useEffect(() => {
     void loadHome();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const preferredRegion = readPreferredWatchRegion();
+    Promise.all([
+      getWatchProviders('movie', 'US').catch(() => []),
+      getWatchProviders('movie', preferredRegion).catch(() => []),
+    ]).then(([usProviders, localProviders]) => {
+      if (cancelled) return;
+      const logos: Record<number, string> = {};
+      for (const entry of [...usProviders, ...localProviders]) {
+        if (entry.logo_path && !logos[entry.provider_id]) {
+          logos[entry.provider_id] = entry.logo_path;
+        }
+      }
+      setProviderLogos(logos);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Dynamically populate "Recommended For You" from user's latest watched/saved title or top trending
@@ -424,6 +451,53 @@ export function HomePage({
               })}
             </div>
           )}
+        </section>
+
+        {/* 2b. Browse by Streaming Platform */}
+        <section className="space-y-4">
+          <div className="flex items-end justify-between gap-4 border-b border-white/10 pb-3">
+            <div>
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
+                Streaming Platforms
+              </h2>
+              <p className="text-xs text-[#94A3B8] mt-0.5">
+                Browse full movie and TV libraries from Netflix, Disney+, Prime Video, and more.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenPlatform()}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#FFF000] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>View All Platforms</span>
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-3">
+            {STREAMING_PLATFORMS.map((platform) => {
+              const matchedLogoPath = platform.tmdbProviderIds
+                .split('|')
+                .map((id) => providerLogos[Number(id)])
+                .find(Boolean);
+              return (
+                <button
+                  key={platform.id}
+                  type="button"
+                  onClick={() => onOpenPlatform(platform.id)}
+                  aria-label={`Browse ${platform.name}`}
+                  title={platform.name}
+                  className="group bg-[#0F1420] border border-white/10 hover:border-[#FFF000] rounded-xl p-4 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex items-center justify-center"
+                >
+                  <PlatformLogo
+                    platform={platform}
+                    logoPath={matchedLogoPath}
+                    size="tile"
+                  />
+                </button>
+              );
+            })}
+          </div>
         </section>
 
         {/* Added on LIDLFLIX (Admin Additions) */}

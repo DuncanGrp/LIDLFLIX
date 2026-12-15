@@ -16,15 +16,18 @@ import { ExplorePage } from './pages/ExplorePage';
 import { HomePage } from './pages/HomePage';
 import { LandingPage } from './pages/LandingPage';
 import { MovieDetailsPage } from './pages/MovieDetailsPage';
+import { PlatformsPage } from './pages/PlatformsPage';
 import { SurpriseMePage } from './pages/SurpriseMePage';
 import { TvDetailsPage } from './pages/TvDetailsPage';
 import { WatchPage } from './pages/WatchPage';
 import { MediaKind } from './types/tmdb';
 import type { WatchPartyRoomState } from './types/watchParty';
+import { WATCH_REGIONS, WatchRegionCode } from './utils/streamingPlatforms';
 
 type AppRoute =
   | { view: 'landing' }
   | { view: 'browse' }
+  | { view: 'platforms'; provider?: string; mediaType?: MediaKind; region?: WatchRegionCode }
   | { view: 'movies'; genreId?: number }
   | { view: 'tv'; genreId?: number }
   | { view: 'surprise' }
@@ -92,6 +95,17 @@ function parseLocationToRoute(): AppRoute {
   if (pathname.endsWith('/browse')) {
     return { view: 'browse' };
   }
+  if (pathname.endsWith('/platforms')) {
+    const provider = params.get('provider') || undefined;
+    const rawType = params.get('type');
+    const mediaType: MediaKind | undefined =
+      rawType === 'tv' || rawType === 'movie' ? rawType : undefined;
+    const rawRegion = params.get('region')?.toUpperCase();
+    const region = WATCH_REGIONS.some((r) => r.code === rawRegion)
+      ? (rawRegion as WatchRegionCode)
+      : undefined;
+    return { view: 'platforms', provider, mediaType, region };
+  }
   if (pathname.endsWith('/movies')) {
     const genreId = Number(params.get('genre')) || 0;
     return { view: 'movies', genreId };
@@ -122,6 +136,14 @@ function routeToHash(route: AppRoute): string {
       return '#/';
     case 'browse':
       return '#/browse';
+    case 'platforms': {
+      const qs = new URLSearchParams();
+      if (route.provider) qs.set('provider', route.provider);
+      if (route.mediaType) qs.set('type', route.mediaType);
+      if (route.region) qs.set('region', route.region);
+      const query = qs.toString();
+      return query ? `#/platforms?${query}` : '#/platforms';
+    }
     case 'movies':
       return route.genreId ? `#/movies?genre=${route.genreId}` : '#/movies';
     case 'tv':
@@ -181,6 +203,7 @@ function LidlflixRouterShell() {
   const handleNavigateTab = useCallback(
     (tab: NavTab) => {
       if (tab === 'home') navigate({ view: 'browse' });
+      else if (tab === 'platforms') navigate({ view: 'platforms' });
       else if (tab === 'movies') navigate({ view: 'movies', genreId: 0 });
       else if (tab === 'tv') navigate({ view: 'tv', genreId: 0 });
       else if (tab === 'surprise') navigate({ view: 'surprise' });
@@ -321,17 +344,19 @@ function LidlflixRouterShell() {
   }
 
   const activeNavTab: NavTab =
-    route.view === 'movies' || route.view === 'movie-details'
-      ? 'movies'
-      : route.view === 'tv' || route.view === 'tv-details'
-        ? 'tv'
-        : route.view === 'surprise'
-          ? 'surprise'
-          : route.view === 'search'
-            ? 'search'
-            : route.view === 'mylist'
-              ? 'mylist'
-              : 'home';
+    route.view === 'platforms'
+      ? 'platforms'
+      : route.view === 'movies' || route.view === 'movie-details'
+        ? 'movies'
+        : route.view === 'tv' || route.view === 'tv-details'
+          ? 'tv'
+          : route.view === 'surprise'
+            ? 'surprise'
+            : route.view === 'search'
+              ? 'search'
+              : route.view === 'mylist'
+                ? 'mylist'
+                : 'home';
 
   return (
     <div className="min-h-screen bg-[#07090F] text-[#F8FAFC] flex flex-col">
@@ -352,6 +377,22 @@ function LidlflixRouterShell() {
               navigate(kind === 'tv' ? { view: 'tv', genreId } : { view: 'movies', genreId })
             }
             onOpenSurprise={() => navigate({ view: 'surprise' })}
+            onOpenPlatform={(platformId) =>
+              navigate({ view: 'platforms', provider: platformId })
+            }
+          />
+        )}
+
+        {route.view === 'platforms' && (
+          <PlatformsPage
+            initialPlatformId={route.provider}
+            initialMediaType={route.mediaType}
+            initialRegion={route.region}
+            onSyncRoute={(provider, mediaType, region) =>
+              navigate({ view: 'platforms', provider, mediaType, region }, true)
+            }
+            onSelectDetails={handleSelectDetails}
+            onWatch={(kind, id) => handleWatch(kind, id)}
           />
         )}
 
@@ -439,6 +480,13 @@ function LidlflixRouterShell() {
               className="hover:text-white cursor-pointer"
             >
               Home
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'platforms' })}
+              className="hover:text-white cursor-pointer"
+            >
+              Platforms
             </button>
             <button
               type="button"

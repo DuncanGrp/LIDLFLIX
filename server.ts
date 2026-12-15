@@ -491,6 +491,61 @@ async function startServer() {
       if (runtimeMin) params['with_runtime.gte'] = runtimeMin;
       if (runtimeMax) params['with_runtime.lte'] = runtimeMax;
 
+      const rawWatchProviders =
+        typeof req.query.with_watch_providers === 'string'
+          ? req.query.with_watch_providers.trim()
+          : '';
+      if (rawWatchProviders && /^\d+([|,]\d+)*$/.test(rawWatchProviders) && rawWatchProviders.length <= 60) {
+        params.with_watch_providers = rawWatchProviders;
+        const rawRegion =
+          typeof req.query.watch_region === 'string'
+            ? req.query.watch_region.trim().toUpperCase()
+            : '';
+        params.watch_region = /^[A-Z]{2}$/.test(rawRegion) ? rawRegion : 'GB';
+
+        const allowedMonetization = new Set(['flatrate', 'free', 'ads', 'rent', 'buy']);
+        const rawMonetization =
+          typeof req.query.with_watch_monetization_types === 'string'
+            ? req.query.with_watch_monetization_types.trim().toLowerCase()
+            : '';
+        const monetizationTokens = rawMonetization
+          .split(/[|,]/)
+          .filter((t) => allowedMonetization.has(t));
+        params.with_watch_monetization_types =
+          monetizationTokens.length > 0 ? monetizationTokens.join('|') : 'flatrate';
+      }
+
+      const rawWithoutWatchProviders =
+        typeof req.query.without_watch_providers === 'string'
+          ? req.query.without_watch_providers.trim()
+          : '';
+      if (
+        rawWithoutWatchProviders &&
+        /^\d+([|,]\d+)*$/.test(rawWithoutWatchProviders) &&
+        rawWithoutWatchProviders.length <= 80
+      ) {
+        params.without_watch_providers = rawWithoutWatchProviders;
+        if (!params.watch_region) {
+          const rawRegion =
+            typeof req.query.watch_region === 'string'
+              ? req.query.watch_region.trim().toUpperCase()
+              : '';
+          params.watch_region = /^[A-Z]{2}$/.test(rawRegion) ? rawRegion : 'GB';
+        }
+      }
+
+      const rawNetworks =
+        typeof req.query.with_networks === 'string' ? req.query.with_networks.trim() : '';
+      if (rawNetworks && /^\d+([|,]\d+)*$/.test(rawNetworks) && rawNetworks.length <= 60) {
+        params.with_networks = rawNetworks;
+      }
+
+      const rawCompanies =
+        typeof req.query.with_companies === 'string' ? req.query.with_companies.trim() : '';
+      if (rawCompanies && /^\d+([|,]\d+)*$/.test(rawCompanies) && rawCompanies.length <= 80) {
+        params.with_companies = rawCompanies;
+      }
+
       if (!excludeJapaneseAnimation) {
         const data = await fetchTmdb(`/discover/${mediaType}`, params, 5 * 60 * 1000);
         res.json(data);
@@ -551,6 +606,29 @@ async function startServer() {
         total_pages: firstData.total_pages || 1,
         total_results: firstData.total_results || nonJapaneseResults.length,
       });
+    })
+  );
+
+  // Watch providers list by region (official logos & availability)
+  app.get(
+    '/api/tmdb/watch/providers/:mediaType',
+    asyncRoute(async (req, res) => {
+      const { mediaType } = req.params;
+      if (mediaType !== 'movie' && mediaType !== 'tv') {
+        res.status(400).json({ error: 'Invalid watch provider media type.' });
+        return;
+      }
+      const rawRegion =
+        typeof req.query.watch_region === 'string'
+          ? req.query.watch_region.trim().toUpperCase()
+          : 'GB';
+      const watchRegion = /^[A-Z]{2}$/.test(rawRegion) ? rawRegion : 'GB';
+      const data = await fetchTmdb(
+        `/watch/providers/${mediaType}`,
+        { watch_region: watchRegion },
+        24 * 60 * 60 * 1000
+      );
+      res.json(data);
     })
   );
 

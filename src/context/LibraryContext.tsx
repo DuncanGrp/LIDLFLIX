@@ -307,7 +307,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         lastWatchedAtMs: now,
       };
 
-      setHistory((prev) => [nextRecord, ...prev.filter((h) => h.mediaId !== mediaId)]);
+      queueMicrotask(() => {
+        setHistory((prev) => [nextRecord, ...prev.filter((h) => h.mediaId !== mediaId)]);
+      });
 
       if (user && user.emailVerified) {
         try {

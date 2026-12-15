@@ -220,6 +220,31 @@ export interface DiscoverCatalogOptions {
   runtimeMin?: number;
   runtimeMax?: number;
   originalLanguage?: string;
+  watchProviders?: string;
+  withoutWatchProviders?: string;
+  watchRegion?: string;
+  watchMonetizationTypes?: string;
+  withNetworks?: string;
+  withCompanies?: string;
+  dateLte?: string;
+}
+
+export interface TmdbWatchProviderInfo {
+  provider_id: number;
+  provider_name: string;
+  logo_path: string | null;
+  display_priority?: number;
+}
+
+export async function getWatchProviders(
+  mediaType: MediaKind,
+  watchRegion = 'GB'
+): Promise<TmdbWatchProviderInfo[]> {
+  const res = await apiGet<{ results?: TmdbWatchProviderInfo[] }>(
+    `/api/tmdb/watch/providers/${mediaType}?watch_region=${encodeURIComponent(watchRegion)}`,
+    60 * 60 * 1000
+  );
+  return res.results || [];
 }
 
 export async function discoverByGenre(
@@ -307,6 +332,28 @@ export async function discoverCatalog(
   }
   if (typeof options.runtimeMax === 'number' && options.runtimeMax > 0) {
     params.set('with_runtime.lte', String(options.runtimeMax));
+  }
+  if (options.dateLte && /^\d{4}-\d{2}-\d{2}$/.test(options.dateLte)) {
+    const dateKey =
+      mediaType === 'movie' ? 'primary_release_date.lte' : 'first_air_date.lte';
+    params.set(dateKey, options.dateLte);
+  }
+  if (options.watchProviders) {
+    params.set('with_watch_providers', options.watchProviders);
+    params.set('watch_region', options.watchRegion || 'GB');
+    params.set('with_watch_monetization_types', options.watchMonetizationTypes || 'flatrate');
+  }
+  if (options.withoutWatchProviders) {
+    params.set('without_watch_providers', options.withoutWatchProviders);
+    if (!params.has('watch_region')) {
+      params.set('watch_region', options.watchRegion || 'GB');
+    }
+  }
+  if (options.withNetworks) {
+    params.set('with_networks', options.withNetworks);
+  }
+  if (options.withCompanies) {
+    params.set('with_companies', options.withCompanies);
   }
 
   const response = await apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(

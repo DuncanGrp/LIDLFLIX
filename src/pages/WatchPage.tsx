@@ -4,10 +4,7 @@ import {
   ArrowLeft,
   Bookmark,
   Check,
-  Maximize,
-  Minimize,
   RotateCw,
-  Server,
   Users,
 } from 'lucide-react';
 import { CommentsSection } from '../components/CommentsSection';
@@ -39,10 +36,6 @@ import {
   parseCineSrcMessage,
   sendCineSrcCommand,
 } from '../utils/cinesrc';
-import {
-  getStreamingServerById,
-  STREAMING_SERVERS,
-} from '../utils/streamingServers';
 
 interface WatchPageProps {
   mediaType: MediaKind;
@@ -155,17 +148,6 @@ export function WatchPage({
   const [streamMenuUnlocked, setStreamMenuUnlocked] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [playerError, setPlayerError] = useState<string | null>(null);
-  const [selectedServerId, setSelectedServerId] = useState<string>(() => {
-    try {
-      return localStorage.getItem('lidlflix_selected_server') || 'cinesrc';
-    } catch {
-      return 'cinesrc';
-    }
-  });
-  const currentServer = useMemo(
-    () => getStreamingServerById(selectedServerId),
-    [selectedServerId]
-  );
 
   const historyEntry = getHistoryEntry(mediaType, tmdbId);
 
@@ -216,17 +198,18 @@ export function WatchPage({
       audioLang,
     };
     if (iframeTarget.mediaType === 'tv') {
-      return currentServer.buildTvUrl(
+      return buildCineSrcTvUrl(
         iframeTarget.tmdbId,
         iframeTarget.season,
         iframeTarget.episode,
         embedOpts
       );
     }
-    return currentServer.buildMovieUrl(iframeTarget.tmdbId, embedOpts);
-  }, [audioLang, currentServer, iframeTarget, initialSeekSeconds, subtitleLang]);
+    return buildCineSrcMovieUrl(iframeTarget.tmdbId, embedOpts);
+  }, [audioLang, iframeTarget, initialSeekSeconds, subtitleLang]);
 
   const suppressIframeSyncRef = useRef<{ season: number; episode: number } | null>(null);
+  const prevMediaTargetRef = useRef({ mediaType, tmdbId, season, episode });
 
   // Sync props to iframeTarget when user navigates externally (e.g. selecting an episode in UI)
   useEffect(() => {
@@ -244,23 +227,28 @@ export function WatchPage({
     }
     suppressIframeSyncRef.current = null;
 
-    setIframeTarget((prev) => {
-      if (
-        prev.mediaType === mediaType &&
-        prev.tmdbId === tmdbId &&
-        prev.season === season &&
-        prev.episode === episode
-      ) {
-        return prev;
-      }
+    const prev = prevMediaTargetRef.current;
+    if (
+      prev.mediaType !== mediaType ||
+      prev.tmdbId !== tmdbId ||
+      prev.season !== season ||
+      prev.episode !== episode
+    ) {
+      prevMediaTargetRef.current = { mediaType, tmdbId, season, episode };
       setPlayerReady(false);
       setPlayerError(null);
       setTrackSeekOverride(null);
       setStreamMenuUnlocked(false);
       setCurrentTime(0);
       setDuration(0);
-      return { mediaType, tmdbId, season, episode, reloadNonce: prev.reloadNonce };
-    });
+      setIframeTarget((t) => ({
+        ...t,
+        mediaType,
+        tmdbId,
+        season,
+        episode,
+      }));
+    }
   }, [mediaType, tmdbId, season, episode]);
 
   const handleManualEpisodeChange = useCallback(
@@ -381,6 +369,19 @@ export function WatchPage({
     );
   }, [episodes, mediaType, displayEpisodeMeta]);
 
+  const fallbackDuration = useMemo(() => {
+    if (mediaType === 'tv') {
+      const epRuntime = activeEpisodeObj?.runtime;
+      if (epRuntime && epRuntime > 0) return epRuntime * 60;
+      const tvRuntime = tv?.episode_run_time?.[0];
+      if (tvRuntime && tvRuntime > 0) return tvRuntime * 60;
+      return 45 * 60;
+    }
+    const movieRuntime = movie?.runtime;
+    if (movieRuntime && movieRuntime > 0) return movieRuntime * 60;
+    return 115 * 60;
+  }, [activeEpisodeObj?.runtime, mediaType, movie?.runtime, tv?.episode_run_time]);
+
   const regularSeasons = useMemo(
     () => (tv?.seasons || []).filter((s) => s.season_number >= 1 && s.episode_count > 0),
     [tv]
@@ -428,24 +429,26 @@ export function WatchPage({
       immediate: boolean,
       epOverride?: { season: number; episode: number; title?: string }
     ) => {
-      void saveWatchProgress({
-        tmdbId,
-        mediaType,
-        title: activeTitle,
-        posterPath,
-        backdropPath,
-        releaseYear: activeYear,
-        voteAverage,
-        seasonNumber: mediaType === 'tv' ? (epOverride?.season ?? displayEpisodeMeta.season) : 0,
-        episodeNumber: mediaType === 'tv' ? (epOverride?.episode ?? displayEpisodeMeta.episode) : 0,
-        episodeTitle:
-          mediaType === 'tv'
-            ? epOverride?.title || activeEpisodeObj?.name || `Episode ${displayEpisodeMeta.episode}`
-            : '',
-        progressSeconds: nextTime,
-        durationSeconds: nextDuration,
-        completed,
-        immediate,
+      queueMicrotask(() => {
+        void saveWatchProgress({
+          tmdbId,
+          mediaType,
+          title: activeTitle,
+          posterPath,
+          backdropPath,
+          releaseYear: activeYear,
+          voteAverage,
+          seasonNumber: mediaType === 'tv' ? (epOverride?.season ?? displayEpisodeMeta.season) : 0,
+          episodeNumber: mediaType === 'tv' ? (epOverride?.episode ?? displayEpisodeMeta.episode) : 0,
+          episodeTitle:
+            mediaType === 'tv'
+              ? epOverride?.title || activeEpisodeObj?.name || `Episode ${displayEpisodeMeta.episode}`
+              : '',
+          progressSeconds: nextTime,
+          durationSeconds: nextDuration,
+          completed,
+          immediate,
+        });
       });
     },
     [
@@ -864,21 +867,39 @@ export function WatchPage({
   }, [handleVolumeChange, muted, volume]);
 
   const handleFullscreen = useCallback(() => {
-    const target = playerContainerRef.current;
+    const target = playerContainerRef.current as (HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    }) | null;
     if (!target) return;
-    if (document.fullscreenElement) {
-      void document.exitFullscreen();
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    if (document.fullscreenElement || doc.webkitFullscreenElement) {
+      if (document.exitFullscreen) {
+        void document.exitFullscreen();
+      } else {
+        void doc.webkitExitFullscreen?.();
+      }
+    } else if (target.requestFullscreen) {
+      void target.requestFullscreen();
     } else {
-      void target.requestFullscreen?.();
+      void target.webkitRequestFullscreen?.();
     }
   }, []);
 
   useEffect(() => {
     const onFullscreenChange = () => {
-      setIsFullscreen(document.fullscreenElement === playerContainerRef.current);
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const fsEl = document.fullscreenElement || doc.webkitFullscreenElement || null;
+      setIsFullscreen(fsEl === playerContainerRef.current);
     };
     document.addEventListener('fullscreenchange', onFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -894,6 +915,11 @@ export function WatchPage({
         return;
       }
 
+      if (e.key.toLowerCase() === 'f') {
+        handleFullscreen();
+        return;
+      }
+
       if (e.key === ' ' || e.key.toLowerCase() === 'k') {
         e.preventDefault();
         handleTogglePlayPause();
@@ -905,14 +931,18 @@ export function WatchPage({
         handleSeekTo(Math.min(duration, currentTimeRef.current + 10));
       } else if (e.key.toLowerCase() === 'm') {
         handleToggleMute();
-      } else if (e.key.toLowerCase() === 'f') {
-        handleFullscreen();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [duration, handleFullscreen, handleSeekTo, handleToggleMute, handleTogglePlayPause]);
+  }, [
+    duration,
+    handleFullscreen,
+    handleSeekTo,
+    handleToggleMute,
+    handleTogglePlayPause,
+  ]);
 
   const handleSelectSubtitle = useCallback((nextLang: string) => {
     setSubtitleLang(nextLang);
@@ -943,25 +973,6 @@ export function WatchPage({
     setTrackSeekOverride(Math.floor(currentTimeRef.current));
     setIframeTarget((prev) => ({ ...prev, reloadNonce: prev.reloadNonce + 1 }));
   };
-
-  const handleSelectServer = useCallback((serverId: string) => {
-    setSelectedServerId(serverId);
-    try {
-      localStorage.setItem('lidlflix_selected_server', serverId);
-    } catch {}
-    setPlayerError(null);
-    setPlayerReady(false);
-    setIframeTarget((prev) => ({
-      ...prev,
-      reloadNonce: prev.reloadNonce + 1,
-    }));
-  }, []);
-
-  const handleSwitchToNextServer = useCallback(() => {
-    const currentIndex = STREAMING_SERVERS.findIndex((s) => s.id === selectedServerId);
-    const nextIndex = (currentIndex + 1) % STREAMING_SERVERS.length;
-    handleSelectServer(STREAMING_SERVERS[nextIndex].id);
-  }, [handleSelectServer, selectedServerId]);
 
   const saved = isInWatchlist(mediaType, tmdbId);
   const recommendations =
@@ -1057,42 +1068,25 @@ export function WatchPage({
                 <div className="space-y-1 max-w-md">
                   <h2 className="font-display text-lg font-bold text-white">Playback Error</h2>
                   <p className="text-sm text-[#CBD5E1]">{playerError}</p>
-                  <p className="text-xs text-[#94A3B8]">
-                    Some streams may be blocked or temporarily offline. Try switching to an alternative server.
-                  </p>
                 </div>
-                <div className="flex flex-wrap items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={handleRetryPlayer}
-                    className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
-                  >
-                    <RotateCw className="w-3.5 h-3.5" />
-                    <span>Retry Stream</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSwitchToNextServer}
-                    className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-2 cursor-pointer shadow-lg transition-transform active:scale-95"
-                  >
-                    <Server className="w-3.5 h-3.5" />
-                    <span>Switch to Next Server</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleRetryPlayer}
+                  className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-2 cursor-pointer shadow-lg transition-transform active:scale-95"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                  <span>Retry Stream</span>
+                </button>
               </div>
             )}
 
             <iframe
-              key={`${currentServer.id}_${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
+              key={`cinesrc_${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
               ref={iframeRef}
               src={iframeSrc}
-              title={`Lidlflix Player — ${activeTitle} (${currentServer.name})`}
+              title={`Lidlflix Player — ${activeTitle} (Server 1 - CineSRC)`}
               className={`w-full h-full border-0 ${
-                currentServer.isCineSrc
-                  ? streamMenuUnlocked
-                    ? ''
-                    : 'pointer-events-none select-none'
-                  : 'pointer-events-auto'
+                streamMenuUnlocked ? 'pointer-events-auto' : 'pointer-events-none select-none'
               }`}
               allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
               allowFullScreen
@@ -1100,92 +1094,57 @@ export function WatchPage({
               onLoad={() => setPlayerReady(true)}
             />
 
-            {!currentServer.isCineSrc && (
-              <>
-                <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur-sm border border-white/20 text-[11px] font-medium text-white/90 flex items-center gap-2 pointer-events-none shadow-md">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span className="font-semibold">{currentServer.shortName}</span>
-                  <span className="text-[#94A3B8]">· Tap player to play</span>
-                </div>
-
-                <div className="absolute top-3 right-3 z-20 flex items-center gap-2 pointer-events-auto">
-                  <button
-                    type="button"
-                    onClick={handleFullscreen}
-                    className="px-3 py-1.5 rounded-lg bg-black/80 hover:bg-black/95 border border-white/20 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-lg cursor-pointer backdrop-blur-sm transition-colors"
-                    title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-                  >
-                    {isFullscreen ? (
-                      <>
-                        <Minimize className="w-3.5 h-3.5 text-[#FFF000]" />
-                        <span>Exit Fullscreen</span>
-                      </>
-                    ) : (
-                      <>
-                        <Maximize className="w-3.5 h-3.5 text-[#FFF000]" />
-                        <span>Fullscreen</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </>
-            )}
-
-            {currentServer.isCineSrc && (
-              <LidlflixPlayerControls
-                title={activeTitle}
-                subtitle={
-                  mediaType === 'tv'
-                    ? `S${String(displayEpisodeMeta.season).padStart(2, '0')}E${String(displayEpisodeMeta.episode).padStart(2, '0')}${
-                        activeEpisodeObj?.name ? ` · ${activeEpisodeObj.name}` : ''
-                      }`
-                    : activeYear || undefined
-                }
-                isPlaying={isPlaying}
-                isSeeking={isSeeking}
-                currentTime={currentTime}
-                duration={duration}
-                volume={volume}
-                muted={muted}
-                isFullscreen={isFullscreen}
-                controlsLocked={Boolean(room && !isHost)}
-                hideCenterPlay={!playerReady || Boolean(playerError)}
-                onTogglePlayPause={handleTogglePlayPause}
-                onSeekTo={handleSeekTo}
-                onVolumeChange={handleVolumeChange}
-                onToggleMute={handleToggleMute}
-                onToggleFullscreen={handleFullscreen}
-                subtitleOptions={SUBTITLE_OPTIONS}
-                selectedSubtitleId={subtitleLang}
-                onSelectSubtitle={handleSelectSubtitle}
-                audioOptions={AUDIO_OPTIONS}
-                selectedAudioId={audioLang}
-                onSelectAudio={handleSelectAudio}
-                playbackRate={playbackRate}
-                onChangePlaybackRate={handleChangePlaybackRate}
-                streamMenuUnlocked={streamMenuUnlocked}
-                onToggleStreamMenu={() => setStreamMenuUnlocked((prev) => !prev)}
-                showEpisodeControls={mediaType === 'tv'}
-                autoNext={autoNext}
-                onToggleAutoNext={setAutoNext}
-                hasPrevEpisode={Boolean(prevEpisodeTarget)}
-                hasNextEpisode={Boolean(nextEpisodeTarget)}
-                onPrevEpisode={() =>
-                  prevEpisodeTarget &&
-                  handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode)
-                }
-                onNextEpisode={() =>
-                  nextEpisodeTarget &&
-                  handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
-                }
-              />
-            )}
+            <LidlflixPlayerControls
+              title={activeTitle}
+              subtitle={
+                mediaType === 'tv'
+                  ? `S${String(displayEpisodeMeta.season).padStart(2, '0')}E${String(displayEpisodeMeta.episode).padStart(2, '0')}${
+                      activeEpisodeObj?.name ? ` · ${activeEpisodeObj.name}` : ''
+                    }`
+                  : activeYear || undefined
+              }
+              isPlaying={isPlaying}
+              isSeeking={isSeeking}
+              currentTime={currentTime}
+              duration={duration > 0 ? duration : fallbackDuration}
+              volume={volume}
+              muted={muted}
+              isFullscreen={isFullscreen}
+              controlsLocked={Boolean(room && !isHost)}
+              hideCenterPlay={!playerReady || Boolean(playerError)}
+              onTogglePlayPause={handleTogglePlayPause}
+              onSeekTo={handleSeekTo}
+              onVolumeChange={handleVolumeChange}
+              onToggleMute={handleToggleMute}
+              onToggleFullscreen={handleFullscreen}
+              subtitleOptions={SUBTITLE_OPTIONS}
+              selectedSubtitleId={subtitleLang}
+              onSelectSubtitle={handleSelectSubtitle}
+              audioOptions={AUDIO_OPTIONS}
+              selectedAudioId={audioLang}
+              onSelectAudio={handleSelectAudio}
+              playbackRate={playbackRate}
+              onChangePlaybackRate={handleChangePlaybackRate}
+              streamMenuUnlocked={streamMenuUnlocked}
+              onToggleStreamMenu={() => setStreamMenuUnlocked((prev) => !prev)}
+              showEpisodeControls={mediaType === 'tv'}
+              autoNext={autoNext}
+              onToggleAutoNext={setAutoNext}
+              hasPrevEpisode={Boolean(prevEpisodeTarget)}
+              hasNextEpisode={Boolean(nextEpisodeTarget)}
+              onPrevEpisode={() =>
+                prevEpisodeTarget &&
+                handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode)
+              }
+              onNextEpisode={() =>
+                nextEpisodeTarget &&
+                handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
+              }
+            />
           </div>
 
-          {/* Servers Selector Under Player */}
+          {/* CineSRC Status & Quick Controls Bar Under Player */}
           <ServerSelector
-            selectedServerId={selectedServerId}
-            onSelectServer={handleSelectServer}
             onReloadStream={handleRetryPlayer}
             isFullscreen={isFullscreen}
             onToggleFullscreen={handleFullscreen}
