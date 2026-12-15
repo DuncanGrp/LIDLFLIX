@@ -51,7 +51,7 @@ export interface CineSrcEmbedOptions {
 
 function appendCommonEmbedParams(params: URLSearchParams, options?: CineSrcEmbedOptions): void {
   params.set('color', options?.accentHex || '#FFF000');
-  if (options?.seekSeconds && options.seekSeconds > 5) {
+  if (options?.seekSeconds && options.seekSeconds >= 1 && options.seekSeconds <= 99) {
     params.set('seek', String(Math.floor(options.seekSeconds)));
   }
   if (options?.muted) {

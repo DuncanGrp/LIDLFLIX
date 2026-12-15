@@ -158,10 +158,10 @@ export function ServerSelector({
           <span aria-hidden="true">·</span>
           <span>{activeServer.description}</span>
         </p>
-        <span className="text-[11px] font-medium text-emerald-400 whitespace-nowrap">
+        <span className="text-[11px] font-medium text-[#CBD5E1] whitespace-nowrap">
           {activeServer.controlMode === 'shielded'
-            ? 'LIDLFLIX Controls & Click-Shield Active'
-            : 'LIDLFLIX Controls & Audio Synced'}
+            ? 'Built-in VidSrc.buzz controls · Switch to Server 1 for LIDLFLIX controls'
+            : 'LIDLFLIX Controls & Continue Watching Synced'}
         </span>
       </div>
     </div>
