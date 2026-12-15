@@ -37,6 +37,9 @@ import {
   sendCineSrcCommand,
 } from '../utils/cinesrc';
 import {
+  CINESRC_SERVERS,
+  CineSrcServerOption,
+  fetchLiveCineSrcServers,
   getCineSrcServerById,
   getNextCineSrcServerId,
   readPreferredCineSrcServer,
@@ -139,14 +142,27 @@ export function WatchPage({
   }>({ season, episode });
 
   // CineSRC Server & Player State
+  const [cineSrcServers, setCineSrcServers] = useState<CineSrcServerOption[]>(CINESRC_SERVERS);
   const [selectedCineSrcServer, setSelectedCineSrcServer] = useState<string>(() =>
     readPreferredCineSrcServer()
   );
   const [activeCineSrcSourceId, setActiveCineSrcSourceId] = useState<string | null>(null);
   const selectedServerMeta = useMemo(
-    () => getCineSrcServerById(selectedCineSrcServer),
-    [selectedCineSrcServer]
+    () => getCineSrcServerById(selectedCineSrcServer, cineSrcServers),
+    [cineSrcServers, selectedCineSrcServer]
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchLiveCineSrcServers().then((liveServers) => {
+      if (!cancelled && liveServers.length > 0) {
+        setCineSrcServers(liveServers);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [playerReady, setPlayerReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -1134,7 +1150,8 @@ export function WatchPage({
                         getNextCineSrcServerId(
                           selectedCineSrcServer === 'auto' && activeCineSrcSourceId
                             ? activeCineSrcSourceId
-                            : selectedCineSrcServer
+                            : selectedCineSrcServer,
+                          cineSrcServers
                         )
                       )
                     }
@@ -1211,6 +1228,7 @@ export function WatchPage({
 
           {/* CineSRC Server Switcher & Quick Controls Bar Under Player */}
           <ServerSelector
+            servers={cineSrcServers}
             selectedServerId={selectedCineSrcServer}
             activeSourceId={activeCineSrcSourceId}
             onSelectServer={handleSelectCineSrcServer}

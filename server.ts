@@ -728,6 +728,108 @@ async function startServer() {
     })
   );
 
+  const CINESRC_FALLBACK_SERVERS = [
+    { id: 'nebula', name: 'Nebula', featured: true, rank: 120, flags: ['us'] },
+    { id: 'light', name: 'Light', rank: 111, flags: ['us'] },
+    { id: 'flux', name: 'Flux', rank: 110.5, flags: ['us'] },
+    { id: 'erebus', name: 'Erebus', rank: 100, flags: ['us'] },
+    { id: 'ember', name: 'Ember', rank: 99.5, flags: ['us'] },
+    { id: 'comet', name: 'Comet', rank: 99, flags: ['us'] },
+    { id: 'frost', name: 'Frost', rank: 98.5, flags: ['us'] },
+    { id: 'wave', name: 'Wave', rank: 98, flags: ['us'] },
+    { id: 'orbit', name: 'Orbit', rank: 92, flags: ['us'] },
+    { id: 'storm', name: 'Storm', rank: 91, flags: ['us'] },
+    { id: 'aurora', name: 'Aurora', rank: 90, flags: ['us'] },
+    { id: 'river', name: 'River', rank: 88, flags: ['us'] },
+    { id: 'surge', name: 'Surge', rank: 86, flags: ['us'] },
+    { id: 'mist', name: 'Mist', rank: 85, flags: ['us'] },
+    { id: 'tempest', name: 'Tempest', rank: 81, flags: ['us'] },
+    { id: 'thunder', name: 'Thunder', rank: 80, flags: ['us'] },
+    { id: 'paris', name: 'Paris', regionLabel: 'FR / EN', rank: 72, flags: ['fr'] },
+    { id: 'brisa', name: 'Brisa', regionLabel: 'ES / LAT', rank: 62, flags: ['mx'] },
+  ];
+
+  // Live CineSRC streaming server list (auto-syncs any newly added servers on CineSRC)
+  app.get('/api/cinesrc/servers', async (_req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    const cacheKey = 'cinesrc:servers:list';
+    const cached = getFromCache(cacheKey);
+    if (cached !== null) {
+      res.json(cached);
+      return;
+    }
+
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      try {
+        const upstream = await fetch('https://cinesrc.st/embed/movie/550', {
+          method: 'POST',
+          headers: {
+            'Next-Action': '002b8fd2ba06314f3861ef8f42c2c717e9d7456a38',
+            Accept: 'text/x-component',
+            'Content-Type': 'text/plain;charset=UTF-8',
+            'User-Agent': 'Mozilla/5.0',
+          },
+          body: '[]',
+          signal: controller.signal,
+        });
+
+        if (upstream.ok) {
+          const text = await upstream.text();
+          const line = text
+            .split('\n')
+            .find((l) => l.startsWith('1:['));
+          if (line) {
+            const rawList = JSON.parse(line.slice(2)) as Array<{
+              id?: string;
+              name?: string;
+              rank?: number;
+              flags?: string[];
+            }>;
+            const normalized = rawList
+              .filter((s) => typeof s.id === 'string' && typeof s.name === 'string')
+              .map((s) => {
+                const rawName = String(s.name);
+                const featured = rawName.includes('⭐') || s.id === 'nebula';
+                const cleanName = rawName
+                  .replace(/^[\u2B50\uFE0F\s]+/g, '')
+                  .replace(/\s*\(([^)]+)\)\s*$/, '')
+                  .trim();
+                const parenMatch = rawName.match(/\(([^)]+)\)/);
+                const regionLabel = parenMatch
+                  ? parenMatch[1].replace('&', ' / ').replace('ENG', 'EN')
+                  : undefined;
+                return {
+                  id: String(s.id),
+                  name: cleanName || rawName,
+                  ...(regionLabel ? { regionLabel } : {}),
+                  ...(featured ? { featured: true } : {}),
+                  rank: typeof s.rank === 'number' ? s.rank : 0,
+                  flags: Array.isArray(s.flags) ? s.flags : [],
+                };
+              });
+
+            if (normalized.length > 0) {
+              const payload = { servers: normalized, live: true };
+              setInCache(cacheKey, payload, 5 * 60 * 1000);
+              res.json(payload);
+              return;
+            }
+          }
+        }
+      } finally {
+        clearTimeout(timeout);
+      }
+    } catch {
+      // Fall back to verified CineSRC server catalog
+    }
+
+    const fallbackPayload = { servers: CINESRC_FALLBACK_SERVERS, live: false };
+    setInCache(cacheKey, fallbackPayload, 60 * 1000);
+    res.json(fallbackPayload);
+  });
+
   // Ensure unmatched /api/* routes return JSON 404 instead of SPA index.html
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });

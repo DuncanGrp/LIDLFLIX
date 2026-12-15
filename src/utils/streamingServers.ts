@@ -2,47 +2,79 @@ export interface CineSrcServerOption {
   id: string;
   name: string;
   regionLabel?: string;
-  quickPick?: boolean;
+  featured?: boolean;
+  rank?: number;
+  flags?: string[];
 }
 
 export const CINESRC_AUTO_SERVER: CineSrcServerOption = {
   id: 'auto',
-  name: 'Auto',
-  quickPick: true,
+  name: 'Auto (Best Available)',
 };
 
 export const CINESRC_SERVERS: CineSrcServerOption[] = [
-  { id: 'nebula', name: 'Nebula', quickPick: true },
-  { id: 'light', name: 'Light', quickPick: true },
-  { id: 'flux', name: 'Flux', quickPick: true },
-  { id: 'erebus', name: 'Erebus', quickPick: true },
-  { id: 'ember', name: 'Ember', quickPick: true },
-  { id: 'comet', name: 'Comet', quickPick: true },
-  { id: 'frost', name: 'Frost' },
-  { id: 'wave', name: 'Wave' },
-  { id: 'orbit', name: 'Orbit' },
-  { id: 'storm', name: 'Storm' },
-  { id: 'aurora', name: 'Aurora' },
-  { id: 'river', name: 'River' },
-  { id: 'surge', name: 'Surge' },
-  { id: 'mist', name: 'Mist' },
-  { id: 'tempest', name: 'Tempest' },
-  { id: 'thunder', name: 'Thunder' },
-  { id: 'paris', name: 'Paris', regionLabel: 'FR / EN' },
-  { id: 'brisa', name: 'Brisa', regionLabel: 'ES / LAT' },
-];
-
-export const ALL_CINESRC_SERVER_OPTIONS: CineSrcServerOption[] = [
-  CINESRC_AUTO_SERVER,
-  ...CINESRC_SERVERS,
+  { id: 'nebula', name: 'Nebula', featured: true, rank: 120, flags: ['us'] },
+  { id: 'light', name: 'Light', rank: 111, flags: ['us'] },
+  { id: 'flux', name: 'Flux', rank: 110.5, flags: ['us'] },
+  { id: 'erebus', name: 'Erebus', rank: 100, flags: ['us'] },
+  { id: 'ember', name: 'Ember', rank: 99.5, flags: ['us'] },
+  { id: 'comet', name: 'Comet', rank: 99, flags: ['us'] },
+  { id: 'frost', name: 'Frost', rank: 98.5, flags: ['us'] },
+  { id: 'wave', name: 'Wave', rank: 98, flags: ['us'] },
+  { id: 'orbit', name: 'Orbit', rank: 92, flags: ['us'] },
+  { id: 'storm', name: 'Storm', rank: 91, flags: ['us'] },
+  { id: 'aurora', name: 'Aurora', rank: 90, flags: ['us'] },
+  { id: 'river', name: 'River', rank: 88, flags: ['us'] },
+  { id: 'surge', name: 'Surge', rank: 86, flags: ['us'] },
+  { id: 'mist', name: 'Mist', rank: 85, flags: ['us'] },
+  { id: 'tempest', name: 'Tempest', rank: 81, flags: ['us'] },
+  { id: 'thunder', name: 'Thunder', rank: 80, flags: ['us'] },
+  { id: 'paris', name: 'Paris', regionLabel: 'FR / EN', rank: 72, flags: ['fr'] },
+  { id: 'brisa', name: 'Brisa', regionLabel: 'ES / LAT', rank: 62, flags: ['mx'] },
 ];
 
 const SERVER_STORAGE_KEY = 'lidlflix_cinesrc_server';
 
-export function readPreferredCineSrcServer(): string {
+function resolveServerApiBase(): string {
+  const configured = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (configured) return configured;
+
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname.toLowerCase();
+    if (
+      host === 'lidlflix.co.uk' ||
+      host === 'www.lidlflix.co.uk' ||
+      host.endsWith('.github.io')
+    ) {
+      return 'https://lidlflix.onrender.com';
+    }
+  }
+  return '';
+}
+
+export async function fetchLiveCineSrcServers(): Promise<CineSrcServerOption[]> {
+  try {
+    const res = await fetch(`${resolveServerApiBase()}/api/cinesrc/servers`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return CINESRC_SERVERS;
+    const data = (await res.json()) as { servers?: CineSrcServerOption[] };
+    if (Array.isArray(data.servers) && data.servers.length > 0) {
+      return data.servers;
+    }
+  } catch {
+    // Fall back silently to built-in catalog
+  }
+  return CINESRC_SERVERS;
+}
+
+export function readPreferredCineSrcServer(servers: CineSrcServerOption[] = CINESRC_SERVERS): string {
   try {
     const saved = window.localStorage.getItem(SERVER_STORAGE_KEY);
-    if (saved && ALL_CINESRC_SERVER_OPTIONS.some((s) => s.id === saved)) {
+    if (saved === 'auto' || (saved && servers.some((s) => s.id === saved))) {
+      return saved;
+    }
+    if (saved && /^[a-z0-9_-]{2,30}$/i.test(saved)) {
       return saved;
     }
   } catch {
@@ -59,14 +91,20 @@ export function writePreferredCineSrcServer(serverId: string): void {
   }
 }
 
-export function getCineSrcServerById(serverId?: string | null): CineSrcServerOption {
-  return (
-    ALL_CINESRC_SERVER_OPTIONS.find((s) => s.id === serverId) || CINESRC_AUTO_SERVER
-  );
+export function getCineSrcServerById(
+  serverId?: string | null,
+  servers: CineSrcServerOption[] = CINESRC_SERVERS
+): CineSrcServerOption {
+  if (!serverId || serverId === 'auto') return CINESRC_AUTO_SERVER;
+  return servers.find((s) => s.id === serverId) || { id: serverId, name: serverId };
 }
 
-export function getNextCineSrcServerId(currentId: string): string {
-  const idx = CINESRC_SERVERS.findIndex((s) => s.id === currentId);
-  if (idx === -1) return CINESRC_SERVERS[0].id;
-  return CINESRC_SERVERS[(idx + 1) % CINESRC_SERVERS.length].id;
+export function getNextCineSrcServerId(
+  currentId: string,
+  servers: CineSrcServerOption[] = CINESRC_SERVERS
+): string {
+  if (servers.length === 0) return 'nebula';
+  const idx = servers.findIndex((s) => s.id === currentId);
+  if (idx === -1) return servers[0].id;
+  return servers[(idx + 1) % servers.length].id;
 }

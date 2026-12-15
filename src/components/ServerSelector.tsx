@@ -1,4 +1,7 @@
+import { useEffect, useRef, useState } from 'react';
 import {
+  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Maximize,
@@ -8,14 +11,15 @@ import {
   SkipForward,
 } from 'lucide-react';
 import {
-  ALL_CINESRC_SERVER_OPTIONS,
   CINESRC_AUTO_SERVER,
   CINESRC_SERVERS,
+  CineSrcServerOption,
   getCineSrcServerById,
   getNextCineSrcServerId,
 } from '../utils/streamingServers';
 
 interface ServerSelectorProps {
+  servers?: CineSrcServerOption[];
   selectedServerId: string;
   activeSourceId: string | null;
   onSelectServer: (serverId: string) => void;
@@ -30,6 +34,7 @@ interface ServerSelectorProps {
 }
 
 export function ServerSelector({
+  servers = CINESRC_SERVERS,
   selectedServerId,
   activeSourceId,
   onSelectServer,
@@ -42,33 +47,150 @@ export function ServerSelector({
   onPrevEpisode,
   onNextEpisode,
 }: ServerSelectorProps) {
-  const quickServers = ALL_CINESRC_SERVER_OPTIONS.filter((s) => s.quickPick);
-  const selectedServer = getCineSrcServerById(selectedServerId);
-  const activeSource = activeSourceId ? getCineSrcServerById(activeSourceId) : null;
-  const activeDisplayName = activeSource && activeSource.id !== 'auto'
-    ? activeSource.name
-    : activeSourceId || null;
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const isCustomSelected = !quickServers.some((s) => s.id === selectedServer.id);
+  const selectedServer = getCineSrcServerById(selectedServerId, servers);
+  const activeSource = activeSourceId ? getCineSrcServerById(activeSourceId, servers) : null;
+  const activeDisplayName =
+    activeSource && activeSource.id !== 'auto' ? activeSource.name : activeSourceId || null;
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDropdownOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [dropdownOpen]);
+
+  const dropdownSummary =
+    selectedServer.id === 'auto'
+      ? activeDisplayName
+        ? `Auto · ${activeDisplayName}`
+        : 'Auto (Best Available)'
+      : selectedServer.regionLabel
+        ? `${selectedServer.name} (${selectedServer.regionLabel})`
+        : selectedServer.name;
+
+  const allOptions: CineSrcServerOption[] = [CINESRC_AUTO_SERVER, ...servers];
 
   return (
     <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-3 sm:p-4 shadow-xl space-y-3">
-      {/* Top Row: Title + Quick Actions */}
+      {/* Main Bar: Dropdown List + Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Server className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
-          <span className="text-xs sm:text-sm font-display font-bold text-white whitespace-nowrap">
-            CineSRC Servers
-          </span>
-          {activeDisplayName && (
-            <span className="text-xs text-[#94A3B8] whitespace-nowrap">
-              · Playing <strong className="text-[#FFF000] font-semibold">{activeDisplayName}</strong>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Server className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
+            <span className="text-xs sm:text-sm font-display font-bold text-white whitespace-nowrap">
+              Server
             </span>
-          )}
-        </div>
+          </div>
 
-        {/* Right Actions: Next Server + TV Controls + Reload + Fullscreen */}
-        <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
+          {/* Custom Full Server Dropdown List */}
+          <div ref={dropdownRef} className="relative">
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={dropdownOpen}
+              onClick={() => setDropdownOpen((prev) => !prev)}
+              className={`min-w-[220px] sm:min-w-[260px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-between gap-3 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                dropdownOpen
+                  ? 'bg-[#182032] border-[#FFF000] text-white'
+                  : 'bg-[#182032] border-white/15 hover:border-[#FFF000]/70 text-white'
+              }`}
+            >
+              <span className="truncate">{dropdownSummary}</span>
+              <span className="inline-flex items-center gap-1.5 text-[#94A3B8] shrink-0">
+                <span className="text-[11px] font-mono tabular-nums">{servers.length}</span>
+                <ChevronDown
+                  className={`w-4 h-4 text-[#FFF000] transition-transform duration-150 ${
+                    dropdownOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
+
+            {dropdownOpen && (
+              <div
+                role="listbox"
+                aria-label="Choose a CineSRC server"
+                className="absolute left-0 top-full mt-2 z-50 w-72 sm:w-80 max-h-80 overflow-y-auto rounded-xl bg-[#0F1420] border border-white/15 shadow-2xl p-1.5 space-y-0.5"
+              >
+                {allOptions.map((server, idx) => {
+                  const isSelected = server.id === selectedServer.id;
+                  const isPlayingNow =
+                    server.id !== 'auto' && activeSourceId === server.id;
+                  const metaParts = [
+                    server.featured ? 'Featured' : null,
+                    server.regionLabel || (server.flags?.includes('us') ? 'Global' : null),
+                    isPlayingNow ? 'Playing' : null,
+                  ].filter(Boolean);
+
+                  return (
+                    <button
+                      key={server.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        setDropdownOpen(false);
+                        onSelectServer(server.id);
+                      }}
+                      className={`w-full px-3 py-2 rounded-lg text-left flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-[#FFF000] text-[#07090F] font-bold'
+                          : isPlayingNow
+                            ? 'bg-[#0050AA]/30 text-white hover:bg-[#0050AA]/45'
+                            : 'text-[#CBD5E1] hover:bg-[#182032] hover:text-white'
+                      }`}
+                    >
+                      <div className="min-w-0 flex items-center gap-2">
+                        <span
+                          className={`text-[11px] font-mono tabular-nums w-5 shrink-0 ${
+                            isSelected ? 'text-[#07090F]/70' : 'text-[#64748B]'
+                          }`}
+                        >
+                          {server.id === 'auto' ? '--' : String(idx).padStart(2, '0')}
+                        </span>
+                        <span className="text-xs font-semibold truncate">{server.name}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {metaParts.length > 0 && (
+                          <span
+                            className={`text-[11px] whitespace-nowrap ${
+                              isSelected
+                                ? 'text-[#07090F]/75 font-semibold'
+                                : isPlayingNow
+                                  ? 'text-[#FFF000] font-medium'
+                                  : 'text-[#94A3B8]'
+                            }`}
+                          >
+                            {metaParts.join(' · ')}
+                          </span>
+                        )}
+                        {isSelected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
             onClick={() =>
@@ -76,17 +198,21 @@ export function ServerSelector({
                 getNextCineSrcServerId(
                   selectedServer.id === 'auto' && activeSourceId
                     ? activeSourceId
-                    : selectedServer.id
+                    : selectedServer.id,
+                  servers
                 )
               )
             }
-            className="px-3 py-1.5 rounded-lg bg-[#182032] hover:bg-[#222d46] border border-white/15 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="px-3 py-2 rounded-xl bg-[#182032] hover:bg-[#222d46] border border-white/15 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             title="Switch to the next CineSRC server"
           >
             <SkipForward className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
             <span>Try Next Server</span>
           </button>
+        </div>
 
+        {/* Right Actions: TV Controls + Reload + Fullscreen */}
+        <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
           {isTv && (
             <>
               {onPrevEpisode && (
@@ -94,7 +220,7 @@ export function ServerSelector({
                   type="button"
                   disabled={!hasPrevEpisode}
                   onClick={onPrevEpisode}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#182032] border border-white/10 hover:border-white/30 disabled:opacity-30 disabled:cursor-not-allowed text-white text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  className="px-2.5 py-2 rounded-xl bg-[#182032] border border-white/10 hover:border-white/30 disabled:opacity-30 disabled:cursor-not-allowed text-white text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                   title="Previous Episode"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -106,7 +232,7 @@ export function ServerSelector({
                   type="button"
                   disabled={!hasNextEpisode}
                   onClick={onNextEpisode}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#0050AA] hover:bg-[#0060cc] border border-white/20 disabled:opacity-30 disabled:cursor-not-allowed text-white text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  className="px-2.5 py-2 rounded-xl bg-[#0050AA] hover:bg-[#0060cc] border border-white/20 disabled:opacity-30 disabled:cursor-not-allowed text-white text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                   title="Next Episode"
                 >
                   <span className="hidden sm:inline">Next</span>
@@ -119,7 +245,7 @@ export function ServerSelector({
           <button
             type="button"
             onClick={onReloadStream}
-            className="px-3 py-1.5 rounded-lg bg-[#182032] hover:bg-[#222d46] border border-white/15 hover:border-white/35 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="px-3 py-2 rounded-xl bg-[#182032] hover:bg-[#222d46] border border-white/15 hover:border-white/35 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             title="Reload video stream"
           >
             <RotateCw className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
@@ -130,7 +256,7 @@ export function ServerSelector({
             <button
               type="button"
               onClick={onToggleFullscreen}
-              className="px-3 py-1.5 rounded-lg bg-[#182032] hover:bg-[#222d46] border border-white/15 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-3 py-2 rounded-xl bg-[#182032] hover:bg-[#222d46] border border-white/15 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
             >
               {isFullscreen ? (
@@ -149,66 +275,12 @@ export function ServerSelector({
         </div>
       </div>
 
-      {/* Server Selection Strip: Quick Picks + Full 18-Server Selector */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div
-          className="flex flex-wrap items-center gap-1.5"
-          role="tablist"
-          aria-label="CineSRC servers"
-        >
-          {quickServers.map((server) => {
-            const isSelected = server.id === selectedServer.id;
-            const isCurrentlyPlaying =
-              activeSourceId === server.id && selectedServer.id === CINESRC_AUTO_SERVER.id;
-            return (
-              <button
-                key={server.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => onSelectServer(server.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
-                  isSelected
-                    ? 'bg-[#FFF000] border-[#FFF000] text-[#07090F] shadow-sm'
-                    : isCurrentlyPlaying
-                      ? 'bg-[#0050AA]/35 border-[#0050AA] text-white hover:border-[#FFF000]'
-                      : 'bg-[#182032] border-white/10 hover:border-white/30 text-[#CBD5E1] hover:text-white'
-                }`}
-              >
-                {server.name}
-              </button>
-            );
-          })}
-        </div>
-
-        <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#182032] border border-white/15 text-xs text-white ml-auto">
-          <span className="text-[#94A3B8] whitespace-nowrap">All ({CINESRC_SERVERS.length})</span>
-          <select
-            value={selectedServer.id}
-            onChange={(e) => onSelectServer(e.target.value)}
-            aria-label="Choose any CineSRC server"
-            className={`bg-transparent text-xs font-semibold focus:outline-none cursor-pointer ${
-              isCustomSelected ? 'text-[#FFF000]' : 'text-white'
-            }`}
-          >
-            <option value="auto" className="bg-[#0F1420] text-white">
-              Auto (Best Available)
-            </option>
-            {CINESRC_SERVERS.map((server) => (
-              <option key={server.id} value={server.id} className="bg-[#0F1420] text-white">
-                {server.regionLabel ? `${server.name} (${server.regionLabel})` : server.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
       {/* Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94A3B8] border-t border-white/10 pt-2">
         <span>
-          {selectedServer.id === 'auto'
-            ? 'Auto picks the fastest working CineSRC source · Pick a server above if playback stalls'
-            : `Prioritizing ${selectedServer.name} · Automatic fallback if unavailable`}
+          {activeDisplayName
+            ? `Playing on ${activeDisplayName} · Choose any of ${servers.length} CineSRC servers from the dropdown if a stream stalls`
+            : `Choose any of ${servers.length} CineSRC servers from the dropdown if a stream stalls`}
         </span>
         <span className="text-emerald-400 font-medium whitespace-nowrap">
           LIDLFLIX Controls &amp; Continue Watching Synced
