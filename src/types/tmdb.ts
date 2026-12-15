@@ -178,6 +178,7 @@ export interface TmdbHomeBundle {
   upcomingMovies: TmdbPaginatedResponse<TmdbMediaSummary>;
   nowPlayingMovies: TmdbPaginatedResponse<TmdbMediaSummary>;
   popularAnime?: TmdbPaginatedResponse<TmdbMediaSummary>;
+  christmasMovies?: TmdbPaginatedResponse<TmdbMediaSummary>;
   movieGenres: { genres: TmdbGenre[] };
   tvGenres: { genres: TmdbGenre[] };
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Play, Search, X } from 'lucide-react';
 import { FeaturedHero } from '../components/FeaturedHero';
 import { MediaCarousel } from '../components/MediaCarousel';
+import { Snowflakes } from '../components/Snowflakes';
 import { adminItemToSummary, useAdmin } from '../context/AdminContext';
 import { useLibrary } from '../context/LibraryContext';
 import {
@@ -215,13 +216,34 @@ export function HomePage({
   const popularMovies = bundle.popularMovies?.results ?? [];
   const popularTv = bundle.popularTv?.results ?? [];
   const popularAnime = bundle.popularAnime?.results ?? [];
+  const christmasMovies = bundle.christmasMovies?.results ?? [];
   const movieGenres = injectCustomGenres(bundle.movieGenres?.genres ?? []);
 
   const recommendedList =
     personalizedRecs.length > 0 ? personalizedRecs : trendingMovies;
 
   return (
-    <div className="pb-20">
+    <div className="pb-20 relative">
+      <Snowflakes />
+      {/* Christmas Holiday Greeting Banner */}
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 pt-4">
+        <div className="bg-gradient-to-r from-[#0050AA] via-[#0F1420] to-[#E60A14]/40 border border-[#FFF000]/40 rounded-xl px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xl" role="img" aria-label="Christmas tree">🎄</span>
+            <div>
+              <p className="font-display text-sm font-bold text-white">
+                Merry Christmas &amp; Happy Holidays from LIDLFLIX!
+              </p>
+              <p className="text-xs text-[#CBD5E1]">
+                Enjoy festive holiday movies, cozy winter specials, and watch together with loved ones.
+              </p>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-[#FFF000] text-[#07090F] text-xs font-bold font-mono">
+            SEASON'S GREETINGS
+          </span>
+        </div>
+      </div>
       {/* 1. Featured Movies Hero */}
       <FeaturedHero
         items={trendingMovies}
@@ -457,6 +479,18 @@ export function HomePage({
             onQuickWatch={(kind, id) => onWatch(kind, id, 1, 1)}
             actionLabel="Explore Anime"
             onActionClick={() => onBrowseGenre('tv', ANIME_GENRE_ID)}
+          />
+        )}
+
+        {/* 5c. Christmas & Holiday Specials */}
+        {christmasMovies.length > 0 && (
+          <MediaCarousel
+            title="🎄 Christmas &amp; Holiday Specials"
+            subtitle="Cozy festive movies and holiday favorites."
+            items={christmasMovies}
+            mediaKindOverride="movie"
+            onSelectDetails={onSelectDetails}
+            onQuickWatch={(kind, id) => onWatch(kind, id)}
           />
         )}
 

@@ -235,6 +235,7 @@ async function startServer() {
         upcomingMovies,
         nowPlayingMovies,
         popularAnime,
+        christmasMovies,
         movieGenres,
         tvGenres,
       ] = await Promise.all([
@@ -257,6 +258,11 @@ async function startServer() {
           },
           10 * 60 * 1000
         ).catch(() => ({ page: 1, results: [], total_pages: 1, total_results: 0 })),
+        fetchTmdb(
+          '/search/movie',
+          { query: 'Christmas', page: '1', include_adult: 'false' },
+          10 * 60 * 1000
+        ).catch(() => ({ page: 1, results: [], total_pages: 1, total_results: 0 })),
         fetchTmdb('/genre/movie/list', {}, 60 * 60 * 1000),
         fetchTmdb('/genre/tv/list', {}, 60 * 60 * 1000),
       ]);
@@ -271,6 +277,7 @@ async function startServer() {
         upcomingMovies,
         nowPlayingMovies,
         popularAnime,
+        christmasMovies,
         movieGenres,
         tvGenres,
       });

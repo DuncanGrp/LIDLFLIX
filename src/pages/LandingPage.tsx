@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 import { VerifiedBadge } from '../components/VerifiedBadge';
+import { Snowflakes } from '../components/Snowflakes';
 import { useAccount } from '../context/AccountContext';
 import { submitFeedbackToFirestore } from '../services/firebaseAdmin';
 import type { FeedbackTopic } from '../types/admin';
@@ -111,7 +112,27 @@ export function LandingPage({
       : 'inline-flex items-center gap-1.5 px-2 py-1.5 text-sm font-medium text-[#E2E8F0] hover:text-[#FFF000] whitespace-nowrap shrink-0 cursor-pointer transition-colors';
 
   return (
-    <div className="min-h-screen bg-[#050811] text-[#F8FAFC] flex flex-col">
+    <div className="min-h-screen bg-[#050811] text-[#F8FAFC] flex flex-col relative">
+      <Snowflakes />
+      {/* Christmas Holiday Greeting Banner */}
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-4 w-full">
+        <div className="bg-gradient-to-r from-[#0050AA] via-[#0F1420] to-[#E60A14]/40 border border-[#FFF000]/40 rounded-xl px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xl" role="img" aria-label="Christmas tree">🎄</span>
+            <div>
+              <p className="font-display text-sm font-bold text-white">
+                Merry Christmas &amp; Happy Holidays from LIDLFLIX!
+              </p>
+              <p className="text-xs text-[#CBD5E1]">
+                Enjoy festive holiday movies, cozy winter specials, and watch together with loved ones.
+              </p>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-[#FFF000] text-[#07090F] text-xs font-bold font-mono">
+            SEASON'S GREETINGS
+          </span>
+        </div>
+      </div>
       {/* Top Bar matching the Welcome Screen */}
       <header className="sticky top-0 z-40 bg-[#050811]/92 backdrop-blur-md border-b border-white/10">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 h-16 sm:h-20 flex items-center justify-between gap-4 sm:gap-8">
@@ -119,9 +140,15 @@ export function LandingPage({
           <button
             type="button"
             onClick={() => scrollToSection('home')}
-            className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#0050AA] border-2 border-[#FFF000] font-display text-xl sm:text-2xl font-extrabold tracking-tight leading-none whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000]"
+            className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#0050AA] border-2 border-[#FFF000] font-display text-xl sm:text-2xl font-extrabold tracking-tight leading-none whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000] relative mt-3"
             aria-label="LIDLFLIX Home"
           >
+            <span
+              className="absolute -top-5 -left-3.5 text-xl sm:text-2xl select-none pointer-events-none z-20 transform -rotate-12"
+              aria-hidden="true"
+            >
+              🎅
+            </span>
             <span className="text-[#FFF000]">LIDL</span>
             <span className="text-white ml-0.5">FLIX</span>
             <span className="ml-1.5 inline-block w-2.5 h-2.5 rounded-full bg-[#E60A14]" aria-hidden="true" />

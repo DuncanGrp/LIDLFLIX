@@ -46,3 +46,32 @@
     scroll-behavior: auto !important;
   }
 }
+
+@keyframes snowfall {
+  0% {
+    transform: translateY(-10vh) translateX(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.8;
+  }
+  85% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(105vh) translateX(20px);
+    opacity: 0;
+  }
+}
+
+.snowflake {
+  position: fixed;
+  top: -10vh;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 1rem;
+  user-select: none;
+  pointer-events: none;
+  z-index: 50;
+  animation: snowfall linear infinite;
+}
+

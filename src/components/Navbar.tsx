@@ -35,14 +35,22 @@ export function Navbar({
         <button
           type="button"
           onClick={() => (onLogoClick ? onLogoClick() : onNavigateTab('home'))}
-          className="font-display text-2xl font-extrabold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000] rounded-sm"
+          className="font-display text-2xl font-extrabold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000] rounded-sm py-2"
           aria-label="Lidlflix Welcome"
         >
-          <span className="inline-flex items-center px-2 py-0.5 rounded bg-[#0050AA] border border-[#FFF000] leading-none">
-            <span className="text-[#FFF000]">LIDL</span>
-            <span className="text-white ml-0.5">FLIX</span>
-            <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full bg-[#E60A14]" aria-hidden="true" />
-          </span>
+          <div className="relative inline-flex">
+            <span
+              className="absolute -top-5 -left-3.5 text-xl sm:text-2xl select-none pointer-events-none z-20 transform -rotate-12"
+              aria-hidden="true"
+            >
+              🎅
+            </span>
+            <span className="inline-flex items-center px-2 py-0.5 rounded bg-[#0050AA] border border-[#FFF000] leading-none">
+              <span className="text-[#FFF000]">LIDL</span>
+              <span className="text-white ml-0.5">FLIX</span>
+              <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full bg-[#E60A14]" aria-hidden="true" />
+            </span>
+          </div>
         </button>
 
         {/* Concise single-line navigation links */}

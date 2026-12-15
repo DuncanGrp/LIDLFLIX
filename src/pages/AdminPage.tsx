@@ -897,7 +897,13 @@ export function AdminPage({
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 border-r border-white/10 bg-[#0A0E18] p-5 justify-between">
         <div className="space-y-6">
           <div className="space-y-3">
-            <div className="inline-flex items-center px-2.5 py-1 rounded bg-[#0050AA] border border-[#FFF000] font-display text-lg font-extrabold tracking-tight leading-none">
+            <div className="inline-flex items-center px-2.5 py-1 rounded bg-[#0050AA] border border-[#FFF000] font-display text-lg font-extrabold tracking-tight leading-none relative mt-3">
+              <span
+                className="absolute -top-4 -left-3 text-lg select-none pointer-events-none z-20 transform -rotate-12"
+                aria-hidden="true"
+              >
+                🎅
+              </span>
               <span className="text-[#FFF000]">LIDL</span>
               <span className="text-white ml-0.5">FLIX</span>
               <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-[#E60A14]" aria-hidden="true" />
