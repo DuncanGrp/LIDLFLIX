@@ -287,7 +287,7 @@ export function LidlflixPlayerControls({
           {isShieldedMode && (
             <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400 whitespace-nowrap">
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Ad Shield Active · Popups Blocked</span>
+              <span>Click-Shield Active</span>
             </span>
           )}
 
@@ -322,7 +322,7 @@ export function LidlflixPlayerControls({
               className="pointer-events-auto px-5 py-3 rounded-xl bg-[#FFF000] hover:brightness-95 active:scale-95 text-[#07090F] text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-[0_0_40px_rgba(255,240,0,0.25)] transition-transform whitespace-nowrap shrink-0 cursor-pointer"
             >
               <MousePointerClick className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Unlock Player (Popups Blocked)</span>
+              <span>Unlock Player</span>
             </button>
           </div>
         )
@@ -580,7 +580,7 @@ export function LidlflixPlayerControls({
               )}
 
               <span className="hidden md:inline text-xs text-[#CBD5E1] pl-1">
-                Overlay shield blocks stray ad clicks · Popups blocked
+                Overlay shield blocks stray ad clicks on the video
               </span>
             </div>
 

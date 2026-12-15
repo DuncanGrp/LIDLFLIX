@@ -144,6 +144,13 @@ export function WatchPage({
     [activeServerId]
   );
   const isSyncedServer = activeServer.controlMode === 'synced';
+  const [isNestedPreviewFrame] = useState(() => {
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  });
 
   const [playerReady, setPlayerReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -1140,7 +1147,6 @@ export function WatchPage({
               className={`w-full h-full border-0 ${
                 streamMenuUnlocked ? 'pointer-events-auto' : 'pointer-events-none select-none'
               }`}
-              sandbox={activeServer.sandboxPolicy}
               allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
               allowFullScreen
               referrerPolicy={activeServer.referrerPolicy}
@@ -1198,6 +1204,21 @@ export function WatchPage({
               }
             />
           </div>
+
+          {isNestedPreviewFrame && activeServer.id === 'vidsrc_buzz' && (
+            <div className="rounded-xl bg-[#0F1420] border border-white/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#CBD5E1]">
+              <span>
+                VidSrc.buzz blocks nested preview frames (like the AI Studio preview pane). Open the app in its own browser tab for Server 2, or use Server 1 here.
+              </span>
+              <button
+                type="button"
+                onClick={() => handleSelectServer('cinesrc')}
+                className="px-3 py-1.5 rounded-lg bg-[#FFF000] text-[#07090F] font-bold whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Use Server 1
+              </button>
+            </div>
+          )}
 
           {room && !isSyncedServer && (
             <div className="rounded-xl bg-[#0F1420] border border-white/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#CBD5E1]">
