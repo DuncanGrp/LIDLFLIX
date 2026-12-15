@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Bookmark, Check, Play, Tv, User as UserIcon } from 'lucide-react';
 import { MediaCarousel } from '../components/MediaCarousel';
+import { StreamingAvailabilityBadges } from '../components/StreamingAvailabilityBadges';
 import { useLibrary } from '../context/LibraryContext';
 import {
   getMediaTitle,
@@ -224,6 +225,15 @@ export function TvDetailsPage({
                 {tv.overview || 'No description available.'}
               </p>
 
+              {/* Streaming Platform Availability Quick Badges */}
+              <div className="pt-1">
+                <StreamingAvailabilityBadges
+                  mediaType="tv"
+                  tmdbId={tv.id}
+                  variant="badge-row"
+                />
+              </div>
+
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button
                   type="button"
@@ -266,8 +276,10 @@ export function TvDetailsPage({
         </div>
       </div>
 
-      {/* Season Selector & Episodes */}
+      {/* Streaming Availability Card & Season Selector & Episodes */}
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 pt-10 space-y-12">
+        <StreamingAvailabilityBadges mediaType="tv" tmdbId={tv.id} variant="card" />
+
         <section className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
             <h2 className="font-display text-2xl font-bold text-white">Episodes</h2>

@@ -13,6 +13,7 @@ import {
   Tv,
 } from 'lucide-react';
 import { useLibrary } from '../context/LibraryContext';
+import { StreamingAvailabilityBadges } from '../components/StreamingAvailabilityBadges';
 import {
   discoverCatalog,
   getGenres,
@@ -818,10 +819,11 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
           </div>
         </div>
       ) : currentPick && activeItem ? (
-        <section
-          aria-live="polite"
-          className="relative rounded-2xl overflow-hidden bg-[#0F1420] border border-white/15 shadow-2xl"
-        >
+        <>
+          <section
+            aria-live="polite"
+            className="relative rounded-2xl overflow-hidden bg-[#0F1420] border border-white/15 shadow-2xl"
+          >
           {activeBackdrop && (
             <img
               src={activeBackdrop}
@@ -896,6 +898,15 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
                 {activeItem.overview || 'Ready to stream immediately on LIDLFLIX.'}
               </p>
 
+              {/* Streaming Platform Availability Quick Badges */}
+              <div className="pt-1">
+                <StreamingAvailabilityBadges
+                  mediaType={activeKind}
+                  tmdbId={currentPick.summary.id}
+                  variant="badge-row"
+                />
+              </div>
+
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="button"
@@ -962,6 +973,14 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
             </div>
           </div>
         </section>
+
+          {/* Detailed Streaming Availability Card */}
+          <StreamingAvailabilityBadges
+            mediaType={activeKind}
+            tmdbId={currentPick.summary.id}
+            variant="card"
+          />
+        </>
       ) : (
         /* Initial Ready State before first spin */
         <section className="bg-[#0F1420] border border-white/10 rounded-2xl p-8 sm:p-12 text-center space-y-5">

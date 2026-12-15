@@ -236,6 +236,27 @@ export interface TmdbWatchProviderInfo {
   display_priority?: number;
 }
 
+export interface TmdbWatchProviderEntry {
+  logo_path: string | null;
+  provider_id: number;
+  provider_name: string;
+  display_priority?: number;
+}
+
+export interface TmdbRegionProviders {
+  link?: string;
+  flatrate?: TmdbWatchProviderEntry[];
+  free?: TmdbWatchProviderEntry[];
+  ads?: TmdbWatchProviderEntry[];
+  rent?: TmdbWatchProviderEntry[];
+  buy?: TmdbWatchProviderEntry[];
+}
+
+export interface TmdbTitleWatchProviders {
+  id: number;
+  results: Record<string, TmdbRegionProviders>;
+}
+
 export async function getWatchProviders(
   mediaType: MediaKind,
   watchRegion = 'GB'
@@ -245,6 +266,20 @@ export async function getWatchProviders(
     60 * 60 * 1000
   );
   return res.results || [];
+}
+
+export async function getTitleWatchProviders(
+  mediaType: MediaKind,
+  tmdbId: number
+): Promise<TmdbTitleWatchProviders | null> {
+  try {
+    return await apiGet<TmdbTitleWatchProviders>(
+      `/api/tmdb/${mediaType}/${tmdbId}/watch/providers`,
+      30 * 60 * 1000
+    );
+  } catch {
+    return null;
+  }
 }
 
 export async function discoverByGenre(

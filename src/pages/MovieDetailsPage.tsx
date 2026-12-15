@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Bookmark, Check, Film, Play, User as UserIcon, X } from 'lucide-react';
 import { MediaCarousel } from '../components/MediaCarousel';
+import { StreamingAvailabilityBadges } from '../components/StreamingAvailabilityBadges';
 import { useLibrary } from '../context/LibraryContext';
 import {
   getBestTrailer,
@@ -211,6 +212,15 @@ export function MovieDetailsPage({
                 </p>
               )}
 
+              {/* Streaming Platform Availability Quick Badges */}
+              <div className="pt-1">
+                <StreamingAvailabilityBadges
+                  mediaType="movie"
+                  tmdbId={movie.id}
+                  variant="badge-row"
+                />
+              </div>
+
               {/* Primary Buttons */}
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button
@@ -265,8 +275,10 @@ export function MovieDetailsPage({
         </div>
       </div>
 
-      {/* Cast & Recommendations */}
+      {/* Streaming Availability Card & Cast & Recommendations */}
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 pt-10 space-y-12">
+        <StreamingAvailabilityBadges mediaType="movie" tmdbId={movie.id} variant="card" />
+
         {cast.length > 0 && (
           <section className="space-y-4">
             <h2 className="font-display text-xl font-bold text-white border-b border-white/10 pb-3">

@@ -11,6 +11,7 @@ import { CommentsSection } from '../components/CommentsSection';
 import { LidlflixPlayerControls, PlayerTrackOption } from '../components/LidlflixPlayerControls';
 import { MediaCarousel } from '../components/MediaCarousel';
 import { ServerSelector } from '../components/ServerSelector';
+import { StreamingAvailabilityBadges } from '../components/StreamingAvailabilityBadges';
 import { WatchTogetherPanel } from '../components/WatchTogetherPanel';
 import { useLibrary } from '../context/LibraryContext';
 import { useWatchParty } from '../context/WatchPartyContext';
@@ -1319,6 +1320,15 @@ export function WatchPage({
                 activeDetails?.overview ||
                 'Streaming on LIDLFLIX.'}
             </p>
+
+            <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-[#94A3B8] font-medium">Also Available On:</span>
+              <StreamingAvailabilityBadges
+                mediaType={mediaType}
+                tmdbId={tmdbId}
+                variant="badge-row"
+              />
+            </div>
           </>
         )}
       </section>

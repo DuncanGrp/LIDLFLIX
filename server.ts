@@ -659,7 +659,7 @@ async function startServer() {
     })
   );
 
-  // Movie Details (with credits, videos, release_dates, recommendations, similar)
+  // Movie Details (with credits, videos, release_dates, recommendations, similar, watch/providers)
   app.get(
     '/api/tmdb/movie/:id',
     asyncRoute(async (req, res) => {
@@ -670,14 +670,14 @@ async function startServer() {
       }
       const data = await fetchTmdb(
         `/movie/${id}`,
-        { append_to_response: 'credits,videos,release_dates,recommendations,similar' },
+        { append_to_response: 'credits,videos,release_dates,recommendations,similar,watch/providers' },
         15 * 60 * 1000
       );
       res.json(data);
     })
   );
 
-  // TV Show Details (with credits, videos, content_ratings, recommendations, similar)
+  // TV Show Details (with credits, videos, content_ratings, recommendations, similar, watch/providers)
   app.get(
     '/api/tmdb/tv/:id',
     asyncRoute(async (req, res) => {
@@ -688,8 +688,31 @@ async function startServer() {
       }
       const data = await fetchTmdb(
         `/tv/${id}`,
-        { append_to_response: 'credits,videos,content_ratings,recommendations,similar' },
+        { append_to_response: 'credits,videos,content_ratings,recommendations,similar,watch/providers' },
         15 * 60 * 1000
+      );
+      res.json(data);
+    })
+  );
+
+  // Watch providers for a specific movie or TV show
+  app.get(
+    '/api/tmdb/:mediaType/:id/watch/providers',
+    asyncRoute(async (req, res) => {
+      const { mediaType, id: rawId } = req.params;
+      if (mediaType !== 'movie' && mediaType !== 'tv') {
+        res.status(400).json({ error: 'Invalid media type.' });
+        return;
+      }
+      const id = parsePositiveInt(rawId);
+      if (!id) {
+        res.status(400).json({ error: 'Invalid title ID.' });
+        return;
+      }
+      const data = await fetchTmdb(
+        `/${mediaType}/${id}/watch/providers`,
+        {},
+        30 * 60 * 1000
       );
       res.json(data);
     })
