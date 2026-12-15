@@ -30,12 +30,15 @@ import {
   TmdbTvDetails,
 } from '../types/tmdb';
 import {
-  buildCineSrcMovieUrl,
-  buildCineSrcTvUrl,
   CINESRC_ORIGIN,
   parseCineSrcMessage,
   sendCineSrcCommand,
 } from '../utils/cinesrc';
+import {
+  DEFAULT_STREAMING_SERVER_ID,
+  getStreamingServerById,
+  StreamingServerId,
+} from '../utils/streamingServers';
 
 interface WatchPageProps {
   mediaType: MediaKind;
@@ -132,7 +135,16 @@ export function WatchPage({
     episode: number;
   }>({ season, episode });
 
-  // CineSRC Player State
+  // Server & Player State (Server 1 CineSRC loads by default)
+  const [activeServerId, setActiveServerId] = useState<StreamingServerId>(
+    DEFAULT_STREAMING_SERVER_ID
+  );
+  const activeServer = useMemo(
+    () => getStreamingServerById(activeServerId),
+    [activeServerId]
+  );
+  const isSyncedServer = activeServer.controlMode === 'synced';
+
   const [playerReady, setPlayerReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isSeeking, setIsSeeking] = useState(false);
@@ -198,15 +210,15 @@ export function WatchPage({
       audioLang,
     };
     if (iframeTarget.mediaType === 'tv') {
-      return buildCineSrcTvUrl(
+      return activeServer.buildTvUrl(
         iframeTarget.tmdbId,
         iframeTarget.season,
         iframeTarget.episode,
         embedOpts
       );
     }
-    return buildCineSrcMovieUrl(iframeTarget.tmdbId, embedOpts);
-  }, [audioLang, iframeTarget, initialSeekSeconds, subtitleLang]);
+    return activeServer.buildMovieUrl(iframeTarget.tmdbId, embedOpts);
+  }, [activeServer, audioLang, iframeTarget, initialSeekSeconds, subtitleLang]);
 
   const suppressIframeSyncRef = useRef<{ season: number; episode: number } | null>(null);
   const prevMediaTargetRef = useRef({ mediaType, tmdbId, season, episode });
@@ -345,12 +357,13 @@ export function WatchPage({
     };
   }, [mediaType, tmdbId, selectedSeasonTab]);
 
-  // Safety timeout so loading overlay clears smoothly if upstream embed suppresses cinesrc:ready
+  // Safety timeout so loading overlay clears smoothly if upstream embed suppresses ready event
   useEffect(() => {
     if (playerReady) return;
-    const t = window.setTimeout(() => setPlayerReady(true), 4500);
+    const delayMs = isSyncedServer ? 4500 : 2500;
+    const t = window.setTimeout(() => setPlayerReady(true), delayMs);
     return () => window.clearTimeout(t);
-  }, [playerReady, iframeSrc]);
+  }, [iframeSrc, isSyncedServer, playerReady]);
 
   const activeDetails = mediaType === 'tv' ? tv : movie;
   const activeTitle = activeDetails ? getMediaTitle(activeDetails) : `Title #${tmdbId}`;
@@ -484,7 +497,12 @@ export function WatchPage({
   const roomRef = useRef(room);
   const isHostRef = useRef(isHost);
   const emitHostSyncRef = useRef(emitHostSync);
+  const activeServerIdRef = useRef<StreamingServerId>(activeServerId);
   const applyingRemoteSyncUntilRef = useRef(0);
+
+  useEffect(() => {
+    activeServerIdRef.current = activeServerId;
+  }, [activeServerId]);
 
   useEffect(() => {
     currentTimeRef.current = currentTime;
@@ -623,9 +641,10 @@ export function WatchPage({
     return () => window.clearInterval(interval);
   }, [isHost, room]);
 
-  // Official CineSRC postMessage Event Listener (origin verified, stable subscription)
+  // Official CineSRC postMessage Event Listener (origin verified, active on Server 1 only)
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
+      if (activeServerIdRef.current !== 'cinesrc') return;
       if (event.origin !== CINESRC_ORIGIN) return;
       const parsed = parseCineSrcMessage(event);
       if (!parsed) return;
@@ -920,6 +939,8 @@ export function WatchPage({
         return;
       }
 
+      if (!isSyncedServer) return;
+
       if (e.key === ' ' || e.key.toLowerCase() === 'k') {
         e.preventDefault();
         handleTogglePlayPause();
@@ -942,6 +963,7 @@ export function WatchPage({
     handleSeekTo,
     handleToggleMute,
     handleTogglePlayPause,
+    isSyncedServer,
   ]);
 
   const handleSelectSubtitle = useCallback((nextLang: string) => {
@@ -970,9 +992,28 @@ export function WatchPage({
   const handleRetryPlayer = () => {
     setPlayerError(null);
     setPlayerReady(false);
-    setTrackSeekOverride(Math.floor(currentTimeRef.current));
+    setTrackSeekOverride(isSyncedServer ? Math.floor(currentTimeRef.current) : null);
     setIframeTarget((prev) => ({ ...prev, reloadNonce: prev.reloadNonce + 1 }));
   };
+
+  const handleSelectServer = useCallback(
+    (nextServerId: StreamingServerId) => {
+      if (nextServerId === activeServerId) return;
+      setActiveServerId(nextServerId);
+      setPlayerError(null);
+      setPlayerReady(false);
+      setStreamMenuUnlocked(false);
+      setIsPlaying(false);
+      setIsSeeking(false);
+      setTrackSeekOverride(
+        nextServerId === 'cinesrc' && currentTimeRef.current > 5
+          ? Math.floor(currentTimeRef.current)
+          : null
+      );
+      setIframeTarget((prev) => ({ ...prev, reloadNonce: prev.reloadNonce + 1 }));
+    },
+    [activeServerId]
+  );
 
   const saved = isInWatchlist(mediaType, tmdbId);
   const recommendations =
@@ -1057,7 +1098,7 @@ export function WatchPage({
               <div className="absolute inset-0 z-20 bg-[#07090F] flex flex-col items-center justify-center gap-3 pointer-events-none">
                 <div className="w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
                 <p className="text-xs font-mono text-[#CBD5E1]">
-                  Connecting to video player...
+                  Connecting to {activeServer.name}...
                 </p>
               </div>
             )}
@@ -1069,32 +1110,47 @@ export function WatchPage({
                   <h2 className="font-display text-lg font-bold text-white">Playback Error</h2>
                   <p className="text-sm text-[#CBD5E1]">{playerError}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleRetryPlayer}
-                  className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-2 cursor-pointer shadow-lg transition-transform active:scale-95"
-                >
-                  <RotateCw className="w-3.5 h-3.5" />
-                  <span>Retry Stream</span>
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleRetryPlayer}
+                    className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-lg transition-transform active:scale-95"
+                  >
+                    <RotateCw className="w-3.5 h-3.5" />
+                    <span>Retry Stream</span>
+                  </button>
+                  {activeServer.id !== 'vidsrc_buzz' && (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectServer('vidsrc_buzz')}
+                      className="px-4 py-2 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                    >
+                      Try Server 2 (VidSrc.buzz)
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
             <iframe
-              key={`cinesrc_${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
+              key={`${activeServer.id}_${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
               ref={iframeRef}
               src={iframeSrc}
-              title={`Lidlflix Player — ${activeTitle} (Server 1 - CineSRC)`}
+              title={`Lidlflix Player — ${activeTitle} (${activeServer.name})`}
               className={`w-full h-full border-0 ${
                 streamMenuUnlocked ? 'pointer-events-auto' : 'pointer-events-none select-none'
               }`}
+              sandbox={activeServer.sandboxPolicy}
               allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
               allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
+              referrerPolicy={activeServer.referrerPolicy}
               onLoad={() => setPlayerReady(true)}
             />
 
             <LidlflixPlayerControls
+              key={activeServer.id}
+              controlMode={activeServer.controlMode}
+              onReloadStream={handleRetryPlayer}
               title={activeTitle}
               subtitle={
                 mediaType === 'tv'
@@ -1143,8 +1199,25 @@ export function WatchPage({
             />
           </div>
 
-          {/* CineSRC Status & Quick Controls Bar Under Player */}
+          {room && !isSyncedServer && (
+            <div className="rounded-xl bg-[#0F1420] border border-white/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#CBD5E1]">
+              <span>
+                Watch Together room synchronization requires Server 1 (CineSRC). Server 2 plays independently.
+              </span>
+              <button
+                type="button"
+                onClick={() => handleSelectServer('cinesrc')}
+                className="px-3 py-1.5 rounded-lg bg-[#FFF000] text-[#07090F] font-bold whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Switch to Server 1
+              </button>
+            </div>
+          )}
+
+          {/* Server Switcher & Quick Controls Bar Under Player */}
           <ServerSelector
+            activeServerId={activeServer.id}
+            onSelectServer={handleSelectServer}
             onReloadStream={handleRetryPlayer}
             isFullscreen={isFullscreen}
             onToggleFullscreen={handleFullscreen}
@@ -1230,7 +1303,7 @@ export function WatchPage({
             <p className="text-sm sm:text-[15px] text-[#CBD5E1] leading-relaxed max-w-4xl">
               {(mediaType === 'tv' && activeEpisodeObj?.overview) ||
                 activeDetails?.overview ||
-                'Streaming via CineSRC.'}
+                `Streaming via ${activeServer.name}.`}
             </p>
           </>
         )}

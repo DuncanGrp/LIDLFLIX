@@ -8,10 +8,12 @@ import {
   Lock,
   Maximize,
   Minimize,
+  MousePointerClick,
   Pause,
   Play,
   RotateCcw,
   RotateCw,
+  ShieldCheck,
   SlidersHorizontal,
   Upload,
   Volume2,
@@ -65,6 +67,8 @@ interface LidlflixPlayerControlsProps {
   onChangePlaybackRate?: (rate: number) => void;
   streamMenuUnlocked?: boolean;
   onToggleStreamMenu?: () => void;
+  controlMode?: 'synced' | 'shielded';
+  onReloadStream?: () => void;
   // Optional TV episode controls
   showEpisodeControls?: boolean;
   autoNext?: boolean;
@@ -106,6 +110,8 @@ export function LidlflixPlayerControls({
   onChangePlaybackRate,
   streamMenuUnlocked = false,
   onToggleStreamMenu,
+  controlMode = 'synced',
+  onReloadStream,
   showEpisodeControls = false,
   autoNext = true,
   onToggleAutoNext,
@@ -114,11 +120,15 @@ export function LidlflixPlayerControls({
   onPrevEpisode,
   onNextEpisode,
 }: LidlflixPlayerControlsProps) {
+  const isShieldedMode = controlMode === 'shielded';
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isHoveringBar, setIsHoveringBar] = useState(false);
   const [activeMenu, setActiveMenu] = useState<'subtitles' | 'audio' | null>(null);
+  const [shieldInteracted, setShieldInteracted] = useState(false);
   const hideTimerRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const shouldAutoHide = isShieldedMode ? !isHoveringBar && !activeMenu : isPlaying && !isHoveringBar && !activeMenu;
 
   const clearHideTimer = useCallback(() => {
     if (hideTimerRef.current !== null) {
@@ -130,15 +140,15 @@ export function LidlflixPlayerControls({
   const revealControls = useCallback(() => {
     setControlsVisible(true);
     clearHideTimer();
-    if (isPlaying && !isHoveringBar && !activeMenu) {
+    if (shouldAutoHide) {
       hideTimerRef.current = window.setTimeout(() => {
         setControlsVisible(false);
       }, 2600);
     }
-  }, [activeMenu, clearHideTimer, isHoveringBar, isPlaying]);
+  }, [clearHideTimer, shouldAutoHide]);
 
   useEffect(() => {
-    if (!isPlaying || isHoveringBar || activeMenu !== null) {
+    if (!shouldAutoHide) {
       clearHideTimer();
       setControlsVisible(true);
       return;
@@ -147,7 +157,7 @@ export function LidlflixPlayerControls({
       setControlsVisible(false);
     }, 2600);
     return clearHideTimer;
-  }, [activeMenu, clearHideTimer, isHoveringBar, isPlaying]);
+  }, [clearHideTimer, shouldAutoHide]);
 
   useEffect(() => {
     return () => clearHideTimer();
@@ -173,16 +183,27 @@ export function LidlflixPlayerControls({
             setActiveMenu(null);
             onToggleStreamMenu();
           }}
-          className="px-3 py-1.5 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 shadow-lg cursor-pointer"
+          className="px-3 py-1.5 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 shadow-lg whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <Lock className="w-3.5 h-3.5" />
-          <span>Done · LIDLFLIX Controls</span>
+          {isShieldedMode ? (
+            <>
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Lock LIDLFLIX Shield</span>
+            </>
+          ) : (
+            <>
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Done · LIDLFLIX Controls</span>
+            </>
+          )}
         </button>
       </div>
     );
   }
 
-  const showOverlay = !isPlaying || controlsVisible || isHoveringBar || activeMenu !== null;
+  const showOverlay = isShieldedMode
+    ? !shieldInteracted || controlsVisible || isHoveringBar
+    : !isPlaying || controlsVisible || isHoveringBar || activeMenu !== null;
   const maxDuration = duration > 0 ? Math.floor(duration) : 0;
   const clampedTime = maxDuration > 0 ? Math.min(Math.floor(currentTime), maxDuration) : 0;
 
@@ -200,6 +221,9 @@ export function LidlflixPlayerControls({
 
   const handleSurfaceClick = () => {
     revealControls();
+    if (isShieldedMode) {
+      return;
+    }
     if (activeMenu) {
       setActiveMenu(null);
       return;
@@ -215,13 +239,21 @@ export function LidlflixPlayerControls({
     onToggleFullscreen();
   };
 
+  const handleUnlockFromShield = () => {
+    setShieldInteracted(true);
+    setActiveMenu(null);
+    onToggleStreamMenu?.();
+  };
+
   return (
     <div
       onMouseMove={revealControls}
       onTouchStart={revealControls}
       onMouseLeave={() => {
         setIsHoveringBar(false);
-        if (isPlaying && !activeMenu) setControlsVisible(false);
+        if ((isShieldedMode || isPlaying) && !activeMenu) {
+          setControlsVisible(false);
+        }
       }}
       onClick={handleSurfaceClick}
       onDoubleClick={handleSurfaceDoubleClick}
@@ -251,39 +283,68 @@ export function LidlflixPlayerControls({
           </div>
         </div>
 
-        {controlsLocked && (
-          <span className="px-2.5 py-1 rounded-md bg-black/70 border border-white/15 text-[11px] font-semibold text-[#FFF000] shrink-0">
-            Host controls playback
-          </span>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          {isShieldedMode && (
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400 whitespace-nowrap">
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Ad Shield Active · Popups Blocked</span>
+            </span>
+          )}
 
-        <button
-          type="button"
-          onClick={onToggleFullscreen}
-          className="sm:hidden w-8 h-8 rounded-lg bg-black/80 border border-white/20 text-white flex items-center justify-center cursor-pointer ml-auto"
-          title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-          aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-        >
-          {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5 text-[#FFF000]" />}
-        </button>
-      </div>
+          {controlsLocked && !isShieldedMode && (
+            <span className="px-2.5 py-1 rounded-md bg-black/70 border border-white/15 text-[11px] font-semibold text-[#FFF000] shrink-0">
+              Host controls playback
+            </span>
+          )}
 
-      {/* Center Play Overlay when Paused */}
-      {!isPlaying && !hideCenterPlay && !activeMenu && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <button
             type="button"
-            disabled={controlsLocked}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (!controlsLocked) onTogglePlayPause();
-            }}
-            aria-label="Play video"
-            className="pointer-events-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#FFF000] hover:brightness-95 active:scale-95 text-[#07090F] flex items-center justify-center shadow-[0_0_40px_rgba(255,240,0,0.35)] transition-transform cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={onToggleFullscreen}
+            className="sm:hidden w-8 h-8 rounded-lg bg-black/80 border border-white/20 text-white flex items-center justify-center cursor-pointer"
+            title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           >
-            <Play className="w-7 h-7 sm:w-9 sm:h-9 fill-current ml-1" />
+            {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5 text-[#FFF000]" />}
           </button>
         </div>
+      </div>
+
+      {/* Center Action: Synced Play Overlay OR Initial Shielded Unlock Prompt */}
+      {isShieldedMode ? (
+        !shieldInteracted && !hideCenterPlay && onToggleStreamMenu && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleUnlockFromShield();
+              }}
+              className="pointer-events-auto px-5 py-3 rounded-xl bg-[#FFF000] hover:brightness-95 active:scale-95 text-[#07090F] text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-[0_0_40px_rgba(255,240,0,0.25)] transition-transform whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <MousePointerClick className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Unlock Player (Popups Blocked)</span>
+            </button>
+          </div>
+        )
+      ) : (
+        !isPlaying &&
+        !hideCenterPlay &&
+        !activeMenu && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <button
+              type="button"
+              disabled={controlsLocked}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!controlsLocked) onTogglePlayPause();
+              }}
+              aria-label="Play video"
+              className="pointer-events-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#FFF000] hover:brightness-95 active:scale-95 text-[#07090F] flex items-center justify-center shadow-[0_0_40px_rgba(255,240,0,0.35)] transition-transform cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Play className="w-7 h-7 sm:w-9 sm:h-9 fill-current ml-1" />
+            </button>
+          </div>
+        )
       )}
 
       {/* Bottom LIDLFLIX Control Bar + Popovers */}
@@ -491,192 +552,268 @@ export function LidlflixPlayerControls({
           </div>
         )}
 
-        {/* Full-Width Seek Slider */}
-        {maxDuration > 0 && (
-          <div className="flex items-center gap-3">
-            <input
-              type="range"
-              min={0}
-              max={maxDuration}
-              step={1}
-              disabled={controlsLocked}
-              value={clampedTime}
-              onChange={(e) => onSeekTo(Number(e.target.value))}
-              aria-label="Seek timeline"
-              className="w-full h-1.5 accent-[#FFF000] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            />
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-          {/* Left Controls: Play/Pause, +/-10s, Volume, Clock */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
-            <button
-              type="button"
-              disabled={controlsLocked}
-              onClick={onTogglePlayPause}
-              title={controlsLocked ? 'Host controls playback' : isPlaying ? 'Pause' : 'Play'}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="w-9 h-9 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition"
-            >
-              {isPlaying ? (
-                <Pause className="w-4 h-4 fill-current" />
-              ) : (
-                <Play className="w-4 h-4 fill-current ml-0.5" />
+        {isShieldedMode ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-2">
+              {onToggleStreamMenu && (
+                <button
+                  type="button"
+                  onClick={handleUnlockFromShield}
+                  className="h-9 px-3 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition"
+                >
+                  <MousePointerClick className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Unlock Player</span>
+                </button>
               )}
-            </button>
 
-            {maxDuration > 0 && (
-              <>
+              {onReloadStream && (
                 <button
                   type="button"
-                  disabled={controlsLocked}
-                  onClick={() => onSeekTo(Math.max(0, currentTime - 10))}
-                  title="Rewind 10 seconds"
-                  aria-label="Rewind 10 seconds"
-                  className="hidden sm:inline-flex h-9 px-2 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                  onClick={onReloadStream}
+                  title="Reload stream"
+                  aria-label="Reload stream"
+                  className="h-9 px-2.5 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>10s</span>
+                  <RotateCw className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                  <span className="hidden sm:inline">Reload</span>
                 </button>
+              )}
 
-                <button
-                  type="button"
-                  disabled={controlsLocked}
-                  onClick={() => onSeekTo(Math.min(maxDuration, currentTime + 10))}
-                  title="Forward 10 seconds"
-                  aria-label="Forward 10 seconds"
-                  className="hidden sm:inline-flex h-9 px-2 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
-                >
-                  <RotateCw className="w-3.5 h-3.5" />
-                  <span>10s</span>
-                </button>
-              </>
-            )}
-
-            <div className="flex items-center gap-1.5 ml-0.5">
-              <button
-                type="button"
-                onClick={onToggleMute}
-                aria-label={muted ? 'Unmute' : 'Mute'}
-                className="w-9 h-9 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer transition-colors"
-              >
-                {muted || volume === 0 ? (
-                  <VolumeX className="w-4 h-4 text-[#94A3B8]" />
-                ) : (
-                  <Volume2 className="w-4 h-4 text-[#FFF000]" />
-                )}
-              </button>
-
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.05}
-                value={muted ? 0 : volume}
-                onChange={(e) => onVolumeChange(Number(e.target.value))}
-                aria-label="Volume"
-                className="hidden sm:block w-20 accent-[#FFF000] cursor-pointer"
-              />
+              <span className="hidden md:inline text-xs text-[#CBD5E1] pl-1">
+                Overlay shield blocks stray ad clicks · Popups blocked
+              </span>
             </div>
 
-            <span className="text-xs font-mono text-white/90 tabular-nums pl-1">
-              {formatPlayerClock(currentTime)}
-              {duration > 0 ? ` / ${formatPlayerClock(duration)}` : ''}
-              {isSeeking ? ' · Seeking' : ''}
-            </span>
-          </div>
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {showEpisodeControls && (
+                <>
+                  {onPrevEpisode && (
+                    <button
+                      type="button"
+                      disabled={!hasPrevEpisode || controlsLocked}
+                      onClick={onPrevEpisode}
+                      className="h-9 px-2.5 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-white/35 text-xs font-semibold text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Prev Ep</span>
+                    </button>
+                  )}
 
-          {/* Right Controls: TV Episode Controls, Subtitles, Audio, Fullscreen */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {showEpisodeControls && (
-              <>
-                {onToggleAutoNext && (
-                  <label className="hidden lg:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-[#0F1420]/90 border border-white/15 text-xs text-[#CBD5E1] cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={autoNext}
+                  {onNextEpisode && (
+                    <button
+                      type="button"
+                      disabled={!hasNextEpisode || controlsLocked}
+                      onClick={onNextEpisode}
+                      className="h-9 px-2.5 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] border border-white/15 text-xs font-bold text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    >
+                      <span className="hidden sm:inline">Next Ep</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={onToggleFullscreen}
+                className="w-9 h-9 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer transition-colors"
+                title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+              >
+                {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Full-Width Seek Slider */}
+            {maxDuration > 0 && (
+              <div className="flex items-center gap-3">
+                <input
+                  type="range"
+                  min={0}
+                  max={maxDuration}
+                  step={1}
+                  disabled={controlsLocked}
+                  value={clampedTime}
+                  onChange={(e) => onSeekTo(Number(e.target.value))}
+                  aria-label="Seek timeline"
+                  className="w-full h-1.5 accent-[#FFF000] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+              {/* Left Controls: Play/Pause, +/-10s, Volume, Clock */}
+              <div className="flex items-center gap-1.5 sm:gap-2.5">
+                <button
+                  type="button"
+                  disabled={controlsLocked}
+                  onClick={onTogglePlayPause}
+                  title={controlsLocked ? 'Host controls playback' : isPlaying ? 'Pause' : 'Play'}
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                  className="w-9 h-9 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition"
+                >
+                  {isPlaying ? (
+                    <Pause className="w-4 h-4 fill-current" />
+                  ) : (
+                    <Play className="w-4 h-4 fill-current ml-0.5" />
+                  )}
+                </button>
+
+                {maxDuration > 0 && (
+                  <>
+                    <button
+                      type="button"
                       disabled={controlsLocked}
-                      onChange={(e) => onToggleAutoNext(e.target.checked)}
-                      className="accent-[#FFF000] rounded"
-                    />
-                    <span>Auto-Next</span>
-                  </label>
+                      onClick={() => onSeekTo(Math.max(0, currentTime - 10))}
+                      title="Rewind 10 seconds"
+                      aria-label="Rewind 10 seconds"
+                      className="hidden sm:inline-flex h-9 px-2 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>10s</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={controlsLocked}
+                      onClick={() => onSeekTo(Math.min(maxDuration, currentTime + 10))}
+                      title="Forward 10 seconds"
+                      aria-label="Forward 10 seconds"
+                      className="hidden sm:inline-flex h-9 px-2 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <RotateCw className="w-3.5 h-3.5" />
+                      <span>10s</span>
+                    </button>
+                  </>
                 )}
 
-                {onPrevEpisode && (
+                <div className="flex items-center gap-1.5 ml-0.5">
                   <button
                     type="button"
-                    disabled={!hasPrevEpisode || controlsLocked}
-                    onClick={onPrevEpisode}
-                    className="h-9 px-2.5 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-white/35 text-xs font-semibold text-white inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    onClick={onToggleMute}
+                    aria-label={muted ? 'Unmute' : 'Mute'}
+                    className="w-9 h-9 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer transition-colors"
                   >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Prev Ep</span>
+                    {muted || volume === 0 ? (
+                      <VolumeX className="w-4 h-4 text-[#94A3B8]" />
+                    ) : (
+                      <Volume2 className="w-4 h-4 text-[#FFF000]" />
+                    )}
+                  </button>
+
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={muted ? 0 : volume}
+                    onChange={(e) => onVolumeChange(Number(e.target.value))}
+                    aria-label="Volume"
+                    className="hidden sm:block w-20 accent-[#FFF000] cursor-pointer"
+                  />
+                </div>
+
+                <span className="text-xs font-mono text-white/90 tabular-nums pl-1">
+                  {formatPlayerClock(currentTime)}
+                  {duration > 0 ? ` / ${formatPlayerClock(duration)}` : ''}
+                  {isSeeking ? ' · Seeking' : ''}
+                </span>
+              </div>
+
+              {/* Right Controls: TV Episode Controls, Subtitles, Audio, Fullscreen */}
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {showEpisodeControls && (
+                  <>
+                    {onToggleAutoNext && (
+                      <label className="hidden lg:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-[#0F1420]/90 border border-white/15 text-xs text-[#CBD5E1] cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={autoNext}
+                          disabled={controlsLocked}
+                          onChange={(e) => onToggleAutoNext(e.target.checked)}
+                          className="accent-[#FFF000] rounded"
+                        />
+                        <span>Auto-Next</span>
+                      </label>
+                    )}
+
+                    {onPrevEpisode && (
+                      <button
+                        type="button"
+                        disabled={!hasPrevEpisode || controlsLocked}
+                        onClick={onPrevEpisode}
+                        className="h-9 px-2.5 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-white/35 text-xs font-semibold text-white inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Prev Ep</span>
+                      </button>
+                    )}
+
+                    {onNextEpisode && (
+                      <button
+                        type="button"
+                        disabled={!hasNextEpisode || controlsLocked}
+                        onClick={onNextEpisode}
+                        className="h-9 px-2.5 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] border border-white/15 text-xs font-bold text-white inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      >
+                        <span className="hidden sm:inline">Next Ep</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </>
+                )}
+
+                {hasSubtitlesControl && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveMenu((prev) => (prev === 'subtitles' ? null : 'subtitles'))}
+                    title="Subtitles"
+                    aria-label="Subtitles"
+                    aria-expanded={activeMenu === 'subtitles'}
+                    className={`h-9 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      activeMenu === 'subtitles' || subtitlesActive
+                        ? 'bg-[#0050AA] border-[#FFF000] text-white'
+                        : 'bg-[#0F1420]/90 border-white/15 hover:border-[#FFF000] text-white'
+                    }`}
+                  >
+                    <Captions className={`w-4 h-4 ${subtitlesActive ? 'text-[#FFF000]' : ''}`} />
+                    <span className="hidden md:inline">Subtitles</span>
                   </button>
                 )}
 
-                {onNextEpisode && (
+                {hasAudioControl && (
                   <button
                     type="button"
-                    disabled={!hasNextEpisode || controlsLocked}
-                    onClick={onNextEpisode}
-                    className="h-9 px-2.5 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] border border-white/15 text-xs font-bold text-white inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    onClick={() => setActiveMenu((prev) => (prev === 'audio' ? null : 'audio'))}
+                    title="Audio & Speed"
+                    aria-label="Audio and playback speed"
+                    aria-expanded={activeMenu === 'audio'}
+                    className={`h-9 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      activeMenu === 'audio'
+                        ? 'bg-[#0050AA] border-[#FFF000] text-white'
+                        : 'bg-[#0F1420]/90 border-white/15 hover:border-[#FFF000] text-white'
+                    }`}
                   >
-                    <span className="hidden sm:inline">Next Ep</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <AudioLines className="w-4 h-4 text-[#FFF000]" />
+                    <span className="hidden md:inline">Audio</span>
                   </button>
                 )}
-              </>
-            )}
 
-            {hasSubtitlesControl && (
-              <button
-                type="button"
-                onClick={() => setActiveMenu((prev) => (prev === 'subtitles' ? null : 'subtitles'))}
-                title="Subtitles"
-                aria-label="Subtitles"
-                aria-expanded={activeMenu === 'subtitles'}
-                className={`h-9 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  activeMenu === 'subtitles' || subtitlesActive
-                    ? 'bg-[#0050AA] border-[#FFF000] text-white'
-                    : 'bg-[#0F1420]/90 border-white/15 hover:border-[#FFF000] text-white'
-                }`}
-              >
-                <Captions className={`w-4 h-4 ${subtitlesActive ? 'text-[#FFF000]' : ''}`} />
-                <span className="hidden md:inline">Subtitles</span>
-              </button>
-            )}
-
-            {hasAudioControl && (
-              <button
-                type="button"
-                onClick={() => setActiveMenu((prev) => (prev === 'audio' ? null : 'audio'))}
-                title="Audio & Speed"
-                aria-label="Audio and playback speed"
-                aria-expanded={activeMenu === 'audio'}
-                className={`h-9 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  activeMenu === 'audio'
-                    ? 'bg-[#0050AA] border-[#FFF000] text-white'
-                    : 'bg-[#0F1420]/90 border-white/15 hover:border-[#FFF000] text-white'
-                }`}
-              >
-                <AudioLines className="w-4 h-4 text-[#FFF000]" />
-                <span className="hidden md:inline">Audio</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onToggleFullscreen}
-              className="w-9 h-9 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer transition-colors"
-              title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-              aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-            >
-              {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-            </button>
-          </div>
-        </div>
+                <button
+                  type="button"
+                  onClick={onToggleFullscreen}
+                  className="w-9 h-9 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer transition-colors"
+                  title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                  aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                >
+                  {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
