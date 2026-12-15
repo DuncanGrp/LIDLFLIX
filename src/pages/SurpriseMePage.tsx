@@ -3,11 +3,13 @@ import {
   Bookmark,
   Check,
   Film,
+  Gift,
   Info,
   Play,
   RotateCcw,
   Shuffle,
   SlidersHorizontal,
+  Sparkles,
   Tv,
 } from 'lucide-react';
 import { useLibrary } from '../context/LibraryContext';
@@ -22,6 +24,7 @@ import {
   getTmdbPosterUrl,
   getTvAgeRating,
   getTvDetails,
+  searchMovies,
 } from '../services/tmdb';
 import type {
   MediaKind,
@@ -126,6 +129,7 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
   const [runtimePreset, setRuntimePreset] = useState<RuntimePreset>('any');
 
   const [spinning, setSpinning] = useState(false);
+  const [giftSpinning, setGiftSpinning] = useState(false);
   const [spinError, setSpinError] = useState('');
   const [currentPick, setCurrentPick] = useState<PickResult | null>(null);
   const [recentPicks, setRecentPicks] = useState<PickResult[]>([]);
@@ -382,6 +386,50 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
     ]
   );
 
+  const handleSpinGiftBox = useCallback(async () => {
+    setGiftSpinning(true);
+    setSpinError('');
+    try {
+      const queries = ['Christmas', 'Holiday', 'Santa', 'Elf', 'Winter Wonderland'];
+      const q = queries[Math.floor(Math.random() * queries.length)];
+      const searchRes = await searchMovies(q, Math.floor(Math.random() * 2) + 1);
+      const results = searchRes.results || [];
+      const validPool = results.filter((item) => Boolean(item.poster_path || item.backdrop_path));
+      const unseen = validPool.filter((item) => !seenKeysRef.current.has(`movie_${item.id}`));
+      const finalPool = unseen.length > 0 ? unseen : validPool.length > 0 ? validPool : results;
+      const pick = finalPool[Math.floor(Math.random() * finalPool.length)] || results[0];
+
+      if (!pick) {
+        setSpinError('Could not unwrap Christmas gift box right now. Try again!');
+        return;
+      }
+
+      seenKeysRef.current.add(`movie_${pick.id}`);
+      let details = null;
+      try {
+        details = await getMovieDetails(pick.id);
+      } catch {
+        details = null;
+      }
+
+      const nextPick: PickResult = {
+        mediaType: 'movie',
+        summary: { ...pick, media_type: 'movie' },
+        details,
+      };
+
+      setCurrentPick(nextPick);
+      setRecentPicks((prev) => [
+        nextPick,
+        ...prev.filter((p) => !(p.mediaType === 'movie' && p.summary.id === nextPick.summary.id)),
+      ].slice(0, 8));
+    } catch (err) {
+      setSpinError(err instanceof Error ? err.message : 'Failed to unwrap Christmas gift box.');
+    } finally {
+      setGiftSpinning(false);
+    }
+  }, []);
+
   // Compute active spotlight display fields
   const activeItem = currentPick?.details || currentPick?.summary || null;
   const activeKind = currentPick?.mediaType || 'movie';
@@ -469,6 +517,37 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
             <span>
               Advanced{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
             </span>
+          </button>
+        </div>
+      </section>
+
+      {/* Holiday Gift Box Surprise Spinning Wheel Banner */}
+      <section className="bg-gradient-to-r from-[#0050AA] via-[#0F1420] to-[#E60A14]/30 border-2 border-[#FFF000]/60 rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xl relative overflow-hidden">
+        <div className="absolute -right-8 -bottom-8 opacity-15 pointer-events-none text-9xl">
+          🎁
+        </div>
+        <div className="space-y-2 max-w-xl relative z-10">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF000] text-[#07090F] text-xs font-bold font-mono">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>HOLIDAY SPECIAL</span>
+          </div>
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            🎁 Christmas Gift Box Surprise Wheel
+          </h2>
+          <p className="text-sm text-[#CBD5E1] leading-relaxed">
+            Spin the magical holiday wheel or unwrap a surprise gift box to reveal a cozy Christmas movie pick instantly!
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0 relative z-10">
+          <button
+            type="button"
+            disabled={giftSpinning}
+            onClick={() => void handleSpinGiftBox()}
+            className="px-6 py-3.5 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] font-display font-bold text-sm sm:text-base inline-flex items-center gap-2.5 whitespace-nowrap cursor-pointer disabled:opacity-60 shadow-[0_0_30px_rgba(255,240,0,0.4)] transition-transform active:scale-[0.98]"
+          >
+            <Gift className={`w-5 h-5 shrink-0 ${giftSpinning ? 'animate-bounce text-[#E60A14]' : ''}`} aria-hidden="true" />
+            <span>{giftSpinning ? 'Unwrapping Gift...' : 'Spin Gift Box Wheel 🎁'}</span>
           </button>
         </div>
       </section>
