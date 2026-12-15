@@ -3,6 +3,10 @@ import {
   buildCineSrcTvUrl,
   CineSrcEmbedOptions,
 } from './cinesrc';
+import {
+  buildVidSrcMovieUrl,
+  buildVidSrcTvUrl,
+} from './vidsrc';
 
 export type StreamingServerId = 'cinesrc' | 'vidsrc_buzz';
 export type ServerControlMode = 'synced' | 'shielded';
@@ -48,14 +52,13 @@ export const STREAMING_SERVERS: StreamingServer[] = [
     number: 2,
     name: 'Server 2 (VidSrc.buzz)',
     shortName: 'Server 2 · VidSrc.buzz',
-    badge: 'Backup · Click-Shield',
-    description: 'Backup stream wrapped in the LIDLFLIX overlay click-shield.',
+    badge: 'Backup · LIDLFLIX Controls',
+    description: 'VidSrc.buzz backup stream with full LIDLFLIX player controls.',
     controlMode: 'shielded',
     sandboxPolicy: undefined,
     referrerPolicy: 'strict-origin-when-cross-origin',
-    buildMovieUrl: (tmdbId) => `https://vidsrc.buzz/embed/movie/${tmdbId}`,
-    buildTvUrl: (tmdbId, s, e) =>
-      `https://vidsrc.buzz/embed/tv/${tmdbId}/${Math.max(1, s)}/${Math.max(1, e)}`,
+    buildMovieUrl: (tmdbId, opts) => buildVidSrcMovieUrl(tmdbId, opts),
+    buildTvUrl: (tmdbId, s, e, opts) => buildVidSrcTvUrl(tmdbId, s, e, opts),
   },
 ];
 

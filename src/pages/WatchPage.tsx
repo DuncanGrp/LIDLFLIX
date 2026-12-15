@@ -30,6 +30,7 @@ import {
   TmdbTvDetails,
 } from '../types/tmdb';
 import {
+  CineSrcCommand,
   CINESRC_ORIGIN,
   parseCineSrcMessage,
   sendCineSrcCommand,
@@ -39,6 +40,11 @@ import {
   getStreamingServerById,
   StreamingServerId,
 } from '../utils/streamingServers';
+import {
+  parseVidSrcMessage,
+  sendVidSrcCommand,
+  VIDSRC_BUZZ_ORIGIN,
+} from '../utils/vidsrc';
 
 interface WatchPageProps {
   mediaType: MediaKind;
@@ -648,9 +654,72 @@ export function WatchPage({
     return () => window.clearInterval(interval);
   }, [isHost, room]);
 
-  // Official CineSRC postMessage Event Listener (origin verified, active on Server 1 only)
+  // Helper to send playback commands to whichever server iframe is active
+  const sendActivePlayerCommand = useCallback(
+    (command: CineSrcCommand, args: unknown[] = []) => {
+      if (activeServerIdRef.current === 'cinesrc') {
+        sendCineSrcCommand(iframeRef.current, command, args);
+        return;
+      }
+      if (
+        command === 'play' ||
+        command === 'pause' ||
+        command === 'seek' ||
+        command === 'setVolume' ||
+        command === 'setPlaybackRate'
+      ) {
+        sendVidSrcCommand(iframeRef.current, command, args);
+      }
+    },
+    []
+  );
+
+  // Track last native timeupdate from VidSrc.buzz so local timer fallback stays silent if embed reports time
+  const lastVidSrcNativeTickRef = useRef(0);
+
+  // Official CineSRC & Best-Effort VidSrc.buzz postMessage Event Listener
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
+      if (activeServerIdRef.current === 'vidsrc_buzz') {
+        if (event.origin !== VIDSRC_BUZZ_ORIGIN) return;
+        const vidParsed = parseVidSrcMessage(event);
+        if (!vidParsed) return;
+        switch (vidParsed.type) {
+          case 'play':
+            setPlayerReady(true);
+            setIsPlaying(true);
+            break;
+          case 'pause':
+            setIsPlaying(false);
+            break;
+          case 'timeupdate':
+            lastVidSrcNativeTickRef.current = Date.now();
+            if (vidParsed.currentTime !== undefined) {
+              currentTimeRef.current = vidParsed.currentTime;
+              setCurrentTime(vidParsed.currentTime);
+            }
+            if (vidParsed.duration !== undefined && vidParsed.duration > 0) {
+              durationRef.current = vidParsed.duration;
+              setDuration(vidParsed.duration);
+            }
+            persistProgressRef.current(
+              vidParsed.currentTime ?? currentTimeRef.current,
+              vidParsed.duration ?? (durationRef.current || fallbackDuration),
+              false,
+              false
+            );
+            break;
+          case 'volumechange':
+            if (vidParsed.volume !== undefined) setVolume(vidParsed.volume);
+            if (vidParsed.muted !== undefined) setMuted(vidParsed.muted);
+            break;
+          case 'ended':
+            setIsPlaying(false);
+            break;
+        }
+        return;
+      }
+
       if (activeServerIdRef.current !== 'cinesrc') return;
       if (event.origin !== CINESRC_ORIGIN) return;
       const parsed = parseCineSrcMessage(event);
@@ -841,13 +910,28 @@ export function WatchPage({
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [applyRemoteStateToIframe, mediaType, tmdbId, onChangeWatchTarget]);
+  }, [applyRemoteStateToIframe, fallbackDuration, mediaType, tmdbId, onChangeWatchTarget]);
+
+  // Fallback playback clock for Server 2 when VidSrc.buzz does not emit native timeupdate messages
+  useEffect(() => {
+    if (isSyncedServer || !isPlaying) return;
+    const targetDuration = duration > 0 ? duration : fallbackDuration;
+    const interval = window.setInterval(() => {
+      if (Date.now() - lastVidSrcNativeTickRef.current < 2200) return;
+      const next = Math.min(targetDuration, currentTimeRef.current + playbackRateRef.current);
+      currentTimeRef.current = next;
+      setCurrentTime(next);
+      const finished = targetDuration > 60 && next / targetDuration >= 0.94;
+      persistProgressRef.current(next, targetDuration, finished, false);
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [duration, fallbackDuration, isPlaying, isSyncedServer]);
 
   const handleTogglePlayPause = useCallback(() => {
     if (room && !isHost) return;
     const nextPlaying = !isPlaying;
     setIsPlaying(nextPlaying);
-    sendCineSrcCommand(iframeRef.current, nextPlaying ? 'play' : 'pause');
+    sendActivePlayerCommand(nextPlaying ? 'play' : 'pause');
     if (room && isHost) {
       emitHostSync({
         action: nextPlaying ? 'play' : 'pause',
@@ -855,15 +939,16 @@ export function WatchPage({
         playbackSeconds: currentTimeRef.current,
       });
     }
-  }, [emitHostSync, isHost, isPlaying, room]);
+  }, [emitHostSync, isHost, isPlaying, room, sendActivePlayerCommand]);
 
   const handleSeekTo = useCallback(
     (nextSeconds: number) => {
       if (room && !isHost) return;
-      const clamped = Math.max(0, Math.min(duration || nextSeconds, nextSeconds));
+      const maxDur = duration > 0 ? duration : fallbackDuration;
+      const clamped = Math.max(0, Math.min(maxDur || nextSeconds, nextSeconds));
       currentTimeRef.current = clamped;
       setCurrentTime(clamped);
-      sendCineSrcCommand(iframeRef.current, 'seek', [clamped]);
+      sendActivePlayerCommand('seek', [clamped]);
       if (room && isHost) {
         emitHostSync({
           action: 'seek',
@@ -872,7 +957,7 @@ export function WatchPage({
         });
       }
     },
-    [duration, emitHostSync, isHost, isPlaying, room]
+    [duration, emitHostSync, fallbackDuration, isHost, isPlaying, room, sendActivePlayerCommand]
   );
 
   const handleResyncGuest = useCallback(() => {
@@ -881,11 +966,14 @@ export function WatchPage({
     applyRemoteStateToIframe(room.isPlaying, room.playbackSeconds + elapsed, true);
   }, [applyRemoteStateToIframe, room]);
 
-  const handleVolumeChange = useCallback((nextVol: number) => {
-    setVolume(nextVol);
-    setMuted(nextVol === 0);
-    sendCineSrcCommand(iframeRef.current, 'setVolume', [nextVol]);
-  }, []);
+  const handleVolumeChange = useCallback(
+    (nextVol: number) => {
+      setVolume(nextVol);
+      setMuted(nextVol === 0);
+      sendActivePlayerCommand('setVolume', [nextVol]);
+    },
+    [sendActivePlayerCommand]
+  );
 
   const handleToggleMute = useCallback(() => {
     const nextVol = muted || volume === 0 ? 1 : 0;
@@ -946,17 +1034,17 @@ export function WatchPage({
         return;
       }
 
-      if (!isSyncedServer) return;
+      const activeMaxDuration = duration > 0 ? duration : fallbackDuration;
 
       if (e.key === ' ' || e.key.toLowerCase() === 'k') {
         e.preventDefault();
         handleTogglePlayPause();
-      } else if (e.key === 'ArrowLeft' && duration > 0) {
+      } else if (e.key === 'ArrowLeft' && activeMaxDuration > 0) {
         e.preventDefault();
         handleSeekTo(Math.max(0, currentTimeRef.current - 10));
-      } else if (e.key === 'ArrowRight' && duration > 0) {
+      } else if (e.key === 'ArrowRight' && activeMaxDuration > 0) {
         e.preventDefault();
-        handleSeekTo(Math.min(duration, currentTimeRef.current + 10));
+        handleSeekTo(Math.min(activeMaxDuration, currentTimeRef.current + 10));
       } else if (e.key.toLowerCase() === 'm') {
         handleToggleMute();
       }
@@ -966,11 +1054,11 @@ export function WatchPage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     duration,
+    fallbackDuration,
     handleFullscreen,
     handleSeekTo,
     handleToggleMute,
     handleTogglePlayPause,
-    isSyncedServer,
   ]);
 
   const handleSelectSubtitle = useCallback((nextLang: string) => {
@@ -991,10 +1079,13 @@ export function WatchPage({
     setIframeTarget((prev) => ({ ...prev, reloadNonce: prev.reloadNonce + 1 }));
   }, []);
 
-  const handleChangePlaybackRate = useCallback((rate: number) => {
-    setPlaybackRate(rate);
-    sendCineSrcCommand(iframeRef.current, 'setPlaybackRate', [rate]);
-  }, []);
+  const handleChangePlaybackRate = useCallback(
+    (rate: number) => {
+      setPlaybackRate(rate);
+      sendActivePlayerCommand('setPlaybackRate', [rate]);
+    },
+    [sendActivePlayerCommand]
+  );
 
   const handleRetryPlayer = () => {
     setPlayerError(null);
@@ -1155,8 +1246,6 @@ export function WatchPage({
 
             <LidlflixPlayerControls
               key={activeServer.id}
-              controlMode={activeServer.controlMode}
-              onReloadStream={handleRetryPlayer}
               title={activeTitle}
               subtitle={
                 mediaType === 'tv'

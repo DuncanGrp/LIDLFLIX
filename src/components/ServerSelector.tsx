@@ -160,7 +160,7 @@ export function ServerSelector({
         </p>
         <span className="text-[11px] font-medium text-emerald-400 whitespace-nowrap">
           {activeServer.controlMode === 'shielded'
-            ? 'LIDLFLIX Click-Shield Active'
+            ? 'LIDLFLIX Controls & Click-Shield Active'
             : 'LIDLFLIX Controls & Audio Synced'}
         </span>
       </div>

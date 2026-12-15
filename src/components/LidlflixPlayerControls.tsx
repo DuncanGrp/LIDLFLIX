@@ -8,12 +8,10 @@ import {
   Lock,
   Maximize,
   Minimize,
-  MousePointerClick,
   Pause,
   Play,
   RotateCcw,
   RotateCw,
-  ShieldCheck,
   SlidersHorizontal,
   Upload,
   Volume2,
@@ -67,8 +65,6 @@ interface LidlflixPlayerControlsProps {
   onChangePlaybackRate?: (rate: number) => void;
   streamMenuUnlocked?: boolean;
   onToggleStreamMenu?: () => void;
-  controlMode?: 'synced' | 'shielded';
-  onReloadStream?: () => void;
   // Optional TV episode controls
   showEpisodeControls?: boolean;
   autoNext?: boolean;
@@ -110,8 +106,6 @@ export function LidlflixPlayerControls({
   onChangePlaybackRate,
   streamMenuUnlocked = false,
   onToggleStreamMenu,
-  controlMode = 'synced',
-  onReloadStream,
   showEpisodeControls = false,
   autoNext = true,
   onToggleAutoNext,
@@ -120,15 +114,13 @@ export function LidlflixPlayerControls({
   onPrevEpisode,
   onNextEpisode,
 }: LidlflixPlayerControlsProps) {
-  const isShieldedMode = controlMode === 'shielded';
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isHoveringBar, setIsHoveringBar] = useState(false);
   const [activeMenu, setActiveMenu] = useState<'subtitles' | 'audio' | null>(null);
-  const [shieldInteracted, setShieldInteracted] = useState(false);
   const hideTimerRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const shouldAutoHide = isShieldedMode ? !isHoveringBar && !activeMenu : isPlaying && !isHoveringBar && !activeMenu;
+  const shouldAutoHide = isPlaying && !isHoveringBar && !activeMenu;
 
   const clearHideTimer = useCallback(() => {
     if (hideTimerRef.current !== null) {
@@ -185,25 +177,14 @@ export function LidlflixPlayerControls({
           }}
           className="px-3 py-1.5 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 shadow-lg whitespace-nowrap shrink-0 cursor-pointer"
         >
-          {isShieldedMode ? (
-            <>
-              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Lock LIDLFLIX Shield</span>
-            </>
-          ) : (
-            <>
-              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Done · LIDLFLIX Controls</span>
-            </>
-          )}
+          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Done · LIDLFLIX Controls</span>
         </button>
       </div>
     );
   }
 
-  const showOverlay = isShieldedMode
-    ? !shieldInteracted || controlsVisible || isHoveringBar
-    : !isPlaying || controlsVisible || isHoveringBar || activeMenu !== null;
+  const showOverlay = !isPlaying || controlsVisible || isHoveringBar || activeMenu !== null;
   const maxDuration = duration > 0 ? Math.floor(duration) : 0;
   const clampedTime = maxDuration > 0 ? Math.min(Math.floor(currentTime), maxDuration) : 0;
 
@@ -221,9 +202,6 @@ export function LidlflixPlayerControls({
 
   const handleSurfaceClick = () => {
     revealControls();
-    if (isShieldedMode) {
-      return;
-    }
     if (activeMenu) {
       setActiveMenu(null);
       return;
@@ -239,19 +217,13 @@ export function LidlflixPlayerControls({
     onToggleFullscreen();
   };
 
-  const handleUnlockFromShield = () => {
-    setShieldInteracted(true);
-    setActiveMenu(null);
-    onToggleStreamMenu?.();
-  };
-
   return (
     <div
       onMouseMove={revealControls}
       onTouchStart={revealControls}
       onMouseLeave={() => {
         setIsHoveringBar(false);
-        if ((isShieldedMode || isPlaying) && !activeMenu) {
+        if (isPlaying && !activeMenu) {
           setControlsVisible(false);
         }
       }}
@@ -284,14 +256,7 @@ export function LidlflixPlayerControls({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {isShieldedMode && (
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400 whitespace-nowrap">
-              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Click-Shield Active</span>
-            </span>
-          )}
-
-          {controlsLocked && !isShieldedMode && (
+          {controlsLocked && (
             <span className="px-2.5 py-1 rounded-md bg-black/70 border border-white/15 text-[11px] font-semibold text-[#FFF000] shrink-0">
               Host controls playback
             </span>
@@ -309,42 +274,22 @@ export function LidlflixPlayerControls({
         </div>
       </div>
 
-      {/* Center Action: Synced Play Overlay OR Initial Shielded Unlock Prompt */}
-      {isShieldedMode ? (
-        !shieldInteracted && !hideCenterPlay && onToggleStreamMenu && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleUnlockFromShield();
-              }}
-              className="pointer-events-auto px-5 py-3 rounded-xl bg-[#FFF000] hover:brightness-95 active:scale-95 text-[#07090F] text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-[0_0_40px_rgba(255,240,0,0.25)] transition-transform whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <MousePointerClick className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Unlock Player</span>
-            </button>
-          </div>
-        )
-      ) : (
-        !isPlaying &&
-        !hideCenterPlay &&
-        !activeMenu && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <button
-              type="button"
-              disabled={controlsLocked}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (!controlsLocked) onTogglePlayPause();
-              }}
-              aria-label="Play video"
-              className="pointer-events-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#FFF000] hover:brightness-95 active:scale-95 text-[#07090F] flex items-center justify-center shadow-[0_0_40px_rgba(255,240,0,0.35)] transition-transform cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Play className="w-7 h-7 sm:w-9 sm:h-9 fill-current ml-1" />
-            </button>
-          </div>
-        )
+      {/* Center Play Overlay when Paused */}
+      {!isPlaying && !hideCenterPlay && !activeMenu && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <button
+            type="button"
+            disabled={controlsLocked}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!controlsLocked) onTogglePlayPause();
+            }}
+            aria-label="Play video"
+            className="pointer-events-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#FFF000] hover:brightness-95 active:scale-95 text-[#07090F] flex items-center justify-center shadow-[0_0_40px_rgba(255,240,0,0.35)] transition-transform cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Play className="w-7 h-7 sm:w-9 sm:h-9 fill-current ml-1" />
+          </button>
+        </div>
       )}
 
       {/* Bottom LIDLFLIX Control Bar + Popovers */}
@@ -552,81 +497,7 @@ export function LidlflixPlayerControls({
           </div>
         )}
 
-        {isShieldedMode ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <div className="flex items-center gap-2">
-              {onToggleStreamMenu && (
-                <button
-                  type="button"
-                  onClick={handleUnlockFromShield}
-                  className="h-9 px-3 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition"
-                >
-                  <MousePointerClick className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Unlock Player</span>
-                </button>
-              )}
-
-              {onReloadStream && (
-                <button
-                  type="button"
-                  onClick={onReloadStream}
-                  title="Reload stream"
-                  aria-label="Reload stream"
-                  className="h-9 px-2.5 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-                >
-                  <RotateCw className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
-                  <span className="hidden sm:inline">Reload</span>
-                </button>
-              )}
-
-              <span className="hidden md:inline text-xs text-[#CBD5E1] pl-1">
-                Overlay shield blocks stray ad clicks on the video
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {showEpisodeControls && (
-                <>
-                  {onPrevEpisode && (
-                    <button
-                      type="button"
-                      disabled={!hasPrevEpisode || controlsLocked}
-                      onClick={onPrevEpisode}
-                      className="h-9 px-2.5 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-white/35 text-xs font-semibold text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Prev Ep</span>
-                    </button>
-                  )}
-
-                  {onNextEpisode && (
-                    <button
-                      type="button"
-                      disabled={!hasNextEpisode || controlsLocked}
-                      onClick={onNextEpisode}
-                      className="h-9 px-2.5 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] border border-white/15 text-xs font-bold text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                    >
-                      <span className="hidden sm:inline">Next Ep</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </>
-              )}
-
-              <button
-                type="button"
-                onClick={onToggleFullscreen}
-                className="w-9 h-9 rounded-lg bg-[#0F1420]/90 border border-white/15 hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer transition-colors"
-                title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-                aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-              >
-                {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            {/* Full-Width Seek Slider */}
+        {/* Full-Width Seek Slider */}
             {maxDuration > 0 && (
               <div className="flex items-center gap-3">
                 <input
@@ -812,8 +683,6 @@ export function LidlflixPlayerControls({
                 </button>
               </div>
             </div>
-          </>
-        )}
       </div>
     </div>
   );
