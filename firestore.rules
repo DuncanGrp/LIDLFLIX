@@ -298,12 +298,14 @@ service cloud.firestore {
       return data.keys().hasAll([
           'id', 'announcementEnabled', 'announcementTitle', 'announcementMessage',
           'announcementTone', 'announcementCtaLabel', 'announcementCtaUrl', 'announcementVersion',
-          'maintenanceMode', 'maintenanceTitle', 'maintenanceMessage', 'maintenanceEta', 'updatedAt'
+          'maintenanceMode', 'maintenanceTitle', 'maintenanceMessage', 'maintenanceEta',
+          'maintenanceStartsAtMs', 'maintenanceEndsAtMs', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'id', 'announcementEnabled', 'announcementTitle', 'announcementMessage',
           'announcementTone', 'announcementCtaLabel', 'announcementCtaUrl', 'announcementVersion',
-          'maintenanceMode', 'maintenanceTitle', 'maintenanceMessage', 'maintenanceEta', 'updatedAt'
+          'maintenanceMode', 'maintenanceTitle', 'maintenanceMessage', 'maintenanceEta',
+          'maintenanceStartsAtMs', 'maintenanceEndsAtMs', 'updatedAt'
         ])
         && data.id == 'global'
         && data.announcementEnabled is bool
@@ -324,6 +326,8 @@ service cloud.firestore {
         && data.maintenanceMessage.size() <= 600
         && data.maintenanceEta is string
         && data.maintenanceEta.size() <= 80
+        && (data.maintenanceStartsAtMs is int || data.maintenanceStartsAtMs == null)
+        && (data.maintenanceEndsAtMs is int || data.maintenanceEndsAtMs == null)
         && data.updatedAt == request.time;
     }
 

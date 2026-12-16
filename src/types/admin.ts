@@ -66,6 +66,8 @@ export interface SiteConfig {
   maintenanceTitle: string;
   maintenanceMessage: string;
   maintenanceEta: string;
+  maintenanceStartsAtMs?: number;
+  maintenanceEndsAtMs?: number;
   updatedAtMs: number;
 }
 

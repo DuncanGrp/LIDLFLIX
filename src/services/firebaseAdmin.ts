@@ -124,6 +124,8 @@ export function mapSiteConfigDoc(data: Record<string, unknown> | undefined): Sit
     maintenanceMessage:
       clampStr(data.maintenanceMessage, 600) || DEFAULT_SITE_CONFIG.maintenanceMessage,
     maintenanceEta: clampStr(data.maintenanceEta, 80),
+    maintenanceStartsAtMs: typeof data.maintenanceStartsAtMs === 'number' ? data.maintenanceStartsAtMs : undefined,
+    maintenanceEndsAtMs: typeof data.maintenanceEndsAtMs === 'number' ? data.maintenanceEndsAtMs : undefined,
     updatedAtMs: toMillis(data.updatedAt, 0),
   };
 }
@@ -560,6 +562,8 @@ export async function saveSiteConfigInFirestore(
     maintenanceMessage:
       clampStr(input.maintenanceMessage, 600) || DEFAULT_SITE_CONFIG.maintenanceMessage,
     maintenanceEta: clampStr(input.maintenanceEta, 80),
+    maintenanceStartsAtMs: input.maintenanceStartsAtMs && Number.isFinite(input.maintenanceStartsAtMs) ? input.maintenanceStartsAtMs : null,
+    maintenanceEndsAtMs: input.maintenanceEndsAtMs && Number.isFinite(input.maintenanceEndsAtMs) ? input.maintenanceEndsAtMs : null,
     updatedAt: serverTimestamp(),
   };
 
@@ -571,6 +575,8 @@ export async function saveSiteConfigInFirestore(
 
   return {
     ...payload,
+    maintenanceStartsAtMs: input.maintenanceStartsAtMs,
+    maintenanceEndsAtMs: input.maintenanceEndsAtMs,
     updatedAtMs: Date.now(),
   };
 }

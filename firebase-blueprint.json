@@ -473,6 +473,12 @@
           "type": "string",
           "maxLength": 80
         },
+        "maintenanceStartsAtMs": {
+          "type": "number"
+        },
+        "maintenanceEndsAtMs": {
+          "type": "number"
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"

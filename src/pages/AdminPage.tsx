@@ -32,6 +32,7 @@ import { sendEmailVerification } from 'firebase/auth';
 import { VerifiedBadge } from '../components/VerifiedBadge';
 import { AdminFeaturedFilmsTab } from '../components/admin/AdminFeaturedFilmsTab';
 import { AdminLiveAnalyticsTab } from '../components/admin/AdminLiveAnalyticsTab';
+import { AdminMaintenanceTab } from '../components/admin/AdminMaintenanceTab';
 import { AdminSiteControlsTab } from '../components/admin/AdminSiteControlsTab';
 import { AdminStreamReportsTab } from '../components/admin/AdminStreamReportsTab';
 import { useAdmin } from '../context/AdminContext';
@@ -98,6 +99,7 @@ type AdminTab =
   | 'reports'
   | 'featured'
   | 'site'
+  | 'maintenance'
   | 'inbox'
   | 'catalog'
   | 'users';
@@ -864,12 +866,14 @@ export function AdminPage({
           : activeTab === 'featured'
             ? 'Homepage Featured Films'
             : activeTab === 'site'
-              ? 'Announcements & Maintenance'
-              : activeTab === 'inbox'
-                ? 'Requests & Feedback'
-                : activeTab === 'catalog'
-                  ? 'Movies & TV Manager'
-                  : 'User Accounts';
+              ? 'Site & Announcements'
+              : activeTab === 'maintenance'
+                ? 'Scheduled Maintenance & Downtime'
+                : activeTab === 'inbox'
+                  ? 'Requests & Feedback'
+                  : activeTab === 'catalog'
+                    ? 'Movies & TV Manager'
+                    : 'User Accounts';
 
   // Locked View (Private Hidden Dashboard Sign-In via Firebase Auth)
   if (!isAdminAuthenticated) {
@@ -1134,6 +1138,7 @@ export function AdminPage({
     { id: 'reports', label: 'Stream Reports', icon: AlertTriangle, count: openReportsCount },
     { id: 'featured', label: 'Featured Films', icon: Sparkles, count: featuredFilms.length },
     { id: 'site', label: 'Site & Alerts', icon: Megaphone },
+    { id: 'maintenance', label: 'Maintenance', icon: Wrench },
     { id: 'inbox', label: 'Requests & Feedback', icon: Inbox, count: feedbackList.length },
     { id: 'catalog', label: 'Movies & TV', icon: Film, count: customCatalog.length },
     { id: 'users', label: 'User Accounts', icon: Users, count: displayedTotalUsers },
@@ -1659,9 +1664,17 @@ export function AdminPage({
             />
           )}
 
-          {/* SITE CONTROLS (ANNOUNCEMENTS & MAINTENANCE) TAB */}
+          {/* SITE CONTROLS (ANNOUNCEMENTS & ALERTS) TAB */}
           {activeTab === 'site' && (
             <AdminSiteControlsTab
+              siteConfig={siteConfig}
+              onSaveSiteConfig={handleSaveSiteConfig}
+            />
+          )}
+
+          {/* MAINTENANCE & DOWNTIME TAB */}
+          {activeTab === 'maintenance' && (
+            <AdminMaintenanceTab
               siteConfig={siteConfig}
               onSaveSiteConfig={handleSaveSiteConfig}
             />

@@ -475,9 +475,16 @@ function LidlflixRouterShell() {
   ) : null;
 
   // Website Maintenance Mode Gate (always allow #/admin and verified admins)
+  const nowMs = Date.now();
+  const isScheduledMaintenanceActive =
+    Boolean(siteConfig.maintenanceStartsAtMs && siteConfig.maintenanceEndsAtMs) &&
+    nowMs >= siteConfig.maintenanceStartsAtMs! &&
+    nowMs <= siteConfig.maintenanceEndsAtMs!;
+  const isMaintenanceActive = siteConfig.maintenanceMode || isScheduledMaintenanceActive;
+
   if (
     siteConfigLoaded &&
-    siteConfig.maintenanceMode &&
+    isMaintenanceActive &&
     route.view !== 'admin' &&
     !adminAuthChecking &&
     !isAdminAuthenticated

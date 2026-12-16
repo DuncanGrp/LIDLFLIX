@@ -34,6 +34,22 @@ export function AdminSiteControlsTab({
   const [maintenanceTitle, setMaintenanceTitle] = useState(siteConfig.maintenanceTitle);
   const [maintenanceMessage, setMaintenanceMessage] = useState(siteConfig.maintenanceMessage);
   const [maintenanceEta, setMaintenanceEta] = useState(siteConfig.maintenanceEta);
+  const [maintenanceStartsAt, setMaintenanceStartsAt] = useState(() => {
+    if (!siteConfig.maintenanceStartsAtMs) return '';
+    try {
+      return new Date(siteConfig.maintenanceStartsAtMs).toISOString().slice(0, 16);
+    } catch {
+      return '';
+    }
+  });
+  const [maintenanceEndsAt, setMaintenanceEndsAt] = useState(() => {
+    if (!siteConfig.maintenanceEndsAtMs) return '';
+    try {
+      return new Date(siteConfig.maintenanceEndsAtMs).toISOString().slice(0, 16);
+    } catch {
+      return '';
+    }
+  });
 
   const [saving, setSaving] = useState(false);
 
@@ -48,6 +64,16 @@ export function AdminSiteControlsTab({
     setMaintenanceTitle(siteConfig.maintenanceTitle);
     setMaintenanceMessage(siteConfig.maintenanceMessage);
     setMaintenanceEta(siteConfig.maintenanceEta);
+    setMaintenanceStartsAt(
+      siteConfig.maintenanceStartsAtMs
+        ? new Date(siteConfig.maintenanceStartsAtMs).toISOString().slice(0, 16)
+        : ''
+    );
+    setMaintenanceEndsAt(
+      siteConfig.maintenanceEndsAtMs
+        ? new Date(siteConfig.maintenanceEndsAtMs).toISOString().slice(0, 16)
+        : ''
+    );
   }, [siteConfig]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -70,6 +96,8 @@ export function AdminSiteControlsTab({
         maintenanceTitle,
         maintenanceMessage,
         maintenanceEta,
+        maintenanceStartsAtMs: maintenanceStartsAt ? new Date(maintenanceStartsAt).getTime() : undefined,
+        maintenanceEndsAtMs: maintenanceEndsAt ? new Date(maintenanceEndsAt).getTime() : undefined,
       });
     } finally {
       setSaving(false);
@@ -307,6 +335,32 @@ export function AdminSiteControlsTab({
               onChange={(e) => setMaintenanceEta(e.target.value)}
               placeholder="e.g. Back online at 9:00 PM UTC"
               className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+            />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label className="block space-y-1.5">
+            <span className="text-xs font-semibold text-[#CBD5E1]">
+              Scheduled Start Date & Time (Optional)
+            </span>
+            <input
+              type="datetime-local"
+              value={maintenanceStartsAt}
+              onChange={(e) => setMaintenanceStartsAt(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white bg-[#0F1420]"
+            />
+          </label>
+
+          <label className="block space-y-1.5">
+            <span className="text-xs font-semibold text-[#CBD5E1]">
+              Scheduled End Date & Time (Optional)
+            </span>
+            <input
+              type="datetime-local"
+              value={maintenanceEndsAt}
+              onChange={(e) => setMaintenanceEndsAt(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white bg-[#0F1420]"
             />
           </label>
         </div>
