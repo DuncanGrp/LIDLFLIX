@@ -1,6 +1,9 @@
-import { LogIn, Search, User, Users } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, LogIn, Search, User, Users } from 'lucide-react';
+import { ProfileAvatar } from './ProfileAvatar';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
+import { useProfile } from '../context/ProfileContext';
 import { useWatchParty } from '../context/WatchPartyContext';
 
 export type NavTab = 'home' | 'platforms' | 'movies' | 'tv' | 'surprise' | 'search' | 'mylist';
@@ -10,6 +13,7 @@ interface NavbarProps {
   onNavigateTab: (tab: NavTab) => void;
   onLogoClick?: () => void;
   onOpenActiveParty?: () => void;
+  onOpenProfiles?: () => void;
 }
 
 export function Navbar({
@@ -17,9 +21,31 @@ export function Navbar({
   onNavigateTab,
   onLogoClick,
   onOpenActiveParty,
+  onOpenProfiles,
 }: NavbarProps) {
   const { user, openAuthModal, openAccountModal } = useAccount();
   const { room, openJoinModal } = useWatchParty();
+  const { profiles, activeProfile, setActiveProfile } = useProfile();
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileMenuOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [profileMenuOpen]);
 
   const linkClass = (tab: NavTab) =>
     `whitespace-nowrap shrink-0 cursor-pointer py-1.5 text-sm font-medium border-b-2 transition-colors ${
@@ -30,7 +56,7 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 bg-[#07090F]/92 backdrop-blur-md border-b border-white/10">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4 sm:gap-6">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-3 sm:gap-6">
         {/* Lidl-inspired Lidlflix Brand Wordmark */}
         <button
           type="button"
@@ -83,27 +109,115 @@ export function Navbar({
           </button>
         </nav>
 
-        {/* Zone 3: Account & Watch Together Actions */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* Zone 3: Family Profile & Account & Watch Together Actions */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {/* Family Profile Switcher Button & Dropdown (logged-in accounts only) */}
+          {user && (
+            <div ref={profileMenuRef} className="relative">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={profileMenuOpen}
+              onClick={() => setProfileMenuOpen((prev) => !prev)}
+              className="px-2 sm:px-2.5 py-1.5 rounded-lg sm:rounded-xl bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              aria-label={`Family profile: ${activeProfile.name}`}
+            >
+              <ProfileAvatar profile={activeProfile} size="xs" />
+              <span className="max-w-[70px] sm:max-w-[100px] truncate">{activeProfile.name}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-[#94A3B8] transition-transform ${
+                  profileMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {profileMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full mt-2 z-50 w-60 sm:w-64 rounded-2xl bg-[#0F1420] border border-white/15 shadow-2xl p-2 space-y-2 text-xs"
+              >
+                <div className="px-3 py-1.5 border-b border-white/10 text-[11px] text-[#94A3B8]">
+                  Watching as <span className="font-bold text-white">{activeProfile.name}</span>
+                </div>
+
+                <div className="space-y-0.5">
+                  {profiles.map((p) => {
+                    const isCurrent = p.id === activeProfile.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setActiveProfile(p.id);
+                          setProfileMenuOpen(false);
+                        }}
+                        className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
+                          isCurrent
+                            ? 'bg-[#0050AA]/40 text-white font-bold'
+                            : 'text-[#CBD5E1] hover:bg-[#182032] hover:text-white'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <ProfileAvatar profile={p} size="xs" />
+                          <span className="truncate">{p.name}</span>
+                        </div>
+                        {isCurrent && (
+                          <span className="text-[10px] uppercase font-bold text-[#FFF000]">Active</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="border-t border-white/10 pt-1 space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      onOpenProfiles?.();
+                    }}
+                    className="w-full px-2.5 py-2 rounded-xl text-left text-white hover:bg-[#182032] flex items-center gap-2 cursor-pointer transition-colors font-semibold"
+                  >
+                    <Users className="w-3.5 h-3.5 text-[#FFF000]" />
+                    <span>Switch / Manage Profiles</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      onNavigateTab('mylist');
+                    }}
+                    className="w-full px-2.5 py-2 rounded-xl text-left text-[#CBD5E1] hover:bg-[#182032] hover:text-white flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <Search className="w-3.5 h-3.5 text-[#94A3B8]" />
+                    <span>{activeProfile.name}&#39;s My List</span>
+                  </button>
+                </div>
+              </div>
+            )}
+            </div>
+          )}
+
           {user ? (
             <button
               type="button"
               onClick={openAccountModal}
-              className="px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-2.5 sm:px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               aria-label={`Account settings for ${user.displayName}`}
             >
               <User className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
-              <span className="max-w-[110px] truncate">{user.displayName}</span>
+              <span className="hidden sm:inline max-w-[100px] truncate">{user.displayName}</span>
               {user.verified && <VerifiedBadge size="sm" />}
             </button>
           ) : (
             <button
               type="button"
               onClick={() => openAuthModal('login')}
-              className="px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-2.5 sm:px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <LogIn className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
-              <span>Sign In</span>
+              <span className="hidden sm:inline">Sign In</span>
             </button>
           )}
 
@@ -111,20 +225,20 @@ export function Navbar({
             <button
               type="button"
               onClick={() => onOpenActiveParty?.()}
-              className="px-3.5 py-2 rounded-lg bg-[#0050AA] border border-[#FFF000] text-white text-xs font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer hover:brightness-110"
+              className="px-3 py-2 rounded-lg bg-[#0050AA] border border-[#FFF000] text-white text-xs font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer hover:brightness-110"
             >
               <Users className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
               <span className="font-mono">{room.code}</span>
-              <span className="text-[#CBD5E1] font-normal tabular-nums">({room.members.length})</span>
+              <span className="text-[#CBD5E1] font-normal tabular-nums hidden sm:inline">({room.members.length})</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={() => openJoinModal()}
-              className="px-3.5 sm:px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3 sm:px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Join Party</span>
+              <span className="hidden sm:inline">Join Party</span>
             </button>
           )}
         </div>

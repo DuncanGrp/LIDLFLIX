@@ -6,8 +6,9 @@ import { DonateModal } from './components/DonateModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { JoinPartyModal } from './components/JoinPartyModal';
 import { Navbar, NavTab } from './components/Navbar';
-import { AccountProvider } from './context/AccountContext';
+import { AccountProvider, useAccount } from './context/AccountContext';
 import { AdminProvider, useAdmin } from './context/AdminContext';
+import { ProfileProvider } from './context/ProfileContext';
 import { LibraryProvider, useLibrary } from './context/LibraryContext';
 import { useWatchParty, WatchPartyProvider } from './context/WatchPartyContext';
 import { AdminPage } from './pages/AdminPage';
@@ -17,6 +18,7 @@ import { HomePage } from './pages/HomePage';
 import { LandingPage } from './pages/LandingPage';
 import { MovieDetailsPage } from './pages/MovieDetailsPage';
 import { PlatformsPage } from './pages/PlatformsPage';
+import { ProfilesPage } from './pages/ProfilesPage';
 import { SurpriseMePage } from './pages/SurpriseMePage';
 import { TvDetailsPage } from './pages/TvDetailsPage';
 import { WatchPage } from './pages/WatchPage';
@@ -26,6 +28,7 @@ import { WATCH_REGIONS, WatchRegionCode } from './utils/streamingPlatforms';
 
 type AppRoute =
   | { view: 'landing' }
+  | { view: 'profiles' }
   | { view: 'browse' }
   | { view: 'platforms'; provider?: string; mediaType?: MediaKind; region?: WatchRegionCode }
   | { view: 'movies'; genreId?: number }
@@ -92,6 +95,9 @@ function parseLocationToRoute(): AppRoute {
     return { view: 'watch-custom', customId: customWatchMatch[1] };
   }
 
+  if (pathname.endsWith('/profiles')) {
+    return { view: 'profiles' };
+  }
   if (pathname.endsWith('/browse')) {
     return { view: 'browse' };
   }
@@ -134,6 +140,8 @@ function routeToHash(route: AppRoute): string {
   switch (route.view) {
     case 'landing':
       return '#/';
+    case 'profiles':
+      return '#/profiles';
     case 'browse':
       return '#/browse';
     case 'platforms': {
@@ -170,6 +178,7 @@ function routeToHash(route: AppRoute): string {
 }
 
 function LidlflixRouterShell() {
+  const { user, authChecking } = useAccount();
   const { toastMessage, dismissToast, getHistoryEntry } = useLibrary();
   const { getCustomItemByNumericId } = useAdmin();
   const { room, openJoinModal } = useWatchParty();
@@ -311,11 +320,18 @@ function LidlflixRouterShell() {
     </>
   );
 
+  // Skip the "Who's Watching?" profiles route automatically if user is not logged in
+  useEffect(() => {
+    if (route.view === 'profiles' && !authChecking && !user) {
+      navigate({ view: 'browse' }, true);
+    }
+  }, [authChecking, navigate, route.view, user]);
+
   if (route.view === 'landing') {
     return (
       <>
         <LandingPage
-          onStartWatching={() => navigate({ view: 'browse' })}
+          onStartWatching={() => navigate(user ? { view: 'profiles' } : { view: 'browse' })}
           onJoinParty={() => openJoinModal()}
           onSurpriseMe={() => navigate({ view: 'surprise' })}
           onBrowseMovies={() => navigate({ view: 'movies', genreId: 0 })}
@@ -327,6 +343,27 @@ function LidlflixRouterShell() {
         {globalModals}
       </>
     );
+  }
+
+  if (route.view === 'profiles') {
+    if (authChecking) {
+      return (
+        <div className="min-h-screen bg-[#07090F] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+        </div>
+      );
+    }
+    if (user) {
+      return (
+        <>
+          <ProfilesPage
+            onSelectProfile={() => navigate({ view: 'browse' })}
+            onBackToLanding={() => navigate({ view: 'landing' })}
+          />
+          {globalModals}
+        </>
+      );
+    }
   }
 
   if (route.view === 'admin') {
@@ -365,10 +402,11 @@ function LidlflixRouterShell() {
         onNavigateTab={handleNavigateTab}
         onLogoClick={() => navigate({ view: 'landing' })}
         onOpenActiveParty={() => room && handleJoinedPartyRoom(room)}
+        onOpenProfiles={() => navigate({ view: 'profiles' })}
       />
 
       <main className="flex-1">
-        {route.view === 'browse' && (
+        {(route.view === 'browse' || (route.view === 'profiles' && !user)) && (
           <HomePage
             onSelectDetails={handleSelectDetails}
             onWatch={(kind, id, s, e) => handleWatch(kind, id, s, e)}
@@ -530,11 +568,13 @@ export default function App() {
     <ErrorBoundary>
       <AdminProvider>
         <AccountProvider>
-          <LibraryProvider>
-            <WatchPartyProvider>
-              <LidlflixRouterShell />
-            </WatchPartyProvider>
-          </LibraryProvider>
+          <ProfileProvider>
+            <LibraryProvider>
+              <WatchPartyProvider>
+                <LidlflixRouterShell />
+              </WatchPartyProvider>
+            </LibraryProvider>
+          </ProfileProvider>
         </AccountProvider>
       </AdminProvider>
     </ErrorBoundary>

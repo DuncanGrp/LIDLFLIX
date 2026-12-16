@@ -4,11 +4,13 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Info,
   Maximize,
   Minimize,
   RotateCw,
   Server,
   SkipForward,
+  Sliders,
 } from 'lucide-react';
 import {
   CINESRC_AUTO_SERVER,
@@ -22,6 +24,8 @@ interface ServerSelectorProps {
   servers?: CineSrcServerOption[];
   selectedServerId: string;
   activeSourceId: string | null;
+  streamMenuUnlocked?: boolean;
+  onToggleStreamMenu?: () => void;
   onSelectServer: (serverId: string) => void;
   onReloadStream: () => void;
   isFullscreen?: boolean;
@@ -37,6 +41,8 @@ export function ServerSelector({
   servers = CINESRC_SERVERS,
   selectedServerId,
   activeSourceId,
+  streamMenuUnlocked = false,
+  onToggleStreamMenu,
   onSelectServer,
   onReloadStream,
   isFullscreen = false,
@@ -242,6 +248,26 @@ export function ServerSelector({
             </>
           )}
 
+          {onToggleStreamMenu && (
+            <button
+              type="button"
+              onClick={onToggleStreamMenu}
+              className={`px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                streamMenuUnlocked
+                  ? 'bg-[#0050AA] border-[#FFF000] text-white shadow-md'
+                  : 'bg-[#182032] border-white/15 hover:border-[#FFF000] text-[#CBD5E1] hover:text-white'
+              }`}
+              title={
+                streamMenuUnlocked
+                  ? 'Player unlocked. Click inside the video to access CineSRC native server gear, or click here to lock Lidlflix controls'
+                  : 'Unlock CineSRC native player menu to view internal server list and stream qualities'
+              }
+            >
+              <Sliders className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+              <span>{streamMenuUnlocked ? 'Lock Controls' : 'Unlock Player Menu'}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onReloadStream}
@@ -275,12 +301,42 @@ export function ServerSelector({
         </div>
       </div>
 
+      {/* Fallback explanation banner if requested server lacked streams for this title */}
+      {Boolean(activeSourceId) &&
+        selectedServer.id !== 'auto' &&
+        activeSourceId !== selectedServer.id && (
+          <div className="bg-[#0050AA]/20 border border-[#0050AA]/60 rounded-xl px-3.5 py-2.5 text-xs flex items-start gap-2.5 text-[#CBD5E1]">
+            <Info className="w-4 h-4 text-[#FFF000] shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p>
+                Requested <strong className="text-white">{selectedServer.name}</strong> had no
+                available stream for this title. CineSRC automatically routed to{' '}
+                <strong className="text-[#FFF000]">{activeDisplayName}</strong> for uninterrupted
+                playback.
+              </p>
+              <p className="text-[11px] text-[#94A3B8]">
+                You can try another server from the dropdown, or click{' '}
+                <strong className="text-white">Unlock Player Menu</strong> above to access
+                CineSRC&#39;s native source drawer directly.
+              </p>
+            </div>
+          </div>
+        )}
+
       {/* Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94A3B8] border-t border-white/10 pt-2">
         <span>
-          {activeDisplayName
-            ? `Playing on ${activeDisplayName} · Choose any of ${servers.length} CineSRC servers from the dropdown if a stream stalls`
-            : `Choose any of ${servers.length} CineSRC servers from the dropdown if a stream stalls`}
+          {selectedServer.id !== 'auto'
+            ? `Requested: ${selectedServer.name} · Active: ${activeDisplayName || 'Connecting...'} ${
+                Boolean(activeSourceId) && activeSourceId !== selectedServer.id
+                  ? '(Fallback)'
+                  : activeSourceId === selectedServer.id
+                    ? '(Matched)'
+                    : ''
+              }`
+            : activeDisplayName
+              ? `Playing on ${activeDisplayName} (Auto Best Available)`
+              : `Choose any of ${servers.length} CineSRC servers from the dropdown if a stream stalls`}
         </span>
         <span className="text-emerald-400 font-medium whitespace-nowrap">
           LIDLFLIX Controls &amp; Continue Watching Synced

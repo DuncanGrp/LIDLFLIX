@@ -9,6 +9,7 @@ import {
 } from '../services/firebaseAccount';
 import { HistoryRecord, MediaKind, WatchlistRecord } from '../types/tmdb';
 import { useAccount } from './AccountContext';
+import { getProfileHistoryKey, getProfileWatchlistKey, useProfile } from './ProfileContext';
 
 const LS_WATCHLIST = 'lidlflix_tmdb_watchlist_v2';
 const LS_HISTORY = 'lidlflix_tmdb_history_v2';
@@ -109,13 +110,24 @@ function clampInt(val: number | undefined, min: number, max: number, fallback = 
 
 export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const { user, authOrigin } = useAccount();
-  const canCloudSync = Boolean(user && user.emailVerified);
+  const { activeProfile } = useProfile();
+  const canCloudSync = Boolean(user && user.emailVerified && activeProfile.isMain);
+
+  const activeProfileId = activeProfile?.id || 'profile_main';
+  const profileWatchlistKey = getProfileWatchlistKey(activeProfileId);
+  const profileHistoryKey = getProfileHistoryKey(activeProfileId);
 
   const [watchlist, setWatchlist] = useState<WatchlistRecord[]>(() =>
-    readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, [])
+    readLocalJson<WatchlistRecord[]>(
+      profileWatchlistKey,
+      readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, [])
+    )
   );
   const [history, setHistory] = useState<HistoryRecord[]>(() =>
-    readLocalJson<HistoryRecord[]>(LS_HISTORY, [])
+    readLocalJson<HistoryRecord[]>(
+      profileHistoryKey,
+      readLocalJson<HistoryRecord[]>(LS_HISTORY, [])
+    )
   );
   const [syncingLibrary, setSyncingLibrary] = useState(false);
 
@@ -132,16 +144,28 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(t);
   }, [toastMessage]);
 
-  // Persist to localStorage whenever not cloud-synced (guest or pending email verification)
+  // Re-hydrate local state whenever the active profile changes
   useEffect(() => {
-    if (canCloudSync) return;
-    writeLocalJson(LS_WATCHLIST, watchlist);
-  }, [canCloudSync, watchlist]);
+    const loadedWatchlist = readLocalJson<WatchlistRecord[]>(profileWatchlistKey, []);
+    const loadedHistory = readLocalJson<HistoryRecord[]>(profileHistoryKey, []);
+    setWatchlist(loadedWatchlist);
+    setHistory(loadedHistory);
+  }, [profileHistoryKey, profileWatchlistKey]);
+
+  // Persist to profile-scoped storage keys (and mirror main profile to legacy keys)
+  useEffect(() => {
+    writeLocalJson(profileWatchlistKey, watchlist);
+    if (activeProfile.isMain) {
+      writeLocalJson(LS_WATCHLIST, watchlist);
+    }
+  }, [activeProfile.isMain, profileWatchlistKey, watchlist]);
 
   useEffect(() => {
-    if (canCloudSync) return;
-    writeLocalJson(LS_HISTORY, history);
-  }, [canCloudSync, history]);
+    writeLocalJson(profileHistoryKey, history);
+    if (activeProfile.isMain) {
+      writeLocalJson(LS_HISTORY, history);
+    }
+  }, [activeProfile.isMain, profileHistoryKey, history]);
 
   // Sync guest library on interactive verified sign-in, or load cloud library silently when session restores
   useEffect(() => {

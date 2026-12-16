@@ -1232,6 +1232,8 @@ export function WatchPage({
             servers={cineSrcServers}
             selectedServerId={selectedCineSrcServer}
             activeSourceId={activeCineSrcSourceId}
+            streamMenuUnlocked={streamMenuUnlocked}
+            onToggleStreamMenu={() => setStreamMenuUnlocked((prev) => !prev)}
             onSelectServer={handleSelectCineSrcServer}
             onReloadStream={handleRetryPlayer}
             isFullscreen={isFullscreen}
