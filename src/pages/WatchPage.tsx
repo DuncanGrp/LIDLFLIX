@@ -812,7 +812,9 @@ export function WatchPage({
               : 0;
             applyRemoteStateToIframe(activeRoom.isPlaying, activeRoom.playbackSeconds + elapsed, true);
           } else {
-            sendCineSrcCommand(iframeRef.current, 'play');
+            if (isPlayingRef.current) {
+              sendCineSrcCommand(iframeRef.current, 'play');
+            }
           }
           break;
         }
