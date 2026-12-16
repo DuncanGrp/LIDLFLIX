@@ -249,7 +249,7 @@ export function Navbar({
               className="px-3 sm:px-4 py-2 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Join Party</span>
+              <span className="hidden sm:inline">Watch Party</span>
             </button>
           )}
         </div>
