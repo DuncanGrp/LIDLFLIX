@@ -57,6 +57,8 @@ function formatViewLabel(view: string): string {
       return 'Browsing Movies';
     case 'tv':
       return 'Browsing TV Shows';
+    case 'coming-soon':
+      return 'Browsing Coming Soon';
     case 'search':
       return 'Searching Catalog';
     case 'details':

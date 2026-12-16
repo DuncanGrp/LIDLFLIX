@@ -6,9 +6,11 @@ import type {
   WatchPartyChatMessage,
   WatchPartyMediaType,
   WatchPartyMember,
+  WatchPartyReactionEvent,
   WatchPartyRoomState,
   WatchPartyServerMessage,
   WatchPartySyncAction,
+  WatchPartyTypingEvent,
 } from '../src/types/watchParty.ts';
 
 interface InternalMember extends WatchPartyMember {
@@ -583,6 +585,42 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
         }
         room.lastActivityAtMs = now;
         broadcastRoom(room, { type: 'party:chat', message: chatMsg });
+        return;
+      }
+
+      if (msgType === 'party:reaction') {
+        const rawEmoji = typeof msg.emoji === 'string' ? msg.emoji.trim() : '';
+        const allowedEmojis = new Set(['❤️', '😂', '😮', '🔥', '👏', '🍿', '🎉', '💀']);
+        if (!allowedEmojis.has(rawEmoji)) return;
+
+        const member = room.members.get(meta.memberId);
+        if (!member) return;
+
+        const reaction: WatchPartyReactionEvent = {
+          id: crypto.randomUUID(),
+          emoji: rawEmoji,
+          displayName: member.displayName,
+          memberId: member.id,
+          sentAtMs: Date.now(),
+        };
+
+        room.lastActivityAtMs = Date.now();
+        broadcastRoom(room, { type: 'party:reaction', reaction });
+        return;
+      }
+
+      if (msgType === 'party:typing') {
+        const isTyping = Boolean(msg.isTyping);
+        const member = room.members.get(meta.memberId);
+        if (!member) return;
+
+        const typing: WatchPartyTypingEvent = {
+          memberId: member.id,
+          displayName: member.displayName,
+          isTyping,
+        };
+
+        broadcastRoom(room, { type: 'party:typing', typing }, meta.memberId);
         return;
       }
 

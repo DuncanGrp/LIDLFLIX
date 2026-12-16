@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Copy,
+  Crown,
   Link2,
   LogOut,
   MessageSquare,
   RefreshCw,
   Send,
   Users,
+  X,
 } from 'lucide-react';
 import { useWatchParty } from '../context/WatchPartyContext';
 import type { WatchPartyMediaType, WatchPartyRoomState } from '../types/watchParty';
@@ -20,6 +22,8 @@ interface WatchTogetherPanelProps {
   title: string;
   currentTimeSeconds: number;
   isPlaying: boolean;
+  isMobileSheet?: boolean;
+  onCloseMobileSheet?: () => void;
   onResyncGuest: () => void;
   onJoinedRoom: (room: WatchPartyRoomState) => void;
   onCloseSetup?: () => void;
@@ -33,6 +37,30 @@ function formatMessageTime(ms: number): string {
   }
 }
 
+function getAvatarInitial(name: string): string {
+  return (name.trim()[0] || '?').toUpperCase();
+}
+
+const AVATAR_BG_GRADIENTS = [
+  'from-blue-600 to-indigo-700',
+  'from-emerald-600 to-teal-700',
+  'from-amber-500 to-orange-600',
+  'from-purple-600 to-pink-700',
+  'from-cyan-600 to-blue-700',
+  'from-rose-600 to-red-700',
+];
+
+function getAvatarGradient(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const idx = Math.abs(hash) % AVATAR_BG_GRADIENTS.length;
+  return AVATAR_BG_GRADIENTS[idx];
+}
+
+const QUICK_EMOJIS = ['❤️', '😂', '😮', '🔥', '👏', '🍿'] as const;
+
 export function WatchTogetherPanel({
   mediaType,
   tmdbId,
@@ -41,6 +69,8 @@ export function WatchTogetherPanel({
   title,
   currentTimeSeconds,
   isPlaying,
+  isMobileSheet = false,
+  onCloseMobileSheet,
   onResyncGuest,
   onJoinedRoom,
   onCloseSetup,
@@ -52,10 +82,13 @@ export function WatchTogetherPanel({
     connectionStatus,
     partyError,
     savedDisplayName,
+    typingDisplayNames,
     createRoom,
     joinRoom,
     leaveRoom,
     sendChat,
+    sendReaction,
+    sendTyping,
     transferHost,
     clearPartyError,
   } = useWatchParty();
@@ -72,6 +105,7 @@ export function WatchTogetherPanel({
   const [confirmHostTargetId, setConfirmHostTargetId] = useState<string | null>(null);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const typingTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (savedDisplayName && !nameInput) {
@@ -100,6 +134,18 @@ export function WatchTogetherPanel({
       setConfirmHostTargetId(null);
     }
   }, [activeTab, confirmHostTargetId, isHost, room]);
+
+  const handleDraftChange = (val: string) => {
+    setChatDraft(val);
+    sendTyping(true);
+    if (typingTimeoutRef.current !== null) {
+      window.clearTimeout(typingTimeoutRef.current);
+    }
+    typingTimeoutRef.current = window.setTimeout(() => {
+      sendTyping(false);
+      typingTimeoutRef.current = null;
+    }, 2000);
+  };
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,7 +208,7 @@ export function WatchTogetherPanel({
       await navigator.clipboard.writeText(room.code);
       setCopiedType('code');
     } catch {
-      // Clipboard blocked in restricted frame; ignore silently
+      // Ignore clipboard restrictions
     }
   };
 
@@ -177,7 +223,7 @@ export function WatchTogetherPanel({
       await navigator.clipboard.writeText(url);
       setCopiedType('link');
     } catch {
-      // Clipboard blocked in restricted frame; ignore silently
+      // Ignore clipboard restrictions
     }
   };
 
@@ -185,14 +231,26 @@ export function WatchTogetherPanel({
     e.preventDefault();
     const text = chatDraft.trim();
     if (!text) return;
+    if (typingTimeoutRef.current !== null) {
+      window.clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = null;
+    }
+    sendTyping(false);
     sendChat(text);
     setChatDraft('');
   };
 
+  const containerClasses = isMobileSheet
+    ? 'glass-elevated rounded-t-3xl border-t border-x border-white/20 p-5 flex flex-col gap-4 max-h-[82vh] h-[560px] shadow-2xl'
+    : 'glass-surface rounded-2xl p-4 sm:p-5 flex flex-col gap-4 h-[560px] lg:h-[620px] shadow-xl';
+
   // Room Setup View when no Watch Together room is active
   if (!room) {
     return (
-      <aside className="glass-surface rounded-2xl p-5 flex flex-col gap-5 h-full">
+      <aside className={containerClasses}>
+        {isMobileSheet && (
+          <div className="w-12 h-1 bg-white/30 rounded-full mx-auto -mt-1 mb-1 shrink-0" />
+        )}
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-mono uppercase tracking-wider text-[#FFF000]">
@@ -202,13 +260,14 @@ export function WatchTogetherPanel({
               Stream With Friends
             </h2>
           </div>
-          {onCloseSetup && (
+          {(onCloseSetup || onCloseMobileSheet) && (
             <button
               type="button"
-              onClick={onCloseSetup}
-              className="text-xs text-[#94A3B8] hover:text-white cursor-pointer"
+              onClick={onCloseMobileSheet || onCloseSetup}
+              className="w-8 h-8 rounded-xl glass-control text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+              aria-label="Close setup panel"
             >
-              Close
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -247,12 +306,12 @@ export function WatchTogetherPanel({
         {setupMode === 'create' ? (
           <form onSubmit={handleCreateSubmit} className="space-y-4">
             <p className="text-xs text-[#94A3B8] leading-relaxed">
-              Create a private room for <span className="text-white font-medium">{title}</span> and
-              share the code. You control play, pause, seek, and episodes.
+              Create a private synced theater for <span className="text-white font-medium">{title}</span>.
+              You control play, pause, seek, and episodes for everyone.
             </p>
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#CBD5E1]">Your Name</span>
+              <span className="text-xs font-semibold text-[#CBD5E1]">Your Display Name</span>
               <input
                 type="text"
                 maxLength={24}
@@ -272,9 +331,9 @@ export function WatchTogetherPanel({
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-2.5 px-4 rounded-xl glass-gold text-sm font-bold cursor-pointer disabled:opacity-60"
+              className="w-full py-2.5 px-4 rounded-xl glass-gold text-sm font-bold cursor-pointer disabled:opacity-60 transition-transform active:scale-95"
             >
-              {busy ? 'Creating Room...' : 'Create Watch Party Code'}
+              {busy ? 'Creating Room...' : 'Start Watch Party'}
             </button>
           </form>
         ) : (
@@ -294,7 +353,7 @@ export function WatchTogetherPanel({
             </label>
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#CBD5E1]">Your Name</span>
+              <span className="text-xs font-semibold text-[#CBD5E1]">Your Display Name</span>
               <input
                 type="text"
                 maxLength={24}
@@ -314,9 +373,9 @@ export function WatchTogetherPanel({
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-2.5 px-4 rounded-xl glass-gold text-sm font-bold cursor-pointer disabled:opacity-60"
+              className="w-full py-2.5 px-4 rounded-xl glass-gold text-sm font-bold cursor-pointer disabled:opacity-60 transition-transform active:scale-95"
             >
-              {busy ? 'Joining...' : 'Join Watch Party'}
+              {busy ? 'Joining Room...' : 'Join Watch Party'}
             </button>
           </form>
         )}
@@ -326,13 +385,28 @@ export function WatchTogetherPanel({
 
   // Active Watch Together Room View
   return (
-    <aside className="glass-surface rounded-2xl p-4 sm:p-5 flex flex-col gap-4 h-[520px] lg:h-[600px]">
+    <aside className={containerClasses}>
+      {isMobileSheet && (
+        <div className="w-12 h-1 bg-white/30 rounded-full mx-auto -mt-1 mb-1 shrink-0" />
+      )}
+
       {/* Room Header & Shareable Code */}
       <div className="space-y-3 border-b border-white/10 pb-3.5 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider">
-              <span className={connectionStatus === 'connected' ? 'text-[#FFF000]' : 'text-[#FCA5A5]'}>
+              <span
+                className={`inline-flex items-center gap-1.5 ${
+                  connectionStatus === 'connected' ? 'text-[#FFF000]' : 'text-[#FCA5A5]'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    connectionStatus === 'connected'
+                      ? 'bg-[#FFF000] animate-pulse'
+                      : 'bg-[#FCA5A5]'
+                  }`}
+                />
                 {connectionStatus === 'connected'
                   ? 'Live Sync'
                   : connectionStatus === 'reconnecting'
@@ -349,21 +423,34 @@ export function WatchTogetherPanel({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={leaveRoom}
-            className="px-3 py-1.5 rounded-xl glass-control hover:!border-[#E60A14] text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Leave</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {isMobileSheet && onCloseMobileSheet && (
+              <button
+                type="button"
+                onClick={onCloseMobileSheet}
+                className="w-8 h-8 rounded-xl glass-control text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer"
+                aria-label="Minimize sheet"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={leaveRoom}
+              className="px-3 py-1.5 rounded-xl glass-control hover:!border-[#E60A14] text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Leave</span>
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => void handleCopyCode()}
-            className="flex-1 px-3 py-1.5 rounded-xl glass-control hover:!border-[#FFF000]/80 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="flex-1 px-3 py-1.5 rounded-xl glass-control hover:!border-[#FFF000]/80 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
           >
             {copiedType === 'code' ? (
               <>
@@ -381,7 +468,7 @@ export function WatchTogetherPanel({
           <button
             type="button"
             onClick={() => void handleCopyInviteLink()}
-            className="flex-1 px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="flex-1 px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-transform active:scale-95"
           >
             {copiedType === 'link' ? (
               <>
@@ -400,12 +487,12 @@ export function WatchTogetherPanel({
         {!isHost && (
           <div className="flex items-center justify-between gap-2 glass-control rounded-xl px-3 py-2">
             <span className="text-[11px] text-[#94A3B8]">
-              Host controls play, seek &amp; episodes
+              Host controls stream &amp; episode
             </span>
             <button
               type="button"
               onClick={onResyncGuest}
-              className="px-2.5 py-1 rounded-lg glass-gold text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg glass-gold text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-transform active:scale-95"
             >
               <RefreshCw className="w-3 h-3" aria-hidden="true" />
               <span>Resync</span>
@@ -414,7 +501,7 @@ export function WatchTogetherPanel({
         )}
       </div>
 
-      {/* Chat & Viewers Segmented Tabs */}
+      {/* Segmented Tabs: Chat | Viewers */}
       <div className="grid grid-cols-2 gap-1 p-1 glass-control rounded-xl shrink-0">
         <button
           type="button"
@@ -448,54 +535,123 @@ export function WatchTogetherPanel({
       {/* Tab Body */}
       {activeTab === 'chat' ? (
         <>
-          <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 min-h-0">
-            {room.chatHistory.map((msg) =>
-              msg.system ? (
-                <p key={msg.id} className="text-[11px] font-mono text-[#94A3B8] text-center py-1">
-                  {msg.text}
-                </p>
-              ) : (
+          <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
+            {room.chatHistory.map((msg, idx) => {
+              if (msg.system) {
+                return (
+                  <p
+                    key={msg.id}
+                    className="text-[11px] font-mono text-[#94A3B8] text-center py-1 border-y border-white/5"
+                  >
+                    {msg.text}
+                  </p>
+                );
+              }
+
+              const prevMsg = room.chatHistory[idx - 1];
+              const isGrouped =
+                prevMsg &&
+                !prevMsg.system &&
+                prevMsg.memberId === msg.memberId &&
+                msg.sentAtMs - prevMsg.sentAtMs < 180_000;
+
+              return (
                 <div
                   key={msg.id}
-                  className="glass-control rounded-xl px-3 py-2 space-y-0.5"
+                  className={`space-y-1 ${isGrouped ? 'pl-8' : 'pt-1'}`}
                 >
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-semibold text-white truncate">
-                      {msg.displayName}
-                      {msg.isHost && (
-                        <span className="text-[#FFF000] font-mono ml-1.5">HOST</span>
-                      )}
-                    </span>
-                    <span className="font-mono text-[#64748B] tabular-nums shrink-0">
-                      {formatMessageTime(msg.sentAtMs)}
-                    </span>
+                  {!isGrouped && (
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <div
+                          className={`w-5 h-5 rounded-full bg-gradient-to-br ${getAvatarGradient(
+                            msg.displayName
+                          )} flex items-center justify-center text-[10px] font-bold text-white shrink-0`}
+                        >
+                          {getAvatarInitial(msg.displayName)}
+                        </div>
+                        <span className="font-semibold text-white truncate">
+                          {msg.displayName}
+                        </span>
+                        {msg.isHost && (
+                          <span className="inline-flex items-center gap-0.5 text-[#FFF000] text-[10px] font-mono font-bold bg-[#FFF000]/10 border border-[#FFF000]/30 px-1 rounded">
+                            <Crown className="w-2.5 h-2.5" />
+                            <span>HOST</span>
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-mono text-[#64748B] tabular-nums shrink-0">
+                        {formatMessageTime(msg.sentAtMs)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="glass-control rounded-xl px-3 py-1.5 text-xs text-[#E2E8F0] leading-relaxed break-words">
+                    {msg.text}
                   </div>
-                  <p className="text-xs text-[#E2E8F0] leading-relaxed break-words">{msg.text}</p>
                 </div>
-              )
-            )}
+              );
+            })}
             <div ref={chatEndRef} />
           </div>
 
-          <form onSubmit={handleChatSubmit} className="flex items-center gap-2 shrink-0 pt-1">
-            <input
-              type="text"
-              maxLength={400}
-              value={chatDraft}
-              onChange={(e) => setChatDraft(e.target.value)}
-              placeholder="Send a message..."
-              aria-label="Send chat message"
-              className="flex-1 min-w-0 px-3 py-2 rounded-xl glass-control focus:!border-[#0050AA] focus:outline-none text-xs text-white placeholder:text-[#64748B]"
-            />
-            <button
-              type="submit"
-              disabled={!chatDraft.trim()}
-              aria-label="Send message"
-              className="w-9 h-9 rounded-xl glass-gold flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
-            >
-              <Send className="w-4 h-4" />
-            </button>
-          </form>
+          {/* Typing Indicator */}
+          {typingDisplayNames.length > 0 && (
+            <div className="flex items-center gap-1.5 px-2 text-[11px] text-[#CBD5E1] shrink-0">
+              <span className="inline-flex gap-1 items-center">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#FFF000] animate-bounce" />
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-[#FFF000] animate-bounce"
+                  style={{ animationDelay: '150ms' }}
+                />
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-[#FFF000] animate-bounce"
+                  style={{ animationDelay: '300ms' }}
+                />
+              </span>
+              <span className="italic truncate">
+                {typingDisplayNames.length === 1
+                  ? `${typingDisplayNames[0]} is typing...`
+                  : `${typingDisplayNames.slice(0, 2).join(', ')} are typing...`}
+              </span>
+            </div>
+          )}
+
+          {/* Quick Emoji Reaction Strip & Chat Composer */}
+          <div className="space-y-2 shrink-0 pt-1">
+            <div className="flex items-center justify-between gap-1 overflow-x-auto pb-0.5">
+              {QUICK_EMOJIS.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  onClick={() => sendReaction(emoji)}
+                  className="flex-1 min-w-[36px] py-1 rounded-lg glass-control hover:!border-[#FFF000]/80 flex items-center justify-center text-sm cursor-pointer transition-transform active:scale-95"
+                  aria-label={`React ${emoji}`}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={handleChatSubmit} className="flex items-center gap-2">
+              <input
+                type="text"
+                maxLength={400}
+                value={chatDraft}
+                onChange={(e) => handleDraftChange(e.target.value)}
+                placeholder="Message room..."
+                aria-label="Send chat message"
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl glass-control focus:!border-[#0050AA] focus:outline-none text-xs text-white placeholder:text-[#64748B]"
+              />
+              <button
+                type="submit"
+                disabled={!chatDraft.trim()}
+                aria-label="Send message"
+                className="w-9 h-9 rounded-xl glass-gold flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40 transition-transform active:scale-95"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
+          </div>
         </>
       ) : (
         <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
@@ -507,13 +663,24 @@ export function WatchTogetherPanel({
             return (
               <div
                 key={member.id}
-                className="flex items-center justify-between gap-2.5 min-h-[44px] px-3 py-2 rounded-xl glass-control"
+                className="flex items-center justify-between gap-2.5 min-h-[48px] px-3 py-2 rounded-xl glass-control"
               >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-white truncate">
-                    {member.displayName}
-                    {isSelf ? ' (You)' : ''}
-                  </p>
+                <div className="min-w-0 flex-1 flex items-center gap-2.5">
+                  <div
+                    className={`w-7 h-7 rounded-full bg-gradient-to-br ${getAvatarGradient(
+                      member.displayName
+                    )} flex items-center justify-center text-xs font-bold text-white shrink-0 ${
+                      member.isHost ? 'ring-2 ring-[#FFF000]' : ''
+                    }`}
+                  >
+                    {getAvatarInitial(member.displayName)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-white truncate">
+                      {member.displayName}
+                      {isSelf ? ' (You)' : ''}
+                    </p>
+                  </div>
                 </div>
 
                 {isConfirming ? (
@@ -539,11 +706,12 @@ export function WatchTogetherPanel({
                 ) : (
                   <div className="flex items-center gap-2 shrink-0">
                     <span
-                      className={`text-[11px] font-mono uppercase whitespace-nowrap ${
+                      className={`text-[11px] font-mono uppercase whitespace-nowrap inline-flex items-center gap-1 ${
                         member.isHost ? 'text-[#FFF000] font-bold' : 'text-[#94A3B8]'
                       }`}
                     >
-                      {member.isHost ? 'Host' : 'Viewer'}
+                      {member.isHost && <Crown className="w-3 h-3" />}
+                      <span>{member.isHost ? 'Host' : 'Viewer'}</span>
                     </span>
 
                     {canTransfer && (
@@ -563,8 +731,8 @@ export function WatchTogetherPanel({
 
           {isHost && room.members.length === 1 && (
             <p className="text-xs text-[#94A3B8] leading-relaxed pt-2 px-1">
-              Share your room code with friends. Once another viewer joins, you can pass host
-              control to them here.
+              Invite friends with your room code. As soon as another viewer joins, you can pass host
+              controls to them here anytime.
             </p>
           )}
         </div>

@@ -27,7 +27,10 @@ export type ExploreMode = 'movies' | 'tv' | 'search' | 'mylist';
 interface ExplorePageProps {
   mode: ExploreMode;
   initialGenreId?: number;
+  initialPage?: number;
+  initialSortBy?: string;
   initialQuery?: string;
+  onSyncBrowseRoute?: (genreId: number, page: number, sortBy: string) => void;
   onSelectDetails: (mediaType: MediaKind, tmdbId: number) => void;
   onWatch: (mediaType: MediaKind, tmdbId: number) => void;
 }
@@ -35,19 +38,24 @@ interface ExplorePageProps {
 export function ExplorePage({
   mode,
   initialGenreId = 0,
+  initialPage = 1,
+  initialSortBy = 'popularity.desc',
   initialQuery = '',
+  onSyncBrowseRoute,
   onSelectDetails,
   onWatch,
 }: ExplorePageProps) {
   const { watchlist } = useLibrary();
   const { customCatalog } = useAdmin();
 
+  const normalizedInitialPage = Math.max(1, Math.min(500, initialPage || 1));
+
   // Browse state (movies / tv)
   const [genres, setGenres] = useState<TmdbGenre[]>([]);
   const [selectedGenreId, setSelectedGenreId] = useState<number>(initialGenreId);
-  const [sortBy, setSortBy] = useState<string>('popularity.desc');
+  const [sortBy, setSortBy] = useState<string>(initialSortBy || 'popularity.desc');
   const [browseItems, setBrowseItems] = useState<TmdbMediaSummary[]>([]);
-  const [browsePage, setBrowsePage] = useState(1);
+  const [browsePage, setBrowsePage] = useState(normalizedInitialPage);
   const [browseTotalPages, setBrowseTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -64,8 +72,9 @@ export function ExplorePage({
 
   useEffect(() => {
     setSelectedGenreId(initialGenreId);
-    setBrowsePage(1);
-  }, [initialGenreId, mode]);
+    setSortBy(initialSortBy || 'popularity.desc');
+    setBrowsePage(Math.max(1, Math.min(500, initialPage || 1)));
+  }, [initialGenreId, initialPage, initialSortBy, mode]);
 
   useEffect(() => {
     if (initialQuery) {
@@ -499,6 +508,13 @@ export function ExplorePage({
   // Movies or TV Shows genre browser
   const kind: MediaKind = mode === 'tv' ? 'tv' : 'movie';
 
+  const goToPage = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(browseTotalPages, nextPage));
+    setBrowsePage(clamped);
+    onSyncBrowseRoute?.(selectedGenreId, clamped, sortBy);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
@@ -514,8 +530,10 @@ export function ExplorePage({
         <select
           value={sortBy}
           onChange={(e) => {
-            setSortBy(e.target.value);
+            const nextSort = e.target.value;
+            setSortBy(nextSort);
             setBrowsePage(1);
+            onSyncBrowseRoute?.(selectedGenreId, 1, nextSort);
           }}
           aria-label="Sort order"
           className="px-3.5 py-2 rounded-xl glass-control bg-[#0F1420] text-xs font-medium text-white cursor-pointer"
@@ -535,6 +553,7 @@ export function ExplorePage({
           onClick={() => {
             setSelectedGenreId(0);
             setBrowsePage(1);
+            onSyncBrowseRoute?.(0, 1, sortBy);
           }}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
             selectedGenreId === 0
@@ -551,6 +570,7 @@ export function ExplorePage({
             onClick={() => {
               setSelectedGenreId(g.id);
               setBrowsePage(1);
+              onSyncBrowseRoute?.(g.id, 1, sortBy);
             }}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               selectedGenreId === g.id
@@ -595,10 +615,7 @@ export function ExplorePage({
                 key={`back-${step}`}
                 type="button"
                 disabled={browsePage <= 1}
-                onClick={() => {
-                  setBrowsePage((p) => Math.max(1, p - step));
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                onClick={() => goToPage(browsePage - step)}
                 aria-label={`Skip back ${step} pages`}
                 className="px-3 py-2 rounded-xl glass-control text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
               >
@@ -609,10 +626,7 @@ export function ExplorePage({
             <button
               type="button"
               disabled={browsePage <= 1}
-              onClick={() => {
-                setBrowsePage((p) => Math.max(1, p - 1));
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={() => goToPage(browsePage - 1)}
               className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
             >
               Previous
@@ -625,10 +639,7 @@ export function ExplorePage({
             <button
               type="button"
               disabled={browsePage >= browseTotalPages}
-              onClick={() => {
-                setBrowsePage((p) => Math.min(browseTotalPages, p + 1));
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={() => goToPage(browsePage + 1)}
               className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
             >
               Next
@@ -639,10 +650,7 @@ export function ExplorePage({
                 key={`fwd-${step}`}
                 type="button"
                 disabled={browsePage >= browseTotalPages}
-                onClick={() => {
-                  setBrowsePage((p) => Math.min(browseTotalPages, p + step));
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                onClick={() => goToPage(browsePage + step)}
                 aria-label={`Skip forward ${step} pages`}
                 className="px-3 py-2 rounded-xl glass-control text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
               >

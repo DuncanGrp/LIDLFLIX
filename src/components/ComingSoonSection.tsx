@@ -14,6 +14,7 @@ import { MediaKind, TmdbVideo } from '../types/tmdb';
 
 interface ComingSoonSectionProps {
   onSelectDetails: (mediaType: MediaKind, tmdbId: number) => void;
+  standalone?: boolean;
 }
 
 interface TrailerModalState {
@@ -23,7 +24,10 @@ interface TrailerModalState {
   error: string;
 }
 
-export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
+export function ComingSoonSection({
+  onSelectDetails,
+  standalone = false,
+}: ComingSoonSectionProps) {
   const { isInWatchlist, toggleWatchlist } = useLibrary();
 
   const [schedule, setSchedule] = useState<ComingSoonResponse | null>(null);
@@ -146,16 +150,25 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
   };
 
   return (
-    <section className="space-y-5" aria-labelledby="coming-soon-heading">
+    <section className="space-y-6" aria-labelledby="coming-soon-heading">
       {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-4">
         <div className="space-y-1">
-          <h2
-            id="coming-soon-heading"
-            className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight [text-wrap:balance]"
-          >
-            Coming Soon · Week Ahead
-          </h2>
+          {standalone ? (
+            <h1
+              id="coming-soon-heading"
+              className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight [text-wrap:balance]"
+            >
+              Coming Soon · Week Ahead
+            </h1>
+          ) : (
+            <h2
+              id="coming-soon-heading"
+              className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight [text-wrap:balance]"
+            >
+              Coming Soon · Week Ahead
+            </h2>
+          )}
           <p className="text-xs sm:text-sm text-[#94A3B8]">
             Movies and TV episodes scheduled across the next 7 days.
           </p>

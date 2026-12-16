@@ -6,7 +6,15 @@ import { useAccount } from '../context/AccountContext';
 import { useProfile } from '../context/ProfileContext';
 import { useWatchParty } from '../context/WatchPartyContext';
 
-export type NavTab = 'home' | 'platforms' | 'movies' | 'tv' | 'surprise' | 'search' | 'mylist';
+export type NavTab =
+  | 'home'
+  | 'platforms'
+  | 'movies'
+  | 'tv'
+  | 'coming-soon'
+  | 'surprise'
+  | 'search'
+  | 'mylist';
 
 interface NavbarProps {
   activeTab: NavTab;
@@ -92,6 +100,9 @@ export function Navbar({
           </button>
           <button type="button" onClick={() => onNavigateTab('tv')} className={linkClass('tv')}>
             TV Shows
+          </button>
+          <button type="button" onClick={() => onNavigateTab('coming-soon')} className={linkClass('coming-soon')}>
+            Coming Soon
           </button>
           <button type="button" onClick={() => onNavigateTab('surprise')} className={linkClass('surprise')}>
             Surprise Me
@@ -246,7 +257,7 @@ export function Navbar({
 
       {/* Mobile Compact Navigation Row */}
       <div className="md:hidden border-t border-white/10 px-5 py-2 flex items-center justify-between gap-3 overflow-x-auto">
-        {(['home', 'platforms', 'movies', 'tv', 'surprise', 'mylist', 'search'] as const).map((tab) => (
+        {(['home', 'platforms', 'movies', 'tv', 'coming-soon', 'surprise', 'mylist', 'search'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -263,11 +274,13 @@ export function Navbar({
                   ? 'Movies'
                   : tab === 'tv'
                     ? 'TV Shows'
-                    : tab === 'surprise'
-                      ? 'Surprise Me'
-                      : tab === 'mylist'
-                        ? 'My List'
-                        : 'Search'}
+                    : tab === 'coming-soon'
+                      ? 'Coming Soon'
+                      : tab === 'surprise'
+                        ? 'Surprise Me'
+                        : tab === 'mylist'
+                          ? 'My List'
+                          : 'Search'}
           </button>
         ))}
       </div>

@@ -50,6 +50,20 @@ export interface WatchPartyPlaybackEvent {
   title: string;
 }
 
+export interface WatchPartyReactionEvent {
+  id: string;
+  emoji: string;
+  displayName: string;
+  memberId: string;
+  sentAtMs: number;
+}
+
+export interface WatchPartyTypingEvent {
+  memberId: string;
+  displayName: string;
+  isTyping: boolean;
+}
+
 export type WatchPartyServerMessage =
   | {
       type: 'party:joined';
@@ -67,6 +81,14 @@ export type WatchPartyServerMessage =
   | {
       type: 'party:chat';
       message: WatchPartyChatMessage;
+    }
+  | {
+      type: 'party:reaction';
+      reaction: WatchPartyReactionEvent;
+    }
+  | {
+      type: 'party:typing';
+      typing: WatchPartyTypingEvent;
     }
   | {
       type: 'party:promoted';

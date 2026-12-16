@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -10,9 +11,11 @@ import type {
   WatchPartyChatMessage,
   WatchPartyMediaType,
   WatchPartyPlaybackEvent,
+  WatchPartyReactionEvent,
   WatchPartyRoomState,
   WatchPartyServerMessage,
   WatchPartySyncAction,
+  WatchPartyTypingEvent,
 } from '../types/watchParty';
 
 const LS_PARTY_NAME = 'lidlflix_party_name_v1';
@@ -81,6 +84,8 @@ interface WatchPartyContextValue {
   partyError: string | null;
   savedDisplayName: string;
   playbackSignal: { seq: number; event: WatchPartyPlaybackEvent } | null;
+  reactions: WatchPartyReactionEvent[];
+  typingDisplayNames: string[];
   isJoinModalOpen: boolean;
   prefillCode: string;
   openJoinModal: (code?: string) => void;
@@ -90,6 +95,8 @@ interface WatchPartyContextValue {
   joinRoom: (code: string, displayName: string) => Promise<WatchPartyRoomState>;
   leaveRoom: () => void;
   sendChat: (text: string) => void;
+  sendReaction: (emoji: string) => void;
+  sendTyping: (isTyping: boolean) => void;
   emitHostSync: (payload: HostSyncPayload) => void;
   transferHost: (targetMemberId: string) => void;
 }
@@ -124,6 +131,10 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     seq: number;
     event: WatchPartyPlaybackEvent;
   } | null>(null);
+  const [reactions, setReactions] = useState<WatchPartyReactionEvent[]>([]);
+  const [typingMap, setTypingMap] = useState<
+    Record<string, { displayName: string; expiresAtMs: number }>
+  >({});
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
   const [prefillCode, setPrefillCode] = useState('');
 
@@ -199,6 +210,23 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
             activeSessionRef.current.memberId = msg.memberId;
           }
           setPartyError(null);
+          if (!msg.isHost) {
+            playbackSeqRef.current += 1;
+            setPlaybackSignal({
+              seq: playbackSeqRef.current,
+              event: {
+                action: 'seek',
+                isPlaying: msg.room.isPlaying,
+                playbackSeconds: msg.room.playbackSeconds,
+                updatedAtMs: msg.room.updatedAtMs,
+                mediaType: msg.room.mediaType,
+                tmdbId: msg.room.tmdbId,
+                season: msg.room.season,
+                episode: msg.room.episode,
+                title: msg.room.title,
+              },
+            });
+          }
           return;
         }
 
@@ -267,6 +295,26 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
               ...prev,
               chatHistory: [...prev.chatHistory.slice(-99), incoming],
             };
+          });
+          return;
+        }
+
+        if (msg.type === 'party:reaction') {
+          const rx = msg.reaction;
+          setReactions((prev) => [...prev.slice(-29), rx]);
+          return;
+        }
+
+        if (msg.type === 'party:typing') {
+          const { memberId: tId, displayName: tName, isTyping } = msg.typing;
+          setTypingMap((prev) => {
+            const next = { ...prev };
+            if (isTyping) {
+              next[tId] = { displayName: tName, expiresAtMs: Date.now() + 3500 };
+            } else {
+              delete next[tId];
+            }
+            return next;
           });
           return;
         }
@@ -406,6 +454,34 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     [connectSocket]
   );
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setTypingMap((prev) => {
+        let changed = false;
+        const next: Record<string, { displayName: string; expiresAtMs: number }> = {};
+        for (const [id, entry] of Object.entries(prev)) {
+          if (entry.expiresAtMs > now) {
+            next[id] = entry;
+          } else {
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+      setReactions((prev) => {
+        const filtered = prev.filter((r) => now - r.sentAtMs < 3000);
+        return filtered.length !== prev.length ? filtered : prev;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const typingDisplayNames = useMemo(
+    () => Object.values(typingMap).map((t) => t.displayName),
+    [typingMap]
+  );
+
   const leaveRoom = useCallback(() => {
     manualCloseRef.current = true;
     const ws = wsRef.current;
@@ -424,6 +500,8 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     setMemberId(null);
     setIsHost(false);
     setPlaybackSignal(null);
+    setReactions([]);
+    setTypingMap({});
     setConnectionStatus('disconnected');
   }, [closeSocketOnly]);
 
@@ -437,6 +515,33 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
         type: 'party:chat',
         code: session.code,
         text: clean,
+      })
+    );
+  }, []);
+
+  const sendReaction = useCallback((emoji: string) => {
+    const clean = emoji.trim();
+    const ws = wsRef.current;
+    const session = activeSessionRef.current;
+    if (!clean || !ws || ws.readyState !== WebSocket.OPEN || !session) return;
+    ws.send(
+      JSON.stringify({
+        type: 'party:reaction',
+        code: session.code,
+        emoji: clean,
+      })
+    );
+  }, []);
+
+  const sendTyping = useCallback((isTyping: boolean) => {
+    const ws = wsRef.current;
+    const session = activeSessionRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN || !session) return;
+    ws.send(
+      JSON.stringify({
+        type: 'party:typing',
+        code: session.code,
+        isTyping,
       })
     );
   }, []);
@@ -496,6 +601,8 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     partyError,
     savedDisplayName,
     playbackSignal,
+    reactions,
+    typingDisplayNames,
     isJoinModalOpen,
     prefillCode,
     openJoinModal,
@@ -505,6 +612,8 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     joinRoom,
     leaveRoom,
     sendChat,
+    sendReaction,
+    sendTyping,
     emitHostSync,
     transferHost,
   };

@@ -21,11 +21,25 @@ import {
   writePreferredWatchRegion,
 } from '../utils/streamingPlatforms';
 
+interface PlatformsSyncState {
+  provider: string;
+  mediaType: MediaKind;
+  region: WatchRegionCode;
+  page: number;
+  genreId: number;
+  sortBy: string;
+  scope: 'exclusives' | 'all';
+}
+
 interface PlatformsPageProps {
   initialPlatformId?: string;
   initialMediaType?: MediaKind;
   initialRegion?: WatchRegionCode;
-  onSyncRoute?: (platformId: string, mediaType: MediaKind, region: WatchRegionCode) => void;
+  initialPage?: number;
+  initialGenreId?: number;
+  initialSortBy?: string;
+  initialScope?: 'exclusives' | 'all';
+  onSyncRoute?: (next: PlatformsSyncState) => void;
   onSelectDetails: (mediaType: MediaKind, tmdbId: number) => void;
   onWatch: (mediaType: MediaKind, tmdbId: number) => void;
 }
@@ -34,6 +48,10 @@ export function PlatformsPage({
   initialPlatformId = 'netflix',
   initialMediaType = 'movie',
   initialRegion,
+  initialPage = 1,
+  initialGenreId = 0,
+  initialSortBy = 'popularity.desc',
+  initialScope = 'exclusives',
   onSyncRoute,
   onSelectDetails,
   onWatch,
@@ -45,10 +63,12 @@ export function PlatformsPage({
   const [region, setRegion] = useState<WatchRegionCode>(
     () => initialRegion || readPreferredWatchRegion()
   );
-  const [selectedGenreId, setSelectedGenreId] = useState<number>(0);
-  const [sortBy, setSortBy] = useState<string>('popularity.desc');
-  const [catalogScope, setCatalogScope] = useState<'exclusives' | 'all'>('exclusives');
-  const [page, setPage] = useState<number>(1);
+  const [selectedGenreId, setSelectedGenreId] = useState<number>(initialGenreId || 0);
+  const [sortBy, setSortBy] = useState<string>(initialSortBy || 'popularity.desc');
+  const [catalogScope, setCatalogScope] = useState<'exclusives' | 'all'>(
+    initialScope || 'exclusives'
+  );
+  const [page, setPage] = useState<number>(() => Math.max(1, Math.min(500, initialPage || 1)));
   const [totalPages, setTotalPages] = useState<number>(1);
   const [totalResults, setTotalResults] = useState<number>(0);
   const [items, setItems] = useState<TmdbMediaSummary[]>([]);
@@ -59,24 +79,25 @@ export function PlatformsPage({
   const [reloadNonce, setReloadNonce] = useState<number>(0);
 
   useEffect(() => {
-    const resolved = getStreamingPlatformById(initialPlatformId).id;
-    setSelectedPlatformId(resolved);
-    setPage(1);
-  }, [initialPlatformId]);
-
-  useEffect(() => {
+    setSelectedPlatformId(getStreamingPlatformById(initialPlatformId).id);
     setMediaType(initialMediaType);
-    setSelectedGenreId(0);
-    setPage(1);
-  }, [initialMediaType]);
-
-  useEffect(() => {
     if (initialRegion) {
       setRegion(initialRegion);
       writePreferredWatchRegion(initialRegion);
-      setPage(1);
     }
-  }, [initialRegion]);
+    setSelectedGenreId(initialGenreId || 0);
+    setSortBy(initialSortBy || 'popularity.desc');
+    setCatalogScope(initialScope || 'exclusives');
+    setPage(Math.max(1, Math.min(500, initialPage || 1)));
+  }, [
+    initialGenreId,
+    initialMediaType,
+    initialPage,
+    initialPlatformId,
+    initialRegion,
+    initialScope,
+    initialSortBy,
+  ]);
 
   const activePlatform = useMemo(
     () => getStreamingPlatformById(selectedPlatformId),
@@ -204,38 +225,58 @@ export function PlatformsPage({
     selectedGenreId,
   ]);
 
+  const syncRoute = (overrides: Partial<PlatformsSyncState>) => {
+    onSyncRoute?.({
+      provider: overrides.provider ?? selectedPlatformId,
+      mediaType: overrides.mediaType ?? mediaType,
+      region: overrides.region ?? region,
+      page: overrides.page ?? page,
+      genreId: overrides.genreId ?? selectedGenreId,
+      sortBy: overrides.sortBy ?? sortBy,
+      scope: overrides.scope ?? catalogScope,
+    });
+  };
+
   const handleSelectPlatform = (platformId: string) => {
     setSelectedPlatformId(platformId);
     setPage(1);
-    onSyncRoute?.(platformId, mediaType, region);
+    syncRoute({ provider: platformId, page: 1 });
   };
 
   const handleSelectMediaType = (nextType: MediaKind) => {
     if (nextType === mediaType) return;
-    setMediaType(nextType);
-    setSelectedGenreId(0);
-    setSortBy((prev) =>
-      prev === 'primary_release_date.desc' || prev === 'first_air_date.desc'
+    const nextSort =
+      sortBy === 'primary_release_date.desc' || sortBy === 'first_air_date.desc'
         ? nextType === 'tv'
           ? 'first_air_date.desc'
           : 'primary_release_date.desc'
-        : prev
-    );
+        : sortBy;
+    setMediaType(nextType);
+    setSelectedGenreId(0);
+    setSortBy(nextSort);
     setPage(1);
-    onSyncRoute?.(selectedPlatformId, nextType, region);
+    syncRoute({ mediaType: nextType, genreId: 0, sortBy: nextSort, page: 1 });
   };
 
   const handleChangeRegion = (nextRegion: WatchRegionCode) => {
     setRegion(nextRegion);
     writePreferredWatchRegion(nextRegion);
     setPage(1);
-    onSyncRoute?.(selectedPlatformId, mediaType, nextRegion);
+    syncRoute({ region: nextRegion, page: 1 });
   };
 
   const handleResetFilters = () => {
     setSelectedGenreId(0);
     setSortBy('popularity.desc');
     setPage(1);
+    syncRoute({ genreId: 0, sortBy: 'popularity.desc', page: 1 });
+  };
+
+  const goToPage = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(totalPages, nextPage));
+    setPage(clamped);
+    syncRoute({ page: clamped });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -299,6 +340,7 @@ export function PlatformsPage({
               onClick={() => {
                 setCatalogScope('exclusives');
                 setPage(1);
+                syncRoute({ scope: 'exclusives', page: 1 });
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 catalogScope === 'exclusives'
@@ -315,6 +357,7 @@ export function PlatformsPage({
               onClick={() => {
                 setCatalogScope('all');
                 setPage(1);
+                syncRoute({ scope: 'all', page: 1 });
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 catalogScope === 'all'
@@ -348,8 +391,10 @@ export function PlatformsPage({
           <select
             value={sortBy}
             onChange={(e) => {
-              setSortBy(e.target.value);
+              const nextSort = e.target.value;
+              setSortBy(nextSort);
               setPage(1);
+              syncRoute({ sortBy: nextSort, page: 1 });
             }}
             aria-label="Sort catalog"
             className="px-3.5 py-2 rounded-xl glass-control bg-[#0F1420] text-xs font-medium text-white cursor-pointer"
@@ -458,6 +503,7 @@ export function PlatformsPage({
           onClick={() => {
             setSelectedGenreId(0);
             setPage(1);
+            syncRoute({ genreId: 0, page: 1 });
           }}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
             selectedGenreId === 0
@@ -474,6 +520,7 @@ export function PlatformsPage({
             onClick={() => {
               setSelectedGenreId(g.id);
               setPage(1);
+              syncRoute({ genreId: g.id, page: 1 });
             }}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               selectedGenreId === g.id
@@ -546,10 +593,7 @@ export function PlatformsPage({
                   key={`back-${step}`}
                   type="button"
                   disabled={page <= 1}
-                  onClick={() => {
-                    setPage((p) => Math.max(1, p - step));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
+                  onClick={() => goToPage(page - step)}
                   aria-label={`Skip back ${step} pages`}
                   className="px-3 py-2 rounded-xl glass-control text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
                 >
@@ -560,10 +604,7 @@ export function PlatformsPage({
               <button
                 type="button"
                 disabled={page <= 1}
-                onClick={() => {
-                  setPage((p) => Math.max(1, p - 1));
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                onClick={() => goToPage(page - 1)}
                 className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Previous
@@ -576,10 +617,7 @@ export function PlatformsPage({
               <button
                 type="button"
                 disabled={page >= totalPages}
-                onClick={() => {
-                  setPage((p) => Math.min(totalPages, p + 1));
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                onClick={() => goToPage(page + 1)}
                 className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Next
@@ -590,10 +628,7 @@ export function PlatformsPage({
                   key={`fwd-${step}`}
                   type="button"
                   disabled={page >= totalPages}
-                  onClick={() => {
-                    setPage((p) => Math.min(totalPages, p + step));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
+                  onClick={() => goToPage(page + step)}
                   aria-label={`Skip forward ${step} pages`}
                   className="px-3 py-2 rounded-xl glass-control text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
                 >

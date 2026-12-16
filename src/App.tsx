@@ -14,6 +14,7 @@ import { SiteConfigProvider, useSiteConfig } from './context/SiteConfigContext';
 import { LibraryProvider, useLibrary } from './context/LibraryContext';
 import { useWatchParty, WatchPartyProvider } from './context/WatchPartyContext';
 import { AdminPage } from './pages/AdminPage';
+import { ComingSoonPage } from './pages/ComingSoonPage';
 import { CustomWatchPage } from './pages/CustomWatchPage';
 import { ExplorePage } from './pages/ExplorePage';
 import { HomePage } from './pages/HomePage';
@@ -32,9 +33,19 @@ type AppRoute =
   | { view: 'landing' }
   | { view: 'profiles' }
   | { view: 'browse' }
-  | { view: 'platforms'; provider?: string; mediaType?: MediaKind; region?: WatchRegionCode }
-  | { view: 'movies'; genreId?: number }
-  | { view: 'tv'; genreId?: number }
+  | {
+      view: 'platforms';
+      provider?: string;
+      mediaType?: MediaKind;
+      region?: WatchRegionCode;
+      page?: number;
+      genreId?: number;
+      sortBy?: string;
+      scope?: 'exclusives' | 'all';
+    }
+  | { view: 'movies'; genreId?: number; page?: number; sortBy?: string }
+  | { view: 'tv'; genreId?: number; page?: number; sortBy?: string }
+  | { view: 'coming-soon' }
   | { view: 'surprise' }
   | { view: 'search'; query?: string }
   | { view: 'mylist' }
@@ -50,6 +61,12 @@ type AppRoute =
       episode?: number;
       partyCode?: string;
     };
+
+function parsePageParam(raw: string | null): number {
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < 1) return 1;
+  return Math.min(500, Math.floor(num));
+}
 
 function parseLocationToRoute(): AppRoute {
   const rawHash = window.location.hash;
@@ -112,15 +129,27 @@ function parseLocationToRoute(): AppRoute {
     const region = WATCH_REGIONS.some((r) => r.code === rawRegion)
       ? (rawRegion as WatchRegionCode)
       : undefined;
-    return { view: 'platforms', provider, mediaType, region };
+    const page = parsePageParam(params.get('page'));
+    const genreId = Number(params.get('genre')) || 0;
+    const sortBy = params.get('sort') || undefined;
+    const rawScope = params.get('scope');
+    const scope = rawScope === 'all' || rawScope === 'exclusives' ? rawScope : undefined;
+    return { view: 'platforms', provider, mediaType, region, page, genreId, sortBy, scope };
   }
   if (pathname.endsWith('/movies')) {
     const genreId = Number(params.get('genre')) || 0;
-    return { view: 'movies', genreId };
+    const page = parsePageParam(params.get('page'));
+    const sortBy = params.get('sort') || undefined;
+    return { view: 'movies', genreId, page, sortBy };
   }
   if (pathname.endsWith('/tv')) {
     const genreId = Number(params.get('genre')) || 0;
-    return { view: 'tv', genreId };
+    const page = parsePageParam(params.get('page'));
+    const sortBy = params.get('sort') || undefined;
+    return { view: 'tv', genreId, page, sortBy };
+  }
+  if (pathname.endsWith('/coming-soon')) {
+    return { view: 'coming-soon' };
   }
   if (pathname.endsWith('/surprise')) {
     return { view: 'surprise' };
@@ -151,13 +180,31 @@ function routeToHash(route: AppRoute): string {
       if (route.provider) qs.set('provider', route.provider);
       if (route.mediaType) qs.set('type', route.mediaType);
       if (route.region) qs.set('region', route.region);
+      if (route.genreId) qs.set('genre', String(route.genreId));
+      if (route.sortBy && route.sortBy !== 'popularity.desc') qs.set('sort', route.sortBy);
+      if (route.scope === 'all') qs.set('scope', 'all');
+      if (route.page && route.page > 1) qs.set('page', String(route.page));
       const query = qs.toString();
       return query ? `#/platforms?${query}` : '#/platforms';
     }
-    case 'movies':
-      return route.genreId ? `#/movies?genre=${route.genreId}` : '#/movies';
-    case 'tv':
-      return route.genreId ? `#/tv?genre=${route.genreId}` : '#/tv';
+    case 'movies': {
+      const qs = new URLSearchParams();
+      if (route.genreId) qs.set('genre', String(route.genreId));
+      if (route.sortBy && route.sortBy !== 'popularity.desc') qs.set('sort', route.sortBy);
+      if (route.page && route.page > 1) qs.set('page', String(route.page));
+      const query = qs.toString();
+      return query ? `#/movies?${query}` : '#/movies';
+    }
+    case 'tv': {
+      const qs = new URLSearchParams();
+      if (route.genreId) qs.set('genre', String(route.genreId));
+      if (route.sortBy && route.sortBy !== 'popularity.desc') qs.set('sort', route.sortBy);
+      if (route.page && route.page > 1) qs.set('page', String(route.page));
+      const query = qs.toString();
+      return query ? `#/tv?${query}` : '#/tv';
+    }
+    case 'coming-soon':
+      return '#/coming-soon';
     case 'surprise':
       return '#/surprise';
     case 'search':
@@ -230,6 +277,7 @@ function LidlflixRouterShell() {
       else if (tab === 'platforms') navigate({ view: 'platforms' });
       else if (tab === 'movies') navigate({ view: 'movies', genreId: 0 });
       else if (tab === 'tv') navigate({ view: 'tv', genreId: 0 });
+      else if (tab === 'coming-soon') navigate({ view: 'coming-soon' });
       else if (tab === 'surprise') navigate({ view: 'surprise' });
       else if (tab === 'search') navigate({ view: 'search', query: '' });
       else if (tab === 'mylist') navigate({ view: 'mylist' });
@@ -567,13 +615,15 @@ function LidlflixRouterShell() {
         ? 'movies'
         : route.view === 'tv' || route.view === 'tv-details'
           ? 'tv'
-          : route.view === 'surprise'
-            ? 'surprise'
-            : route.view === 'search'
-              ? 'search'
-              : route.view === 'mylist'
-                ? 'mylist'
-                : 'home';
+          : route.view === 'coming-soon'
+            ? 'coming-soon'
+            : route.view === 'surprise'
+              ? 'surprise'
+              : route.view === 'search'
+                ? 'search'
+                : route.view === 'mylist'
+                  ? 'mylist'
+                  : 'home';
 
   return (
     <div className="min-h-screen relative text-[#F8FAFC] flex flex-col">
@@ -627,12 +677,18 @@ function LidlflixRouterShell() {
             initialPlatformId={route.provider}
             initialMediaType={route.mediaType}
             initialRegion={route.region}
-            onSyncRoute={(provider, mediaType, region) =>
-              navigate({ view: 'platforms', provider, mediaType, region }, true)
-            }
+            initialPage={route.page}
+            initialGenreId={route.genreId}
+            initialSortBy={route.sortBy}
+            initialScope={route.scope}
+            onSyncRoute={(next) => navigate({ view: 'platforms', ...next }, true)}
             onSelectDetails={handleSelectDetails}
             onWatch={(kind, id) => handleWatch(kind, id)}
           />
+        )}
+
+        {route.view === 'coming-soon' && (
+          <ComingSoonPage onSelectDetails={handleSelectDetails} />
         )}
 
         {route.view === 'surprise' && (
@@ -649,7 +705,17 @@ function LidlflixRouterShell() {
           <ExplorePage
             mode={route.view}
             initialGenreId={route.view === 'movies' || route.view === 'tv' ? route.genreId : 0}
+            initialPage={route.view === 'movies' || route.view === 'tv' ? route.page : 1}
+            initialSortBy={
+              route.view === 'movies' || route.view === 'tv' ? route.sortBy : 'popularity.desc'
+            }
             initialQuery={route.view === 'search' ? route.query : ''}
+            onSyncBrowseRoute={
+              route.view === 'movies' || route.view === 'tv'
+                ? (genreId, page, sortBy) =>
+                    navigate({ view: route.view, genreId, page, sortBy }, true)
+                : undefined
+            }
             onSelectDetails={handleSelectDetails}
             onWatch={(kind, id) => handleWatch(kind, id)}
           />
@@ -740,6 +806,13 @@ function LidlflixRouterShell() {
               className="hover:text-white cursor-pointer"
             >
               TV Shows
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'coming-soon' })}
+              className="hover:text-white cursor-pointer"
+            >
+              Coming Soon
             </button>
             <button
               type="button"

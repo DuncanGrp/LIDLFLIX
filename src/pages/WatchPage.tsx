@@ -5,8 +5,10 @@ import {
   Bookmark,
   Check,
   Flag,
+  Play,
   RotateCw,
   Users,
+  X,
 } from 'lucide-react';
 import { CommentsSection } from '../components/CommentsSection';
 import { LidlflixPlayerControls, PlayerTrackOption } from '../components/LidlflixPlayerControls';
@@ -124,14 +126,18 @@ export function WatchPage({
 }: WatchPageProps) {
   const { isInWatchlist, toggleWatchlist, getHistoryEntry, saveWatchProgress } = useLibrary();
   const { setWatchingActivity } = usePresence();
-  const { room, isHost, playbackSignal, emitHostSync } = useWatchParty();
+  const { room, isHost, playbackSignal, emitHostSync, reactions, sendReaction } =
+    useWatchParty();
 
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const recordedStatKeyRef = useRef<string>('');
 
   const [showPartySetup, setShowPartySetup] = useState(false);
+  const [showMobileSheet, setShowMobileSheet] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [guestNeedsGesture, setGuestNeedsGesture] = useState(false);
+  const [syncBanner, setSyncBanner] = useState<{ id: number; message: string } | null>(null);
   const [movie, setMovie] = useState<TmdbMovieDetails | null>(null);
   const [tv, setTv] = useState<TmdbTvDetails | null>(null);
   const [seasonData, setSeasonData] = useState<TmdbSeasonDetails | null>(null);
@@ -200,7 +206,7 @@ export function WatchPage({
 
   // Capture initial resume timestamp when switching media/episode (or matching active Watch Party / track reload timestamp)
   const initialSeekSeconds = useMemo(() => {
-    if (trackSeekOverride !== null && trackSeekOverride > 5) {
+    if (trackSeekOverride !== null && trackSeekOverride > 0) {
       return Math.floor(trackSeekOverride);
     }
     if (
@@ -209,10 +215,10 @@ export function WatchPage({
       room.mediaType === iframeTarget.mediaType &&
       room.tmdbId === iframeTarget.tmdbId &&
       (room.mediaType === 'movie' ||
-        (room.season === iframeTarget.season && room.episode === iframeTarget.episode)) &&
-      room.playbackSeconds > 5
+        (room.season === iframeTarget.season && room.episode === iframeTarget.episode))
     ) {
-      return Math.floor(room.playbackSeconds);
+      const elapsed = room.isPlaying ? Math.max(0, (Date.now() - room.updatedAtMs) / 1000) : 0;
+      return Math.max(0, Math.floor(room.playbackSeconds + elapsed));
     }
     if (!historyEntry || historyEntry.completed) return 0;
     if (mediaType === 'tv') {
@@ -226,13 +232,15 @@ export function WatchPage({
       return 0;
     }
     return historyEntry.progressSeconds > 10 ? Math.floor(historyEntry.progressSeconds) : 0;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    iframeTarget.mediaType,
-    iframeTarget.tmdbId,
-    iframeTarget.season,
+    historyEntry,
     iframeTarget.episode,
-    iframeTarget.reloadNonce,
+    iframeTarget.mediaType,
+    iframeTarget.season,
+    iframeTarget.tmdbId,
+    isHost,
+    mediaType,
+    room,
     trackSeekOverride,
   ]);
 
@@ -680,7 +688,6 @@ export function WatchPage({
       lastSyncedRoomCodeRef.current = room?.code || null;
       return;
     }
-    if (lastSyncedRoomCodeRef.current === room.code) return;
     if (
       room.mediaType === mediaType &&
       room.tmdbId === tmdbId &&
@@ -692,13 +699,77 @@ export function WatchPage({
     }
   }, [applyRemoteStateToIframe, episode, isHost, mediaType, room, season, tmdbId]);
 
+  // Sync on ready as soon as playerReady flips
+  useEffect(() => {
+    if (!playerReady || !room || isHost) return;
+    const elapsed = room.isPlaying ? Math.max(0, (Date.now() - room.updatedAtMs) / 1000) : 0;
+    const target = Math.max(0, room.playbackSeconds + elapsed);
+    applyRemoteStateToIframe(room.isPlaying, target, true);
+  }, [applyRemoteStateToIframe, isHost, playerReady, room]);
+
+  // Prompt guest if browser autoplay is blocked
+  useEffect(() => {
+    if (!room || isHost) {
+      setGuestNeedsGesture(false);
+      return;
+    }
+    if (!room.isPlaying || isPlaying) {
+      setGuestNeedsGesture(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      if (room && !isHost && room.isPlaying && !isPlayingRef.current) {
+        setGuestNeedsGesture(true);
+      }
+    }, 1800);
+
+    return () => window.clearTimeout(timer);
+  }, [isHost, isPlaying, playerReady, room]);
+
+  const handleGuestTapToPlay = useCallback(() => {
+    setGuestNeedsGesture(false);
+    if (!room) return;
+    const elapsed = room.isPlaying ? Math.max(0, (Date.now() - room.updatedAtMs) / 1000) : 0;
+    const liveTarget = Math.max(0, Math.floor(room.playbackSeconds + elapsed));
+    currentTimeRef.current = liveTarget;
+    setCurrentTime(liveTarget);
+    setPlayerReady(true);
+    setIsPlaying(true);
+    sendCineSrcCommand(iframeRef.current, 'seek', [liveTarget]);
+    sendCineSrcCommand(iframeRef.current, 'play');
+  }, [room]);
+
   useEffect(() => {
     if (!playbackSignal || isHost) return;
     const ev = playbackSignal.event;
     if (ev.mediaType !== mediaType || ev.tmdbId !== tmdbId) return;
     if (ev.mediaType === 'tv' && (ev.season !== season || ev.episode !== episode)) return;
     applyRemoteStateToIframe(ev.isPlaying, ev.playbackSeconds, ev.action === 'seek');
+
+    let banner = '';
+    if (ev.action === 'play') banner = 'Host started playback';
+    else if (ev.action === 'pause') banner = 'Host paused stream';
+    else if (ev.action === 'seek') {
+      const mins = Math.floor(ev.playbackSeconds / 60);
+      const secs = String(Math.floor(ev.playbackSeconds % 60)).padStart(2, '0');
+      banner = `Host jumped to ${mins}:${secs}`;
+    } else if (ev.action === 'change-media') {
+      banner =
+        ev.mediaType === 'tv'
+          ? `Host switched episode to S${String(ev.season).padStart(2, '0')}E${String(ev.episode).padStart(2, '0')}`
+          : `Host selected ${ev.title}`;
+    }
+    if (banner) {
+      setSyncBanner({ id: Date.now(), message: banner });
+    }
   }, [applyRemoteStateToIframe, episode, isHost, mediaType, playbackSignal, season, tmdbId]);
+
+  useEffect(() => {
+    if (!syncBanner) return;
+    const t = window.setTimeout(() => setSyncBanner(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [syncBanner]);
 
   // Periodic host heartbeat so guests stay aligned even after buffering
   useEffect(() => {
@@ -1392,6 +1463,55 @@ export function WatchPage({
                 handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
               }
             />
+
+            {/* Sync Status Banner */}
+            {syncBanner && (
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none transition-all duration-300">
+                <div className="glass-elevated border border-white/25 rounded-2xl px-4 py-2 flex items-center gap-2.5 shadow-2xl backdrop-blur-xl">
+                  <span className="w-2 h-2 rounded-full bg-[#FFF000] animate-ping" />
+                  <span className="text-xs font-semibold text-white tracking-wide">
+                    {syncBanner.message}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Floating Reactions Lane */}
+            {reactions.length > 0 && (
+              <div className="absolute right-4 bottom-20 z-30 pointer-events-none flex flex-col items-end gap-2 overflow-hidden max-h-[300px]">
+                {reactions.slice(-6).map((rx) => (
+                  <div
+                    key={rx.id}
+                    className="animate-float-fade flex items-center gap-1.5 px-3 py-1.5 rounded-2xl glass-elevated border border-white/20 text-xs font-semibold text-white shadow-xl backdrop-blur-xl"
+                  >
+                    <span className="text-xl leading-none">{rx.emoji}</span>
+                    <span className="text-[11px] text-[#CBD5E1] max-w-[90px] truncate">
+                      {rx.displayName}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Tap to Play & Sync Overlay (Unlocks Autoplay Without Refresh) */}
+            {guestNeedsGesture && room && !isHost && (
+              <div
+                className="absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-3.5 cursor-pointer select-none"
+                onClick={handleGuestTapToPlay}
+              >
+                <div className="w-16 h-16 rounded-full glass-gold flex items-center justify-center text-[#07090F] shadow-[0_0_30px_rgba(255,240,0,0.5)] transition-transform hover:scale-105 active:scale-95">
+                  <Play className="w-8 h-8 fill-current translate-x-0.5" />
+                </div>
+                <div className="space-y-1">
+                  <p className="font-display text-lg font-bold text-white">
+                    Tap to Play &amp; Sync
+                  </p>
+                  <p className="text-xs text-[#CBD5E1] max-w-xs leading-relaxed">
+                    Your host is streaming live. Tap once to unmute and start playback in sync.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* CineSRC Server Switcher & Quick Controls Bar Under Player */}
@@ -1418,10 +1538,53 @@ export function WatchPage({
             }
             onReportStream={() => setShowReportModal(true)}
           />
+
+          {/* Mobile Watch Together Action Bar */}
+          {room && (
+            <div className="lg:hidden rounded-2xl glass-elevated border border-white/20 p-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex items-center gap-2.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FFF000] shrink-0 animate-pulse" />
+                <div className="min-w-0">
+                  <p className="font-mono text-xs font-bold text-white tracking-wider truncate">
+                    ROOM {room.code}
+                  </p>
+                  <p className="text-[11px] text-[#94A3B8] truncate">
+                    {room.members.length} {room.members.length === 1 ? 'viewer' : 'viewers'} ·{' '}
+                    {isHost ? 'Host' : 'Guest'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1">
+                  {(['❤️', '🔥', '😂', '🍿'] as const).map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => sendReaction(emoji)}
+                      className="w-8 h-8 rounded-xl glass-control flex items-center justify-center text-sm cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+                      aria-label={`Send ${emoji} reaction`}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowMobileSheet(true)}
+                  className="px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
+                >
+                  Chat &amp; Viewers
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
+        {/* Desktop Side-by-Side Theater Dock */}
         {(room || showPartySetup) && (
-          <div className="lg:col-span-4">
+          <div className="hidden lg:block lg:col-span-4 sticky top-20">
             <WatchTogetherPanel
               mediaType={mediaType}
               tmdbId={tmdbId}
@@ -1446,6 +1609,55 @@ export function WatchPage({
           </div>
         )}
       </div>
+
+      {/* Mobile Slide-Up Bottom Sheet Drawer */}
+      {(showMobileSheet || (showPartySetup && !room)) && (
+        <div
+          className="lg:hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex flex-col justify-end p-0"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => {
+            setShowMobileSheet(false);
+            setShowPartySetup(false);
+          }}
+        >
+          <div
+            className="w-full max-h-[85vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <WatchTogetherPanel
+              isMobileSheet
+              onCloseMobileSheet={() => {
+                setShowMobileSheet(false);
+                setShowPartySetup(false);
+              }}
+              mediaType={mediaType}
+              tmdbId={tmdbId}
+              season={displayEpisodeMeta.season}
+              episode={displayEpisodeMeta.episode}
+              title={activeTitle}
+              currentTimeSeconds={currentTime}
+              isPlaying={isPlaying}
+              onResyncGuest={handleResyncGuest}
+              onJoinedRoom={(joined) => {
+                setShowMobileSheet(false);
+                setShowPartySetup(false);
+                onChangeWatchTarget(
+                  joined.mediaType,
+                  joined.tmdbId,
+                  joined.mediaType === 'tv' ? joined.season : undefined,
+                  joined.mediaType === 'tv' ? joined.episode : undefined,
+                  true
+                );
+              }}
+              onCloseSetup={() => {
+                setShowMobileSheet(false);
+                setShowPartySetup(false);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Movie or Episode Information Underneath */}
       <section className="glass-surface rounded-2xl p-6 space-y-3">
