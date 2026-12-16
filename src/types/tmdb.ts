@@ -132,6 +132,8 @@ export interface TmdbTvDetails extends TmdbMediaSummary {
   };
   recommendations?: TmdbPaginatedResponse<TmdbMediaSummary>;
   similar?: TmdbPaginatedResponse<TmdbMediaSummary>;
+  next_episode_to_air?: TmdbEpisode | null;
+  last_episode_to_air?: TmdbEpisode | null;
 }
 
 export interface TmdbEpisode {

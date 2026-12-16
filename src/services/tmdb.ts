@@ -527,16 +527,206 @@ export interface ComingSoonResponse {
   days: ComingSoonDayGroup[];
 }
 
+async function buildComingSoonWeekFallback(startDate: string): Promise<ComingSoonResponse> {
+  const [yearNum, monthNum, dayNum] = startDate.split('-').map(Number);
+  const baseUtcMs = Date.UTC(yearNum, monthNum - 1, dayNum);
+  const weekdayFmt = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' });
+  const shortWeekdayFmt = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
+  const dateFmt = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+
+  const dayMeta: Array<{
+    date: string;
+    dayLabel: string;
+    shortDayLabel: string;
+    formattedDate: string;
+  }> = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(baseUtcMs + i * 86400 * 1000);
+    const iso = d.toISOString().slice(0, 10);
+    dayMeta.push({
+      date: iso,
+      dayLabel: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : weekdayFmt.format(d),
+      shortDayLabel: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : shortWeekdayFmt.format(d),
+      formattedDate: dateFmt.format(d),
+    });
+  }
+
+  const endDate = dayMeta[dayMeta.length - 1].date;
+  const dayKeySet = new Set(dayMeta.map((d) => d.date));
+
+  const safeList = (url: string) =>
+    apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(url, 10 * 60 * 1000)
+      .then((res) => res.results || [])
+      .catch(() => [] as TmdbMediaSummary[]);
+
+  const [
+    moviesPage1,
+    moviesPage2,
+    upcomingPool,
+    tvOnAirPage1,
+    tvOnAirPage2,
+    tvNewSeriesWindow,
+  ] = await Promise.all([
+    safeList(
+      `/api/tmdb/discover/movie?primary_release_date.gte=${encodeURIComponent(startDate)}&primary_release_date.lte=${encodeURIComponent(endDate)}&sort_by=popularity.desc&page=1`
+    ),
+    safeList(
+      `/api/tmdb/discover/movie?primary_release_date.gte=${encodeURIComponent(startDate)}&primary_release_date.lte=${encodeURIComponent(endDate)}&sort_by=popularity.desc&page=2`
+    ),
+    safeList('/api/tmdb/movie/list/upcoming?page=1'),
+    safeList('/api/tmdb/tv/list/on_the_air?page=1'),
+    safeList('/api/tmdb/tv/list/on_the_air?page=2'),
+    safeList(
+      `/api/tmdb/discover/tv?first_air_date.gte=${encodeURIComponent(startDate)}&first_air_date.lte=${encodeURIComponent(endDate)}&sort_by=popularity.desc&page=1`
+    ),
+  ]);
+
+  const dayBuckets = new Map<string, ComingSoonItem[]>();
+  for (const meta of dayMeta) {
+    dayBuckets.set(meta.date, []);
+  }
+  const seenKeys = new Set<string>();
+
+  for (const m of [...moviesPage1, ...moviesPage2, ...upcomingPool]) {
+    const relDate = typeof m.release_date === 'string' ? m.release_date.slice(0, 10) : '';
+    if (!relDate || !dayKeySet.has(relDate)) continue;
+    if (!m.poster_path && !m.backdrop_path) continue;
+    const dedupeKey = `movie_${m.id}`;
+    if (seenKeys.has(dedupeKey)) continue;
+    seenKeys.add(dedupeKey);
+
+    dayBuckets.get(relDate)?.push({
+      tmdbId: m.id,
+      mediaType: 'movie',
+      title: m.title || m.original_title || 'Untitled Movie',
+      overview: m.overview || '',
+      posterPath: m.poster_path || null,
+      backdropPath: m.backdrop_path || null,
+      releaseDate: relDate,
+      popularity: typeof m.popularity === 'number' ? m.popularity : 0,
+      voteAverage: typeof m.vote_average === 'number' ? m.vote_average : 0,
+      genreIds: Array.isArray(m.genre_ids) ? m.genre_ids : [],
+    });
+  }
+
+  const tvCandidatesMap = new Map<number, TmdbMediaSummary>();
+  for (const tv of [...tvNewSeriesWindow, ...tvOnAirPage1, ...tvOnAirPage2]) {
+    if (!tv || !tv.id) continue;
+    if (!tv.poster_path && !tv.backdrop_path) continue;
+    const prev = tvCandidatesMap.get(tv.id);
+    if (!prev || (tv.popularity || 0) > (prev.popularity || 0)) {
+      tvCandidatesMap.set(tv.id, tv);
+    }
+  }
+
+  const topTvCandidates = Array.from(tvCandidatesMap.values())
+    .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+    .slice(0, 28);
+
+  const tvDetails = await Promise.all(
+    topTvCandidates.map((cand) =>
+      getTvDetails(cand.id)
+        .then((detail) => ({ cand, detail }))
+        .catch(() => ({ cand, detail: null }))
+    )
+  );
+
+  for (const { cand, detail } of tvDetails) {
+    if (!detail) continue;
+    const dedupeKey = `tv_${detail.id || cand.id}`;
+    if (seenKeys.has(dedupeKey)) continue;
+
+    const nextEp = detail.next_episode_to_air;
+    const lastEp = detail.last_episode_to_air;
+    const nextDate = typeof nextEp?.air_date === 'string' ? nextEp.air_date.slice(0, 10) : '';
+    const lastDate = typeof lastEp?.air_date === 'string' ? lastEp.air_date.slice(0, 10) : '';
+    const firstAir =
+      typeof detail.first_air_date === 'string' ? detail.first_air_date.slice(0, 10) : '';
+
+    let matchedDate = '';
+    let matchedEp: TmdbTvDetails['next_episode_to_air'] = null;
+
+    if (nextDate && dayKeySet.has(nextDate)) {
+      matchedDate = nextDate;
+      matchedEp = nextEp;
+    } else if (lastDate && dayKeySet.has(lastDate) && lastDate === startDate) {
+      matchedDate = lastDate;
+      matchedEp = lastEp;
+    } else if (firstAir && dayKeySet.has(firstAir)) {
+      matchedDate = firstAir;
+      matchedEp = {
+        id: 0,
+        air_date: firstAir,
+        season_number: 1,
+        episode_number: 1,
+        name: 'Series Premiere',
+        overview: '',
+        still_path: null,
+        runtime: null,
+        vote_average: 0,
+      };
+    }
+
+    if (!matchedDate) continue;
+    seenKeys.add(dedupeKey);
+
+    const seasonNum = typeof matchedEp?.season_number === 'number' ? matchedEp.season_number : 1;
+    const episodeNum =
+      typeof matchedEp?.episode_number === 'number' ? matchedEp.episode_number : 1;
+
+    dayBuckets.get(matchedDate)?.push({
+      tmdbId: detail.id || cand.id,
+      mediaType: 'tv',
+      title: detail.name || detail.original_name || cand.name || 'Untitled Series',
+      overview: detail.overview || cand.overview || '',
+      posterPath: detail.poster_path || cand.poster_path || null,
+      backdropPath: detail.backdrop_path || cand.backdrop_path || null,
+      releaseDate: matchedDate,
+      popularity: typeof detail.popularity === 'number' ? detail.popularity : cand.popularity || 0,
+      voteAverage:
+        typeof detail.vote_average === 'number' ? detail.vote_average : cand.vote_average || 0,
+      genreIds: Array.isArray(cand.genre_ids) ? cand.genre_ids : [],
+      episodeInfo: {
+        seasonNumber: seasonNum,
+        episodeNumber: episodeNum,
+        episodeName: (matchedEp?.name || '').trim(),
+        isPremiere: seasonNum === 1 && episodeNum === 1,
+        isSeasonPremiere: seasonNum > 1 && episodeNum === 1,
+      },
+    });
+  }
+
+  return {
+    startDate,
+    endDate,
+    days: dayMeta.map((meta) => ({
+      ...meta,
+      items: (dayBuckets.get(meta.date) || [])
+        .sort((a, b) => b.popularity - a.popularity)
+        .slice(0, 20),
+    })),
+  };
+}
+
 export async function getComingSoonWeek(): Promise<ComingSoonResponse> {
   const now = new Date();
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   const startDate = `${y}-${m}-${d}`;
-  return apiGet<ComingSoonResponse>(
-    `/api/tmdb/coming-soon?startDate=${encodeURIComponent(startDate)}`,
-    10 * 60 * 1000
-  );
+  const url = `/api/tmdb/coming-soon?startDate=${encodeURIComponent(startDate)}`;
+
+  try {
+    return await apiGet<ComingSoonResponse>(url, 10 * 60 * 1000);
+  } catch {
+    const fallback = await buildComingSoonWeekFallback(startDate);
+    clientCache.set(url, { data: fallback, expiresAt: Date.now() + 10 * 60 * 1000 });
+    return fallback;
+  }
 }
 
 export async function getTitleTrailer(
