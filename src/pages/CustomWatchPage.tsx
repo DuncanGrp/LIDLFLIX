@@ -58,6 +58,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   const [playbackRate, setPlaybackRate] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [videoError, setVideoError] = useState(false);
+  const [introDismissed, setIntroDismissed] = useState(false);
 
   const [subtitleTracks, setSubtitleTracks] = useState<PlayerTrackOption[]>([
     { id: 'off', label: 'Off' },
@@ -90,6 +91,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
     setDuration(0);
     setPlaybackRate(1);
     setVideoError(false);
+    setIntroDismissed(false);
     setSelectedSubtitleId('off');
     setSelectedAudioId('default');
   }, [safeStreamUrl]);
@@ -419,6 +421,26 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
                 audioEmptyNote="This video file uses a single default audio track."
                 playbackRate={playbackRate}
                 onChangePlaybackRate={handleChangePlaybackRate}
+                activeSkipSegment={
+                  item.mediaType === 'tv' &&
+                  !introDismissed &&
+                  currentTime >= 1 &&
+                  currentTime < 150 &&
+                  duration > 240
+                    ? {
+                        type: 'intro',
+                        label: 'Skip Intro (+85s)',
+                        startSeconds: currentTime,
+                        endSeconds: Math.min(duration - 10, currentTime + 85),
+                        isApproximate: true,
+                      }
+                    : null
+                }
+                onSkipSegment={() => {
+                  setIntroDismissed(true);
+                  handleSeekTo(Math.min(duration - 10, currentTime + 85));
+                }}
+                onDismissSkipSegment={() => setIntroDismissed(true)}
               />
             )}
           </>

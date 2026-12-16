@@ -751,6 +751,211 @@ async function startServer() {
     })
   );
 
+  // Skip Intro / Recap / Outro timestamps (TheIntroDB v4 + IntroDB.app)
+  app.get(
+    '/api/intro',
+    asyncRoute(async (req, res) => {
+      const mediaType = req.query.mediaType === 'tv' ? 'tv' : 'movie';
+      const tmdbId = parsePositiveInt(
+        typeof req.query.tmdbId === 'string' ? req.query.tmdbId : undefined
+      );
+      if (!tmdbId) {
+        res.status(400).json({ error: 'Invalid TMDB ID.', segments: [] });
+        return;
+      }
+
+      const season =
+        mediaType === 'tv'
+          ? parsePositiveInt(
+              typeof req.query.season === 'string' ? req.query.season : '1',
+              200
+            ) ?? 1
+          : 0;
+      const episode =
+        mediaType === 'tv'
+          ? parsePositiveInt(
+              typeof req.query.episode === 'string' ? req.query.episode : '1',
+              2000
+            ) ?? 1
+          : 0;
+
+      const cacheKey = `intro:${mediaType}:${tmdbId}:s${season}:e${episode}`;
+      const cached = getFromCache(cacheKey);
+      if (cached !== null) {
+        res.json(cached);
+        return;
+      }
+
+      interface NormalizedSkipSegment {
+        type: 'recap' | 'intro' | 'outro';
+        label: string;
+        startSeconds: number;
+        endSeconds: number;
+        source: 'database';
+      }
+
+      const fetchWithTimeout = async (url: string, timeoutMs = 3500) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const response = await fetch(url, {
+            headers: { Accept: 'application/json' },
+            signal: controller.signal,
+          });
+          if (!response.ok) return null;
+          return (await response.json()) as Record<string, unknown>;
+        } catch {
+          return null;
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+
+      const theIntroDbUrl =
+        mediaType === 'tv'
+          ? `https://api.theintrodb.org/v4/media?tmdb_id=${tmdbId}&season=${season}&episode=${episode}`
+          : `https://api.theintrodb.org/v4/media?tmdb_id=${tmdbId}`;
+
+      // Resolve IMDb ID via TMDB external_ids if available so IntroDB.app can also be queried
+      const getImdbId = async (): Promise<string | null> => {
+        try {
+          const ext = (await fetchTmdb(
+            `/${mediaType}/${tmdbId}/external_ids`,
+            {},
+            24 * 60 * 60 * 1000
+          )) as { imdb_id?: string | null };
+          return ext?.imdb_id && /^tt\d+$/i.test(ext.imdb_id) ? ext.imdb_id : null;
+        } catch {
+          return null;
+        }
+      };
+
+      const [theIntroData, imdbId] = await Promise.all([
+        fetchWithTimeout(theIntroDbUrl),
+        getImdbId(),
+      ]);
+
+      const introDbAppUrl = imdbId
+        ? mediaType === 'tv'
+          ? `https://api.introdb.app/segments?imdb_id=${encodeURIComponent(imdbId)}&season=${season}&episode=${episode}`
+          : `https://api.introdb.app/segments?imdb_id=${encodeURIComponent(imdbId)}&is_movie=true`
+        : null;
+
+      const introDbAppData = introDbAppUrl ? await fetchWithTimeout(introDbAppUrl) : null;
+
+      const segmentMap = new Map<'recap' | 'intro' | 'outro', NormalizedSkipSegment>();
+
+      const registerSegment = (
+        type: 'recap' | 'intro' | 'outro',
+        label: string,
+        startSeconds: number,
+        endSeconds: number
+      ) => {
+        if (
+          !Number.isFinite(startSeconds) ||
+          !Number.isFinite(endSeconds) ||
+          startSeconds < 0 ||
+          endSeconds <= startSeconds + 2
+        ) {
+          return;
+        }
+        if (!segmentMap.has(type)) {
+          segmentMap.set(type, {
+            type,
+            label,
+            startSeconds: Math.round(startSeconds * 10) / 10,
+            endSeconds: Math.round(endSeconds * 10) / 10,
+            source: 'database',
+          });
+        }
+      };
+
+      // 1. Parse recap and intro first (TheIntroDB v4 -> IntroDB.app fallback)
+      if (theIntroData) {
+        const parseMsList = (
+          key: string,
+          type: 'recap' | 'intro',
+          label: string
+        ) => {
+          const arr = theIntroData[key];
+          if (!Array.isArray(arr) || arr.length === 0) return;
+          const first = arr[0] as { start_ms?: number | null; end_ms?: number | null };
+          if (typeof first?.start_ms === 'number' && typeof first?.end_ms === 'number') {
+            registerSegment(type, label, first.start_ms / 1000, first.end_ms / 1000);
+          }
+        };
+        parseMsList('recap', 'recap', 'Skip Recap');
+        parseMsList('intro', 'intro', 'Skip Intro');
+      }
+
+      const parseAppSeg = (
+        key: string,
+        type: 'recap' | 'intro' | 'outro',
+        label: string
+      ) => {
+        if (!introDbAppData) return;
+        const seg = introDbAppData[key] as
+          | { start_sec?: number; end_sec?: number; start_ms?: number; end_ms?: number }
+          | null
+          | undefined;
+        if (!seg) return;
+        const start =
+          typeof seg.start_sec === 'number'
+            ? seg.start_sec
+            : typeof seg.start_ms === 'number'
+              ? seg.start_ms / 1000
+              : NaN;
+        const end =
+          typeof seg.end_sec === 'number'
+            ? seg.end_sec
+            : typeof seg.end_ms === 'number'
+              ? seg.end_ms / 1000
+              : NaN;
+        registerSegment(type, label, start, end);
+      };
+
+      parseAppSeg('recap', 'recap', 'Skip Recap');
+      parseAppSeg('intro', 'intro', 'Skip Intro');
+
+      // 2. Parse end credits (prefer IntroDB.app outro, fallback to TheIntroDB last credits block after intro)
+      parseAppSeg('outro', 'outro', 'Skip Credits');
+      if (!segmentMap.has('outro') && theIntroData && Array.isArray(theIntroData.credits)) {
+        const introEnd = segmentMap.get('intro')?.endSeconds ?? 0;
+        const creditsArr = theIntroData.credits as Array<{
+          start_ms?: number | null;
+          end_ms?: number | null;
+        }>;
+        const validEndCredits = [...creditsArr]
+          .reverse()
+          .find(
+            (c) =>
+              typeof c?.start_ms === 'number' &&
+              typeof c?.end_ms === 'number' &&
+              c.start_ms / 1000 >= Math.max(300, introEnd + 60)
+          );
+        if (
+          validEndCredits &&
+          typeof validEndCredits.start_ms === 'number' &&
+          typeof validEndCredits.end_ms === 'number'
+        ) {
+          registerSegment(
+            'outro',
+            'Skip Credits',
+            validEndCredits.start_ms / 1000,
+            validEndCredits.end_ms / 1000
+          );
+        }
+      }
+
+      const segments = Array.from(segmentMap.values()).sort(
+        (a, b) => a.startSeconds - b.startSeconds
+      );
+      const payload = { segments };
+      setInCache(cacheKey, payload, 60 * 60 * 1000);
+      res.json(payload);
+    })
+  );
+
   const CINESRC_FALLBACK_SERVERS = [
     { id: 'nebula', name: 'Nebula', featured: true, rank: 120, flags: ['us'] },
     { id: 'light', name: 'Light', rank: 111, flags: ['us'] },

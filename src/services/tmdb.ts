@@ -457,3 +457,36 @@ export async function getTvSeasonDetails(
 export async function getPersonDetails(personId: number): Promise<TmdbPersonDetails> {
   return apiGet<TmdbPersonDetails>(`/api/tmdb/person/${personId}`, 15 * 60 * 1000);
 }
+
+export interface SkipSegment {
+  type: 'recap' | 'intro' | 'outro';
+  label: string;
+  startSeconds: number;
+  endSeconds: number;
+  source: 'database' | 'quick';
+}
+
+export async function getSkipSegments(
+  mediaType: MediaKind,
+  tmdbId: number,
+  seasonNumber?: number,
+  episodeNumber?: number
+): Promise<SkipSegment[]> {
+  try {
+    const params = new URLSearchParams({
+      mediaType,
+      tmdbId: String(tmdbId),
+    });
+    if (mediaType === 'tv') {
+      params.set('season', String(Math.max(1, seasonNumber || 1)));
+      params.set('episode', String(Math.max(1, episodeNumber || 1)));
+    }
+    const res = await apiGet<{ segments?: SkipSegment[] }>(
+      `/api/intro?${params.toString()}`,
+      30 * 60 * 1000
+    );
+    return Array.isArray(res?.segments) ? res.segments : [];
+  } catch {
+    return [];
+  }
+}

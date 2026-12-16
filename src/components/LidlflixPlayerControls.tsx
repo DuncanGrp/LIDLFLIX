@@ -12,10 +12,12 @@ import {
   Play,
   RotateCcw,
   RotateCw,
+  SkipForward,
   SlidersHorizontal,
   Upload,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 
 export interface PlayerTrackOption {
@@ -65,6 +67,19 @@ interface LidlflixPlayerControlsProps {
   onChangePlaybackRate?: (rate: number) => void;
   streamMenuUnlocked?: boolean;
   onToggleStreamMenu?: () => void;
+  // Optional Skip Intro / Recap controls
+  activeSkipSegment?: {
+    type: 'recap' | 'intro' | 'outro';
+    label: string;
+    startSeconds: number;
+    endSeconds: number;
+    isApproximate?: boolean;
+  } | null;
+  introMarker?: { startSeconds: number; endSeconds: number } | null;
+  onSkipSegment?: () => void;
+  onDismissSkipSegment?: () => void;
+  autoSkipIntro?: boolean;
+  onToggleAutoSkipIntro?: (next: boolean) => void;
   // Optional TV episode controls
   showEpisodeControls?: boolean;
   autoNext?: boolean;
@@ -106,6 +121,12 @@ export function LidlflixPlayerControls({
   onChangePlaybackRate,
   streamMenuUnlocked = false,
   onToggleStreamMenu,
+  activeSkipSegment = null,
+  introMarker = null,
+  onSkipSegment,
+  onDismissSkipSegment,
+  autoSkipIntro = false,
+  onToggleAutoSkipIntro,
   showEpisodeControls = false,
   autoNext = true,
   onToggleAutoNext,
@@ -289,6 +310,40 @@ export function LidlflixPlayerControls({
           >
             <Play className="w-7 h-7 sm:w-9 sm:h-9 fill-current ml-1" />
           </button>
+        </div>
+      )}
+
+      {/* Floating Skip Intro / Recap Action (stays clickable even while playback bar fades) */}
+      {activeSkipSegment && onSkipSegment && !controlsLocked && !hideCenterPlay && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+          className="absolute right-4 sm:right-6 bottom-20 sm:bottom-24 z-20 inline-flex items-center rounded-xl overflow-hidden bg-[#07090F]/92 backdrop-blur-md border-2 border-[#FFF000] shadow-[0_8px_30px_rgba(0,0,0,0.65)]"
+        >
+          <button
+            type="button"
+            onClick={onSkipSegment}
+            className="px-4 py-2.5 text-xs sm:text-sm font-display font-bold text-white hover:bg-[#0050AA] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+            title={
+              activeSkipSegment.isApproximate
+                ? 'Jump forward 85 seconds past opening credits'
+                : `Jump to ${formatPlayerClock(activeSkipSegment.endSeconds)}`
+            }
+          >
+            <SkipForward className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
+            <span>{activeSkipSegment.label}</span>
+          </button>
+          {onDismissSkipSegment && (
+            <button
+              type="button"
+              onClick={onDismissSkipSegment}
+              className="px-2.5 py-2.5 border-l border-white/15 text-[#94A3B8] hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
+              aria-label={`Dismiss ${activeSkipSegment.label}`}
+              title="Hide skip button"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       )}
 
@@ -494,12 +549,46 @@ export function LidlflixPlayerControls({
                 </div>
               </div>
             )}
+
+            {/* Auto-Skip Intro Toggle */}
+            {onToggleAutoSkipIntro && (
+              <div className="pt-2 border-t border-white/10">
+                <label className="flex items-center justify-between gap-2 text-xs text-[#CBD5E1] cursor-pointer select-none">
+                  <span className="font-medium">Auto-Skip Verified Intros</span>
+                  <input
+                    type="checkbox"
+                    checked={autoSkipIntro}
+                    disabled={controlsLocked}
+                    onChange={(e) => onToggleAutoSkipIntro(e.target.checked)}
+                    className="accent-[#FFF000] rounded"
+                  />
+                </label>
+              </div>
+            )}
           </div>
         )}
 
-        {/* Full-Width Seek Slider */}
+        {/* Full-Width Seek Slider with optional Intro Marker Highlight */}
             {maxDuration > 0 && (
-              <div className="flex items-center gap-3">
+              <div className="relative flex items-center gap-3">
+                {introMarker &&
+                  introMarker.endSeconds > introMarker.startSeconds &&
+                  introMarker.endSeconds <= maxDuration && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-[#0050AA] ring-1 ring-[#FFF000]/70"
+                      style={{
+                        left: `${Math.max(0, Math.min(100, (introMarker.startSeconds / maxDuration) * 100))}%`,
+                        width: `${Math.max(
+                          0.8,
+                          Math.min(
+                            100,
+                            ((introMarker.endSeconds - introMarker.startSeconds) / maxDuration) * 100
+                          )
+                        )}%`,
+                      }}
+                    />
+                  )}
                 <input
                   type="range"
                   min={0}
@@ -509,7 +598,7 @@ export function LidlflixPlayerControls({
                   value={clampedTime}
                   onChange={(e) => onSeekTo(Number(e.target.value))}
                   aria-label="Seek timeline"
-                  className="w-full h-1.5 accent-[#FFF000] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="relative z-10 w-full h-1.5 accent-[#FFF000] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 />
               </div>
             )}

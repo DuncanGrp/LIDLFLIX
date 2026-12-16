@@ -56,6 +56,7 @@ export interface CineSrcEmbedOptions {
   subtitleLang?: string;
   audioLang?: string;
   muted?: boolean;
+  autoSkip?: boolean;
 }
 
 function appendCommonEmbedParams(params: URLSearchParams, options?: CineSrcEmbedOptions): void {
@@ -70,6 +71,9 @@ function appendCommonEmbedParams(params: URLSearchParams, options?: CineSrcEmbed
   }
   if (options?.muted) {
     params.set('muted', 'true');
+  }
+  if (options?.autoSkip) {
+    params.set('autoskip', 'true');
   }
   if (options?.subtitles === 'off') {
     params.set('subtitles', 'off');

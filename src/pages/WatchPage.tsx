@@ -19,9 +19,11 @@ import {
   getMediaTitle,
   getMediaYear,
   getMovieDetails,
+  getSkipSegments,
   getTmdbStillUrl,
   getTvDetails,
   getTvSeasonDetails,
+  SkipSegment,
 } from '../services/tmdb';
 import {
   MediaKind,
@@ -65,6 +67,7 @@ interface WatchPageProps {
 
 const SUBTITLE_STORAGE_KEY = 'lidlflix_subtitle_lang';
 const AUDIO_STORAGE_KEY = 'lidlflix_audio_lang';
+const AUTO_SKIP_STORAGE_KEY = 'lidlflix_auto_skip_intro';
 
 const SUBTITLE_OPTIONS: PlayerTrackOption[] = [
   { id: 'off', label: 'Off' },
@@ -176,6 +179,11 @@ export function WatchPage({
   const [playbackRate, setPlaybackRate] = useState(1);
   const [subtitleLang, setSubtitleLang] = useState(() => readSavedPref(SUBTITLE_STORAGE_KEY, 'off'));
   const [audioLang, setAudioLang] = useState(() => readSavedPref(AUDIO_STORAGE_KEY, 'default'));
+  const [autoSkipIntro, setAutoSkipIntro] = useState(
+    () => readSavedPref(AUTO_SKIP_STORAGE_KEY, 'false') === 'true'
+  );
+  const [skipSegments, setSkipSegments] = useState<SkipSegment[]>([]);
+  const [dismissedSkipKeys, setDismissedSkipKeys] = useState<Record<string, boolean>>({});
   const [trackSeekOverride, setTrackSeekOverride] = useState<number | null>(null);
   const [streamMenuUnlocked, setStreamMenuUnlocked] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -901,6 +909,102 @@ export function WatchPage({
     [duration, emitHostSync, isHost, isPlaying, room]
   );
 
+  // Load intro/recap/outro skip timestamps whenever title or episode changes
+  useEffect(() => {
+    let cancelled = false;
+    setSkipSegments([]);
+    setDismissedSkipKeys({});
+    void getSkipSegments(
+      mediaType,
+      tmdbId,
+      mediaType === 'tv' ? displayEpisodeMeta.season : undefined,
+      mediaType === 'tv' ? displayEpisodeMeta.episode : undefined
+    ).then((segments) => {
+      if (!cancelled) {
+        setSkipSegments(segments);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [displayEpisodeMeta.episode, displayEpisodeMeta.season, mediaType, tmdbId]);
+
+  const introMarker = useMemo(() => {
+    const introSeg = skipSegments.find((s) => s.type === 'intro');
+    return introSeg
+      ? { startSeconds: introSeg.startSeconds, endSeconds: introSeg.endSeconds }
+      : null;
+  }, [skipSegments]);
+
+  const activeSkipSegment = useMemo(() => {
+    const totalDur = duration > 0 ? duration : fallbackDuration;
+
+    // 1. Check verified database intro/recap segments first
+    for (const seg of skipSegments) {
+      const key = `${seg.type}_${seg.startSeconds}`;
+      if (dismissedSkipKeys[key]) continue;
+      if (currentTime >= Math.max(0, seg.startSeconds - 0.5) && currentTime < seg.endSeconds - 1) {
+        return {
+          key,
+          type: seg.type,
+          label: seg.label,
+          startSeconds: seg.startSeconds,
+          endSeconds: seg.endSeconds,
+          isApproximate: false,
+        };
+      }
+    }
+
+    // 2. Fallback quick Skip Intro (+85s) for TV episodes without database timestamps during opening 2.5 minutes
+    const hasDatabaseIntro = skipSegments.some((s) => s.type === 'intro');
+    if (
+      mediaType === 'tv' &&
+      !hasDatabaseIntro &&
+      !dismissedSkipKeys.quick_intro &&
+      currentTime >= 1 &&
+      currentTime < 150 &&
+      totalDur > 240
+    ) {
+      return {
+        key: 'quick_intro',
+        type: 'intro' as const,
+        label: 'Skip Intro (+85s)',
+        startSeconds: currentTime,
+        endSeconds: Math.min(totalDur - 10, currentTime + 85),
+        isApproximate: true,
+      };
+    }
+
+    return null;
+  }, [currentTime, dismissedSkipKeys, duration, fallbackDuration, mediaType, skipSegments]);
+
+  // Auto-skip verified intro/recap segments when Auto-Skip is turned on
+  useEffect(() => {
+    if (!autoSkipIntro) return;
+    if (room && !isHost) return;
+    if (!activeSkipSegment || activeSkipSegment.isApproximate) return;
+    if (activeSkipSegment.type !== 'intro' && activeSkipSegment.type !== 'recap') return;
+
+    setDismissedSkipKeys((prev) => ({ ...prev, [activeSkipSegment.key]: true }));
+    handleSeekTo(activeSkipSegment.endSeconds);
+  }, [activeSkipSegment, autoSkipIntro, handleSeekTo, isHost, room]);
+
+  const handleSkipSegment = useCallback(() => {
+    if (!activeSkipSegment) return;
+    setDismissedSkipKeys((prev) => ({ ...prev, [activeSkipSegment.key]: true }));
+    handleSeekTo(activeSkipSegment.endSeconds);
+  }, [activeSkipSegment, handleSeekTo]);
+
+  const handleDismissSkipSegment = useCallback(() => {
+    if (!activeSkipSegment) return;
+    setDismissedSkipKeys((prev) => ({ ...prev, [activeSkipSegment.key]: true }));
+  }, [activeSkipSegment]);
+
+  const handleToggleAutoSkipIntro = useCallback((next: boolean) => {
+    setAutoSkipIntro(next);
+    writeSavedPref(AUTO_SKIP_STORAGE_KEY, String(next));
+  }, []);
+
   const handleResyncGuest = useCallback(() => {
     if (!room) return;
     const elapsed = room.isPlaying ? Math.max(0, (Date.now() - room.updatedAtMs) / 1000) : 0;
@@ -1211,6 +1315,12 @@ export function WatchPage({
               onChangePlaybackRate={handleChangePlaybackRate}
               streamMenuUnlocked={streamMenuUnlocked}
               onToggleStreamMenu={() => setStreamMenuUnlocked((prev) => !prev)}
+              activeSkipSegment={activeSkipSegment}
+              introMarker={introMarker}
+              onSkipSegment={handleSkipSegment}
+              onDismissSkipSegment={handleDismissSkipSegment}
+              autoSkipIntro={autoSkipIntro}
+              onToggleAutoSkipIntro={handleToggleAutoSkipIntro}
               showEpisodeControls={mediaType === 'tv'}
               autoNext={autoNext}
               onToggleAutoNext={setAutoNext}
