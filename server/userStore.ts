@@ -366,6 +366,7 @@ export function listAllUsersWithCounts(): AdminUserSummary[] {
         username: u.username,
         displayName: u.displayName,
         verified: Boolean(u.verified),
+        suspended: false,
         watchlistCount: Array.isArray(lib?.watchlist) ? lib.watchlist.length : 0,
         historyCount: Array.isArray(lib?.history) ? lib.history.length : 0,
         createdAtMs: u.createdAtMs,

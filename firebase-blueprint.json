@@ -29,6 +29,9 @@
         "verified": {
           "type": "boolean"
         },
+        "suspended": {
+          "type": "boolean"
+        },
         "watchlistCount": {
           "type": "number"
         },
@@ -79,6 +82,9 @@
           "maxLength": 40
         },
         "verified": {
+          "type": "boolean"
+        },
+        "suspended": {
           "type": "boolean"
         },
         "updatedAt": {
@@ -416,6 +422,296 @@
       },
       "required": ["id", "name", "email", "topic", "message", "status", "createdAt"]
     },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Global site announcement banner and maintenance mode configuration.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": ["global"]
+        },
+        "announcementEnabled": {
+          "type": "boolean"
+        },
+        "announcementTitle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "announcementMessage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "announcementTone": {
+          "type": "string",
+          "enum": ["info", "gold", "alert"]
+        },
+        "announcementCtaLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "announcementCtaUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "announcementVersion": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "maintenanceMode": {
+          "type": "boolean"
+        },
+        "maintenanceTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "maintenanceMessage": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "maintenanceEta": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "announcementEnabled",
+        "announcementTitle",
+        "announcementMessage",
+        "announcementTone",
+        "announcementCtaLabel",
+        "announcementCtaUrl",
+        "announcementVersion",
+        "maintenanceMode",
+        "maintenanceTitle",
+        "maintenanceMessage",
+        "maintenanceEta",
+        "updatedAt"
+      ]
+    },
+    "FeaturedFilm": {
+      "title": "FeaturedFilm",
+      "description": "Admin-featured film pinned to the homepage spotlight or Featured section.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["movie", "tv"]
+        },
+        "tmdbId": {
+          "type": "number"
+        },
+        "customId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "year": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "overview": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "posterUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "backdropUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "voteAverage": {
+          "type": "number"
+        },
+        "spotlight": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "mediaType",
+        "tmdbId",
+        "customId",
+        "title",
+        "year",
+        "overview",
+        "posterUrl",
+        "backdropUrl",
+        "voteAverage",
+        "spotlight",
+        "order",
+        "createdAt"
+      ]
+    },
+    "StreamReport": {
+      "title": "StreamReport",
+      "description": "Failed stream report submitted from the video player.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["movie", "tv"]
+        },
+        "tmdbId": {
+          "type": "number"
+        },
+        "customId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "seasonNumber": {
+          "type": "number"
+        },
+        "episodeNumber": {
+          "type": "number"
+        },
+        "serverId": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "errorSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "reporterUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "mediaType",
+        "tmdbId",
+        "customId",
+        "title",
+        "seasonNumber",
+        "episodeNumber",
+        "serverId",
+        "errorSummary",
+        "details",
+        "reporterUid",
+        "reporterName",
+        "status",
+        "createdAt"
+      ]
+    },
+    "MediaWatchStat": {
+      "title": "MediaWatchStat",
+      "description": "Aggregated watch count per movie or TV show.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["movie", "tv"]
+        },
+        "tmdbId": {
+          "type": "number"
+        },
+        "customId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "posterPath": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "backdropPath": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "releaseYear": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "voteAverage": {
+          "type": "number"
+        },
+        "watchCount": {
+          "type": "number"
+        },
+        "lastWatchedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "mediaType",
+        "tmdbId",
+        "customId",
+        "title",
+        "posterPath",
+        "backdropPath",
+        "releaseYear",
+        "voteAverage",
+        "watchCount",
+        "lastWatchedAt"
+      ]
+    },
     "AdminRoleMarker": {
       "title": "AdminRoleMarker",
       "description": "Explicit admin RBAC marker document keyed by admin UID.",
@@ -479,6 +775,22 @@
     "/feedback/{feedbackId}": {
       "schema": { "$ref": "FeedbackEntry" },
       "description": "Viewer requests and playback reports managed by Admin."
+    },
+    "/siteConfig/{docId}": {
+      "schema": { "$ref": "SiteConfig" },
+      "description": "Global site announcement banner and maintenance mode config."
+    },
+    "/featuredFilms/{itemId}": {
+      "schema": { "$ref": "FeaturedFilm" },
+      "description": "Admin-featured films shown on the homepage."
+    },
+    "/streamReports/{reportId}": {
+      "schema": { "$ref": "StreamReport" },
+      "description": "Failed stream reports submitted from video players."
+    },
+    "/mediaStats/{statId}": {
+      "schema": { "$ref": "MediaWatchStat" },
+      "description": "Aggregated watch counts per movie or TV show."
     },
     "/admins/{userId}": {
       "schema": { "$ref": "AdminRoleMarker" },

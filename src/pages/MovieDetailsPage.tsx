@@ -71,8 +71,8 @@ export function MovieDetailsPage({
   if (loading) {
     return (
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-6">
-        <div className="h-[420px] rounded-2xl bg-[#0F1420] animate-pulse" />
-        <div className="h-32 rounded-2xl bg-[#0F1420] animate-pulse" />
+        <div className="h-[420px] rounded-3xl glass-surface animate-pulse" />
+        <div className="h-32 rounded-2xl glass-surface animate-pulse" />
       </div>
     );
   }
@@ -80,14 +80,16 @@ export function MovieDetailsPage({
   if (errorMsg || !movie) {
     return (
       <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
-        <p className="text-sm text-red-200">{errorMsg || 'Movie not found.'}</p>
-        <button
-          type="button"
-          onClick={onBack}
-          className="px-4 py-2 rounded-lg bg-[#0050AA] text-white text-xs font-semibold cursor-pointer"
-        >
-          Go Back
-        </button>
+        <div className="glass-surface rounded-2xl p-8 space-y-4">
+          <p className="text-sm text-red-200">{errorMsg || 'Movie not found.'}</p>
+          <button
+            type="button"
+            onClick={onBack}
+            className="px-4 py-2 rounded-xl glass-cobalt text-white text-xs font-semibold cursor-pointer"
+          >
+            Go Back
+          </button>
+        </div>
       </div>
     );
   }
@@ -109,7 +111,7 @@ export function MovieDetailsPage({
   return (
     <div className="pb-20">
       {/* Large Backdrop Header */}
-      <div className="relative bg-[#07090F] border-b border-white/10">
+      <div className="relative overflow-hidden border-b border-white/10">
         {backdropUrl && (
           <img
             src={backdropUrl}
@@ -119,7 +121,7 @@ export function MovieDetailsPage({
           />
         )}
         <div
-          className="absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#07090F]/80 to-[#07090F]/55"
+          className="absolute inset-0 bg-gradient-to-t from-[#05070E] via-[#05070E]/75 to-[#05070E]/50"
           aria-hidden="true"
         />
 
@@ -127,16 +129,16 @@ export function MovieDetailsPage({
           <button
             type="button"
             onClick={onBack}
-            className="text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#E2E8F0] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 text-[#FFF000]" />
             <span>Back</span>
           </button>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
             {/* Movie Poster */}
             <div className="md:col-span-4 lg:col-span-3">
-              <div className="aspect-[2/3] rounded-2xl overflow-hidden bg-[#0F1420] border border-white/15 shadow-2xl max-w-[280px]">
+              <div className="aspect-[2/3] rounded-2xl overflow-hidden glass-surface max-w-[280px]">
                 {posterUrl ? (
                   <img
                     src={posterUrl}
@@ -226,7 +228,7 @@ export function MovieDetailsPage({
                 <button
                   type="button"
                   onClick={() => onWatchMovie(movie.id)}
-                  className="px-6 py-3 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] font-bold text-sm inline-flex items-center gap-2 cursor-pointer transition-transform active:scale-[0.98]"
+                  className="px-6 py-3 rounded-xl glass-gold font-bold text-sm inline-flex items-center gap-2 cursor-pointer active:scale-[0.98]"
                 >
                   <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                   <span>
@@ -249,10 +251,10 @@ export function MovieDetailsPage({
                       voteAverage: movie.vote_average || 0,
                     })
                   }
-                  className={`px-5 py-3 rounded-lg border text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors ${
+                  className={`px-5 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-all ${
                     saved
-                      ? 'bg-[#0050AA] border-[#0050AA] text-white'
-                      : 'bg-[#0F1420] border-white/20 hover:border-white/40 text-white'
+                      ? 'glass-cobalt text-white'
+                      : 'glass-control text-white'
                   }`}
                 >
                   {saved ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
@@ -263,7 +265,7 @@ export function MovieDetailsPage({
                   <button
                     type="button"
                     onClick={() => setTrailerOpen(true)}
-                    className="px-5 py-3 rounded-lg bg-[#0F1420] border border-white/20 hover:border-[#FFF000] text-white text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
+                    className="px-5 py-3 rounded-xl glass-control text-white text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
                   >
                     <Film className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
                     <span>Watch Trailer</span>
@@ -290,9 +292,9 @@ export function MovieDetailsPage({
                 return (
                   <div
                     key={member.id}
-                    className="w-32 shrink-0 bg-[#0F1420] border border-white/10 rounded-xl overflow-hidden"
+                    className="w-32 shrink-0 glass-surface-interactive rounded-xl overflow-hidden"
                   >
-                    <div className="aspect-[3/4] bg-[#07090F]">
+                    <div className="aspect-[3/4] bg-black/30">
                       {photo ? (
                         <img
                           src={photo}
@@ -337,14 +339,14 @@ export function MovieDetailsPage({
       {/* Trailer Modal */}
       {trailerOpen && trailer && (
         <div
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label={`${title} Trailer`}
           onClick={() => setTrailerOpen(false)}
         >
           <div
-            className="w-full max-w-4xl bg-[#0F1420] border border-white/15 rounded-2xl overflow-hidden"
+            className="w-full max-w-4xl glass-elevated rounded-3xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
@@ -352,7 +354,7 @@ export function MovieDetailsPage({
               <button
                 type="button"
                 onClick={() => setTrailerOpen(false)}
-                className="w-8 h-8 rounded-lg bg-[#07090F] text-white flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-xl glass-control text-white flex items-center justify-center cursor-pointer"
                 aria-label="Close trailer"
               >
                 <X className="w-4 h-4" />

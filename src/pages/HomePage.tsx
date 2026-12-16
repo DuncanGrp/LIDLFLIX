@@ -7,6 +7,7 @@ import { PlatformLogo } from '../components/PlatformLogo';
 import { Snowflakes } from '../components/Snowflakes';
 import { adminItemToSummary, useAdmin } from '../context/AdminContext';
 import { useLibrary } from '../context/LibraryContext';
+import { featuredFilmToSummary, useSiteConfig } from '../context/SiteConfigContext';
 import {
   ANIME_GENRE_ID,
   getMovieDetails,
@@ -38,10 +39,16 @@ export function HomePage({
 }: HomePageProps) {
   const { history, watchlist, removeFromHistory } = useLibrary();
   const { customCatalog } = useAdmin();
+  const { featuredFilms } = useSiteConfig();
 
   const adminAddedItems = useMemo(
     () => customCatalog.map(adminItemToSummary),
     [customCatalog]
+  );
+
+  const featuredFilmItems = useMemo(
+    () => featuredFilms.map(featuredFilmToSummary),
+    [featuredFilms]
   );
 
   const [bundle, setBundle] = useState<TmdbHomeBundle | null>(null);
@@ -179,6 +186,21 @@ export function HomePage({
     return interleaved;
   }, [bundle, topRatedTab]);
 
+  const trendingMovies = bundle?.trendingMovies?.results ?? [];
+
+  const heroItems = useMemo(() => {
+    const spotlightFirst = featuredFilmItems.filter((item) => Boolean(item.backdrop_path));
+    if (spotlightFirst.length === 0) return trendingMovies;
+    const merged = [...spotlightFirst];
+    for (const m of trendingMovies) {
+      if (!merged.some((item) => item.id === m.id && (item.media_type || 'movie') === 'movie')) {
+        merged.push(m);
+      }
+      if (merged.length >= 5) break;
+    }
+    return merged;
+  }, [featuredFilmItems, trendingMovies]);
+
   const handleQuickSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (quickQuery.trim()) {
@@ -189,10 +211,10 @@ export function HomePage({
   if (loading) {
     return (
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-10">
-        <div className="h-[440px] rounded-2xl bg-[#0F1420] border border-white/10 animate-pulse" />
+        <div className="h-[440px] rounded-3xl glass-surface animate-pulse" />
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-5">
           {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="aspect-[2/3] rounded-xl bg-[#0F1420] animate-pulse" />
+            <div key={idx} className="aspect-[2/3] rounded-2xl glass-surface animate-pulse" />
           ))}
         </div>
       </div>
@@ -211,7 +233,7 @@ export function HomePage({
 
     return (
       <div className="max-w-2xl mx-auto px-6 py-20 text-center space-y-5">
-        <div className="bg-[#0F1420] border border-[#E60A14]/40 rounded-2xl p-8 space-y-4">
+        <div className="glass-surface border-[#E60A14]/40 rounded-3xl p-8 space-y-4">
           <h1 className="font-display text-2xl font-bold text-white">Catalog Connection Needed</h1>
           <p className="text-sm text-[#CBD5E1] leading-relaxed">
             {errorMsg || 'Could not load catalog.'}
@@ -230,7 +252,7 @@ export function HomePage({
           <button
             type="button"
             onClick={() => void loadHome()}
-            className="px-5 py-2.5 rounded-lg bg-[#FFF000] text-[#07090F] font-bold text-sm cursor-pointer"
+            className="px-5 py-2.5 rounded-xl glass-gold font-bold text-sm cursor-pointer"
           >
             Retry Connection
           </button>
@@ -239,7 +261,6 @@ export function HomePage({
     );
   }
 
-  const trendingMovies = bundle.trendingMovies?.results ?? [];
   const trendingAll = bundle.trendingAll?.results ?? [];
   const popularMovies = bundle.popularMovies?.results ?? [];
   const popularTv = bundle.popularTv?.results ?? [];
@@ -255,7 +276,7 @@ export function HomePage({
       <Snowflakes />
       {/* Christmas Holiday Greeting Banner */}
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 pt-4">
-        <div className="bg-gradient-to-r from-[#0050AA] via-[#0F1420] to-[#E60A14]/40 border border-[#FFF000]/40 rounded-xl px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+        <div className="glass-surface border-[#FFF000]/35 rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="text-xl" role="img" aria-label="Christmas tree">🎄</span>
             <div>
@@ -267,14 +288,14 @@ export function HomePage({
               </p>
             </div>
           </div>
-          <span className="px-3 py-1 rounded-full bg-[#FFF000] text-[#07090F] text-xs font-bold font-mono">
+          <span className="px-3 py-1 rounded-full glass-gold text-xs font-bold font-mono">
             SEASON'S GREETINGS
           </span>
         </div>
       </div>
       {/* 1. Featured Movies Hero */}
       <FeaturedHero
-        items={trendingMovies}
+        items={heroItems}
         onWatch={(kind, id) => onWatch(kind, id)}
         onSelectDetails={onSelectDetails}
         onOpenSurprise={onOpenSurprise}
@@ -282,7 +303,7 @@ export function HomePage({
 
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 space-y-12">
         {/* Quick Global Search & Genre Strip */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#0F1420] border border-white/10 rounded-2xl p-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 glass-surface rounded-2xl p-4">
           <form onSubmit={handleQuickSearchSubmit} className="relative flex-1 max-w-lg">
             <Search
               className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -294,11 +315,11 @@ export function HomePage({
               onChange={(e) => setQuickQuery(e.target.value)}
               placeholder="Search movies, TV shows, or actors..."
               aria-label="Search movies, TV shows, or actors"
-              className="w-full pl-10 pr-24 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full pl-10 pr-24 py-2.5 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#94A3B8]"
             />
             <button
               type="submit"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3.5 py-1.5 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white text-xs font-semibold cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3.5 py-1.5 rounded-lg glass-cobalt text-white text-xs font-semibold cursor-pointer"
             >
               Search
             </button>
@@ -312,7 +333,7 @@ export function HomePage({
                 onClick={() =>
                   onBrowseGenre(genre.id === ANIME_GENRE_ID ? 'tv' : 'movie', genre.id)
                 }
-                className="px-3 py-1.5 rounded-lg bg-[#07090F] border border-white/10 hover:border-[#FFF000] text-xs font-medium text-[#CBD5E1] hover:text-white whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="px-3 py-1.5 rounded-lg glass-control hover:border-[#FFF000] text-xs font-medium text-[#CBD5E1] hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {genre.name}
               </button>
@@ -339,15 +360,15 @@ export function HomePage({
           </div>
 
           {history.length === 0 ? (
-            <div className="rounded-xl bg-[#0F1420] border border-white/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <p className="text-sm text-[#94A3B8]">
+            <div className="rounded-2xl glass-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p className="text-sm text-[#CBD5E1]">
                 Start watching any movie or TV episode and your CineSRC playback timestamp will save here automatically.
               </p>
               {trendingMovies[0] && (
                 <button
                   type="button"
                   onClick={() => onWatch('movie', trendingMovies[0].id)}
-                  className="px-4 py-2 rounded-lg bg-[#FFF000] text-[#07090F] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-4 py-2 rounded-xl glass-gold text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Start Watching Now
                 </button>
@@ -369,7 +390,7 @@ export function HomePage({
                 return (
                   <div
                     key={entry.mediaId}
-                    className="bg-[#0F1420] border border-white/10 hover:border-[#0050AA] rounded-xl p-3 flex items-center gap-3 transition-colors"
+                    className="glass-surface-interactive rounded-2xl p-3 flex items-center gap-3"
                   >
                     <button
                       type="button"
@@ -381,7 +402,7 @@ export function HomePage({
                           entry.episodeNumber || undefined
                         )
                       }
-                      className="w-14 h-20 rounded-lg overflow-hidden bg-[#07090F] shrink-0 cursor-pointer"
+                      className="w-14 h-20 rounded-xl overflow-hidden bg-[#07090F] shrink-0 cursor-pointer"
                       aria-label={`Resume ${entry.title}`}
                     >
                       {poster ? (
@@ -431,7 +452,7 @@ export function HomePage({
                             entry.episodeNumber || undefined
                           )
                         }
-                        className="w-8 h-8 rounded-lg bg-[#FFF000] text-[#07090F] flex items-center justify-center cursor-pointer hover:brightness-95"
+                        className="w-8 h-8 rounded-lg glass-gold flex items-center justify-center cursor-pointer"
                         title="Resume"
                         aria-label={`Resume ${entry.title}`}
                       >
@@ -440,7 +461,7 @@ export function HomePage({
                       <button
                         type="button"
                         onClick={() => void removeFromHistory(entry.mediaId)}
-                        className="w-8 h-8 rounded-lg bg-[#07090F] border border-white/10 text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer"
+                        className="w-8 h-8 rounded-lg glass-control text-[#CBD5E1] hover:text-white flex items-center justify-center cursor-pointer"
                         title="Remove"
                         aria-label={`Remove ${entry.title} from Continue Watching`}
                       >
@@ -488,7 +509,7 @@ export function HomePage({
                   onClick={() => onOpenPlatform(platform.id)}
                   aria-label={`Browse ${platform.name}`}
                   title={platform.name}
-                  className="group bg-[#0F1420] border border-white/10 hover:border-[#FFF000] rounded-xl p-4 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex items-center justify-center"
+                  className="group glass-surface-interactive hover:border-[#FFF000] rounded-2xl p-4 hover:-translate-y-0.5 cursor-pointer flex items-center justify-center"
                 >
                   <PlatformLogo
                     platform={platform}
@@ -503,6 +524,17 @@ export function HomePage({
 
         {/* 2c. Coming Soon — Week Ahead */}
         <ComingSoonSection onSelectDetails={onSelectDetails} />
+
+        {/* Featured Films (Admin Curated) */}
+        {featuredFilmItems.length > 0 && (
+          <MediaCarousel
+            title="Featured Films"
+            subtitle="Spotlight movies and specials selected for the homepage."
+            items={featuredFilmItems}
+            onSelectDetails={onSelectDetails}
+            onQuickWatch={(kind, id) => onWatch(kind, id)}
+          />
+        )}
 
         {/* Added on LIDLFLIX (Admin Additions) */}
         {adminAddedItems.length > 0 && (
@@ -590,14 +622,14 @@ export function HomePage({
           onSelectDetails={onSelectDetails}
           onQuickWatch={(kind, id) => onWatch(kind, id)}
           headerControls={
-            <div className="flex items-center gap-1 p-1 bg-[#0F1420] border border-white/10 rounded-lg mr-1">
+            <div className="flex items-center gap-1 p-1 glass-surface rounded-xl mr-1">
               {(['all', 'movie', 'tv'] as const).map((tab) => (
                 <button
                   key={tab}
                   type="button"
                   onClick={() => setTopRatedTab(tab)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
-                    topRatedTab === tab ? 'bg-[#0050AA] text-white' : 'text-[#94A3B8] hover:text-white'
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                    topRatedTab === tab ? 'glass-cobalt text-white' : 'text-[#CBD5E1] hover:text-white'
                   }`}
                 >
                   {tab === 'all' ? 'All' : tab === 'movie' ? 'Movies' : 'TV'}

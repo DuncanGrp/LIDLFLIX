@@ -41,7 +41,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails, onOpenSurprise }
 
   return (
     <section className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 pt-6 pb-8">
-      <div className="relative rounded-2xl overflow-hidden bg-[#0F1420] border border-white/10 min-h-[420px] lg:min-h-[500px] flex items-end">
+      <div className="relative rounded-3xl overflow-hidden glass-surface min-h-[420px] lg:min-h-[500px] flex items-end">
         {backdropUrl && (
           <img
             src={backdropUrl}
@@ -89,7 +89,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails, onOpenSurprise }
               <button
                 type="button"
                 onClick={() => onWatch(kind, active.id)}
-                className="px-6 py-3 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] font-bold text-sm inline-flex items-center gap-2 cursor-pointer transition-transform active:scale-[0.98]"
+                className="px-6 py-3 rounded-xl glass-gold font-bold text-sm inline-flex items-center gap-2 cursor-pointer active:scale-[0.98]"
               >
                 <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                 <span>Watch Now</span>
@@ -98,7 +98,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails, onOpenSurprise }
               <button
                 type="button"
                 onClick={() => onSelectDetails(kind, active.id)}
-                className="px-5 py-3 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer transition-colors"
+                className="px-5 py-3 rounded-xl glass-cobalt text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
               >
                 <Info className="w-4 h-4" aria-hidden="true" />
                 <span>Details</span>
@@ -117,10 +117,10 @@ export function FeaturedHero({ items, onWatch, onSelectDetails, onOpenSurprise }
                     voteAverage: active.vote_average || 0,
                   })
                 }
-                className={`px-4 py-3 rounded-lg border text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors ${
+                className={`px-4 py-3 rounded-xl text-sm font-medium inline-flex items-center gap-2 cursor-pointer ${
                   saved
-                    ? 'bg-[#0F1420] border-[#FFF000] text-[#FFF000]'
-                    : 'bg-[#07090F]/75 border-white/20 hover:border-white/40 text-white'
+                    ? 'glass-elevated border-[#FFF000] text-[#FFF000]'
+                    : 'glass-control text-white'
                 }`}
               >
                 {saved ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
@@ -131,7 +131,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails, onOpenSurprise }
                 <button
                   type="button"
                   onClick={onOpenSurprise}
-                  className="px-4 py-3 rounded-lg bg-[#07090F]/75 border border-white/20 hover:border-[#FFF000] text-white text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+                  className="px-4 py-3 rounded-xl glass-control hover:border-[#FFF000] text-white text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
                 >
                   <Shuffle className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
                   <span>Surprise Me</span>

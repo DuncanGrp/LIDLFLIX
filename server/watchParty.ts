@@ -208,6 +208,67 @@ function evictStaleRooms(): void {
   }
 }
 
+export function getActiveWatchPartyRoomsSummary() {
+  evictStaleRooms();
+  const list = [];
+  for (const room of rooms.values()) {
+    if (room.members.size === 0 && Date.now() - room.lastActivityAtMs > 20_000) {
+      continue;
+    }
+    const members = Array.from(room.members.values())
+      .sort((a, b) => a.joinedAtMs - b.joinedAtMs)
+      .map((m) => ({
+        id: m.id,
+        displayName: m.displayName,
+        isHost: m.id === room.hostMemberId,
+      }));
+    const host = members.find((m) => m.isHost);
+    list.push({
+      code: room.code,
+      mediaType: room.mediaType,
+      tmdbId: room.tmdbId,
+      season: room.season,
+      episode: room.episode,
+      title: room.title,
+      hostName: host?.displayName || 'Host',
+      memberCount: members.length,
+      members,
+      isPlaying: room.isPlaying,
+      playbackSeconds: Math.round(getEffectivePlaybackSeconds(room)),
+      lastActivityAtMs: room.lastActivityAtMs,
+    });
+  }
+  return list.sort((a, b) => b.memberCount - a.memberCount || b.lastActivityAtMs - a.lastActivityAtMs);
+}
+
+export function closeWatchPartyRoomByAdmin(rawCode: string): boolean {
+  const code = normalizeRoomCode(rawCode);
+  if (!code) return false;
+  const room = rooms.get(code);
+  if (!room) return false;
+
+  if (room.hostGraceTimer) {
+    clearTimeout(room.hostGraceTimer);
+    room.hostGraceTimer = null;
+  }
+
+  broadcastRoom(room, {
+    type: 'party:error',
+    message: 'This Watch Together room was closed by an administrator.',
+  });
+
+  for (const member of room.members.values()) {
+    try {
+      member.socket.close(1000, 'Closed by administrator');
+    } catch {
+      // Ignore close error
+    }
+  }
+  room.members.clear();
+  rooms.delete(code);
+  return true;
+}
+
 export function attachWatchPartyServer(app: Express, httpServer: HttpServer): void {
   // CORS middleware matching /api/tmdb so static frontend hosts can create/inspect rooms
   app.use('/api/watch-party', (req, res, next) => {

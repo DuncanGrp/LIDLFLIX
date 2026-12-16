@@ -192,7 +192,7 @@ export function WatchTogetherPanel({
   // Room Setup View when no Watch Together room is active
   if (!room) {
     return (
-      <aside className="bg-[#0F1420] border border-white/10 rounded-2xl p-5 flex flex-col gap-5 h-full">
+      <aside className="glass-surface rounded-2xl p-5 flex flex-col gap-5 h-full">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-mono uppercase tracking-wider text-[#FFF000]">
@@ -213,7 +213,7 @@ export function WatchTogetherPanel({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-1 p-1 bg-[#07090F] border border-white/10 rounded-xl">
+        <div className="grid grid-cols-2 gap-1 p-1 glass-control rounded-xl">
           <button
             type="button"
             onClick={() => {
@@ -222,7 +222,7 @@ export function WatchTogetherPanel({
             }}
             className={`py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
               setupMode === 'create'
-                ? 'bg-[#0050AA] text-white'
+                ? 'glass-cobalt text-white'
                 : 'text-[#94A3B8] hover:text-white'
             }`}
           >
@@ -236,7 +236,7 @@ export function WatchTogetherPanel({
             }}
             className={`py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
               setupMode === 'join'
-                ? 'bg-[#0050AA] text-white'
+                ? 'glass-cobalt text-white'
                 : 'text-[#94A3B8] hover:text-white'
             }`}
           >
@@ -259,7 +259,7 @@ export function WatchTogetherPanel({
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
                 placeholder="e.g. Sam"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
               />
             </label>
 
@@ -272,7 +272,7 @@ export function WatchTogetherPanel({
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] text-sm font-bold cursor-pointer disabled:opacity-60"
+              className="w-full py-2.5 px-4 rounded-xl glass-gold text-sm font-bold cursor-pointer disabled:opacity-60"
             >
               {busy ? 'Creating Room...' : 'Create Watch Party Code'}
             </button>
@@ -289,7 +289,7 @@ export function WatchTogetherPanel({
                   setJoinCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
                 }
                 placeholder="e.g. K7M9P2"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none font-mono text-base tracking-[0.2em] uppercase text-[#FFF000] placeholder:text-[#64748B] placeholder:tracking-normal placeholder:text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#0050AA] focus:outline-none font-mono text-base tracking-[0.2em] uppercase text-[#FFF000] placeholder:text-[#64748B] placeholder:tracking-normal placeholder:text-sm"
               />
             </label>
 
@@ -301,7 +301,7 @@ export function WatchTogetherPanel({
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
                 placeholder="e.g. Alex"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
               />
             </label>
 
@@ -314,7 +314,7 @@ export function WatchTogetherPanel({
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] text-sm font-bold cursor-pointer disabled:opacity-60"
+              className="w-full py-2.5 px-4 rounded-xl glass-gold text-sm font-bold cursor-pointer disabled:opacity-60"
             >
               {busy ? 'Joining...' : 'Join Watch Party'}
             </button>
@@ -326,7 +326,7 @@ export function WatchTogetherPanel({
 
   // Active Watch Together Room View
   return (
-    <aside className="bg-[#0F1420] border border-white/10 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 h-[520px] lg:h-[600px]">
+    <aside className="glass-surface rounded-2xl p-4 sm:p-5 flex flex-col gap-4 h-[520px] lg:h-[600px]">
       {/* Room Header & Shareable Code */}
       <div className="space-y-3 border-b border-white/10 pb-3.5 shrink-0">
         <div className="flex items-center justify-between gap-2">
@@ -352,7 +352,7 @@ export function WatchTogetherPanel({
           <button
             type="button"
             onClick={leaveRoom}
-            className="px-3 py-1.5 rounded-lg bg-[#07090F] border border-white/15 hover:border-[#E60A14] text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl glass-control hover:!border-[#E60A14] text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Leave</span>
@@ -363,7 +363,7 @@ export function WatchTogetherPanel({
           <button
             type="button"
             onClick={() => void handleCopyCode()}
-            className="flex-1 px-3 py-1.5 rounded-lg bg-[#07090F] border border-white/15 hover:border-[#FFF000] text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="flex-1 px-3 py-1.5 rounded-xl glass-control hover:!border-[#FFF000]/80 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             {copiedType === 'code' ? (
               <>
@@ -381,7 +381,7 @@ export function WatchTogetherPanel({
           <button
             type="button"
             onClick={() => void handleCopyInviteLink()}
-            className="flex-1 px-3 py-1.5 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="flex-1 px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             {copiedType === 'link' ? (
               <>
@@ -398,14 +398,14 @@ export function WatchTogetherPanel({
         </div>
 
         {!isHost && (
-          <div className="flex items-center justify-between gap-2 bg-[#07090F] border border-white/10 rounded-xl px-3 py-2">
+          <div className="flex items-center justify-between gap-2 glass-control rounded-xl px-3 py-2">
             <span className="text-[11px] text-[#94A3B8]">
               Host controls play, seek &amp; episodes
             </span>
             <button
               type="button"
               onClick={onResyncGuest}
-              className="px-2.5 py-1 rounded-md bg-[#FFF000] text-[#07090F] text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg glass-gold text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RefreshCw className="w-3 h-3" aria-hidden="true" />
               <span>Resync</span>
@@ -415,12 +415,12 @@ export function WatchTogetherPanel({
       </div>
 
       {/* Chat & Viewers Segmented Tabs */}
-      <div className="grid grid-cols-2 gap-1 p-1 bg-[#07090F] border border-white/10 rounded-xl shrink-0">
+      <div className="grid grid-cols-2 gap-1 p-1 glass-control rounded-xl shrink-0">
         <button
           type="button"
           onClick={() => setActiveTab('chat')}
           className={`py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-            activeTab === 'chat' ? 'bg-[#0050AA] text-white' : 'text-[#94A3B8] hover:text-white'
+            activeTab === 'chat' ? 'glass-cobalt text-white' : 'text-[#94A3B8] hover:text-white'
           }`}
         >
           <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
@@ -431,7 +431,7 @@ export function WatchTogetherPanel({
           type="button"
           onClick={() => setActiveTab('viewers')}
           className={`py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors tabular-nums ${
-            activeTab === 'viewers' ? 'bg-[#0050AA] text-white' : 'text-[#94A3B8] hover:text-white'
+            activeTab === 'viewers' ? 'glass-cobalt text-white' : 'text-[#94A3B8] hover:text-white'
           }`}
         >
           <Users className="w-3.5 h-3.5" aria-hidden="true" />
@@ -457,7 +457,7 @@ export function WatchTogetherPanel({
               ) : (
                 <div
                   key={msg.id}
-                  className="bg-[#07090F] border border-white/5 rounded-xl px-3 py-2 space-y-0.5"
+                  className="glass-control rounded-xl px-3 py-2 space-y-0.5"
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span className="font-semibold text-white truncate">
@@ -485,13 +485,13 @@ export function WatchTogetherPanel({
               onChange={(e) => setChatDraft(e.target.value)}
               placeholder="Send a message..."
               aria-label="Send chat message"
-              className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-xs text-white placeholder:text-[#64748B]"
+              className="flex-1 min-w-0 px-3 py-2 rounded-xl glass-control focus:!border-[#0050AA] focus:outline-none text-xs text-white placeholder:text-[#64748B]"
             />
             <button
               type="submit"
               disabled={!chatDraft.trim()}
               aria-label="Send message"
-              className="w-9 h-9 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
+              className="w-9 h-9 rounded-xl glass-gold flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
             >
               <Send className="w-4 h-4" />
             </button>
@@ -507,7 +507,7 @@ export function WatchTogetherPanel({
             return (
               <div
                 key={member.id}
-                className="flex items-center justify-between gap-2.5 min-h-[44px] px-3 py-2 rounded-xl bg-[#07090F] border border-white/10"
+                className="flex items-center justify-between gap-2.5 min-h-[44px] px-3 py-2 rounded-xl glass-control"
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-white truncate">
@@ -524,14 +524,14 @@ export function WatchTogetherPanel({
                         transferHost(member.id);
                         setConfirmHostTargetId(null);
                       }}
-                      className="px-2.5 py-1 rounded-md bg-[#FFF000] hover:brightness-95 text-[#07090F] text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg glass-gold text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Confirm
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmHostTargetId(null)}
-                      className="px-2.5 py-1 rounded-md bg-[#0F1420] border border-white/15 hover:border-white/35 text-[#CBD5E1] text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg glass-control text-[#CBD5E1] text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -550,7 +550,7 @@ export function WatchTogetherPanel({
                       <button
                         type="button"
                         onClick={() => setConfirmHostTargetId(member.id)}
-                        className="px-2.5 py-1 rounded-md bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-white text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                        className="px-2.5 py-1 rounded-lg glass-control hover:!border-[#FFF000]/80 text-white text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                       >
                         Make Host
                       </button>

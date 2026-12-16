@@ -40,7 +40,7 @@ export function TmdbMediaCard({
 
   return (
     <article className="group flex flex-col gap-2.5 w-full">
-      <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-[#0F1420] border border-white/10 transition-transform duration-200 ease-out group-hover:-translate-y-1 group-hover:border-[#0050AA]">
+      <div className="relative aspect-[2/3] rounded-2xl overflow-hidden glass-surface-interactive group-hover:-translate-y-1">
         <button
           type="button"
           onClick={() => onSelectDetails(kind, item.id)}
@@ -96,10 +96,10 @@ export function TmdbMediaCard({
                   voteAverage: item.vote_average || 0,
                 });
               }}
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer border ${
+              className={`w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer ${
                 saved
-                  ? 'bg-[#FFF000] border-[#FFF000] text-[#07090F]'
-                  : 'bg-black/75 border-white/15 text-white hover:border-[#FFF000]'
+                  ? 'glass-gold'
+                  : 'glass-control text-white hover:border-[#FFF000]'
               }`}
               title={saved ? 'Remove from My List' : 'Add to My List'}
               aria-label={saved ? `Remove ${title} from My List` : `Add ${title} to My List`}
@@ -115,7 +115,7 @@ export function TmdbMediaCard({
             e.stopPropagation();
             onQuickWatch(kind, item.id);
           }}
-          className="absolute bottom-3 left-3 px-3 py-1.5 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+          className="absolute bottom-3 left-3 px-3 py-1.5 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
           aria-label={`Watch ${title}`}
         >
           <Play className="w-3 h-3 fill-current" aria-hidden="true" />

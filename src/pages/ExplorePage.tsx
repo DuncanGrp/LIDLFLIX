@@ -263,7 +263,7 @@ export function ExplorePage({
         </div>
 
         {asSummaries.length === 0 ? (
-          <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-10 text-center space-y-2">
+          <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
             <p className="font-display text-lg font-semibold text-white">Your My List is empty</p>
             <p className="text-sm text-[#94A3B8]">
               Use the bookmark icon on any movie or TV show to save it for later.
@@ -309,7 +309,7 @@ export function ExplorePage({
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="Type a movie title, TV show, or actor/director name..."
               aria-label="Search movies, TV shows, and people"
-              className="w-full pl-12 pr-10 py-3.5 rounded-xl bg-[#0F1420] border border-white/15 focus:border-[#0050AA] focus:outline-none text-base text-white placeholder:text-[#64748B]"
+              className="w-full pl-12 pr-10 py-3.5 rounded-2xl glass-control focus:border-[#0050AA] focus:outline-none text-base text-white placeholder:text-[#64748B]"
             />
             {queryText && (
               <button
@@ -338,10 +338,10 @@ export function ExplorePage({
                   setSearchScope(tab.id);
                   setSelectedPerson(null);
                 }}
-                className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                   searchScope === tab.id
-                    ? 'bg-[#FFF000] text-[#07090F]'
-                    : 'bg-[#0F1420] border border-white/10 text-[#94A3B8] hover:text-white'
+                    ? 'glass-gold font-bold'
+                    : 'glass-control text-[#CBD5E1] hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -351,7 +351,7 @@ export function ExplorePage({
         </div>
 
         {errorMsg && (
-          <div className="p-4 rounded-xl bg-[#E60A14]/15 border border-[#E60A14]/40 text-sm text-red-200">
+          <div className="p-4 rounded-xl bg-[#E60A14]/15 border border-[#E60A14]/40 text-sm text-red-200 backdrop-blur-md">
             {errorMsg}
           </div>
         )}
@@ -361,7 +361,7 @@ export function ExplorePage({
         )}
 
         {selectedPerson ? (
-          <div className="space-y-6 bg-[#0F1420] border border-white/10 rounded-2xl p-6">
+          <div className="space-y-6 glass-surface rounded-2xl p-6">
             <button
               type="button"
               onClick={() => setSelectedPerson(null)}
@@ -417,7 +417,7 @@ export function ExplorePage({
             </div>
           </div>
         ) : !debouncedQuery ? (
-          <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-10 text-center">
+          <div className="glass-surface rounded-2xl p-10 text-center">
             <p className="text-sm text-[#94A3B8]">
               Start typing above to search across Movies, TV Shows, and People.
             </p>
@@ -425,11 +425,11 @@ export function ExplorePage({
         ) : loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
             {Array.from({ length: 6 }).map((_, idx) => (
-              <div key={idx} className="aspect-[2/3] rounded-xl bg-[#0F1420] animate-pulse" />
+              <div key={idx} className="aspect-[2/3] rounded-2xl glass-surface animate-pulse" />
             ))}
           </div>
         ) : activeCount === 0 ? (
-          <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-10 text-center">
+          <div className="glass-surface rounded-2xl p-10 text-center">
             <p className="text-sm text-[#94A3B8]">
               No {searchScope === 'movie' ? 'movies' : searchScope === 'tv' ? 'TV shows' : 'people'} matched &ldquo;{debouncedQuery}&rdquo;.
             </p>
@@ -448,9 +448,9 @@ export function ExplorePage({
                   key={person.id}
                   type="button"
                   onClick={() => void openPerson(person.id)}
-                  className="bg-[#0F1420] border border-white/10 hover:border-[#0050AA] rounded-xl overflow-hidden text-left transition-transform hover:-translate-y-1 cursor-pointer"
+                  className="glass-surface-interactive rounded-2xl overflow-hidden text-left hover:-translate-y-1 cursor-pointer"
                 >
-                  <div className="aspect-[2/3] bg-[#07090F]">
+                  <div className="aspect-[2/3] bg-black/30">
                     {photo ? (
                       <img
                         src={photo}
@@ -518,11 +518,11 @@ export function ExplorePage({
             setBrowsePage(1);
           }}
           aria-label="Sort order"
-          className="px-3.5 py-2 rounded-lg bg-[#0F1420] border border-white/15 text-xs font-medium text-white"
+          className="px-3.5 py-2 rounded-xl glass-control bg-[#0F1420] text-xs font-medium text-white cursor-pointer"
         >
-          <option value="popularity.desc">Most Popular</option>
-          <option value="vote_average.desc">Top Rated</option>
-          <option value={kind === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'}>
+          <option value="popularity.desc" className="bg-[#0F1420] text-white">Most Popular</option>
+          <option value="vote_average.desc" className="bg-[#0F1420] text-white">Top Rated</option>
+          <option value={kind === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'} className="bg-[#0F1420] text-white">
             Newest Releases
           </option>
         </select>
@@ -536,10 +536,10 @@ export function ExplorePage({
             setSelectedGenreId(0);
             setBrowsePage(1);
           }}
-          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
             selectedGenreId === 0
-              ? 'bg-[#FFF000] border-[#FFF000] text-[#07090F]'
-              : 'bg-[#0F1420] border-white/10 text-[#CBD5E1] hover:border-white/30'
+              ? 'glass-gold font-bold'
+              : 'glass-control text-[#CBD5E1] hover:text-white'
           }`}
         >
           All Genres
@@ -552,10 +552,10 @@ export function ExplorePage({
               setSelectedGenreId(g.id);
               setBrowsePage(1);
             }}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               selectedGenreId === g.id
-                ? 'bg-[#0050AA] border-[#0050AA] text-white'
-                : 'bg-[#0F1420] border-white/10 text-[#CBD5E1] hover:border-white/30'
+                ? 'glass-cobalt text-white font-semibold'
+                : 'glass-control text-[#CBD5E1] hover:text-white'
             }`}
           >
             {g.name}
@@ -564,7 +564,7 @@ export function ExplorePage({
       </div>
 
       {errorMsg && (
-        <div className="p-4 rounded-xl bg-[#E60A14]/15 border border-[#E60A14]/40 text-sm text-red-200">
+        <div className="p-4 rounded-xl bg-[#E60A14]/15 border border-[#E60A14]/40 text-sm text-red-200 backdrop-blur-md">
           {errorMsg}
         </div>
       )}
@@ -572,7 +572,7 @@ export function ExplorePage({
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
           {Array.from({ length: 12 }).map((_, idx) => (
-            <div key={idx} className="aspect-[2/3] rounded-xl bg-[#0F1420] animate-pulse" />
+            <div key={idx} className="aspect-[2/3] rounded-2xl glass-surface animate-pulse" />
           ))}
         </div>
       ) : (
@@ -600,7 +600,7 @@ export function ExplorePage({
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 aria-label={`Skip back ${step} pages`}
-                className="px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+                className="px-3 py-2 rounded-xl glass-control text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
               >
                 -{step}
               </button>
@@ -613,7 +613,7 @@ export function ExplorePage({
                 setBrowsePage((p) => Math.max(1, p - 1));
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#0050AA] text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
             >
               Previous
             </button>
@@ -629,7 +629,7 @@ export function ExplorePage({
                 setBrowsePage((p) => Math.min(browseTotalPages, p + 1));
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#0050AA] text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
             >
               Next
             </button>
@@ -644,7 +644,7 @@ export function ExplorePage({
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 aria-label={`Skip forward ${step} pages`}
-                className="px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+                className="px-3 py-2 rounded-xl glass-control text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
               >
                 +{step}
               </button>

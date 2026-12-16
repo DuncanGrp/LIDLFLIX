@@ -209,14 +209,14 @@ export function AuthModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
       onClick={() => !submitting && !checkingVerify && closeAuthModal()}
     >
       <div
-        className="w-full max-w-md bg-[#0F1420] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-md glass-elevated rounded-3xl p-6 space-y-5 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -248,7 +248,7 @@ export function AuthModal() {
             type="button"
             disabled={submitting || checkingVerify}
             onClick={closeAuthModal}
-            className="w-8 h-8 rounded-lg bg-[#07090F] border border-white/10 text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-xl glass-control text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
             aria-label="Close sign in dialog"
           >
             <X className="w-4 h-4" aria-hidden="true" />
@@ -257,7 +257,7 @@ export function AuthModal() {
 
         {showVerificationScreen ? (
           <div className="space-y-4">
-            <div className="rounded-xl bg-[#07090F] border border-[#0050AA] p-4 space-y-2">
+            <div className="rounded-2xl glass-control !border-[#0050AA]/70 p-4 space-y-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#FFF000]">
                 <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Verification sent to {verifyTargetEmail}</span>
@@ -282,7 +282,7 @@ export function AuthModal() {
               type="button"
               disabled={checkingVerify}
               onClick={() => void handleCheckVerification()}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#FFF000] hover:brightness-95 disabled:opacity-60 text-[#07090F] font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               {checkingVerify ? (
                 <>
@@ -333,7 +333,7 @@ export function AuthModal() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
               />
             </div>
 
@@ -357,7 +357,7 @@ export function AuthModal() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#FFF000] hover:brightness-95 disabled:opacity-60 text-[#07090F] font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               {submitting ? (
                 <>
@@ -421,14 +421,14 @@ export function AuthModal() {
             </div>
 
             {/* Mode switcher */}
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#07090F] border border-white/10">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl glass-control">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => openAuthModal('login')}
                 className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   !isRegister
-                    ? 'bg-[#0050AA] text-white'
+                    ? 'glass-cobalt text-white'
                     : 'text-[#94A3B8] hover:text-white'
                 }`}
               >
@@ -440,7 +440,7 @@ export function AuthModal() {
                 onClick={() => openAuthModal('register')}
                 className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isRegister
-                    ? 'bg-[#0050AA] text-white'
+                    ? 'glass-cobalt text-white'
                     : 'text-[#94A3B8] hover:text-white'
                 }`}
               >
@@ -466,7 +466,7 @@ export function AuthModal() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                 />
               </div>
 
@@ -490,7 +490,7 @@ export function AuthModal() {
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder="e.g. alex.stream"
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                     />
                     <p className="text-[11px] text-[#94A3B8]">
                       3–24 characters using letters, numbers, dots, or underscores.
@@ -513,7 +513,7 @@ export function AuthModal() {
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="Name shown in comments and Watch Together"
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                     />
                   </div>
                 </>
@@ -550,7 +550,7 @@ export function AuthModal() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={isRegister ? 'At least 6 characters' : 'Enter your password'}
-                    className="w-full pl-3.5 pr-10 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                   />
                   <button
                     type="button"
@@ -584,7 +584,7 @@ export function AuthModal() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter your password"
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                   />
                 </div>
               )}
@@ -602,7 +602,7 @@ export function AuthModal() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#FFF000] hover:brightness-95 disabled:opacity-60 text-[#07090F] font-display font-bold text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-all"
+                className="w-full py-2.5 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-all"
               >
                 {submitting ? (
                   <>

@@ -161,16 +161,16 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-[#0F1420] border border-white/10 rounded-lg self-start sm:self-auto shrink-0">
+        <div className="flex items-center gap-1 p-1 glass-surface rounded-xl self-start sm:self-auto shrink-0">
           {(['all', 'movie', 'tv'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setMediaFilter(tab)}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 mediaFilter === tab
-                  ? 'bg-[#0050AA] text-white'
-                  : 'text-[#94A3B8] hover:text-white'
+                  ? 'glass-cobalt text-white'
+                  : 'text-[#CBD5E1] hover:text-white'
               }`}
             >
               {tab === 'all' ? 'All' : tab === 'movie' ? 'Movies' : 'TV Shows'}
@@ -186,7 +186,7 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
             {Array.from({ length: 7 }).map((_, i) => (
               <div
                 key={i}
-                className="h-9 w-28 rounded-lg bg-[#0F1420] border border-white/10 animate-pulse shrink-0"
+                className="h-9 w-28 rounded-xl glass-surface animate-pulse shrink-0"
               />
             ))}
           </div>
@@ -194,7 +194,7 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="h-36 rounded-xl bg-[#0F1420] border border-white/10 animate-pulse"
+                className="h-36 rounded-2xl glass-surface animate-pulse"
               />
             ))}
           </div>
@@ -203,12 +203,12 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
 
       {/* Error State */}
       {!loading && errorMsg && (
-        <div className="rounded-xl bg-[#0F1420] border border-white/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl glass-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="text-sm text-[#CBD5E1]">{errorMsg}</p>
           <button
             type="button"
             onClick={() => void loadSchedule()}
-            className="px-4 py-2 rounded-lg bg-[#FFF000] text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Retry Schedule</span>
@@ -229,10 +229,10 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
               role="tab"
               aria-selected={selectedDay === 'all'}
               onClick={() => setSelectedDay('all')}
-              className={`px-3.5 py-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
                 selectedDay === 'all'
-                  ? 'bg-[#FFF000] border-[#FFF000] text-[#07090F]'
-                  : 'bg-[#0F1420] border-white/10 text-[#CBD5E1] hover:border-white/30 hover:text-white'
+                  ? 'glass-gold'
+                  : 'glass-control text-[#CBD5E1] hover:text-white'
               }`}
             >
               <span>All 7 Days</span>
@@ -255,12 +255,12 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setSelectedDay(day.date)}
-                  className={`px-3.5 py-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
                     isSelected
-                      ? 'bg-[#FFF000] border-[#FFF000] text-[#07090F]'
+                      ? 'glass-gold'
                       : count === 0
-                        ? 'bg-[#0F1420]/60 border-white/5 text-[#64748B] hover:text-[#CBD5E1] hover:border-white/20'
-                        : 'bg-[#0F1420] border-white/10 text-[#CBD5E1] hover:border-white/30 hover:text-white'
+                        ? 'glass-control opacity-60 text-[#94A3B8] hover:text-white'
+                        : 'glass-control text-[#CBD5E1] hover:text-white'
                   }`}
                 >
                   <span>
@@ -279,7 +279,7 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
           </div>
 
           {visibleDays.length === 0 || (selectedDay === 'all' && totalMatchingCount === 0) ? (
-            <div className="rounded-xl bg-[#0F1420] border border-white/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="rounded-2xl glass-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-white">
                   No matching releases found for this filter.
@@ -294,7 +294,7 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
                   setMediaFilter('all');
                   setSelectedDay('all');
                 }}
-                className="px-4 py-2 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-4 py-2 rounded-xl glass-cobalt text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Show Full Week
               </button>
@@ -319,15 +319,15 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
                   </div>
 
                   {day.items.length === 0 ? (
-                    <div className="rounded-xl bg-[#0F1420] border border-white/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <p className="text-xs sm:text-sm text-[#94A3B8]">
+                    <div className="rounded-2xl glass-surface p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <p className="text-xs sm:text-sm text-[#CBD5E1]">
                         No major {mediaFilter === 'movie' ? 'movie' : mediaFilter === 'tv' ? 'TV' : ''}{' '}
                         premieres listed for {day.dayLabel} ({day.formattedDate}).
                       </p>
                       <button
                         type="button"
                         onClick={() => setSelectedDay('all')}
-                        className="px-3.5 py-1.5 rounded-lg bg-[#07090F] border border-white/15 hover:border-[#FFF000] text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-lg glass-control hover:border-[#FFF000] text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         View All 7 Days
                       </button>
@@ -360,7 +360,7 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
                         return (
                           <article
                             key={cardKey}
-                            className="bg-[#0F1420] border border-white/10 hover:border-[#0050AA] rounded-xl p-3.5 flex gap-3.5 transition-colors"
+                            className="glass-surface-interactive rounded-2xl p-3.5 flex gap-3.5"
                           >
                             {/* Poster Thumbnail */}
                             <button
@@ -454,10 +454,10 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
                                 <button
                                   type="button"
                                   onClick={() => handleToggleMyList(item)}
-                                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                                     saved
-                                      ? 'bg-[#0050AA] border-[#0050AA] text-white'
-                                      : 'bg-[#07090F] border-white/15 hover:border-white/40 text-white'
+                                      ? 'glass-cobalt text-white'
+                                      : 'glass-control text-white'
                                   }`}
                                 >
                                   {saved ? (
@@ -471,7 +471,7 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
                                 <button
                                   type="button"
                                   onClick={() => void handleOpenTrailer(item)}
-                                  className="px-3 py-1.5 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                                  className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                                 >
                                   <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                                   <span>Play Trailer</span>
@@ -493,14 +493,14 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
       {/* Inline Trailer Modal */}
       {trailerModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label={`${trailerModal.item.title} Trailer`}
           onClick={() => setTrailerModal(null)}
         >
           <div
-            className="w-full max-w-4xl bg-[#0F1420] border border-white/15 rounded-2xl overflow-hidden shadow-2xl"
+            className="w-full max-w-4xl glass-elevated rounded-3xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-4">
@@ -515,7 +515,7 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
               <button
                 type="button"
                 onClick={() => setTrailerModal(null)}
-                className="w-8 h-8 rounded-lg bg-[#07090F] border border-white/10 text-white hover:border-white/30 flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-8 h-8 rounded-full glass-control text-white flex items-center justify-center shrink-0 cursor-pointer"
                 aria-label="Close trailer"
               >
                 <X className="w-4 h-4" />
@@ -561,7 +561,7 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
                         setTrailerModal(null);
                         onSelectDetails(mediaType, tmdbId);
                       }}
-                      className="px-4 py-2 rounded-lg bg-[#FFF000] text-[#07090F] text-xs font-bold cursor-pointer"
+                      className="px-4 py-2 rounded-xl glass-gold text-xs font-bold cursor-pointer"
                     >
                       Open Title Details
                     </button>
@@ -570,7 +570,7 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
               )}
             </div>
 
-            <div className="px-5 py-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#07090F]/60">
+            <div className="px-5 py-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
                 Release Date: {trailerModal.item.releaseDate}
               </span>
@@ -578,10 +578,10 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
                 <button
                   type="button"
                   onClick={() => handleToggleMyList(trailerModal.item)}
-                  className={`px-3.5 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                     isInWatchlist(trailerModal.item.mediaType, trailerModal.item.tmdbId)
-                      ? 'bg-[#0050AA] border-[#0050AA] text-white'
-                      : 'bg-[#0F1420] border-white/15 hover:border-white/40 text-white'
+                      ? 'glass-cobalt text-white'
+                      : 'glass-control text-white'
                   }`}
                 >
                   {isInWatchlist(trailerModal.item.mediaType, trailerModal.item.tmdbId) ? (
@@ -602,7 +602,7 @@ export function ComingSoonSection({ onSelectDetails }: ComingSoonSectionProps) {
                     setTrailerModal(null);
                     onSelectDetails(mediaType, tmdbId);
                   }}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  className="px-3.5 py-1.5 rounded-lg glass-control hover:border-[#FFF000] text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   View Details
                 </button>

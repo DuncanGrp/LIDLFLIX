@@ -254,7 +254,7 @@ export function PlatformsPage({
         <div className="flex flex-wrap items-center gap-3">
           {/* Media Type Toggle: Movies | TV Shows */}
           <div
-            className="inline-flex items-center p-1 rounded-lg bg-[#0F1420] border border-white/10"
+            className="inline-flex items-center p-1 rounded-xl glass-surface"
             role="tablist"
             aria-label="Media type"
           >
@@ -263,9 +263,9 @@ export function PlatformsPage({
               role="tab"
               aria-selected={mediaType === 'movie'}
               onClick={() => handleSelectMediaType('movie')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 mediaType === 'movie'
-                  ? 'bg-[#FFF000] text-[#07090F]'
+                  ? 'glass-gold font-bold'
                   : 'text-[#94A3B8] hover:text-white'
               }`}
             >
@@ -276,9 +276,9 @@ export function PlatformsPage({
               role="tab"
               aria-selected={mediaType === 'tv'}
               onClick={() => handleSelectMediaType('tv')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 mediaType === 'tv'
-                  ? 'bg-[#FFF000] text-[#07090F]'
+                  ? 'glass-gold font-bold'
                   : 'text-[#94A3B8] hover:text-white'
               }`}
             >
@@ -288,7 +288,7 @@ export function PlatformsPage({
 
           {/* Exclusives vs Full Catalog Toggle */}
           <div
-            className="inline-flex items-center p-1 rounded-lg bg-[#0F1420] border border-white/10"
+            className="inline-flex items-center p-1 rounded-xl glass-surface"
             role="tablist"
             aria-label="Catalog filter scope"
           >
@@ -300,9 +300,9 @@ export function PlatformsPage({
                 setCatalogScope('exclusives');
                 setPage(1);
               }}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 catalogScope === 'exclusives'
-                  ? 'bg-[#0050AA] text-white'
+                  ? 'glass-cobalt text-white'
                   : 'text-[#94A3B8] hover:text-white'
               }`}
             >
@@ -316,9 +316,9 @@ export function PlatformsPage({
                 setCatalogScope('all');
                 setPage(1);
               }}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 catalogScope === 'all'
-                  ? 'bg-[#0050AA] text-white'
+                  ? 'glass-cobalt text-white'
                   : 'text-[#94A3B8] hover:text-white'
               }`}
             >
@@ -327,7 +327,7 @@ export function PlatformsPage({
           </div>
 
           {/* Region Switcher */}
-          <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 text-xs text-white">
+          <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl glass-control text-xs text-white">
             <Globe className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
             <span className="text-[#94A3B8] whitespace-nowrap">Region</span>
             <select
@@ -352,12 +352,12 @@ export function PlatformsPage({
               setPage(1);
             }}
             aria-label="Sort catalog"
-            className="px-3.5 py-2 rounded-lg bg-[#0F1420] border border-white/15 text-xs font-medium text-white cursor-pointer"
+            className="px-3.5 py-2 rounded-xl glass-control bg-[#0F1420] text-xs font-medium text-white cursor-pointer"
           >
-            <option value="popularity.desc">Most Popular</option>
-            <option value="vote_count.desc">Most Watched</option>
-            <option value="vote_average.desc">Top Rated</option>
-            <option value={mediaType === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'}>
+            <option value="popularity.desc" className="bg-[#0F1420] text-white">Most Popular</option>
+            <option value="vote_count.desc" className="bg-[#0F1420] text-white">Most Watched</option>
+            <option value="vote_average.desc" className="bg-[#0F1420] text-white">Top Rated</option>
+            <option value={mediaType === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'} className="bg-[#0F1420] text-white">
               Newest Releases
             </option>
           </select>
@@ -385,10 +385,10 @@ export function PlatformsPage({
               aria-label={platform.name}
               title={platform.name}
               onClick={() => handleSelectPlatform(platform.id)}
-              className={`group p-3.5 rounded-xl border transition-all duration-200 cursor-pointer flex items-center justify-center ${
+              className={`group p-3.5 rounded-2xl transition-all duration-200 cursor-pointer flex items-center justify-center ${
                 isSelected
-                  ? 'bg-[#0050AA]/25 border-[#FFF000] shadow-lg -translate-y-0.5'
-                  : 'bg-[#0F1420] border-white/10 hover:border-white/30 hover:-translate-y-0.5'
+                  ? 'glass-cobalt !border-[#FFF000]/80 -translate-y-0.5'
+                  : 'glass-surface-interactive hover:-translate-y-0.5'
               }`}
             >
               <PlatformLogo
@@ -432,7 +432,7 @@ export function PlatformsPage({
         </div>
 
         {usedFallback && !isTvExclusives && (
-          <div className="rounded-xl bg-[#0F1420] border border-white/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#CBD5E1]">
+          <div className="rounded-2xl glass-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#CBD5E1]">
             <div className="flex items-center gap-2">
               <Info className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
               <span>
@@ -443,7 +443,7 @@ export function PlatformsPage({
             <button
               type="button"
               onClick={() => handleChangeRegion('US')}
-              className="px-3 py-1.5 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-3 py-1.5 rounded-xl glass-cobalt text-white font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               Switch Region to US
             </button>
@@ -459,10 +459,10 @@ export function PlatformsPage({
             setSelectedGenreId(0);
             setPage(1);
           }}
-          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
             selectedGenreId === 0
-              ? 'bg-[#FFF000] border-[#FFF000] text-[#07090F]'
-              : 'bg-[#0F1420] border-white/10 text-[#CBD5E1] hover:border-white/30'
+              ? 'glass-gold font-bold'
+              : 'glass-control text-[#CBD5E1] hover:text-white'
           }`}
         >
           All Genres
@@ -475,10 +475,10 @@ export function PlatformsPage({
               setSelectedGenreId(g.id);
               setPage(1);
             }}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               selectedGenreId === g.id
-                ? 'bg-[#0050AA] border-[#0050AA] text-white'
-                : 'bg-[#0F1420] border-white/10 text-[#CBD5E1] hover:border-white/30'
+                ? 'glass-cobalt text-white font-semibold'
+                : 'glass-control text-[#CBD5E1] hover:text-white'
             }`}
           >
             {g.name}
@@ -488,12 +488,12 @@ export function PlatformsPage({
 
       {/* Error State */}
       {errorMsg && (
-        <div className="p-6 rounded-xl bg-[#0F1420] border border-[#E60A14]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-6 rounded-2xl glass-surface !border-[#E60A14]/45 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="text-sm text-red-200">{errorMsg}</p>
           <button
             type="button"
             onClick={() => setReloadNonce((n) => n + 1)}
-            className="px-4 py-2 rounded-lg bg-[#FFF000] text-[#07090F] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2 rounded-xl glass-gold text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
           >
             Retry
           </button>
@@ -504,11 +504,11 @@ export function PlatformsPage({
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
           {Array.from({ length: 12 }).map((_, idx) => (
-            <div key={idx} className="aspect-[2/3] rounded-xl bg-[#0F1420] animate-pulse" />
+            <div key={idx} className="aspect-[2/3] rounded-2xl glass-surface animate-pulse" />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-10 text-center space-y-3">
+        <div className="glass-surface rounded-2xl p-10 text-center space-y-3">
           <p className="font-display text-lg font-semibold text-white">
             No titles found for this filter combination
           </p>
@@ -518,7 +518,7 @@ export function PlatformsPage({
           <button
             type="button"
             onClick={handleResetFilters}
-            className="px-4 py-2 rounded-lg bg-[#FFF000] text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Reset Filters</span>
@@ -551,7 +551,7 @@ export function PlatformsPage({
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   aria-label={`Skip back ${step} pages`}
-                  className="px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+                  className="px-3 py-2 rounded-xl glass-control text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
                 >
                   -{step}
                 </button>
@@ -564,7 +564,7 @@ export function PlatformsPage({
                   setPage((p) => Math.max(1, p - 1));
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#0050AA] text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Previous
               </button>
@@ -580,7 +580,7 @@ export function PlatformsPage({
                   setPage((p) => Math.min(totalPages, p + 1));
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#0050AA] text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Next
               </button>
@@ -595,7 +595,7 @@ export function PlatformsPage({
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   aria-label={`Skip forward ${step} pages`}
-                  className="px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+                  className="px-3 py-2 rounded-xl glass-control text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
                 >
                   +{step}
                 </button>

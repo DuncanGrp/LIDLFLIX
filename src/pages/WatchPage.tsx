@@ -4,17 +4,21 @@ import {
   ArrowLeft,
   Bookmark,
   Check,
+  Flag,
   RotateCw,
   Users,
 } from 'lucide-react';
 import { CommentsSection } from '../components/CommentsSection';
 import { LidlflixPlayerControls, PlayerTrackOption } from '../components/LidlflixPlayerControls';
 import { MediaCarousel } from '../components/MediaCarousel';
+import { ReportStreamModal } from '../components/ReportStreamModal';
 import { ServerSelector } from '../components/ServerSelector';
 import { StreamingAvailabilityBadges } from '../components/StreamingAvailabilityBadges';
 import { WatchTogetherPanel } from '../components/WatchTogetherPanel';
 import { useLibrary } from '../context/LibraryContext';
+import { usePresence } from '../context/PresenceContext';
 import { useWatchParty } from '../context/WatchPartyContext';
+import { recordMediaWatchInFirestore } from '../services/firebaseAdmin';
 import {
   getMediaTitle,
   getMediaYear,
@@ -119,12 +123,15 @@ export function WatchPage({
   onChangeWatchTarget,
 }: WatchPageProps) {
   const { isInWatchlist, toggleWatchlist, getHistoryEntry, saveWatchProgress } = useLibrary();
+  const { setWatchingActivity } = usePresence();
   const { room, isHost, playbackSignal, emitHostSync } = useWatchParty();
 
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const recordedStatKeyRef = useRef<string>('');
 
   const [showPartySetup, setShowPartySetup] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
   const [movie, setMovie] = useState<TmdbMovieDetails | null>(null);
   const [tv, setTv] = useState<TmdbTvDetails | null>(null);
   const [seasonData, setSeasonData] = useState<TmdbSeasonDetails | null>(null);
@@ -515,6 +522,48 @@ export function WatchPage({
     persistProgress(initialSeekSeconds, duration, false, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDetails?.id, displayEpisodeMeta.season, displayEpisodeMeta.episode]);
+
+  // Record 1 view in Firestore watch analytics & update live viewer presence
+  useEffect(() => {
+    if (!activeDetails) return;
+    const statKey = `${mediaType}_${tmdbId}`;
+    if (recordedStatKeyRef.current !== statKey) {
+      recordedStatKeyRef.current = statKey;
+      void recordMediaWatchInFirestore({
+        mediaType,
+        tmdbId,
+        title: activeTitle,
+        posterPath,
+        backdropPath,
+        releaseYear: activeYear,
+        voteAverage,
+      });
+    }
+  }, [activeDetails, activeTitle, activeYear, backdropPath, mediaType, posterPath, tmdbId, voteAverage]);
+
+  useEffect(() => {
+    const label =
+      mediaType === 'tv'
+        ? `${activeTitle} (S${String(displayEpisodeMeta.season).padStart(2, '0')}E${String(displayEpisodeMeta.episode).padStart(2, '0')})`
+        : activeTitle;
+    setWatchingActivity({
+      mediaType,
+      tmdbId,
+      title: label,
+      partyCode: room?.code || '',
+    });
+    return () => {
+      setWatchingActivity(null);
+    };
+  }, [
+    activeTitle,
+    displayEpisodeMeta.episode,
+    displayEpisodeMeta.season,
+    mediaType,
+    room?.code,
+    setWatchingActivity,
+    tmdbId,
+  ]);
 
   const currentTimeRef = useRef(0);
   const durationRef = useRef(0);
@@ -1157,7 +1206,7 @@ export function WatchPage({
         <button
           type="button"
           onClick={() => onReturnToDetails(mediaType, tmdbId)}
-          className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#0050AA] text-xs font-semibold text-white inline-flex items-center gap-2 cursor-pointer transition-colors"
+          className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
         >
           <ArrowLeft className="w-4 h-4 text-[#FFF000]" />
           <span>Return to {mediaType === 'tv' ? 'Show' : 'Movie'} Details</span>
@@ -1167,12 +1216,12 @@ export function WatchPage({
           <button
             type="button"
             onClick={() => setShowPartySetup((prev) => !prev)}
-            className={`px-4 py-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors ${
+            className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
               room
-                ? 'bg-[#0050AA] border-[#FFF000] text-white'
+                ? 'glass-cobalt !border-[#FFF000]/80 text-white'
                 : showPartySetup
-                  ? 'bg-[#FFF000] border-[#FFF000] text-[#07090F]'
-                  : 'bg-[#0F1420] border-white/15 hover:border-[#FFF000] text-white'
+                  ? 'glass-gold font-bold'
+                  : 'glass-control hover:!border-[#FFF000]/80 text-white'
             }`}
           >
             <Users className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1197,10 +1246,10 @@ export function WatchPage({
                   voteAverage,
                 })
               }
-              className={`px-4 py-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+              className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                 saved
-                  ? 'bg-[#FFF000] border-[#FFF000] text-[#07090F]'
-                  : 'bg-[#0F1420] border-white/15 hover:border-white/35 text-white'
+                  ? 'glass-gold font-bold'
+                  : 'glass-control text-white'
               }`}
             >
               {saved ? <Check className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
@@ -1221,10 +1270,10 @@ export function WatchPage({
         <div className={room || showPartySetup ? 'lg:col-span-8 space-y-3' : 'space-y-3'}>
           <div
             ref={playerContainerRef}
-            className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl"
+            className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]"
           >
             {!playerReady && !playerError && (
-              <div className="absolute inset-0 z-20 bg-[#07090F] flex flex-col items-center justify-center gap-3 pointer-events-none">
+              <div className="absolute inset-0 z-20 bg-[#05070E]/85 backdrop-blur-md flex flex-col items-center justify-center gap-3 pointer-events-none">
                 <div className="w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
                 <p className="text-xs font-mono text-[#CBD5E1]">
                   Connecting to CineSRC ({selectedServerMeta.name})...
@@ -1233,7 +1282,7 @@ export function WatchPage({
             )}
 
             {playerError && (
-              <div className="absolute inset-0 z-30 bg-[#07090F]/95 flex flex-col items-center justify-center p-6 text-center gap-4">
+              <div className="absolute inset-0 z-30 bg-[#05070E]/88 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center gap-4">
                 <AlertTriangle className="w-10 h-10 text-[#E60A14]" />
                 <div className="space-y-1 max-w-md">
                   <h2 className="font-display text-lg font-bold text-white">Playback Error</h2>
@@ -1243,7 +1292,7 @@ export function WatchPage({
                   <button
                     type="button"
                     onClick={handleRetryPlayer}
-                    className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-lg transition-transform active:scale-95"
+                    className="px-4 py-2 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-transform active:scale-95"
                   >
                     <RotateCw className="w-3.5 h-3.5" />
                     <span>Retry Stream</span>
@@ -1260,9 +1309,17 @@ export function WatchPage({
                         )
                       )
                     }
-                    className="px-4 py-2 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                    className="px-4 py-2 rounded-xl glass-cobalt text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                   >
                     Try Next Server
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowReportModal(true)}
+                    className="px-4 py-2 rounded-xl glass-control hover:!border-[#E60A14]/70 text-[#FCA5A5] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  >
+                    <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Report Stream</span>
                   </button>
                 </div>
               </div>
@@ -1359,6 +1416,7 @@ export function WatchPage({
               nextEpisodeTarget &&
               handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
             }
+            onReportStream={() => setShowReportModal(true)}
           />
         </div>
 
@@ -1390,9 +1448,9 @@ export function WatchPage({
       </div>
 
       {/* Movie or Episode Information Underneath */}
-      <section className="bg-[#0F1420] border border-white/10 rounded-2xl p-6 space-y-3">
+      <section className="glass-surface rounded-2xl p-6 space-y-3">
         {metaLoading ? (
-          <div className="h-20 bg-[#07090F] rounded-xl animate-pulse" />
+          <div className="h-20 bg-white/5 rounded-xl animate-pulse" />
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#94A3B8] tabular-nums">
@@ -1459,10 +1517,10 @@ export function WatchPage({
                   key={s.id}
                   type="button"
                   onClick={() => setSelectedSeasonTab(s.season_number)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                     selectedSeasonTab === s.season_number
-                      ? 'bg-[#0050AA] border-[#0050AA] text-white'
-                      : 'bg-[#0F1420] border-white/10 text-[#CBD5E1] hover:border-white/30'
+                      ? 'glass-cobalt text-white'
+                      : 'glass-control text-[#CBD5E1] hover:text-white'
                   }`}
                 >
                   Season {s.season_number}
@@ -1484,14 +1542,14 @@ export function WatchPage({
                   type="button"
                   disabled={Boolean(room && !isHost)}
                   onClick={() => handleManualEpisodeChange(ep.season_number, ep.episode_number)}
-                  className={`text-left rounded-xl border overflow-hidden transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                  className={`text-left rounded-2xl overflow-hidden transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                     isCurrent
-                      ? 'bg-[#0050AA]/25 border-[#FFF000]'
-                      : 'bg-[#0F1420] border-white/10 hover:border-[#0050AA]'
+                      ? 'glass-cobalt !border-[#FFF000]/80'
+                      : 'glass-surface-interactive'
                   }`}
                 >
                   {still && (
-                    <div className="aspect-video bg-[#07090F]">
+                    <div className="aspect-video bg-black/40">
                       <img
                         src={still}
                         alt={ep.name}
@@ -1538,6 +1596,17 @@ export function WatchPage({
         onQuickWatch={(kind, id) =>
           onChangeWatchTarget(kind, id, kind === 'tv' ? 1 : undefined, kind === 'tv' ? 1 : undefined)
         }
+      />
+
+      <ReportStreamModal
+        isOpen={showReportModal}
+        onClose={() => setShowReportModal(false)}
+        mediaType={mediaType}
+        tmdbId={tmdbId}
+        title={activeTitle}
+        seasonNumber={mediaType === 'tv' ? displayEpisodeMeta.season : 0}
+        episodeNumber={mediaType === 'tv' ? displayEpisodeMeta.episode : 0}
+        serverId={activeCineSrcSourceId || selectedCineSrcServer}
       />
     </div>
   );

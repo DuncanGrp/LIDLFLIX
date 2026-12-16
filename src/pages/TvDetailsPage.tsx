@@ -97,8 +97,8 @@ export function TvDetailsPage({
   if (loading) {
     return (
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-6">
-        <div className="h-[400px] rounded-2xl bg-[#0F1420] animate-pulse" />
-        <div className="h-64 rounded-2xl bg-[#0F1420] animate-pulse" />
+        <div className="h-[400px] rounded-3xl glass-surface animate-pulse" />
+        <div className="h-64 rounded-2xl glass-surface animate-pulse" />
       </div>
     );
   }
@@ -106,14 +106,16 @@ export function TvDetailsPage({
   if (errorMsg || !tv) {
     return (
       <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
-        <p className="text-sm text-red-200">{errorMsg || 'TV show not found.'}</p>
-        <button
-          type="button"
-          onClick={onBack}
-          className="px-4 py-2 rounded-lg bg-[#0050AA] text-white text-xs font-semibold cursor-pointer"
-        >
-          Go Back
-        </button>
+        <div className="glass-surface rounded-2xl p-8 space-y-4">
+          <p className="text-sm text-red-200">{errorMsg || 'TV show not found.'}</p>
+          <button
+            type="button"
+            onClick={onBack}
+            className="px-4 py-2 rounded-xl glass-cobalt text-white text-xs font-semibold cursor-pointer"
+          >
+            Go Back
+          </button>
+        </div>
       </div>
     );
   }
@@ -135,7 +137,7 @@ export function TvDetailsPage({
   return (
     <div className="pb-20">
       {/* Show Backdrop Header */}
-      <div className="relative bg-[#07090F] border-b border-white/10">
+      <div className="relative overflow-hidden border-b border-white/10">
         {backdropUrl && (
           <img
             src={backdropUrl}
@@ -145,7 +147,7 @@ export function TvDetailsPage({
           />
         )}
         <div
-          className="absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#07090F]/80 to-[#07090F]/55"
+          className="absolute inset-0 bg-gradient-to-t from-[#05070E] via-[#05070E]/75 to-[#05070E]/50"
           aria-hidden="true"
         />
 
@@ -153,15 +155,15 @@ export function TvDetailsPage({
           <button
             type="button"
             onClick={onBack}
-            className="text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#E2E8F0] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 text-[#FFF000]" />
             <span>Back</span>
           </button>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
             <div className="md:col-span-4 lg:col-span-3">
-              <div className="aspect-[2/3] rounded-2xl overflow-hidden bg-[#0F1420] border border-white/15 shadow-2xl max-w-[280px]">
+              <div className="aspect-[2/3] rounded-2xl overflow-hidden glass-surface max-w-[280px]">
                 {posterUrl ? (
                   <img
                     src={posterUrl}
@@ -238,7 +240,7 @@ export function TvDetailsPage({
                 <button
                   type="button"
                   onClick={() => onWatchEpisode(tv.id, resumeSeason, resumeEpisode)}
-                  className="px-6 py-3 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] font-bold text-sm inline-flex items-center gap-2 cursor-pointer transition-transform active:scale-[0.98]"
+                  className="px-6 py-3 rounded-xl glass-gold font-bold text-sm inline-flex items-center gap-2 cursor-pointer active:scale-[0.98]"
                 >
                   <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                   <span>
@@ -261,10 +263,10 @@ export function TvDetailsPage({
                       voteAverage: tv.vote_average || 0,
                     })
                   }
-                  className={`px-5 py-3 rounded-lg border text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors ${
+                  className={`px-5 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-all ${
                     saved
-                      ? 'bg-[#0050AA] border-[#0050AA] text-white'
-                      : 'bg-[#0F1420] border-white/20 hover:border-white/40 text-white'
+                      ? 'glass-cobalt text-white'
+                      : 'glass-control text-white'
                   }`}
                 >
                   {saved ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
@@ -290,10 +292,10 @@ export function TvDetailsPage({
                   key={s.id}
                   type="button"
                   onClick={() => setSelectedSeason(s.season_number)}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                     selectedSeason === s.season_number
-                      ? 'bg-[#0050AA] border-[#0050AA] text-white'
-                      : 'bg-[#0F1420] border-white/10 text-[#CBD5E1] hover:border-white/30'
+                      ? 'glass-cobalt text-white'
+                      : 'glass-control text-[#CBD5E1] hover:text-white'
                   }`}
                 >
                   {s.season_number === 0 ? 'Specials' : `Season ${s.season_number}`}
@@ -305,7 +307,7 @@ export function TvDetailsPage({
           {seasonLoading ? (
             <div className="space-y-3">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-28 rounded-xl bg-[#0F1420] animate-pulse" />
+                <div key={i} className="h-28 rounded-2xl glass-surface animate-pulse" />
               ))}
             </div>
           ) : episodes.length === 0 ? (
@@ -323,13 +325,13 @@ export function TvDetailsPage({
                     key={ep.id}
                     type="button"
                     onClick={() => onWatchEpisode(tv.id, ep.season_number, ep.episode_number)}
-                    className={`w-full text-left rounded-xl border p-3.5 sm:p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center transition-colors cursor-pointer group ${
+                    className={`w-full text-left rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center cursor-pointer group ${
                       isLastWatched
-                        ? 'bg-[#0050AA]/20 border-[#0050AA]'
-                        : 'bg-[#0F1420] border-white/10 hover:border-[#0050AA]'
+                        ? 'glass-cobalt/80 glass-surface-interactive !border-[#60A5FA]/50'
+                        : 'glass-surface-interactive'
                     }`}
                   >
-                    <div className="w-full sm:w-48 aspect-video rounded-lg overflow-hidden bg-[#07090F] relative shrink-0">
+                    <div className="w-full sm:w-48 aspect-video rounded-xl overflow-hidden bg-black/40 relative shrink-0">
                       {stillUrl ? (
                         <img
                           src={stillUrl}
@@ -401,9 +403,9 @@ export function TvDetailsPage({
                 return (
                   <div
                     key={member.id}
-                    className="w-32 shrink-0 bg-[#0F1420] border border-white/10 rounded-xl overflow-hidden"
+                    className="w-32 shrink-0 glass-surface-interactive rounded-xl overflow-hidden"
                   >
-                    <div className="aspect-[3/4] bg-[#07090F]">
+                    <div className="aspect-[3/4] bg-black/30">
                       {photo ? (
                         <img
                           src={photo}

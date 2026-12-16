@@ -7,6 +7,7 @@ export interface AccountUser {
   username: string;
   displayName: string;
   verified: boolean;
+  suspended?: boolean;
   emailVerified: boolean;
   createdAtMs: number;
   updatedAtMs: number;

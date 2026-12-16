@@ -61,7 +61,7 @@ export function MediaCarousel({
           <button
             type="button"
             onClick={() => scrollByAmount(-1)}
-            className="w-8 h-8 rounded-lg bg-[#0F1420] border border-white/10 hover:border-[#0050AA] text-white flex items-center justify-center cursor-pointer transition-colors"
+            className="w-8 h-8 rounded-lg glass-control hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer"
             aria-label={`Scroll ${title} left`}
           >
             <ChevronLeft className="w-4 h-4" />
@@ -69,7 +69,7 @@ export function MediaCarousel({
           <button
             type="button"
             onClick={() => scrollByAmount(1)}
-            className="w-8 h-8 rounded-lg bg-[#0F1420] border border-white/10 hover:border-[#0050AA] text-white flex items-center justify-center cursor-pointer transition-colors"
+            className="w-8 h-8 rounded-lg glass-control hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer"
             aria-label={`Scroll ${title} right`}
           >
             <ChevronRight className="w-4 h-4" />

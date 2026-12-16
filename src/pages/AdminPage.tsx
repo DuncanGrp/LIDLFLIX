@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
+  AlertTriangle,
   ArrowLeft,
+  Ban,
   Check,
   CheckCircle2,
   Copy,
@@ -11,32 +14,52 @@ import {
   Lock,
   LogOut,
   Mail,
+  Megaphone,
   Pencil,
   Play,
   Plus,
   RefreshCw,
   Search,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Tv,
+  UserCheck,
   Users,
+  Wrench,
 } from 'lucide-react';
 import { sendEmailVerification } from 'firebase/auth';
 import { VerifiedBadge } from '../components/VerifiedBadge';
+import { AdminFeaturedFilmsTab } from '../components/admin/AdminFeaturedFilmsTab';
+import { AdminLiveAnalyticsTab } from '../components/admin/AdminLiveAnalyticsTab';
+import { AdminSiteControlsTab } from '../components/admin/AdminSiteControlsTab';
+import { AdminStreamReportsTab } from '../components/admin/AdminStreamReportsTab';
 import { useAdmin } from '../context/AdminContext';
+import { useSiteConfig } from '../context/SiteConfigContext';
 import { ADMIN_BOOTSTRAP_EMAIL } from '../firebase';
 import {
+  addFeaturedFilmInFirestore,
+  closeWatchPartyRoomAdmin,
   createAdminCatalogItemInFirestore,
   deleteAdminCatalogItemFromFirestore,
   deleteAdminUserFromFirestore,
+  deleteFeaturedFilmFromFirestore,
   deleteFeedbackFromFirestore,
+  deleteStreamReportFromFirestore,
   fetchAdminFeedbackFromFirestore,
+  fetchAdminLiveTelemetry,
   fetchAdminUsersFromFirestore,
+  fetchStreamReportsFromFirestore,
+  fetchTopWatchedMediaFromFirestore,
+  fetchTotalRegisteredUsersCount,
   registerBootstrapAdminWithEmail,
+  saveSiteConfigInFirestore,
   signInAdminWithEmail,
   signInAdminWithGoogle,
   updateAdminUserInFirestore,
+  updateFeaturedFilmInFirestore,
   updateFeedbackStatusInFirestore,
+  updateStreamReportStatusInFirestore,
 } from '../services/firebaseAdmin';
 import { requestPasswordReset } from '../services/firebaseAccount';
 import {
@@ -49,10 +72,16 @@ import {
 } from '../services/tmdb';
 import type {
   AdminCatalogItem,
+  AdminLiveTelemetryResponse,
   AdminMediaType,
   AdminUserSummary,
+  FeaturedFilmItem,
   FeedbackStatus,
   FeedbackSubmission,
+  MediaWatchStatItem,
+  SiteConfig,
+  StreamReportItem,
+  StreamReportStatus,
 } from '../types/admin';
 import type { MediaKind, TmdbGenre, TmdbMediaSummary } from '../types/tmdb';
 
@@ -63,8 +92,17 @@ interface AdminPageProps {
   onBackToSite: () => void;
 }
 
-type AdminTab = 'overview' | 'inbox' | 'catalog' | 'users';
+type AdminTab =
+  | 'overview'
+  | 'analytics'
+  | 'reports'
+  | 'featured'
+  | 'site'
+  | 'inbox'
+  | 'catalog'
+  | 'users';
 type InboxFilter = 'all' | 'pending' | 'added';
+type UserFilter = 'all' | 'verified' | 'suspended';
 type AddMode = 'search' | 'custom';
 
 const CUSTOM_GENRE_OPTIONS = [
@@ -118,6 +156,8 @@ export function AdminPage({
     refreshCustomCatalog,
   } = useAdmin();
 
+  const { siteConfig, featuredFilms, refreshFeaturedFilms } = useSiteConfig();
+
   // Firebase Admin auth gate state
   const [emailInput, setEmailInput] = useState(ADMIN_BOOTSTRAP_EMAIL);
   const [passwordInput, setPasswordInput] = useState('');
@@ -131,13 +171,21 @@ export function AdminPage({
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Inbox state
+  // Inbox & Reports state
   const [feedbackList, setFeedbackList] = useState<FeedbackSubmission[]>([]);
+  const [streamReports, setStreamReports] = useState<StreamReportItem[]>([]);
   const [dashboardLoading, setDashboardLoading] = useState(false);
   const [inboxFilter, setInboxFilter] = useState<InboxFilter>('all');
   const [confirmDeleteFeedbackId, setConfirmDeleteFeedbackId] = useState<string | null>(null);
   const [actionBanner, setActionBanner] = useState('');
   const [actionError, setActionError] = useState('');
+
+  // Live Telemetry & Analytics state
+  const [liveTelemetry, setLiveTelemetry] = useState<AdminLiveTelemetryResponse | null>(null);
+  const [telemetryLoading, setTelemetryLoading] = useState(false);
+  const [autoRefreshTelemetry, setAutoRefreshTelemetry] = useState(true);
+  const [topMovies, setTopMovies] = useState<MediaWatchStatItem[]>([]);
+  const [topShows, setTopShows] = useState<MediaWatchStatItem[]>([]);
 
   // Catalog Manager state
   const [addMode, setAddMode] = useState<AddMode>('search');
@@ -162,42 +210,84 @@ export function AdminPage({
   const [submittingCustom, setSubmittingCustom] = useState(false);
 
   // Users Manager state
+  const [totalRegisteredUsers, setTotalRegisteredUsers] = useState<number | null>(null);
   const [usersList, setUsersList] = useState<AdminUserSummary[]>([]);
   const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [userFilter, setUserFilter] = useState<UserFilter>('all');
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editDisplayName, setEditDisplayName] = useState('');
   const [editVerified, setEditVerified] = useState(false);
+  const [editSuspended, setEditSuspended] = useState(false);
   const [savingUserEdit, setSavingUserEdit] = useState(false);
+  const [togglingSuspendId, setTogglingSuspendId] = useState<string | null>(null);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
 
   const handleAuthError = useCallback((err: unknown) => {
     setActionError(err instanceof Error ? err.message : 'Admin request failed.');
   }, []);
 
+  const loadTelemetry = useCallback(async () => {
+    if (!isAdminAuthenticated) return;
+    setTelemetryLoading(true);
+    try {
+      const data = await fetchAdminLiveTelemetry();
+      setLiveTelemetry(data);
+    } catch {
+      // Non-fatal if server restarted mid-poll
+    } finally {
+      setTelemetryLoading(false);
+    }
+  }, [isAdminAuthenticated]);
+
   const loadDashboardData = useCallback(async () => {
     if (!isAdminAuthenticated) return;
     setDashboardLoading(true);
     setActionError('');
     try {
-      const [items, users] = await Promise.all([
-        fetchAdminFeedbackFromFirestore(),
-        fetchAdminUsersFromFirestore(),
-        refreshCustomCatalog(),
-      ]);
+      const [items, users, exactUserCount, reports, moviesLeaderboard, showsLeaderboard] =
+        await Promise.all([
+          fetchAdminFeedbackFromFirestore(),
+          fetchAdminUsersFromFirestore(),
+          fetchTotalRegisteredUsersCount(),
+          fetchStreamReportsFromFirestore(),
+          fetchTopWatchedMediaFromFirestore('movie', 12),
+          fetchTopWatchedMediaFromFirestore('tv', 12),
+          refreshCustomCatalog(),
+          refreshFeaturedFilms(),
+          loadTelemetry(),
+        ]);
       setFeedbackList(items);
       setUsersList(users);
+      setTotalRegisteredUsers(exactUserCount);
+      setStreamReports(reports);
+      setTopMovies(moviesLeaderboard);
+      setTopShows(showsLeaderboard);
     } catch (err) {
       handleAuthError(err);
     } finally {
       setDashboardLoading(false);
     }
-  }, [handleAuthError, isAdminAuthenticated, refreshCustomCatalog]);
+  }, [
+    handleAuthError,
+    isAdminAuthenticated,
+    loadTelemetry,
+    refreshCustomCatalog,
+    refreshFeaturedFilms,
+  ]);
 
   useEffect(() => {
     if (isAdminAuthenticated) {
       void loadDashboardData();
     }
   }, [isAdminAuthenticated, loadDashboardData]);
+
+  useEffect(() => {
+    if (!isAdminAuthenticated || !autoRefreshTelemetry) return;
+    const timer = window.setInterval(() => {
+      void loadTelemetry();
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [autoRefreshTelemetry, isAdminAuthenticated, loadTelemetry]);
 
   useEffect(() => {
     if (!isAdminAuthenticated) return;
@@ -515,6 +605,7 @@ export function AdminPage({
     setEditingUserId(u.id);
     setEditDisplayName(u.displayName);
     setEditVerified(Boolean(u.verified));
+    setEditSuspended(Boolean(u.suspended));
     setConfirmDeleteUserId(null);
     setActionError('');
   };
@@ -531,14 +622,21 @@ export function AdminPage({
     setSavingUserEdit(true);
     setActionError('');
     try {
-      const payload: { displayName?: string; verified?: boolean } = {};
+      const payload: { displayName?: string; verified?: boolean; suspended?: boolean } = {};
       if (cleanName !== userItem.displayName) {
         payload.displayName = cleanName;
       }
       if (editVerified !== Boolean(userItem.verified)) {
         payload.verified = editVerified;
       }
-      if (payload.displayName === undefined && payload.verified === undefined) {
+      if (editSuspended !== Boolean(userItem.suspended)) {
+        payload.suspended = editSuspended;
+      }
+      if (
+        payload.displayName === undefined &&
+        payload.verified === undefined &&
+        payload.suspended === undefined
+      ) {
         setEditingUserId(null);
         setSavingUserEdit(false);
         return;
@@ -552,26 +650,45 @@ export function AdminPage({
                 ...u,
                 displayName: updated.displayName,
                 verified: Boolean(updated.verified),
+                suspended: Boolean(updated.suspended),
                 updatedAtMs: Date.now(),
               }
             : u
         )
       );
       setEditingUserId(null);
-
-      if (payload.verified !== undefined && !payload.displayName) {
-        setActionBanner(
-          updated.verified
-            ? `Verified @${userItem.username} — they now have a verified tick next to their name.`
-            : `Removed verified tick from @${userItem.username}.`
-        );
-      } else {
-        setActionBanner(`Updated account settings for @${userItem.username}.`);
-      }
+      setActionBanner(`Updated account settings for @${userItem.username}.`);
     } catch (err) {
       handleAuthError(err);
     } finally {
       setSavingUserEdit(false);
+    }
+  };
+
+  const handleQuickToggleSuspend = async (userItem: AdminUserSummary) => {
+    const nextSuspended = !userItem.suspended;
+    setTogglingSuspendId(userItem.id);
+    setActionError('');
+    try {
+      const updated = await updateAdminUserInFirestore(userItem.id, {
+        suspended: nextSuspended,
+      });
+      setUsersList((prev) =>
+        prev.map((u) =>
+          u.id === userItem.id
+            ? { ...u, suspended: updated.suspended, updatedAtMs: Date.now() }
+            : u
+        )
+      );
+      setActionBanner(
+        updated.suspended
+          ? `Suspended @${userItem.username}. They are now blocked from streaming.`
+          : `Reactivated @${userItem.username}.`
+      );
+    } catch (err) {
+      handleAuthError(err);
+    } finally {
+      setTogglingSuspendId(null);
     }
   };
 
@@ -580,9 +697,109 @@ export function AdminPage({
     try {
       await deleteAdminUserFromFirestore(userItem.id);
       setUsersList((prev) => prev.filter((u) => u.id !== userItem.id));
+      setTotalRegisteredUsers((prev) => (typeof prev === 'number' ? Math.max(0, prev - 1) : prev));
       setConfirmDeleteUserId(null);
       if (editingUserId === userItem.id) setEditingUserId(null);
       setActionBanner(`Deleted account @${userItem.username} and its saved library.`);
+    } catch (err) {
+      handleAuthError(err);
+    }
+  };
+
+  const handleCloseWatchPartyRoom = async (code: string) => {
+    setActionError('');
+    try {
+      await closeWatchPartyRoomAdmin(code);
+      setActionBanner(`Closed Watch Together room ${code}.`);
+      await loadTelemetry();
+    } catch (err) {
+      handleAuthError(err);
+    }
+  };
+
+  const handleUpdateStreamReportStatus = async (id: string, status: StreamReportStatus) => {
+    setActionError('');
+    try {
+      await updateStreamReportStatusInFirestore(id, status);
+      setStreamReports((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+      setActionBanner(
+        status === 'resolved' ? 'Stream report marked as resolved.' : 'Stream report reopened.'
+      );
+    } catch (err) {
+      handleAuthError(err);
+    }
+  };
+
+  const handleDeleteStreamReport = async (id: string) => {
+    setActionError('');
+    try {
+      await deleteStreamReportFromFirestore(id);
+      setStreamReports((prev) => prev.filter((r) => r.id !== id));
+      setActionBanner('Stream report deleted.');
+    } catch (err) {
+      handleAuthError(err);
+    }
+  };
+
+  const handleAddFeaturedFilm = async (input: {
+    mediaType: 'movie' | 'tv';
+    tmdbId: number;
+    customId?: string;
+    title: string;
+    year: string;
+    overview: string;
+    posterUrl: string;
+    backdropUrl: string;
+    voteAverage: number;
+    spotlight?: boolean;
+    order?: number;
+  }) => {
+    setActionError('');
+    try {
+      const added = await addFeaturedFilmInFirestore(input);
+      await refreshFeaturedFilms();
+      setActionBanner(`Featured "${added.title}" on the LIDLFLIX Homepage.`);
+    } catch (err) {
+      handleAuthError(err);
+    }
+  };
+
+  const handleUpdateFeaturedFilm = async (
+    item: FeaturedFilmItem,
+    patch: { spotlight?: boolean; order?: number }
+  ) => {
+    setActionError('');
+    try {
+      await updateFeaturedFilmInFirestore(item, patch);
+      await refreshFeaturedFilms();
+      setActionBanner(`Updated homepage spotlight settings for "${item.title}".`);
+    } catch (err) {
+      handleAuthError(err);
+    }
+  };
+
+  const handleDeleteFeaturedFilm = async (id: string) => {
+    setActionError('');
+    try {
+      await deleteFeaturedFilmFromFirestore(id);
+      await refreshFeaturedFilms();
+      setActionBanner('Removed film from Homepage Featured list.');
+    } catch (err) {
+      handleAuthError(err);
+    }
+  };
+
+  const handleSaveSiteConfig = async (next: Omit<SiteConfig, 'id' | 'updatedAtMs'>) => {
+    setActionError('');
+    try {
+      await saveSiteConfigInFirestore(next);
+      setActionBanner(
+        next.maintenanceMode
+          ? 'Site settings saved — Maintenance Mode is now ACTIVE for non-admin visitors.'
+          : next.announcementEnabled
+            ? 'Site settings saved — Announcement banner is live across LIDLFLIX.'
+            : 'Site settings saved.'
+      );
     } catch (err) {
       handleAuthError(err);
     }
@@ -593,10 +810,22 @@ export function AdminPage({
     [feedbackList]
   );
 
-  const totalSavedItems = useMemo(
-    () => usersList.reduce((sum, u) => sum + u.watchlistCount + u.historyCount, 0),
+  const openReportsCount = useMemo(
+    () => streamReports.filter((r) => r.status === 'open').length,
+    [streamReports]
+  );
+
+  const suspendedUsersCount = useMemo(
+    () => usersList.filter((u) => u.suspended).length,
     [usersList]
   );
+
+  const verifiedUsersCount = useMemo(
+    () => usersList.filter((u) => u.verified).length,
+    [usersList]
+  );
+
+  const displayedTotalUsers = totalRegisteredUsers ?? usersList.length;
 
   const filteredFeedback = useMemo(() => {
     if (inboxFilter === 'all') return feedbackList;
@@ -605,12 +834,15 @@ export function AdminPage({
 
   const filteredUsers = useMemo(() => {
     const q = userSearchQuery.trim().toLowerCase();
-    if (!q) return usersList;
-    return usersList.filter(
-      (u) =>
+    return usersList.filter((u) => {
+      if (userFilter === 'verified' && !u.verified) return false;
+      if (userFilter === 'suspended' && !u.suspended) return false;
+      if (!q) return true;
+      return (
         u.username.toLowerCase().includes(q) || u.displayName.toLowerCase().includes(q)
-    );
-  }, [userSearchQuery, usersList]);
+      );
+    });
+  }, [userFilter, userSearchQuery, usersList]);
 
   const existingCatalogKeys = useMemo(() => {
     const set = new Set<string>();
@@ -625,11 +857,19 @@ export function AdminPage({
   const activeSectionLabel =
     activeTab === 'overview'
       ? 'Overview'
-      : activeTab === 'inbox'
-        ? 'Requests & Feedback'
-        : activeTab === 'catalog'
-          ? 'Movies & TV Manager'
-          : 'User Accounts';
+      : activeTab === 'analytics'
+        ? 'Live Viewers & Popular Titles'
+        : activeTab === 'reports'
+          ? 'Failed Stream Reports'
+          : activeTab === 'featured'
+            ? 'Homepage Featured Films'
+            : activeTab === 'site'
+              ? 'Announcements & Maintenance'
+              : activeTab === 'inbox'
+                ? 'Requests & Feedback'
+                : activeTab === 'catalog'
+                  ? 'Movies & TV Manager'
+                  : 'User Accounts';
 
   // Locked View (Private Hidden Dashboard Sign-In via Firebase Auth)
   if (!isAdminAuthenticated) {
@@ -643,7 +883,7 @@ export function AdminPage({
     );
 
     return (
-      <div className="min-h-screen bg-[#07090F] flex flex-col items-center justify-center px-5 py-12">
+      <div className="min-h-screen flex flex-col items-center justify-center px-5 py-12">
         <div className="w-full max-w-md space-y-4">
           <button
             type="button"
@@ -654,9 +894,9 @@ export function AdminPage({
             <span>Back to LIDLFLIX</span>
           </button>
 
-          <div className="bg-[#0F1420] border border-white/15 rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl">
+          <div className="glass-elevated rounded-3xl p-6 sm:p-8 space-y-6">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#0050AA]/30 border border-[#0050AA] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
                 <Lock className="w-5 h-5 text-[#FFF000]" aria-hidden="true" />
               </div>
               <div>
@@ -670,10 +910,10 @@ export function AdminPage({
             </div>
 
             {adminAuthChecking ? (
-              <div className="h-28 rounded-xl bg-[#07090F] animate-pulse" />
+              <div className="h-28 rounded-xl glass-control animate-pulse" />
             ) : isAdminEmailUnverified && adminUser ? (
               <div className="space-y-4">
-                <div className="rounded-xl bg-[#07090F] border border-[#0050AA] p-4 space-y-2">
+                <div className="rounded-xl glass-control !border-[#0050AA]/60 p-4 space-y-2">
                   <p className="text-xs font-semibold text-[#FFF000] inline-flex items-center gap-2">
                     <Mail className="w-4 h-4 shrink-0" />
                     <span>Verify {adminUser.email}</span>
@@ -751,7 +991,7 @@ export function AdminPage({
                   type="button"
                   disabled={authSubmitting}
                   onClick={() => void handleGoogleAdminSignIn()}
-                  className="w-full px-5 py-3 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-transform active:scale-[0.99]"
+                  className="w-full px-5 py-3 rounded-xl glass-gold font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 active:scale-[0.99]"
                 >
                   <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{authSubmitting ? 'Connecting...' : 'Sign in with Google'}</span>
@@ -763,16 +1003,16 @@ export function AdminPage({
                   <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
                 </div>
 
-                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#07090F] border border-white/10">
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl glass-control">
                   <button
                     type="button"
                     onClick={() => {
                       setAdminEmailMode('signin');
                       setAuthError('');
                     }}
-                    className={`py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                    className={`py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                       adminEmailMode === 'signin'
-                        ? 'bg-[#0050AA] text-white'
+                        ? 'glass-cobalt text-white'
                         : 'text-[#94A3B8] hover:text-white'
                     }`}
                   >
@@ -784,9 +1024,9 @@ export function AdminPage({
                       setAdminEmailMode('signup');
                       setAuthError('');
                     }}
-                    className={`py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                    className={`py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                       adminEmailMode === 'signup'
-                        ? 'bg-[#0050AA] text-white'
+                        ? 'glass-cobalt text-white'
                         : 'text-[#94A3B8] hover:text-white'
                     }`}
                   >
@@ -802,7 +1042,7 @@ export function AdminPage({
                       autoComplete="email"
                       value={emailInput}
                       onChange={(e) => setEmailInput(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white"
                     />
                   </label>
 
@@ -831,7 +1071,7 @@ export function AdminPage({
                           ? 'Choose password (6+ characters)'
                           : 'Enter password'
                       }
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                     />
                   </div>
 
@@ -846,7 +1086,7 @@ export function AdminPage({
                         value={confirmPasswordInput}
                         onChange={(e) => setConfirmPasswordInput(e.target.value)}
                         placeholder="Re-enter password"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                       />
                     </label>
                   )}
@@ -861,7 +1101,7 @@ export function AdminPage({
                   <button
                     type="submit"
                     disabled={authSubmitting}
-                    className="w-full px-5 py-2.5 rounded-xl bg-[#0050AA] hover:brightness-110 text-white font-display font-bold text-sm cursor-pointer disabled:opacity-60"
+                    className="w-full px-5 py-2.5 rounded-xl glass-cobalt text-white font-display font-bold text-sm cursor-pointer disabled:opacity-60"
                   >
                     {authSubmitting
                       ? 'Verifying...'
@@ -885,16 +1125,25 @@ export function AdminPage({
     count?: number;
   }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'inbox', label: 'Requests & Reports', icon: Inbox, count: feedbackList.length },
+    {
+      id: 'analytics',
+      label: 'Live & Popular',
+      icon: Activity,
+      count: liveTelemetry?.activeViewersCount,
+    },
+    { id: 'reports', label: 'Stream Reports', icon: AlertTriangle, count: openReportsCount },
+    { id: 'featured', label: 'Featured Films', icon: Sparkles, count: featuredFilms.length },
+    { id: 'site', label: 'Site & Alerts', icon: Megaphone },
+    { id: 'inbox', label: 'Requests & Feedback', icon: Inbox, count: feedbackList.length },
     { id: 'catalog', label: 'Movies & TV', icon: Film, count: customCatalog.length },
-    { id: 'users', label: 'User Accounts', icon: Users, count: usersList.length },
+    { id: 'users', label: 'User Accounts', icon: Users, count: displayedTotalUsers },
   ];
 
   // Unlocked Admin Dashboard Workspace
   return (
-    <div className="min-h-screen bg-[#07090F] text-[#F8FAFC] flex flex-col lg:flex-row">
+    <div className="min-h-screen text-[#F8FAFC] flex flex-col lg:flex-row">
       {/* Left Sidebar (Desktop) */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 border-r border-white/10 bg-[#0A0E18] p-5 justify-between">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 border-r border-white/10 glass-bar p-5 justify-between">
         <div className="space-y-6">
           <div className="space-y-3">
             <div className="inline-flex items-center px-2.5 py-1 rounded bg-[#0050AA] border border-[#FFF000] font-display text-lg font-extrabold tracking-tight leading-none relative mt-3">
@@ -923,10 +1172,10 @@ export function AdminPage({
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer whitespace-nowrap ${
                     isActive
-                      ? 'bg-[#0050AA] text-white'
-                      : 'text-[#CBD5E1] hover:bg-white/5 hover:text-white'
+                      ? 'glass-cobalt text-white'
+                      : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <span className="inline-flex items-center gap-2.5 min-w-0">
@@ -950,7 +1199,7 @@ export function AdminPage({
           <button
             type="button"
             onClick={onBackToSite}
-            className="w-full px-3.5 py-2 rounded-lg bg-[#0F1420] border border-white/10 hover:border-white/30 text-xs font-semibold text-[#E2E8F0] inline-flex items-center gap-2 cursor-pointer"
+            className="w-full px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#E2E8F0] inline-flex items-center gap-2 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Back to LIDLFLIX</span>
@@ -958,7 +1207,7 @@ export function AdminPage({
           <button
             type="button"
             onClick={() => void clearAdminSession()}
-            className="w-full px-3.5 py-2 rounded-lg bg-[#0F1420] border border-white/10 hover:border-[#E60A14] text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-2 cursor-pointer"
+            className="w-full px-3.5 py-2 rounded-xl glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-2 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Lock Admin</span>
@@ -969,7 +1218,7 @@ export function AdminPage({
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 bg-[#07090F]/92 backdrop-blur-md border-b border-white/10 px-5 sm:px-8 py-4">
+        <header className="sticky top-0 z-30 glass-bar border-b border-white/12 px-5 sm:px-8 py-4">
           <div className="max-w-[1200px] mx-auto flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-0.5">
               <p className="text-xs font-mono text-[#94A3B8]">
@@ -986,7 +1235,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={() => void handleCopyHiddenLink()}
-                className="px-3.5 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 title="Copy private dashboard link (#/admin)"
               >
                 {copiedLink ? (
@@ -1006,7 +1255,7 @@ export function AdminPage({
                 type="button"
                 onClick={() => void loadDashboardData()}
                 disabled={dashboardLoading}
-                className="px-3.5 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#0050AA] text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${dashboardLoading ? 'animate-spin' : ''}`} />
                 <span>Refresh</span>
@@ -1015,7 +1264,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={onBackToSite}
-                className="lg:hidden px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 text-xs font-semibold text-[#E2E8F0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="lg:hidden px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#E2E8F0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Site</span>
@@ -1024,7 +1273,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={() => void clearAdminSession()}
-                className="lg:hidden px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="lg:hidden px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Lock</span>
@@ -1042,10 +1291,10 @@ export function AdminPage({
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? 'bg-[#FFF000] text-[#07090F]'
-                      : 'bg-[#0F1420] border border-white/10 text-[#CBD5E1]'
+                      ? 'glass-gold font-bold'
+                      : 'glass-control text-[#CBD5E1]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -1098,133 +1347,219 @@ export function AdminPage({
           {/* OVERVIEW TAB */}
           {activeTab === 'overview' && (
             <section className="space-y-8">
-              {/* Hidden Dashboard URL Notice */}
-              <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="text-xs font-mono uppercase tracking-wider text-[#FFF000]">
-                    Private Dashboard Link
-                  </p>
-                  <p className="text-sm text-[#CBD5E1]">
-                    This dashboard is hidden from site menus and footers. Bookmark{' '}
-                    <code className="px-1.5 py-0.5 rounded bg-[#07090F] font-mono text-xs text-white">
-                      #/admin
-                    </code>{' '}
-                    to open it directly anytime.
-                  </p>
+              {/* Site Status + Hidden Dashboard URL Notice */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="glass-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <p className="text-xs font-mono uppercase tracking-wider text-[#FFF000]">
+                      Site Controls Status
+                    </p>
+                    <p className="text-sm text-[#CBD5E1]">
+                      Maintenance:{' '}
+                      <span
+                        className={`font-bold ${
+                          siteConfig.maintenanceMode ? 'text-[#FCA5A5]' : 'text-emerald-300'
+                        }`}
+                      >
+                        {siteConfig.maintenanceMode ? 'ON (Public Locked)' : 'OFF (Online)'}
+                      </span>{' '}
+                      · Announcement:{' '}
+                      <span className="font-bold text-white">
+                        {siteConfig.announcementEnabled ? 'Active' : 'Off'}
+                      </span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('site')}
+                    className="px-4 py-2 rounded-xl glass-control text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
+                  >
+                    <Wrench className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                    <span>Site &amp; Alerts</span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyHiddenLink()}
-                  className="px-4 py-2 rounded-lg bg-[#0050AA] hover:brightness-110 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
-                >
-                  <Copy className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
-                  <span>{copiedLink ? 'Copied' : 'Copy Dashboard URL'}</span>
-                </button>
+
+                <div className="glass-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <p className="text-xs font-mono uppercase tracking-wider text-[#FFF000]">
+                      Private Dashboard Link
+                    </p>
+                    <p className="text-sm text-[#CBD5E1]">
+                      Bookmark{' '}
+                      <code className="px-1.5 py-0.5 rounded glass-control font-mono text-xs text-white">
+                        #/admin
+                      </code>{' '}
+                      to jump straight here anytime.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyHiddenLink()}
+                    className="px-4 py-2 rounded-xl glass-cobalt text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
+                  >
+                    <Copy className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                    <span>{copiedLink ? 'Copied' : 'Copy Dashboard URL'}</span>
+                  </button>
+                </div>
               </div>
 
-              {/* 4 KPI Summary Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              {/* 6 Real-Time KPI Summary Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 <button
                   type="button"
                   onClick={() => setActiveTab('users')}
-                  className="text-left bg-[#0F1420] border border-white/10 hover:border-[#0050AA] rounded-2xl p-5 space-y-2 cursor-pointer transition-colors"
+                  className="text-left glass-surface-interactive rounded-2xl p-5 space-y-2 cursor-pointer"
                 >
                   <div className="flex items-center justify-between text-xs text-[#94A3B8]">
-                    <span>Registered Accounts</span>
+                    <span>Total Registered Users</span>
                     <Users className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
                   </div>
                   <p className="font-display text-3xl font-extrabold text-white tabular-nums">
-                    {usersList.length}
+                    {displayedTotalUsers.toLocaleString()}
                   </p>
                   <p className="text-xs text-[#94A3B8] tabular-nums">
-                    {totalSavedItems} total synced saves
+                    {verifiedUsersCount} verified · {suspendedUsersCount} suspended
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('analytics')}
+                  className="text-left glass-surface-interactive rounded-2xl p-5 space-y-2 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                    <span>Currently Active Viewers</span>
+                    <Activity className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                  </div>
+                  <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+                    {liveTelemetry?.activeViewersCount ?? 0}
+                  </p>
+                  <p className="text-xs text-[#94A3B8] tabular-nums">
+                    {liveTelemetry?.activeWatchingCount ?? 0} actively streaming right now
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('analytics')}
+                  className="text-left glass-surface-interactive rounded-2xl p-5 space-y-2 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                    <span>Active Watch Together Rooms</span>
+                    <Tv className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                  </div>
+                  <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+                    {liveTelemetry?.activeRooms.length ?? 0}
+                  </p>
+                  <p className="text-xs text-[#94A3B8]">
+                    Live synchronized viewing sessions
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('reports')}
+                  className="text-left glass-surface-interactive rounded-2xl p-5 space-y-2 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                    <span>Open Stream Reports</span>
+                    <AlertTriangle className="w-4 h-4 text-[#FCA5A5]" aria-hidden="true" />
+                  </div>
+                  <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+                    {openReportsCount}
+                  </p>
+                  <p className="text-xs text-[#94A3B8] tabular-nums">
+                    {streamReports.length} total stream reports logged
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('featured')}
+                  className="text-left glass-surface-interactive rounded-2xl p-5 space-y-2 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                    <span>Homepage Featured Films</span>
+                    <Sparkles className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                  </div>
+                  <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+                    {featuredFilms.length}
+                  </p>
+                  <p className="text-xs text-[#94A3B8] tabular-nums">
+                    {featuredFilms.filter((f) => f.spotlight).length} in Hero Spotlight
                   </p>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveTab('inbox')}
-                  className="text-left bg-[#0F1420] border border-white/10 hover:border-[#0050AA] rounded-2xl p-5 space-y-2 cursor-pointer transition-colors"
+                  className="text-left glass-surface-interactive rounded-2xl p-5 space-y-2 cursor-pointer"
                 >
                   <div className="flex items-center justify-between text-xs text-[#94A3B8]">
-                    <span>Pending Requests</span>
+                    <span>Pending Title Requests</span>
                     <Inbox className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
                   </div>
                   <p className="font-display text-3xl font-extrabold text-white tabular-nums">
                     {pendingCount}
                   </p>
                   <p className="text-xs text-[#94A3B8] tabular-nums">
-                    {feedbackList.length} total submissions
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('catalog')}
-                  className="text-left bg-[#0F1420] border border-white/10 hover:border-[#0050AA] rounded-2xl p-5 space-y-2 cursor-pointer transition-colors"
-                >
-                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
-                    <span>Published Additions</span>
-                    <Film className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
-                  </div>
-                  <p className="font-display text-3xl font-extrabold text-white tabular-nums">
-                    {customCatalog.length}
-                  </p>
-                  <p className="text-xs text-[#94A3B8]">Live on Home, Browse &amp; Search</p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('users')}
-                  className="text-left bg-[#0F1420] border border-white/10 hover:border-[#0050AA] rounded-2xl p-5 space-y-2 cursor-pointer transition-colors"
-                >
-                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
-                    <span>Synced Watchlist Items</span>
-                    <Tv className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
-                  </div>
-                  <p className="font-display text-3xl font-extrabold text-white tabular-nums">
-                    {usersList.reduce((sum, u) => sum + u.watchlistCount, 0)}
-                  </p>
-                  <p className="text-xs text-[#94A3B8] tabular-nums">
-                    {usersList.reduce((sum, u) => sum + u.historyCount, 0)} continue watching entries
+                    {feedbackList.length} total submissions · {customCatalog.length} catalog additions
                   </p>
                 </button>
               </div>
 
-              {/* Recent Activity Split */}
+              {/* Quick Insights Split */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Latest Accounts */}
-                <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-5 space-y-4">
+                {/* Most Watched Snapshot */}
+                <div className="glass-surface rounded-2xl p-5 space-y-4">
                   <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
                     <h2 className="font-display text-base font-bold text-white">
-                      Recent Viewer Accounts
+                      Top Watched Films &amp; TV Shows
                     </h2>
                     <button
                       type="button"
-                      onClick={() => setActiveTab('users')}
+                      onClick={() => setActiveTab('analytics')}
                       className="text-xs font-semibold text-[#FFF000] hover:underline cursor-pointer"
                     >
-                      Manage All
+                      Open Live &amp; Popular
                     </button>
                   </div>
 
-                  {usersList.length === 0 ? (
+                  {topMovies.length === 0 && topShows.length === 0 ? (
                     <p className="text-xs text-[#94A3B8] py-4">
-                      No viewer accounts created yet. When users sign up via Sign In / Create Account, they will appear here.
+                      Playback rankings populate automatically as viewers watch films and TV episodes.
                     </p>
                   ) : (
-                    <div className="divide-y divide-white/10">
-                      {usersList.slice(0, 5).map((u) => (
-                        <div key={u.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <p className="font-semibold text-white truncate">{u.displayName}</p>
-                              {u.verified && <VerifiedBadge size="sm" />}
-                            </div>
-                            <p className="font-mono text-[#94A3B8] truncate">@{u.username}</p>
-                          </div>
+                    <div className="space-y-3">
+                      {topMovies.slice(0, 3).map((m, idx) => (
+                        <div
+                          key={m.id}
+                          className="flex items-center justify-between gap-3 text-xs"
+                        >
+                          <span className="truncate text-white font-semibold">
+                            <span className="font-mono text-[#FFF000] mr-2">
+                              Film #{idx + 1}
+                            </span>
+                            {m.title}
+                          </span>
                           <span className="font-mono text-[#CBD5E1] tabular-nums shrink-0">
-                            {u.watchlistCount} saved · {u.historyCount} watched
+                            {m.watchCount} plays
+                          </span>
+                        </div>
+                      ))}
+                      {topShows.slice(0, 3).map((s, idx) => (
+                        <div
+                          key={s.id}
+                          className="flex items-center justify-between gap-3 text-xs"
+                        >
+                          <span className="truncate text-white font-semibold">
+                            <span className="font-mono text-[#60A5FA] mr-2">
+                              TV #{idx + 1}
+                            </span>
+                            {s.title}
+                          </span>
+                          <span className="font-mono text-[#CBD5E1] tabular-nums shrink-0">
+                            {s.watchCount} plays
                           </span>
                         </div>
                       ))}
@@ -1232,41 +1567,44 @@ export function AdminPage({
                   )}
                 </div>
 
-                {/* Latest Requests */}
-                <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-5 space-y-4">
+                {/* Recent Stream Reports + Accounts */}
+                <div className="glass-surface rounded-2xl p-5 space-y-4">
                   <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
                     <h2 className="font-display text-base font-bold text-white">
-                      Recent Requests &amp; Reports
+                      Recent Failed Stream Reports
                     </h2>
                     <button
                       type="button"
-                      onClick={() => setActiveTab('inbox')}
+                      onClick={() => setActiveTab('reports')}
                       className="text-xs font-semibold text-[#FFF000] hover:underline cursor-pointer"
                     >
-                      Open Inbox
+                      View All Reports
                     </button>
                   </div>
 
-                  {feedbackList.length === 0 ? (
+                  {streamReports.length === 0 ? (
                     <p className="text-xs text-[#94A3B8] py-4">
-                      No viewer requests or bug reports yet.
+                      No broken stream reports submitted yet.
                     </p>
                   ) : (
                     <div className="divide-y divide-white/10">
-                      {feedbackList.slice(0, 5).map((entry) => (
-                        <div key={entry.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                      {streamReports.slice(0, 4).map((r) => (
+                        <div
+                          key={r.id}
+                          className="py-2.5 flex items-center justify-between gap-3 text-xs"
+                        >
                           <div className="min-w-0">
                             <p className="font-semibold text-white truncate">
-                              {entry.topic} · {entry.name}
+                              {r.title} · Server {r.serverId}
                             </p>
-                            <p className="text-[#94A3B8] truncate">{entry.message}</p>
+                            <p className="text-[#FCA5A5] truncate">{r.errorSummary}</p>
                           </div>
                           <span
                             className={`font-mono uppercase shrink-0 ${
-                              entry.status === 'added' ? 'text-emerald-300' : 'text-[#FFF000]'
+                              r.status === 'resolved' ? 'text-emerald-300' : 'text-[#FFF000]'
                             }`}
                           >
-                            {entry.status === 'added' ? 'Added' : 'Pending'}
+                            {r.status}
                           </span>
                         </div>
                       ))}
@@ -1275,6 +1613,58 @@ export function AdminPage({
                 </div>
               </div>
             </section>
+          )}
+
+          {/* LIVE & POPULAR TAB */}
+          {activeTab === 'analytics' && (
+            <AdminLiveAnalyticsTab
+              telemetry={liveTelemetry}
+              telemetryLoading={telemetryLoading}
+              autoRefresh={autoRefreshTelemetry}
+              onToggleAutoRefresh={() => setAutoRefreshTelemetry((prev) => !prev)}
+              onRefreshTelemetry={() => void loadTelemetry()}
+              onCloseRoom={handleCloseWatchPartyRoom}
+              topMovies={topMovies}
+              topShows={topShows}
+              analyticsLoading={dashboardLoading}
+              onWatchCatalog={onWatchCatalog}
+              onWatchCustom={onWatchCustom}
+            />
+          )}
+
+          {/* STREAM REPORTS TAB */}
+          {activeTab === 'reports' && (
+            <AdminStreamReportsTab
+              reports={streamReports}
+              loading={dashboardLoading}
+              onUpdateStatus={handleUpdateStreamReportStatus}
+              onDeleteReport={handleDeleteStreamReport}
+              onWatchCatalog={onWatchCatalog}
+              onWatchCustom={onWatchCustom}
+              formatDate={formatDate}
+            />
+          )}
+
+          {/* FEATURED FILMS TAB */}
+          {activeTab === 'featured' && (
+            <AdminFeaturedFilmsTab
+              featuredFilms={featuredFilms}
+              customCatalog={customCatalog}
+              onAddFeaturedFilm={handleAddFeaturedFilm}
+              onUpdateFeaturedFilm={handleUpdateFeaturedFilm}
+              onDeleteFeaturedFilm={handleDeleteFeaturedFilm}
+              onWatchCatalog={onWatchCatalog}
+              onSelectCatalogDetails={onSelectCatalogDetails}
+              onWatchCustom={onWatchCustom}
+            />
+          )}
+
+          {/* SITE CONTROLS (ANNOUNCEMENTS & MAINTENANCE) TAB */}
+          {activeTab === 'site' && (
+            <AdminSiteControlsTab
+              siteConfig={siteConfig}
+              onSaveSiteConfig={handleSaveSiteConfig}
+            />
           )}
 
           {/* TAB: Requests & Feedback Inbox */}
@@ -1296,10 +1686,10 @@ export function AdminPage({
                       key={tab.id}
                       type="button"
                       onClick={() => setInboxFilter(tab.id)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border transition-colors ${
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all ${
                         inboxFilter === tab.id
-                          ? 'bg-[#0050AA] border-[#0050AA] text-white'
-                          : 'bg-[#0F1420] border-white/10 text-[#CBD5E1] hover:border-white/30'
+                          ? 'glass-cobalt text-white'
+                          : 'glass-control text-[#CBD5E1] hover:text-white'
                       }`}
                     >
                       {tab.label}
@@ -1311,11 +1701,11 @@ export function AdminPage({
               {dashboardLoading && feedbackList.length === 0 ? (
                 <div className="space-y-3">
                   {Array.from({ length: 3 }).map((_, i) => (
-                    <div key={i} className="h-28 rounded-2xl bg-[#0F1420] animate-pulse" />
+                    <div key={i} className="h-28 rounded-2xl glass-surface animate-pulse" />
                   ))}
                 </div>
               ) : filteredFeedback.length === 0 ? (
-                <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-10 text-center space-y-2">
+                <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
                   <p className="font-display text-lg font-semibold text-white">
                     {feedbackList.length === 0
                       ? 'No movie requests or feedback yet'
@@ -1334,7 +1724,7 @@ export function AdminPage({
                     return (
                       <article
                         key={entry.id}
-                        className="bg-[#0F1420] border border-white/10 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                        className="glass-surface rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                       >
                         <div className="space-y-2 min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -1369,7 +1759,7 @@ export function AdminPage({
                             <button
                               type="button"
                               onClick={() => handleFindFromRequest(entry)}
-                              className="px-3 py-1.5 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg glass-cobalt text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <Search className="w-3.5 h-3.5" />
                               <span>Find &amp; Add</span>
@@ -1379,10 +1769,10 @@ export function AdminPage({
                           <button
                             type="button"
                             onClick={() => void handleToggleFeedbackStatus(entry)}
-                            className={`px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                               isAdded
-                                ? 'bg-[#07090F] border-white/15 text-[#CBD5E1] hover:border-white/35'
-                                : 'bg-[#FFF000] border-[#FFF000] text-[#07090F] hover:brightness-95'
+                                ? 'glass-control text-[#CBD5E1]'
+                                : 'glass-gold font-bold'
                             }`}
                           >
                             <Check className="w-3.5 h-3.5" />
@@ -1401,7 +1791,7 @@ export function AdminPage({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteFeedbackId(null)}
-                                className="px-2.5 py-1.5 rounded-lg bg-[#07090F] border border-white/15 text-xs text-[#CBD5E1] cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#CBD5E1] cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -1410,7 +1800,7 @@ export function AdminPage({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteFeedbackId(entry.id)}
-                              className="px-3 py-1.5 rounded-lg bg-[#07090F] border border-white/15 hover:border-[#E60A14] text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
                               aria-label={`Delete entry from ${entry.name}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1429,7 +1819,7 @@ export function AdminPage({
           {/* TAB: Movies & TV Manager */}
           {activeTab === 'catalog' && (
             <section className="space-y-8">
-              <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-6 space-y-6">
+              <div className="glass-surface rounded-2xl p-6 space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
                   <div>
                     <h2 className="font-display text-xl font-bold text-white">
@@ -1440,13 +1830,13 @@ export function AdminPage({
                     </p>
                   </div>
 
-                  <div className="inline-flex p-1 rounded-xl bg-[#07090F] border border-white/10 self-start">
+                  <div className="inline-flex p-1 rounded-xl glass-control self-start">
                     <button
                       type="button"
                       onClick={() => setAddMode('search')}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                         addMode === 'search'
-                          ? 'bg-[#0050AA] text-white'
+                          ? 'glass-cobalt text-white'
                           : 'text-[#94A3B8] hover:text-white'
                       }`}
                     >
@@ -1456,9 +1846,9 @@ export function AdminPage({
                     <button
                       type="button"
                       onClick={() => setAddMode('custom')}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                         addMode === 'custom'
-                          ? 'bg-[#0050AA] text-white'
+                          ? 'glass-cobalt text-white'
                           : 'text-[#94A3B8] hover:text-white'
                       }`}
                     >
@@ -1484,7 +1874,7 @@ export function AdminPage({
                           value={catalogSearchQuery}
                           onChange={(e) => setCatalogSearchQuery(e.target.value)}
                           placeholder="Search movie or TV show title..."
-                          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                         />
                       </div>
 
@@ -1494,17 +1884,17 @@ export function AdminPage({
                           setCatalogSearchKind(e.target.value as 'both' | 'movie' | 'tv')
                         }
                         aria-label="Filter media type"
-                        className="px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 text-sm text-white"
+                        className="px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white"
                       >
-                        <option value="both">Movies &amp; TV</option>
-                        <option value="movie">Movies Only</option>
-                        <option value="tv">TV Shows Only</option>
+                        <option value="both" className="bg-[#0F1420] text-white">Movies &amp; TV</option>
+                        <option value="movie" className="bg-[#0F1420] text-white">Movies Only</option>
+                        <option value="tv" className="bg-[#0F1420] text-white">TV Shows Only</option>
                       </select>
 
                       <button
                         type="submit"
                         disabled={searchingCatalog}
-                        className="px-5 py-2.5 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] text-sm font-bold cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                        className="px-5 py-2.5 rounded-xl glass-gold text-sm font-bold cursor-pointer disabled:opacity-60 whitespace-nowrap"
                       >
                         {searchingCatalog ? 'Searching...' : 'Search Titles'}
                       </button>
@@ -1525,9 +1915,9 @@ export function AdminPage({
                           return (
                             <div
                               key={key}
-                              className="bg-[#07090F] border border-white/10 rounded-xl p-3 flex items-center gap-3.5"
+                              className="glass-control rounded-xl p-3 flex items-center gap-3.5"
                             >
-                              <div className="w-14 h-20 rounded-lg overflow-hidden bg-[#0F1420] shrink-0">
+                              <div className="w-14 h-20 rounded-lg overflow-hidden bg-black/40 shrink-0">
                                 {poster ? (
                                   <img
                                     src={poster}
@@ -1560,10 +1950,10 @@ export function AdminPage({
                                 type="button"
                                 disabled={alreadyAdded || addingItemKey === key}
                                 onClick={() => void handleAddFromSearch(item)}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors ${
+                                className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer transition-all ${
                                   alreadyAdded
-                                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 cursor-default'
-                                    : 'bg-[#FFF000] hover:brightness-95 text-[#07090F] disabled:opacity-60'
+                                    ? 'glass-control text-emerald-300 cursor-default'
+                                    : 'glass-gold disabled:opacity-60'
                                 }`}
                               >
                                 {alreadyAdded ? (
@@ -1592,10 +1982,10 @@ export function AdminPage({
                         <select
                           value={customType}
                           onChange={(e) => setCustomType(e.target.value as AdminMediaType)}
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 text-sm text-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white"
                         >
-                          <option value="movie">Movie</option>
-                          <option value="tv">TV Show</option>
+                          <option value="movie" className="bg-[#0F1420] text-white">Movie</option>
+                          <option value="tv" className="bg-[#0F1420] text-white">TV Show</option>
                         </select>
                       </label>
 
@@ -1606,7 +1996,7 @@ export function AdminPage({
                           value={customTitle}
                           onChange={(e) => setCustomTitle(e.target.value)}
                           placeholder="e.g. Indie Feature Film"
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                         />
                       </label>
 
@@ -1618,7 +2008,7 @@ export function AdminPage({
                           value={customYear}
                           onChange={(e) => setCustomYear(e.target.value)}
                           placeholder="2025"
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white font-mono"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white font-mono"
                         />
                       </label>
                     </div>
@@ -1629,10 +2019,10 @@ export function AdminPage({
                         <select
                           value={customGenre}
                           onChange={(e) => setCustomGenre(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 text-sm text-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white"
                         >
                           {CUSTOM_GENRE_OPTIONS.map((g) => (
-                            <option key={g} value={g}>
+                            <option key={g} value={g} className="bg-[#0F1420] text-white">
                               {g}
                             </option>
                           ))}
@@ -1648,7 +2038,7 @@ export function AdminPage({
                           step={0.1}
                           value={customRating}
                           onChange={(e) => setCustomRating(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white font-mono"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white font-mono"
                         />
                       </label>
 
@@ -1661,7 +2051,7 @@ export function AdminPage({
                           value={customStreamUrl}
                           onChange={(e) => setCustomStreamUrl(e.target.value)}
                           placeholder="https://example.com/embed/video"
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                         />
                       </label>
                     </div>
@@ -1676,7 +2066,7 @@ export function AdminPage({
                           value={customPosterUrl}
                           onChange={(e) => setCustomPosterUrl(e.target.value)}
                           placeholder="https://example.com/poster.jpg"
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                         />
                       </label>
 
@@ -1689,7 +2079,7 @@ export function AdminPage({
                           value={customBackdropUrl}
                           onChange={(e) => setCustomBackdropUrl(e.target.value)}
                           placeholder="https://example.com/backdrop.jpg"
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                         />
                       </label>
                     </div>
@@ -1701,14 +2091,14 @@ export function AdminPage({
                         value={customOverview}
                         onChange={(e) => setCustomOverview(e.target.value)}
                         placeholder="Short description shown on the watch page..."
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                       />
                     </label>
 
                     <button
                       type="submit"
                       disabled={submittingCustom}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] text-sm font-bold cursor-pointer disabled:opacity-60"
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl glass-gold text-sm font-bold cursor-pointer disabled:opacity-60"
                     >
                       <Plus className="w-4 h-4" />
                       <span>{submittingCustom ? 'Publishing...' : 'Publish to LIDLFLIX'}</span>
@@ -1733,7 +2123,7 @@ export function AdminPage({
                 </div>
 
                 {customCatalog.length === 0 ? (
-                  <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-8 text-center">
+                  <div className="glass-surface rounded-2xl p-8 text-center">
                     <p className="text-sm text-[#94A3B8]">
                       No movies or TV shows added by Admin yet. Use Search Catalog or Custom Stream Link above.
                     </p>
@@ -1747,9 +2137,9 @@ export function AdminPage({
                       return (
                         <article
                           key={item.id}
-                          className="bg-[#0F1420] border border-white/10 rounded-2xl p-4 flex items-center gap-4"
+                          className="glass-surface rounded-2xl p-4 flex items-center gap-4"
                         >
-                          <div className="w-14 h-20 rounded-lg overflow-hidden bg-[#07090F] shrink-0">
+                          <div className="w-14 h-20 rounded-lg overflow-hidden bg-black/40 shrink-0">
                             {poster ? (
                               <img
                                 src={poster}
@@ -1791,7 +2181,7 @@ export function AdminPage({
                                   onWatchCustom(item.id);
                                 }
                               }}
-                              className="px-3 py-1.5 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Play className="w-3 h-3 fill-current" />
                               <span>Watch</span>
@@ -1801,7 +2191,7 @@ export function AdminPage({
                               <button
                                 type="button"
                                 onClick={() => onSelectCatalogDetails(item.mediaType, item.tmdbId!)}
-                                className="px-2.5 py-1.5 rounded-lg bg-[#07090F] border border-white/15 hover:border-[#0050AA] text-xs font-semibold text-white cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-white cursor-pointer"
                               >
                                 Details
                               </button>
@@ -1819,7 +2209,7 @@ export function AdminPage({
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteCatalogId(null)}
-                                  className="px-2 py-1.5 rounded-lg bg-[#07090F] border border-white/15 text-xs text-[#CBD5E1] cursor-pointer"
+                                  className="px-2 py-1.5 rounded-lg glass-control text-xs text-[#CBD5E1] cursor-pointer"
                                 >
                                   Cancel
                                 </button>
@@ -1828,7 +2218,7 @@ export function AdminPage({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteCatalogId(item.id)}
-                                className="w-8 h-8 rounded-lg bg-[#07090F] border border-white/15 hover:border-[#E60A14] text-[#FCA5A5] flex items-center justify-center cursor-pointer"
+                                className="w-8 h-8 rounded-lg glass-control hover:!border-[#E60A14]/70 text-[#FCA5A5] flex items-center justify-center cursor-pointer"
                                 title="Remove"
                                 aria-label={`Remove ${item.title}`}
                               >
@@ -1848,47 +2238,75 @@ export function AdminPage({
           {/* TAB: User Accounts Management */}
           {activeTab === 'users' && (
             <section className="space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="relative flex-1 max-w-md">
-                  <Search
-                    className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={userSearchQuery}
-                    onChange={(e) => setUserSearchQuery(e.target.value)}
-                    placeholder="Search accounts by username or display name..."
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0F1420] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
-                  />
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
+                  <div className="relative flex-1 max-w-md">
+                    <Search
+                      className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={userSearchQuery}
+                      onChange={(e) => setUserSearchQuery(e.target.value)}
+                      placeholder="Search accounts by username or display name..."
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {(
+                      [
+                        { id: 'all', label: `All (${usersList.length})` },
+                        { id: 'verified', label: `Verified (${verifiedUsersCount})` },
+                        { id: 'suspended', label: `Suspended (${suspendedUsersCount})` },
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setUserFilter(tab.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap transition-all tabular-nums ${
+                          userFilter === tab.id
+                            ? 'glass-cobalt text-white'
+                            : 'glass-control text-[#CBD5E1]'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
+
                 <p className="text-xs font-mono text-[#94A3B8] tabular-nums">
-                  {filteredUsers.length} {filteredUsers.length === 1 ? 'account' : 'accounts'}
+                  Total Registered: <span className="text-white font-bold">{displayedTotalUsers}</span> · Showing{' '}
+                  {filteredUsers.length}
                 </p>
               </div>
 
               {dashboardLoading && usersList.length === 0 ? (
                 <div className="space-y-3">
                   {Array.from({ length: 3 }).map((_, i) => (
-                    <div key={i} className="h-20 rounded-2xl bg-[#0F1420] animate-pulse" />
+                    <div key={i} className="h-20 rounded-2xl glass-surface animate-pulse" />
                   ))}
                 </div>
               ) : filteredUsers.length === 0 ? (
-                <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-10 text-center space-y-2">
+                <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
                   <p className="font-display text-lg font-semibold text-white">
                     {usersList.length === 0
                       ? 'No registered viewer accounts yet'
-                      : 'No accounts match your search'}
+                      : 'No accounts match your filter'}
                   </p>
                   <p className="text-sm text-[#94A3B8]">
                     Viewers who sign up from the top navbar or Welcome page will appear here with their saved counts.
                   </p>
                 </div>
               ) : (
-                <div className="bg-[#0F1420] border border-white/10 rounded-2xl divide-y divide-white/10 overflow-hidden">
+                <div className="glass-surface rounded-2xl divide-y divide-white/10 overflow-hidden">
                   {filteredUsers.map((userItem) => {
                     const isEditing = editingUserId === userItem.id;
                     const confirmingDelete = confirmDeleteUserId === userItem.id;
+                    const togglingSuspend = togglingSuspendId === userItem.id;
 
                     return (
                       <div key={userItem.id} className="p-5 space-y-4">
@@ -1902,6 +2320,11 @@ export function AdminPage({
                               <span className="font-mono text-xs text-[#FFF000]">
                                 @{userItem.username}
                               </span>
+                              {userItem.suspended && (
+                                <span className="font-mono text-[11px] uppercase text-[#FCA5A5]">
+                                  · Suspended
+                                </span>
+                              )}
                             </div>
                             <p className="text-xs text-[#94A3B8] font-mono tabular-nums">
                               {userItem.watchlistCount} in My List · {userItem.historyCount} in Continue Watching · Joined{' '}
@@ -1912,10 +2335,33 @@ export function AdminPage({
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
                             <button
                               type="button"
+                              disabled={togglingSuspend}
+                              onClick={() => void handleQuickToggleSuspend(userItem)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+                                userItem.suspended
+                                  ? 'glass-cobalt text-white'
+                                  : 'glass-control text-[#FCA5A5] hover:!border-[#E60A14]/60'
+                              }`}
+                            >
+                              {userItem.suspended ? (
+                                <>
+                                  <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>{togglingSuspend ? 'Saving...' : 'Reactivate'}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>{togglingSuspend ? 'Saving...' : 'Suspend'}</span>
+                                </>
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
                               onClick={() =>
                                 isEditing ? setEditingUserId(null) : startEditingUser(userItem)
                               }
-                              className="px-3 py-1.5 rounded-lg bg-[#07090F] border border-white/15 hover:border-[#0050AA] text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <Pencil className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
                               <span>{isEditing ? 'Close Editor' : 'Manage'}</span>
@@ -1933,7 +2379,7 @@ export function AdminPage({
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteUserId(null)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-[#07090F] border border-white/15 text-xs text-[#CBD5E1] cursor-pointer"
+                                  className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#CBD5E1] cursor-pointer"
                                 >
                                   Cancel
                                 </button>
@@ -1942,7 +2388,7 @@ export function AdminPage({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteUserId(userItem.id)}
-                                className="px-3 py-1.5 rounded-lg bg-[#07090F] border border-white/15 hover:border-[#E60A14] text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer"
                                 aria-label={`Delete account @${userItem.username}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1966,39 +2412,50 @@ export function AdminPage({
                                 maxLength={40}
                                 value={editDisplayName}
                                 onChange={(e) => setEditDisplayName(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white"
+                                className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFF000] focus:outline-none text-sm text-white"
                               />
                             </label>
 
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#07090F] border border-white/10 rounded-xl px-4 py-3">
-                              <label className="inline-flex items-center gap-3 cursor-pointer select-none">
-                                <input
-                                  type="checkbox"
-                                  checked={editVerified}
-                                  onChange={(e) => setEditVerified(e.target.checked)}
-                                  className="w-4 h-4 accent-[#0EA5E9] rounded cursor-pointer"
-                                />
-                                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white">
-                                  <span>Verified account</span>
-                                  <VerifiedBadge size="sm" />
-                                </span>
-                                <span className="text-xs text-[#94A3B8]">
-                                  Shows a tick next to their name
-                                </span>
-                              </label>
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass-control rounded-xl px-4 py-3">
+                              <div className="flex flex-wrap items-center gap-5">
+                                <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                                  <input
+                                    type="checkbox"
+                                    checked={editVerified}
+                                    onChange={(e) => setEditVerified(e.target.checked)}
+                                    className="w-4 h-4 accent-[#0EA5E9] rounded cursor-pointer"
+                                  />
+                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white">
+                                    <span>Verified account</span>
+                                    <VerifiedBadge size="sm" />
+                                  </span>
+                                </label>
+
+                                <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                                  <input
+                                    type="checkbox"
+                                    checked={editSuspended}
+                                    onChange={(e) => setEditSuspended(e.target.checked)}
+                                    className="w-4 h-4 accent-[#E60A14] rounded cursor-pointer"
+                                  />
+                                  <span className="text-xs sm:text-sm font-semibold text-[#FCA5A5]">
+                                    Suspend account
+                                  </span>
+                                </label>
+                              </div>
 
                               <div className="flex items-center gap-2 shrink-0">
                                 <button
                                   type="submit"
                                   disabled={savingUserEdit}
-                                  className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 disabled:opacity-60 text-[#07090F] text-xs font-bold cursor-pointer whitespace-nowrap"
+                                  className="px-4 py-2 rounded-lg glass-gold disabled:opacity-60 text-xs font-bold cursor-pointer whitespace-nowrap"
                                 >
                                   {savingUserEdit ? 'Saving...' : 'Save Changes'}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setEditingUserId(null)}
-                                  className="px-3 py-2 rounded-lg bg-[#0F1420] border border-white/15 text-xs text-[#CBD5E1] cursor-pointer"
+                                  className="px-3 py-2 rounded-lg glass-control text-xs text-[#CBD5E1] cursor-pointer"
                                 >
                                   Cancel
                                 </button>

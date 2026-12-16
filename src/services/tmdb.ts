@@ -111,7 +111,7 @@ export function getBestTrailer(videos?: { results: TmdbVideo[] }): TmdbVideo | n
 const clientCache = new Map<string, { data: unknown; expiresAt: number }>();
 const STATIC_BACKEND_FALLBACK = 'https://lidlflix.onrender.com';
 
-function resolveApiBase(): string {
+export function resolveApiBase(): string {
   const configured = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
   if (configured) return configured;
 

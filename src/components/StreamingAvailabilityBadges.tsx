@@ -169,7 +169,7 @@ export function StreamingAvailabilityBadges({
   // Full detailed card variant for Movie Details, TV Details, Surprise Me, etc.
   return (
     <section
-      className={`bg-[#0F1420] border border-white/10 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4 ${className}`}
+      className={`glass-surface rounded-2xl p-5 sm:p-6 space-y-4 ${className}`}
       aria-label="Streaming availability"
     >
       {/* Top Header Row: Title + Region Selector */}
@@ -190,7 +190,7 @@ export function StreamingAvailabilityBadges({
         {/* Region Selector Pills */}
         <div className="flex items-center gap-1.5">
           <Globe className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" aria-hidden="true" />
-          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#07090F] border border-white/10">
+          <div className="flex items-center gap-1 p-1 rounded-xl glass-control">
             {WATCH_REGIONS.map((r) => {
               const isSelected = r.code === activeRegion;
               return (
@@ -199,10 +199,10 @@ export function StreamingAvailabilityBadges({
                   type="button"
                   onClick={() => handleSelectRegion(r.code)}
                   aria-pressed={isSelected}
-                  className={`px-2 py-1 rounded text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                     isSelected
-                      ? 'bg-[#0050AA] text-white shadow-sm'
-                      : 'text-[#94A3B8] hover:text-white'
+                      ? 'glass-cobalt text-white'
+                      : 'text-[#CBD5E1] hover:text-white hover:bg-white/10'
                   }`}
                   title={`View streaming availability in ${r.label}`}
                 >
@@ -242,9 +242,9 @@ export function StreamingAvailabilityBadges({
                   return (
                     <div
                       key={prov.provider_id}
-                      className="px-3 py-2 rounded-xl bg-[#182032] border border-white/15 hover:border-white/30 transition-colors inline-flex items-center gap-2.5 text-xs text-white"
+                      className="px-3 py-2 rounded-xl glass-control inline-flex items-center gap-2.5 text-xs text-white"
                     >
-                      <div className="w-6 h-6 rounded-lg overflow-hidden bg-[#07090F] border border-white/10 shrink-0">
+                      <div className="w-6 h-6 rounded-lg overflow-hidden bg-black/40 border border-white/15 shrink-0">
                         {logo && !failed ? (
                           <img
                             src={logo}
@@ -286,9 +286,9 @@ export function StreamingAvailabilityBadges({
                   return (
                     <div
                       key={prov.provider_id}
-                      className="px-3 py-2 rounded-xl bg-[#182032] border border-white/15 hover:border-white/30 transition-colors inline-flex items-center gap-2.5 text-xs text-white"
+                      className="px-3 py-2 rounded-xl glass-control inline-flex items-center gap-2.5 text-xs text-white"
                     >
-                      <div className="w-6 h-6 rounded-lg overflow-hidden bg-[#07090F] border border-white/10 shrink-0">
+                      <div className="w-6 h-6 rounded-lg overflow-hidden bg-black/40 border border-white/15 shrink-0">
                         {logo && !failed ? (
                           <img
                             src={logo}
@@ -333,10 +333,10 @@ export function StreamingAvailabilityBadges({
                   return (
                     <div
                       key={prov.provider_id}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#182032]/70 border border-white/10 inline-flex items-center gap-2 text-xs text-[#CBD5E1]"
+                      className="px-2.5 py-1.5 rounded-lg glass-control inline-flex items-center gap-2 text-xs text-[#CBD5E1]"
                       title={prov.provider_name}
                     >
-                      <div className="w-5 h-5 rounded overflow-hidden bg-[#07090F] border border-white/10 shrink-0">
+                      <div className="w-5 h-5 rounded overflow-hidden bg-black/40 border border-white/15 shrink-0">
                         {logo && !failed ? (
                           <img
                             src={logo}
@@ -363,7 +363,7 @@ export function StreamingAvailabilityBadges({
           )}
         </div>
       ) : (
-        <div className="rounded-xl bg-[#07090F] border border-white/10 p-4 text-xs text-[#CBD5E1] space-y-1">
+        <div className="rounded-xl glass-control p-4 text-xs text-[#CBD5E1] space-y-1">
           <p className="font-semibold text-white">
             Not currently available on major third-party streaming subscription services in {currentRegionLabel}.
           </p>

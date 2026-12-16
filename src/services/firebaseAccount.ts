@@ -166,6 +166,7 @@ export function buildFallbackAccountUser(firebaseUser: User): AccountUser {
     username,
     displayName,
     verified: false,
+    suspended: false,
     emailVerified: firebaseUser.emailVerified,
     createdAtMs: Date.now(),
     updatedAtMs: Date.now(),
@@ -228,6 +229,7 @@ export async function ensureAccountUserProfiles(
     const username = sanitizeUsername(String(data.username || fallbackUsername), uid);
     const displayName = sanitizeDisplayName(String(data.displayName || fallbackDisplayName), username);
     const verified = Boolean(data.verified);
+    const suspended = Boolean(data.suspended);
     const watchlistCount = clampInt(Number(data.watchlistCount), 0, 5000, 0);
     const historyCount = clampInt(Number(data.historyCount), 0, 5000, 0);
     const photoUrl = sanitizePhotoUrl(typeof data.photoUrl === 'string' ? data.photoUrl : firebaseUser.photoURL);
@@ -238,8 +240,9 @@ export async function ensureAccountUserProfiles(
       typeof (data.createdAt as Timestamp).toMillis === 'function';
 
     const dataKeys = Object.keys(data);
+    const allowedUserKeys = [...REQUIRED_USER_KEYS, 'suspended'];
     const isNormalizedUserDoc =
-      dataKeys.length === REQUIRED_USER_KEYS.length &&
+      dataKeys.every((k) => allowedUserKeys.includes(k)) &&
       REQUIRED_USER_KEYS.every((k) => k in data) &&
       data.uid === uid &&
       typeof data.username === 'string' &&
@@ -249,6 +252,7 @@ export async function ensureAccountUserProfiles(
       data.displayName.length <= 40 &&
       typeof data.photoUrl === 'string' &&
       typeof data.verified === 'boolean' &&
+      (!('suspended' in data) || typeof data.suspended === 'boolean') &&
       typeof data.watchlistCount === 'number' &&
       Number.isInteger(data.watchlistCount) &&
       typeof data.historyCount === 'number' &&
@@ -263,6 +267,7 @@ export async function ensureAccountUserProfiles(
           displayName,
           photoUrl,
           verified,
+          suspended,
           watchlistCount,
           historyCount,
           createdAt: hasCreatedTimestamp ? data.createdAt : serverTimestamp(),
@@ -280,6 +285,7 @@ export async function ensureAccountUserProfiles(
           username,
           displayName,
           verified,
+          suspended,
           updatedAt: serverTimestamp(),
         });
       } catch (error) {
@@ -295,6 +301,7 @@ export async function ensureAccountUserProfiles(
       username,
       displayName,
       verified,
+      suspended,
       emailVerified: true,
       createdAtMs: toMillis(data.createdAt),
       updatedAtMs: toMillis(data.updatedAt),
@@ -309,6 +316,7 @@ export async function ensureAccountUserProfiles(
     displayName: fallbackDisplayName,
     photoUrl: sanitizePhotoUrl(firebaseUser.photoURL),
     verified: false,
+    suspended: false,
     watchlistCount: 0,
     historyCount: 0,
     createdAt: serverTimestamp(),
@@ -319,6 +327,7 @@ export async function ensureAccountUserProfiles(
     username: fallbackUsername,
     displayName: fallbackDisplayName,
     verified: false,
+    suspended: false,
     updatedAt: serverTimestamp(),
   });
 
@@ -336,6 +345,7 @@ export async function ensureAccountUserProfiles(
     username: fallbackUsername,
     displayName: fallbackDisplayName,
     verified: false,
+    suspended: false,
     emailVerified: true,
     createdAtMs: Date.now(),
     updatedAtMs: Date.now(),

@@ -144,7 +144,7 @@ export function CommentsSection({
   return (
     <section
       aria-labelledby="watch-comments-heading"
-      className="bg-[#0F1420] border border-white/10 rounded-2xl p-5 sm:p-6 space-y-6"
+      className="glass-surface rounded-2xl p-5 sm:p-6 space-y-6"
     >
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
@@ -201,7 +201,7 @@ export function CommentsSection({
                   }
                 }}
                 placeholder={`Share your thoughts on ${title}...`}
-                className="w-full px-4 py-3 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B] resize-y"
+                className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] resize-y"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -212,7 +212,7 @@ export function CommentsSection({
                 <button
                   type="submit"
                   disabled={posting || !draftText.trim()}
-                  className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 disabled:opacity-50 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-transform active:scale-[0.98]"
+                  className="px-4 py-2 rounded-xl glass-gold disabled:opacity-50 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-transform active:scale-[0.98]"
                 >
                   {posting ? (
                     <>
@@ -230,7 +230,7 @@ export function CommentsSection({
             </div>
           </form>
         ) : (
-          <div className="bg-[#07090F] border border-[#FFF000]/30 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="glass-control !border-[#FFF000]/30 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="text-sm font-semibold text-white inline-flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
@@ -243,14 +243,14 @@ export function CommentsSection({
             <button
               type="button"
               onClick={openAccountModal}
-              className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
+              className="px-4 py-2 rounded-xl glass-gold text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
             >
               Open Account Settings
             </button>
           </div>
         )
       ) : (
-        <div className="bg-[#07090F] border border-white/10 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="glass-control rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <p className="text-sm font-semibold text-white">Join the conversation</p>
             <p className="text-xs text-[#94A3B8]">
@@ -261,7 +261,7 @@ export function CommentsSection({
             <button
               type="button"
               onClick={() => openAuthModal('login')}
-              className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="px-4 py-2 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Sign In</span>
@@ -269,7 +269,7 @@ export function CommentsSection({
             <button
               type="button"
               onClick={() => openAuthModal('register')}
-              className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#0050AA] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="px-4 py-2 rounded-xl glass-control hover:!border-[#0050AA] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <UserPlus className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
               <span>Create Account</span>
@@ -289,16 +289,16 @@ export function CommentsSection({
       {loading ? (
         <div className="space-y-3">
           {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="h-20 rounded-xl bg-[#07090F] animate-pulse" />
+            <div key={i} className="h-20 rounded-xl glass-control animate-pulse" />
           ))}
         </div>
       ) : loadError ? (
-        <div className="bg-[#07090F] border border-white/10 rounded-xl p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="glass-control rounded-xl p-5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-[#FCA5A5]">{loadError}</p>
           <button
             type="button"
             onClick={() => void loadComments()}
-            className="px-3 py-1.5 rounded-lg bg-[#0F1420] border border-white/15 hover:border-white/35 text-xs font-semibold text-white cursor-pointer"
+            className="px-3 py-1.5 rounded-xl glass-control text-xs font-semibold text-white cursor-pointer"
           >
             Retry
           </button>
@@ -318,10 +318,10 @@ export function CommentsSection({
             return (
               <article key={comment.id} className="py-4 first:pt-1 last:pb-1 flex items-start gap-3.5">
                 <div
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center font-display font-bold text-sm shrink-0 ${
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center font-display font-bold text-sm shrink-0 ${
                     comment.verified
-                      ? 'bg-[#0050AA] border border-[#0EA5E9] text-[#FFF000]'
-                      : 'bg-[#07090F] border border-white/15 text-[#E2E8F0]'
+                      ? 'glass-cobalt !border-[#0EA5E9] text-[#FFF000]'
+                      : 'glass-control text-[#E2E8F0]'
                   }`}
                   aria-hidden="true"
                 >
@@ -365,7 +365,7 @@ export function CommentsSection({
                               type="button"
                               disabled={isDeleting}
                               onClick={() => setConfirmDeleteId(null)}
-                              className="px-2 py-1 rounded-md bg-[#07090F] border border-white/15 text-[11px] text-[#CBD5E1] cursor-pointer"
+                              className="px-2 py-1 rounded-lg glass-control text-[11px] text-[#CBD5E1] cursor-pointer"
                             >
                               Cancel
                             </button>

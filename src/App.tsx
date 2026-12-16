@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Coffee } from 'lucide-react';
+import { AlertTriangle, Ban, Coffee, ExternalLink, Megaphone, ShieldCheck, Wrench, X } from 'lucide-react';
 import { AccountModal } from './components/AccountModal';
 import { AuthModal } from './components/AuthModal';
 import { DonateModal } from './components/DonateModal';
@@ -8,7 +8,9 @@ import { JoinPartyModal } from './components/JoinPartyModal';
 import { Navbar, NavTab } from './components/Navbar';
 import { AccountProvider, useAccount } from './context/AccountContext';
 import { AdminProvider, useAdmin } from './context/AdminContext';
+import { PresenceProvider, usePresence } from './context/PresenceContext';
 import { ProfileProvider } from './context/ProfileContext';
+import { SiteConfigProvider, useSiteConfig } from './context/SiteConfigContext';
 import { LibraryProvider, useLibrary } from './context/LibraryContext';
 import { useWatchParty, WatchPartyProvider } from './context/WatchPartyContext';
 import { AdminPage } from './pages/AdminPage';
@@ -178,12 +180,25 @@ function routeToHash(route: AppRoute): string {
 }
 
 function LidlflixRouterShell() {
-  const { user, authChecking } = useAccount();
+  const { user, authChecking, logout } = useAccount();
   const { toastMessage, dismissToast, getHistoryEntry } = useLibrary();
-  const { getCustomItemByNumericId } = useAdmin();
+  const { getCustomItemByNumericId, isAdminAuthenticated, adminAuthChecking } = useAdmin();
+  const { siteConfig, siteConfigLoaded } = useSiteConfig();
+  const { setCurrentView } = usePresence();
   const { room, openJoinModal } = useWatchParty();
   const [route, setRoute] = useState<AppRoute>(() => parseLocationToRoute());
   const [isDonateOpen, setIsDonateOpen] = useState(false);
+  const [dismissedAnnouncementVersion, setDismissedAnnouncementVersion] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem('lidlflix_dismissed_announcement') || '';
+    } catch {
+      return '';
+    }
+  });
+
+  useEffect(() => {
+    setCurrentView(route.view);
+  }, [route.view, setCurrentView]);
 
   useEffect(() => {
     const onLocationChange = () => {
@@ -296,13 +311,13 @@ function LidlflixRouterShell() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 max-w-sm bg-[#0F1420] border border-[#0050AA] text-white px-4 py-3 rounded-xl shadow-2xl flex items-center justify-between gap-3 text-xs font-medium"
+      className="fixed bottom-5 right-5 z-50 max-w-sm glass-elevated text-white px-4 py-3 rounded-2xl flex items-center justify-between gap-3 text-xs font-medium"
     >
       <span>{toastMessage}</span>
       <button
         type="button"
         onClick={dismissToast}
-        className="text-[#94A3B8] hover:text-white cursor-pointer"
+        className="text-[#CBD5E1] hover:text-white cursor-pointer"
         aria-label="Dismiss notification"
       >
         Dismiss
@@ -327,9 +342,167 @@ function LidlflixRouterShell() {
     }
   }, [authChecking, navigate, route.view, user]);
 
+  const handleDismissAnnouncement = useCallback(() => {
+    const ver = siteConfig.announcementVersion || 'v1';
+    setDismissedAnnouncementVersion(ver);
+    try {
+      window.localStorage.setItem('lidlflix_dismissed_announcement', ver);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [siteConfig.announcementVersion]);
+
+  const showAnnouncementBanner =
+    siteConfig.announcementEnabled &&
+    Boolean(siteConfig.announcementTitle || siteConfig.announcementMessage) &&
+    dismissedAnnouncementVersion !== (siteConfig.announcementVersion || 'v1');
+
+  const announcementBannerEl = showAnnouncementBanner ? (
+    <div className="relative z-20 max-w-[1440px] w-full mx-auto px-5 sm:px-6 lg:px-10 pt-3">
+      <div
+        role="region"
+        aria-label="Site announcement"
+        className={`rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
+          siteConfig.announcementTone === 'alert'
+            ? 'glass-elevated !border-[#E60A14]/60'
+            : siteConfig.announcementTone === 'gold'
+              ? 'glass-elevated !border-[#FFF000]/60'
+              : 'glass-cobalt'
+        }`}
+      >
+        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+          <div className="w-8 h-8 rounded-xl glass-control flex items-center justify-center shrink-0">
+            {siteConfig.announcementTone === 'alert' ? (
+              <AlertTriangle className="w-4 h-4 text-[#FCA5A5]" aria-hidden="true" />
+            ) : (
+              <Megaphone className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+            )}
+          </div>
+          <div className="min-w-0 space-y-0.5">
+            {siteConfig.announcementTitle && (
+              <p className="font-display text-sm font-bold text-white truncate">
+                {siteConfig.announcementTitle}
+              </p>
+            )}
+            {siteConfig.announcementMessage && (
+              <p className="text-xs sm:text-sm text-[#E2E8F0] leading-snug">
+                {siteConfig.announcementMessage}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {siteConfig.announcementCtaLabel && siteConfig.announcementCtaUrl && (
+            siteConfig.announcementCtaUrl.startsWith('#/') ? (
+              <a
+                href={siteConfig.announcementCtaUrl}
+                className="px-3.5 py-1.5 rounded-xl glass-gold text-xs font-bold whitespace-nowrap"
+              >
+                {siteConfig.announcementCtaLabel}
+              </a>
+            ) : (
+              <a
+                href={siteConfig.announcementCtaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-1.5 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap"
+              >
+                <span>{siteConfig.announcementCtaLabel}</span>
+                <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              </a>
+            )
+          )}
+          <button
+            type="button"
+            onClick={handleDismissAnnouncement}
+            aria-label="Dismiss announcement"
+            className="w-8 h-8 rounded-xl glass-control text-[#CBD5E1] hover:text-white flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  // Website Maintenance Mode Gate (always allow #/admin and verified admins)
+  if (
+    siteConfigLoaded &&
+    siteConfig.maintenanceMode &&
+    route.view !== 'admin' &&
+    !adminAuthChecking &&
+    !isAdminAuthenticated
+  ) {
+    return (
+      <div className="min-h-screen relative text-[#F8FAFC] flex flex-col items-center justify-center px-5 py-12">
+        <div className="apple-glass-backdrop" aria-hidden="true" />
+        <div className="relative z-10 w-full max-w-lg glass-elevated rounded-3xl p-8 text-center space-y-6">
+          <div className="w-14 h-14 rounded-2xl glass-cobalt mx-auto flex items-center justify-center">
+            <Wrench className="w-7 h-7 text-[#FFF000]" aria-hidden="true" />
+          </div>
+          <div className="space-y-2">
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#FFF000]">
+              Maintenance Mode
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+              {siteConfig.maintenanceTitle}
+            </h1>
+            <p className="text-sm text-[#CBD5E1] leading-relaxed">
+              {siteConfig.maintenanceMessage}
+            </p>
+          </div>
+          {siteConfig.maintenanceEta && (
+            <div className="rounded-xl glass-control px-4 py-2.5 text-xs font-mono text-[#FFF000] inline-block">
+              Estimated Return: {siteConfig.maintenanceEta}
+            </div>
+          )}
+          <div className="pt-2 border-t border-white/10 flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'admin' })}
+              className="text-xs font-semibold text-[#94A3B8] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+              <span>Admin Access</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Suspended Account Gate
+  if (user?.suspended && route.view !== 'admin' && !isAdminAuthenticated) {
+    return (
+      <div className="min-h-screen relative text-[#F8FAFC] flex flex-col items-center justify-center px-5 py-12">
+        <div className="apple-glass-backdrop" aria-hidden="true" />
+        <div className="relative z-10 w-full max-w-md glass-elevated !border-[#E60A14]/50 rounded-3xl p-8 text-center space-y-5">
+          <div className="w-12 h-12 rounded-2xl bg-[#E60A14]/20 border border-[#E60A14]/45 mx-auto flex items-center justify-center">
+            <Ban className="w-6 h-6 text-[#FCA5A5]" aria-hidden="true" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="font-display text-2xl font-bold text-white">Account Suspended</h1>
+            <p className="text-sm text-[#CBD5E1] leading-relaxed">
+              Your account (@{user.username}) is currently suspended by an administrator. Contact support if you believe this is a mistake.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void logout()}
+            className="w-full px-5 py-2.5 rounded-xl glass-gold font-bold text-sm cursor-pointer"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (route.view === 'landing') {
     return (
       <>
+        {announcementBannerEl}
         <LandingPage
           onStartWatching={() => navigate(user ? { view: 'profiles' } : { view: 'browse' })}
           onJoinParty={() => openJoinModal()}
@@ -348,33 +521,40 @@ function LidlflixRouterShell() {
   if (route.view === 'profiles') {
     if (authChecking) {
       return (
-        <div className="min-h-screen bg-[#07090F] flex items-center justify-center">
-          <div className="w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+        <div className="min-h-screen relative flex items-center justify-center">
+          <div className="apple-glass-backdrop" aria-hidden="true" />
+          <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
         </div>
       );
     }
     if (user) {
       return (
-        <>
-          <ProfilesPage
-            onSelectProfile={() => navigate({ view: 'browse' })}
-            onBackToLanding={() => navigate({ view: 'landing' })}
-          />
+        <div className="min-h-screen relative">
+          <div className="apple-glass-backdrop" aria-hidden="true" />
+          <div className="relative z-10">
+            <ProfilesPage
+              onSelectProfile={() => navigate({ view: 'browse' })}
+              onBackToLanding={() => navigate({ view: 'landing' })}
+            />
+          </div>
           {globalModals}
-        </>
+        </div>
       );
     }
   }
 
   if (route.view === 'admin') {
     return (
-      <div className="min-h-screen bg-[#07090F] text-[#F8FAFC] flex flex-col">
-        <AdminPage
-          onWatchCatalog={(kind, id) => handleWatch(kind, id)}
-          onSelectCatalogDetails={handleSelectDetails}
-          onWatchCustom={(customId) => navigate({ view: 'watch-custom', customId })}
-          onBackToSite={() => navigate({ view: 'browse' })}
-        />
+      <div className="min-h-screen relative text-[#F8FAFC] flex flex-col">
+        <div className="apple-glass-backdrop" aria-hidden="true" />
+        <div className="relative z-10 flex-1 flex flex-col">
+          <AdminPage
+            onWatchCatalog={(kind, id) => handleWatch(kind, id)}
+            onSelectCatalogDetails={handleSelectDetails}
+            onWatchCustom={(customId) => navigate({ view: 'watch-custom', customId })}
+            onBackToSite={() => navigate({ view: 'browse' })}
+          />
+        </div>
         {globalModals}
       </div>
     );
@@ -396,7 +576,8 @@ function LidlflixRouterShell() {
                 : 'home';
 
   return (
-    <div className="min-h-screen bg-[#07090F] text-[#F8FAFC] flex flex-col">
+    <div className="min-h-screen relative text-[#F8FAFC] flex flex-col">
+      <div className="apple-glass-backdrop" aria-hidden="true" />
       <Navbar
         activeTab={activeNavTab}
         onNavigateTab={handleNavigateTab}
@@ -405,7 +586,27 @@ function LidlflixRouterShell() {
         onOpenProfiles={() => navigate({ view: 'profiles' })}
       />
 
-      <main className="flex-1">
+      {siteConfig.maintenanceMode && isAdminAuthenticated && (
+        <div className="relative z-20 max-w-[1440px] w-full mx-auto px-5 sm:px-6 lg:px-10 pt-3">
+          <div className="rounded-2xl glass-elevated !border-[#FFF000]/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="inline-flex items-center gap-2 text-[#FFF000] font-semibold">
+              <Wrench className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Maintenance Mode is currently ON (visible only to you as Admin).</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'admin' })}
+              className="px-3 py-1 rounded-lg glass-cobalt text-white font-semibold cursor-pointer whitespace-nowrap"
+            >
+              Manage in Admin
+            </button>
+          </div>
+        </div>
+      )}
+
+      {announcementBannerEl}
+
+      <main className="flex-1 relative z-10">
         {(route.view === 'browse' || (route.view === 'profiles' && !user)) && (
           <HomePage
             onSelectDetails={handleSelectDetails}
@@ -497,8 +698,8 @@ function LidlflixRouterShell() {
         )}
       </main>
 
-      <footer className="border-t border-white/10 py-8 px-5 sm:px-6 lg:px-10">
-        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">
+      <footer className="relative z-10 glass-bar border-t border-white/15 py-8 px-5 sm:px-6 lg:px-10">
+        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#CBD5E1]">
           <p>
             <span className="font-display font-bold text-[#FFF000]">LIDL</span>
             <span className="font-display font-bold text-white">FLIX</span> — Movies &amp; TV Series Streaming.
@@ -507,7 +708,7 @@ function LidlflixRouterShell() {
             <button
               type="button"
               onClick={() => setIsDonateOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF000]/10 hover:bg-[#FFF000]/20 border border-[#FFF000]/30 text-[#FFF000] font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-control border-[#FFF000]/35 text-[#FFF000] font-semibold cursor-pointer"
             >
               <Coffee className="w-3.5 h-3.5 shrink-0" />
               <span>Feel free to donate</span>
@@ -567,15 +768,19 @@ export default function App() {
   return (
     <ErrorBoundary>
       <AdminProvider>
-        <AccountProvider>
-          <ProfileProvider>
-            <LibraryProvider>
-              <WatchPartyProvider>
-                <LidlflixRouterShell />
-              </WatchPartyProvider>
-            </LibraryProvider>
-          </ProfileProvider>
-        </AccountProvider>
+        <SiteConfigProvider>
+          <AccountProvider>
+            <PresenceProvider>
+              <ProfileProvider>
+                <LibraryProvider>
+                  <WatchPartyProvider>
+                    <LidlflixRouterShell />
+                  </WatchPartyProvider>
+                </LibraryProvider>
+              </ProfileProvider>
+            </PresenceProvider>
+          </AccountProvider>
+        </SiteConfigProvider>
       </AdminProvider>
     </ErrorBoundary>
   );

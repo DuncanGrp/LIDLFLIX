@@ -28,12 +28,12 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="donate-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md bg-[#0F1420] border border-white/15 rounded-2xl p-6 sm:p-7 shadow-2xl text-center space-y-5 overflow-hidden"
+        className="relative w-full max-w-md glass-elevated rounded-3xl p-6 sm:p-7 text-center space-y-5 overflow-hidden"
       >
         {/* Decorative corner glow */}
         <div
@@ -41,7 +41,7 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
           aria-hidden="true"
         />
         <div
-          className="absolute -bottom-12 -left-12 w-32 h-32 bg-[#0050AA]/20 rounded-full blur-2xl pointer-events-none"
+          className="absolute -bottom-12 -left-12 w-32 h-32 bg-[#0050AA]/25 rounded-full blur-2xl pointer-events-none"
           aria-hidden="true"
         />
 
@@ -50,14 +50,14 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
           type="button"
           onClick={onClose}
           aria-label="Close donation modal"
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          className="absolute top-4 right-4 p-1.5 rounded-xl glass-control text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Header Icon + Title */}
         <div className="flex flex-col items-center gap-2 pt-1">
-          <div className="w-12 h-12 rounded-2xl bg-[#0050AA]/30 border border-[#FFF000]/50 flex items-center justify-center text-[#FFF000] shadow-[0_0_20px_rgba(255,240,0,0.2)]">
+          <div className="w-12 h-12 rounded-2xl glass-cobalt !border-[#FFF000]/55 flex items-center justify-center text-[#FFF000] shadow-[0_0_24px_rgba(255,240,0,0.25)]">
             <Coffee className="w-6 h-6" />
           </div>
           <div>
@@ -71,7 +71,7 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
         </div>
 
         {/* Primary Message requested by user */}
-        <div className="bg-[#07090F]/80 border border-white/10 rounded-xl p-3.5 text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+        <div className="glass-control rounded-2xl p-3.5 text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
           <p className="font-medium text-white">
             You don&apos;t need to donate, we are a free service, but donations help keep us running.
           </p>
@@ -102,7 +102,7 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2.5 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] font-bold text-sm cursor-pointer transition-transform active:scale-[0.98]"
+            className="w-full py-2.5 rounded-xl glass-gold font-bold text-sm cursor-pointer transition-transform active:scale-[0.98]"
           >
             Close
           </button>

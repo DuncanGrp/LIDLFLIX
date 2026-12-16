@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Film, Tv } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Film, Flag, Tv } from 'lucide-react';
 import { CommentsSection } from '../components/CommentsSection';
 import { LidlflixPlayerControls, PlayerTrackOption } from '../components/LidlflixPlayerControls';
+import { ReportStreamModal } from '../components/ReportStreamModal';
 import { useAdmin } from '../context/AdminContext';
+import { usePresence } from '../context/PresenceContext';
+import { recordMediaWatchInFirestore } from '../services/firebaseAdmin';
 import { getTmdbBackdropUrl, getTmdbPosterUrl } from '../services/tmdb';
 
 interface CustomWatchPageProps {
@@ -45,11 +48,14 @@ function convertSrtToVtt(raw: string): string {
 
 export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   const { customCatalogLoaded, getCustomItemById } = useAdmin();
+  const { setWatchingActivity } = usePresence();
   const item = getCustomItemById(customId);
 
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const recordedCustomIdRef = useRef<string>('');
 
+  const [showReportModal, setShowReportModal] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -95,6 +101,30 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
     setSelectedSubtitleId('off');
     setSelectedAudioId('default');
   }, [safeStreamUrl]);
+
+  useEffect(() => {
+    if (!item) return;
+    if (recordedCustomIdRef.current !== item.id) {
+      recordedCustomIdRef.current = item.id;
+      void recordMediaWatchInFirestore({
+        mediaType: item.mediaType,
+        customId: item.id,
+        title: item.title,
+        posterPath: item.posterUrl,
+        backdropPath: item.backdropUrl,
+        releaseYear: item.year,
+        voteAverage: item.voteAverage,
+      });
+    }
+    setWatchingActivity({
+      mediaType: item.mediaType,
+      customId: item.id,
+      title: item.title,
+    });
+    return () => {
+      setWatchingActivity(null);
+    };
+  }, [item, setWatchingActivity]);
 
   useEffect(() => {
     return () => {
@@ -303,7 +333,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   if (!customCatalogLoaded) {
     return (
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10">
-        <div className="aspect-video rounded-2xl bg-[#0F1420] animate-pulse" />
+        <div className="aspect-video rounded-2xl glass-surface animate-pulse" />
       </div>
     );
   }
@@ -311,7 +341,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   if (!item || !safeStreamUrl) {
     return (
       <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
-        <div className="bg-[#0F1420] border border-[#E60A14]/40 rounded-2xl p-8 space-y-4">
+        <div className="glass-elevated !border-[#E60A14]/45 rounded-3xl p-8 space-y-4">
           <AlertTriangle className="w-10 h-10 text-[#E60A14] mx-auto" />
           <h1 className="font-display text-2xl font-bold text-white">Stream Unavailable</h1>
           <p className="text-sm text-[#CBD5E1]">
@@ -320,7 +350,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
           <button
             type="button"
             onClick={onBack}
-            className="px-5 py-2.5 rounded-lg bg-[#FFF000] text-[#07090F] text-sm font-bold cursor-pointer"
+            className="px-5 py-2.5 rounded-xl glass-gold text-sm font-bold cursor-pointer"
           >
             Go Back
           </button>
@@ -338,16 +368,25 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
         <button
           type="button"
           onClick={onBack}
-          className="px-4 py-2 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#0050AA] text-xs font-semibold text-white inline-flex items-center gap-2 cursor-pointer transition-colors"
+          className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-2 cursor-pointer transition-colors"
         >
           <ArrowLeft className="w-4 h-4 text-[#FFF000]" />
           <span>Back to Browse</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowReportModal(true)}
+          className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#E60A14]/70 text-[#FCA5A5] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+        >
+          <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Report Issue</span>
         </button>
       </div>
 
       <div
         ref={playerContainerRef}
-        className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl"
+        className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]"
       >
         {isDirectVideo ? (
           <>
@@ -390,11 +429,19 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
             </video>
 
             {videoError ? (
-              <div className="absolute inset-0 z-20 bg-[#07090F]/95 flex flex-col items-center justify-center p-6 text-center gap-3">
+              <div className="absolute inset-0 z-20 bg-[#05070E]/88 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center gap-3">
                 <AlertTriangle className="w-10 h-10 text-[#E60A14]" />
                 <p className="text-sm text-[#CBD5E1]">
                   Unable to load this video stream. Check the stream URL in the admin dashboard.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => setShowReportModal(true)}
+                  className="px-4 py-2 rounded-xl glass-control hover:!border-[#E60A14]/70 text-[#FCA5A5] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Report Stream</span>
+                </button>
               </div>
             ) : (
               <LidlflixPlayerControls
@@ -456,7 +503,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
         )}
       </div>
 
-      <section className="bg-[#0F1420] border border-white/10 rounded-2xl p-6 space-y-3">
+      <section className="glass-surface rounded-2xl p-6 space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#94A3B8] tabular-nums">
           <span className="inline-flex items-center gap-1 text-[#FFF000] font-semibold">
             {item.mediaType === 'tv' ? (
@@ -499,6 +546,15 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
         targetKey={item.id.startsWith('custom_') ? item.id : `custom_${item.id}`}
         title={item.title}
         mediaType={item.mediaType}
+      />
+
+      <ReportStreamModal
+        isOpen={showReportModal}
+        onClose={() => setShowReportModal(false)}
+        mediaType={item.mediaType}
+        customId={item.id}
+        title={item.title}
+        serverId="custom-stream"
       />
     </div>
   );

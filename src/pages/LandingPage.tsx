@@ -115,11 +115,12 @@ export function LandingPage({
       : 'inline-flex items-center gap-1.5 px-2 py-1.5 text-sm font-medium text-[#E2E8F0] hover:text-[#FFF000] whitespace-nowrap shrink-0 cursor-pointer transition-colors';
 
   return (
-    <div className="min-h-screen bg-[#050811] text-[#F8FAFC] flex flex-col relative">
+    <div className="min-h-screen text-[#F8FAFC] flex flex-col relative">
+      <div className="apple-glass-backdrop" aria-hidden="true" />
       <Snowflakes />
       {/* Christmas Holiday Greeting Banner */}
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-4 w-full">
-        <div className="bg-gradient-to-r from-[#0050AA] via-[#0F1420] to-[#E60A14]/40 border border-[#FFF000]/40 rounded-xl px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+      <div className="relative z-10 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-4 w-full">
+        <div className="glass-surface border-[#FFF000]/35 rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="text-xl" role="img" aria-label="Christmas tree">🎄</span>
             <div>
@@ -131,13 +132,13 @@ export function LandingPage({
               </p>
             </div>
           </div>
-          <span className="px-3 py-1 rounded-full bg-[#FFF000] text-[#07090F] text-xs font-bold font-mono">
+          <span className="px-3 py-1 rounded-full glass-gold text-xs font-bold font-mono">
             SEASON'S GREETINGS
           </span>
         </div>
       </div>
       {/* Top Bar matching the Welcome Screen */}
-      <header className="sticky top-0 z-40 bg-[#050811]/92 backdrop-blur-md border-b border-white/10">
+      <header className="sticky top-0 z-40 glass-bar border-b border-white/15 mt-3">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 h-16 sm:h-20 flex items-center justify-between gap-4 sm:gap-8">
           {/* Zone 1: LIDLFLIX Logo */}
           <button
@@ -196,7 +197,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={openAccountModal}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0F1420] border border-white/25 hover:border-[#FFF000] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-control hover:border-[#FFF000] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                 aria-label={`Account settings for ${user.displayName}`}
               >
                 <User className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
@@ -207,7 +208,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={() => openAuthModal('login')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0F1420] border border-white/25 hover:border-[#FFF000] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-control hover:border-[#FFF000] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <LogIn className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
                 <span>Sign In</span>
@@ -217,7 +218,7 @@ export function LandingPage({
             <button
               type="button"
               onClick={onStartWatching}
-              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full border border-white/80 hover:border-[#FFF000] hover:bg-[#FFF000] hover:text-[#07090F] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000]"
+              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full glass-control border-white/50 hover:border-[#FFF000] hover:bg-[#FFF000] hover:text-[#07090F] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000]"
             >
               <Play className="w-3.5 h-3.5 fill-current shrink-0" aria-hidden="true" />
               <span>Start Watching</span>
@@ -267,7 +268,7 @@ export function LandingPage({
       </header>
 
       {/* Main First-Impression Hero + Feature Strip + Wave Banner */}
-      <section className="relative bg-[#050811] overflow-hidden">
+      <section className="relative z-10 overflow-hidden">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-10 pb-8 lg:pt-14 lg:pb-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left Hero Copy & Primary CTA */}
           <div className="lg:col-span-6 relative z-10 space-y-6">
@@ -298,7 +299,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onStartWatching}
-                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-[#FFF000] hover:brightness-95 text-[#07090F] font-display font-bold text-base sm:text-lg whitespace-nowrap shrink-0 shadow-xl shadow-[#FFF000]/15 cursor-pointer transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000]"
+                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full glass-gold font-display font-bold text-base sm:text-lg whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000]"
               >
                 <Play className="w-5 h-5 fill-current shrink-0" aria-hidden="true" />
                 <span>Start Watching</span>
@@ -308,7 +309,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onJoinParty}
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-[#0F1420] border border-white/25 hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full glass-control hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Users className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
                 <span>Join Party</span>
@@ -317,7 +318,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onSurpriseMe}
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-[#0F1420] border border-white/25 hover:border-[#0050AA] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full glass-control hover:border-[#0050AA] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Shuffle className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
                 <span>Surprise Me</span>
@@ -327,7 +328,7 @@ export function LandingPage({
                 <button
                   type="button"
                   onClick={openAccountModal}
-                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-[#0F1420] border border-[#0050AA] hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full glass-cobalt hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <User className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
                   <span className="max-w-[160px] truncate">{user.displayName}</span>
@@ -337,7 +338,7 @@ export function LandingPage({
                 <button
                   type="button"
                   onClick={() => openAuthModal('register')}
-                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-[#0F1420] border border-white/25 hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full glass-control hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <User className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
                   <span>Create Account</span>
@@ -348,7 +349,7 @@ export function LandingPage({
 
           {/* Right Living Room TV & Popcorn Showcase cropped cleanly from attached visual */}
           <div className="lg:col-span-6 relative">
-            <div className="relative w-full aspect-[16/10] rounded-2xl overflow-hidden bg-[#080D1A]">
+            <div className="relative w-full aspect-[16/10] rounded-3xl overflow-hidden glass-surface">
               {!heroImgFailed ? (
                 <img
                   src="./assets/aistudio/LIDLFLIX__Entertainment_for_Everyone_a8e1c530.png"
@@ -475,7 +476,7 @@ export function LandingPage({
       {/* About Section */}
       <section
         id="about-lidlflix"
-        className="scroll-mt-24 max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 py-16 lg:py-20 border-b border-white/10"
+        className="relative z-10 scroll-mt-24 max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 py-16 lg:py-20 border-b border-white/10"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5 space-y-4">
@@ -501,7 +502,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onBrowseMovies}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0050AA] hover:bg-[#0060CC] text-white text-sm font-semibold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl glass-cobalt text-white text-sm font-semibold cursor-pointer"
               >
                 <Film className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Explore Movies</span>
@@ -509,7 +510,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onBrowseTv}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#FFF000] text-white text-sm font-semibold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl glass-control hover:border-[#FFF000] text-white text-sm font-semibold cursor-pointer"
               >
                 <Tv className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Explore TV Shows</span>
@@ -517,7 +518,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onOpenSearch}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F1420] border border-white/15 hover:border-[#0050AA] text-[#CBD5E1] hover:text-white text-sm font-semibold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl glass-control text-[#CBD5E1] hover:text-white text-sm font-semibold cursor-pointer"
               >
                 <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Search Catalog</span>
@@ -530,7 +531,7 @@ export function LandingPage({
       {/* Why LIDLFLIX Section (Asymmetric Bento Grid) */}
       <section
         id="why-lidlflix"
-        className="scroll-mt-24 max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 py-16 lg:py-20 border-b border-white/10 space-y-10"
+        className="relative z-10 scroll-mt-24 max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 py-16 lg:py-20 border-b border-white/10 space-y-10"
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
@@ -545,7 +546,7 @@ export function LandingPage({
           <button
             type="button"
             onClick={onStartWatching}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl glass-gold text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Play className="w-4 h-4 fill-current shrink-0" aria-hidden="true" />
             <span>Open Streaming Hub</span>
@@ -553,7 +554,7 @@ export function LandingPage({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="md:col-span-2 bg-[#0F1420] border border-white/10 rounded-2xl p-7 space-y-3">
+          <div className="md:col-span-2 glass-surface-interactive rounded-3xl p-7 space-y-3">
             <p className="text-xs font-mono text-[#FFF000]">01. Seamless Series &amp; Episode Controls</p>
             <h3 className="font-display text-xl font-bold text-white">
               Automatic Next Episode &amp; Season Switching
@@ -564,7 +565,7 @@ export function LandingPage({
             </p>
           </div>
 
-          <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-7 space-y-3">
+          <div className="glass-surface-interactive rounded-3xl p-7 space-y-3">
             <p className="text-xs font-mono text-[#FFF000]">02. Personal Watchlist</p>
             <h3 className="font-display text-xl font-bold text-white">
               Save Favorites Locally
@@ -583,7 +584,7 @@ export function LandingPage({
             </button>
           </div>
 
-          <div className="bg-[#0F1420] border border-white/10 rounded-2xl p-7 space-y-3">
+          <div className="glass-surface-interactive rounded-3xl p-7 space-y-3">
             <p className="text-xs font-mono text-[#FFF000]">03. Fast Discovery</p>
             <h3 className="font-display text-xl font-bold text-white">
               Search Movies, Shows &amp; Cast
@@ -594,7 +595,7 @@ export function LandingPage({
             </p>
           </div>
 
-          <div className="md:col-span-2 bg-[#0F1420] border border-white/10 rounded-2xl p-7 space-y-3">
+          <div className="md:col-span-2 glass-surface-interactive rounded-3xl p-7 space-y-3">
             <p className="text-xs font-mono text-[#FFF000]">04. Built for Any Screen</p>
             <h3 className="font-display text-xl font-bold text-white">
               Desktop, Tablet &amp; Mobile Ready
@@ -610,7 +611,7 @@ export function LandingPage({
       {/* Contact Section */}
       <section
         id="contact-lidlflix"
-        className="scroll-mt-24 max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 py-16 lg:py-20"
+        className="relative z-10 scroll-mt-24 max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 py-16 lg:py-20"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5 space-y-4">
@@ -628,7 +629,7 @@ export function LandingPage({
             </div>
           </div>
 
-          <div className="lg:col-span-7 bg-[#0F1420] border border-white/10 rounded-2xl p-6 sm:p-8">
+          <div className="lg:col-span-7 glass-surface rounded-3xl p-6 sm:p-8">
             {submittedEmail ? (
               <div className="space-y-4 py-4">
                 <div className="inline-flex items-center gap-2 text-[#FFF000] font-display text-lg font-bold">
@@ -643,14 +644,14 @@ export function LandingPage({
                   <button
                     type="button"
                     onClick={onStartWatching}
-                    className="px-5 py-2.5 rounded-lg bg-[#FFF000] text-[#07090F] text-sm font-bold cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl glass-gold text-sm font-bold cursor-pointer"
                   >
                     Start Watching
                   </button>
                   <button
                     type="button"
                     onClick={() => setSubmittedEmail(null)}
-                    className="px-5 py-2.5 rounded-lg bg-[#07090F] border border-white/15 text-white text-sm font-semibold cursor-pointer hover:border-white/30"
+                    className="px-5 py-2.5 rounded-xl glass-control text-white text-sm font-semibold cursor-pointer"
                   >
                     Send Another Note
                   </button>
@@ -666,7 +667,7 @@ export function LandingPage({
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Your name"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#94A3B8]"
                     />
                   </label>
                   <label className="block space-y-1.5">
@@ -676,7 +677,7 @@ export function LandingPage({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#94A3B8]"
                     />
                   </label>
                 </div>
@@ -686,7 +687,7 @@ export function LandingPage({
                   <select
                     value={topic}
                     onChange={(e) => setTopic(e.target.value as FeedbackTopic)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] focus:border-[#FFF000] focus:outline-none text-sm text-white"
                   >
                     <option value="Title Request">Title Request</option>
                     <option value="Playback Feedback">Playback Feedback</option>
@@ -702,7 +703,7 @@ export function LandingPage({
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Tell us what movie, series, or feature you'd like to see..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B] resize-y"
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#94A3B8] resize-y"
                   />
                 </label>
 
@@ -715,7 +716,7 @@ export function LandingPage({
                 <button
                   type="submit"
                   disabled={submittingForm}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] font-bold text-sm cursor-pointer transition-transform active:scale-[0.98] disabled:opacity-60"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl glass-gold font-bold text-sm cursor-pointer active:scale-[0.98] disabled:opacity-60"
                 >
                   <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{submittingForm ? 'Sending...' : 'Send Message'}</span>
@@ -727,8 +728,8 @@ export function LandingPage({
       </section>
 
       {/* Quiet Footer */}
-      <footer className="mt-auto border-t border-white/10 py-8 px-5 sm:px-8 lg:px-12">
-        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">
+      <footer className="relative z-10 mt-auto glass-bar border-t border-white/15 py-8 px-5 sm:px-8 lg:px-12">
+        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#CBD5E1]">
           <p>
             <span className="font-display font-bold text-[#FFF000]">LIDL</span>
             <span className="font-display font-bold text-white">FLIX</span> — Entertainment for Everyone.
@@ -738,7 +739,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onOpenDonate}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF000]/10 hover:bg-[#FFF000]/20 border border-[#FFF000]/30 text-[#FFF000] font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-control border-[#FFF000]/35 text-[#FFF000] font-semibold cursor-pointer"
               >
                 <Coffee className="w-3.5 h-3.5 shrink-0" />
                 <span>Feel free to donate</span>

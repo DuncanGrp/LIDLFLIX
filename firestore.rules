@@ -46,6 +46,14 @@ service cloud.firestore {
       return url is string && url.size() >= 10 && url.size() <= maxLen && url.matches('^https://.*');
     }
 
+    function isValidCtaUrl(url, maxLen) {
+      return url is string && url.size() <= maxLen && (
+        url == '' ||
+        url.matches('^https://.*') ||
+        url.matches('^#/[a-zA-Z0-9_\\-/?=&%.]*$')
+      );
+    }
+
     function isValidTmdbPath(p) {
       return p is string && p.size() <= 200 && (p == '' || p.matches('^/[a-zA-Z0-9_\\-\\.]+$'));
     }
@@ -86,7 +94,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'uid', 'username', 'displayName', 'photoUrl',
-          'verified', 'watchlistCount', 'historyCount', 'createdAt', 'updatedAt'
+          'verified', 'suspended', 'watchlistCount', 'historyCount', 'createdAt', 'updatedAt'
         ])
         && data.uid == userId
         && isValidUsername(data.username)
@@ -95,6 +103,7 @@ service cloud.firestore {
         && data.displayName.size() <= 40
         && isValidHttpsOrEmpty(data.photoUrl, 500)
         && data.verified is bool
+        && (!('suspended' in data) || data.suspended is bool)
         && data.watchlistCount is int
         && data.watchlistCount >= 0
         && data.watchlistCount <= 5000
@@ -107,13 +116,14 @@ service cloud.firestore {
 
     function isValidPublicProfile(data, userId) {
       return data.keys().hasAll(['uid', 'username', 'displayName', 'verified', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'username', 'displayName', 'verified', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'displayName', 'verified', 'suspended', 'updatedAt'])
         && data.uid == userId
         && isValidUsername(data.username)
         && data.displayName is string
         && data.displayName.size() >= 1
         && data.displayName.size() <= 40
         && data.verified is bool
+        && (!('suspended' in data) || data.suspended is bool)
         && data.updatedAt == request.time;
     }
 
@@ -284,6 +294,157 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'id', 'announcementEnabled', 'announcementTitle', 'announcementMessage',
+          'announcementTone', 'announcementCtaLabel', 'announcementCtaUrl', 'announcementVersion',
+          'maintenanceMode', 'maintenanceTitle', 'maintenanceMessage', 'maintenanceEta', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'announcementEnabled', 'announcementTitle', 'announcementMessage',
+          'announcementTone', 'announcementCtaLabel', 'announcementCtaUrl', 'announcementVersion',
+          'maintenanceMode', 'maintenanceTitle', 'maintenanceMessage', 'maintenanceEta', 'updatedAt'
+        ])
+        && data.id == 'global'
+        && data.announcementEnabled is bool
+        && data.announcementTitle is string
+        && data.announcementTitle.size() <= 100
+        && data.announcementMessage is string
+        && data.announcementMessage.size() <= 500
+        && data.announcementTone in ['info', 'gold', 'alert']
+        && data.announcementCtaLabel is string
+        && data.announcementCtaLabel.size() <= 40
+        && isValidCtaUrl(data.announcementCtaUrl, 300)
+        && data.announcementVersion is string
+        && data.announcementVersion.size() <= 40
+        && data.maintenanceMode is bool
+        && data.maintenanceTitle is string
+        && data.maintenanceTitle.size() <= 120
+        && data.maintenanceMessage is string
+        && data.maintenanceMessage.size() <= 600
+        && data.maintenanceEta is string
+        && data.maintenanceEta.size() <= 80
+        && data.updatedAt == request.time;
+    }
+
+    function isValidFeaturedFilm(data, itemId) {
+      return data.keys().hasAll([
+          'id', 'mediaType', 'tmdbId', 'customId', 'title', 'year',
+          'overview', 'posterUrl', 'backdropUrl', 'voteAverage', 'spotlight', 'order', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'mediaType', 'tmdbId', 'customId', 'title', 'year',
+          'overview', 'posterUrl', 'backdropUrl', 'voteAverage', 'spotlight', 'order', 'createdAt'
+        ])
+        && data.id == itemId
+        && isValidId(data.id)
+        && data.mediaType in ['movie', 'tv']
+        && data.tmdbId is int
+        && data.tmdbId >= 0
+        && data.customId is string
+        && data.customId.size() <= 128
+        && (data.customId == '' || isValidId(data.customId))
+        && (data.tmdbId >= 1 || data.customId != '')
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.year is string
+        && data.year.size() <= 10
+        && data.overview is string
+        && data.overview.size() <= 800
+        && isValidTmdbOrHttpsOrEmpty(data.posterUrl, 500)
+        && isValidTmdbOrHttpsOrEmpty(data.backdropUrl, 500)
+        && data.voteAverage is number
+        && data.voteAverage >= 0
+        && data.voteAverage <= 10
+        && data.spotlight is bool
+        && data.order is int
+        && data.order >= 0
+        && data.order <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStreamReport(data, reportId) {
+      return data.keys().hasAll([
+          'id', 'mediaType', 'tmdbId', 'customId', 'title', 'seasonNumber',
+          'episodeNumber', 'serverId', 'errorSummary', 'details',
+          'reporterUid', 'reporterName', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'mediaType', 'tmdbId', 'customId', 'title', 'seasonNumber',
+          'episodeNumber', 'serverId', 'errorSummary', 'details',
+          'reporterUid', 'reporterName', 'status', 'createdAt'
+        ])
+        && data.id == reportId
+        && isValidId(data.id)
+        && data.mediaType in ['movie', 'tv']
+        && data.tmdbId is int
+        && data.tmdbId >= 0
+        && data.customId is string
+        && data.customId.size() <= 128
+        && (data.customId == '' || isValidId(data.customId))
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.seasonNumber is int
+        && data.seasonNumber >= 0
+        && data.seasonNumber <= 200
+        && data.episodeNumber is int
+        && data.episodeNumber >= 0
+        && data.episodeNumber <= 2000
+        && data.serverId is string
+        && data.serverId.size() <= 60
+        && data.errorSummary is string
+        && data.errorSummary.size() >= 1
+        && data.errorSummary.size() <= 200
+        && data.details is string
+        && data.details.size() <= 1000
+        && data.reporterUid is string
+        && data.reporterUid.size() <= 128
+        && ((isSignedIn() && data.reporterUid == request.auth.uid) || (!isSignedIn() && data.reporterUid == ''))
+        && data.reporterName is string
+        && data.reporterName.size() >= 1
+        && data.reporterName.size() <= 80
+        && data.status in ['open', 'resolved']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMediaWatchStat(data, statId) {
+      return data.keys().hasAll([
+          'id', 'mediaType', 'tmdbId', 'customId', 'title',
+          'posterPath', 'backdropPath', 'releaseYear', 'voteAverage',
+          'watchCount', 'lastWatchedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'mediaType', 'tmdbId', 'customId', 'title',
+          'posterPath', 'backdropPath', 'releaseYear', 'voteAverage',
+          'watchCount', 'lastWatchedAt'
+        ])
+        && data.id == statId
+        && isValidId(data.id)
+        && data.mediaType in ['movie', 'tv']
+        && data.tmdbId is int
+        && data.tmdbId >= 0
+        && data.customId is string
+        && data.customId.size() <= 128
+        && (data.customId == '' || isValidId(data.customId))
+        && (data.tmdbId >= 1 || data.customId != '')
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && isValidTmdbOrHttpsOrEmpty(data.posterPath, 500)
+        && isValidTmdbOrHttpsOrEmpty(data.backdropPath, 500)
+        && data.releaseYear is string
+        && data.releaseYear.size() <= 10
+        && data.voteAverage is number
+        && data.voteAverage >= 0
+        && data.voteAverage <= 10
+        && data.watchCount is int
+        && data.watchCount >= 1
+        && data.watchCount <= 100000000
+        && data.lastWatchedAt == request.time;
+    }
+
     function isValidCustomMediaItem(data, userId, mediaId) {
       return data.keys().hasAll([
           'id', 'ownerId', 'mediaType', 'title', 'year', 'genre',
@@ -372,7 +533,8 @@ service cloud.firestore {
         && isValidId(userId)
         && isOwner(userId)
         && isValidPublicProfile(incoming(), userId)
-        && (incoming().verified == false || isAdmin());
+        && (incoming().verified == false || isAdmin())
+        && (!('suspended' in incoming()) || incoming().suspended == false || isAdmin());
       allow update: if isValidId(userId)
         && isValidPublicProfile(incoming(), userId)
         && (!('uid' in existing()) || incoming().uid == existing().uid)
@@ -382,7 +544,8 @@ service cloud.firestore {
             isVerified()
             && isOwner(userId)
             && incoming().verified == (('verified' in existing() && existing().verified is bool) ? existing().verified : false)
-            && incoming().diff(existing()).addedKeys().hasOnly(['uid', 'username', 'displayName', 'verified', 'updatedAt'])
+            && (('suspended' in incoming() && incoming().suspended is bool) ? incoming().suspended : false) == (('suspended' in existing() && existing().suspended is bool) ? existing().suspended : false)
+            && incoming().diff(existing()).addedKeys().hasOnly(['uid', 'username', 'displayName', 'verified', 'suspended', 'updatedAt'])
             && incoming().diff(existing()).changedKeys().hasOnly(['uid', 'username', 'displayName', 'updatedAt'])
           )
         );
@@ -398,6 +561,7 @@ service cloud.firestore {
         && isValidUserProfile(incoming(), userId)
         && incoming().uid == request.auth.uid
         && incoming().verified == false
+        && (!('suspended' in incoming()) || incoming().suspended == false)
         && incoming().createdAt == request.time;
       allow update: if isValidId(userId)
         && isValidUserProfile(incoming(), userId)
@@ -409,9 +573,10 @@ service cloud.firestore {
             isVerified()
             && isOwner(userId)
             && incoming().verified == (('verified' in existing() && existing().verified is bool) ? existing().verified : false)
+            && (('suspended' in incoming() && incoming().suspended is bool) ? incoming().suspended : false) == (('suspended' in existing() && existing().suspended is bool) ? existing().suspended : false)
             && incoming().diff(existing()).addedKeys().hasOnly([
               'uid', 'username', 'displayName', 'photoUrl',
-              'verified', 'watchlistCount', 'historyCount', 'createdAt', 'updatedAt'
+              'verified', 'suspended', 'watchlistCount', 'historyCount', 'createdAt', 'updatedAt'
             ])
             && incoming().diff(existing()).changedKeys().hasOnly([
               'username', 'displayName', 'photoUrl', 'watchlistCount', 'historyCount', 'updatedAt'
@@ -534,6 +699,63 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
       allow delete: if isAdmin() && isValidId(feedbackId);
+    }
+
+    match /siteConfig/{docId} {
+      allow get: if docId == 'global';
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && docId == 'global' && isValidSiteConfig(incoming());
+      allow delete: if false;
+    }
+
+    match /featuredFilms/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if resource.data.mediaType in ['movie', 'tv'];
+      allow create: if isAdmin()
+        && isValidId(itemId)
+        && isValidFeaturedFilm(incoming(), itemId)
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(itemId)
+        && isValidFeaturedFilm(incoming(), itemId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    match /streamReports/{reportId} {
+      allow get: if isAdmin() && isValidId(reportId);
+      allow list: if isAdmin();
+      allow create: if isValidId(reportId)
+        && isValidStreamReport(incoming(), reportId)
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(reportId)
+        && isValidStreamReport(incoming(), reportId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().reporterUid == existing().reporterUid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    match /mediaStats/{statId} {
+      allow get: if isValidId(statId);
+      allow list: if isAdmin();
+      allow create: if isValidId(statId)
+        && isValidMediaWatchStat(incoming(), statId)
+        && incoming().watchCount == 1
+        && incoming().lastWatchedAt == request.time;
+      allow update: if isValidId(statId)
+        && isValidMediaWatchStat(incoming(), statId)
+        && incoming().id == existing().id
+        && incoming().mediaType == existing().mediaType
+        && incoming().tmdbId == existing().tmdbId
+        && incoming().customId == existing().customId
+        && incoming().watchCount == existing().watchCount + 1
+        && incoming().lastWatchedAt == request.time;
+      allow delete: if isAdmin() && isValidId(statId);
     }
   }
 }

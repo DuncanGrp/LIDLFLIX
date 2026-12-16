@@ -8,6 +8,7 @@ import { attachWatchPartyServer } from './server/watchParty.ts';
 import { attachAdminRoutes } from './server/adminRoutes.ts';
 import { attachUserRoutes } from './server/userRoutes.ts';
 import { attachCommentRoutes } from './server/commentRoutes.ts';
+import { attachPresenceAndTelemetryRoutes } from './server/presence.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -203,6 +204,7 @@ async function startServer() {
   attachAdminRoutes(app);
   attachUserRoutes(app);
   attachCommentRoutes(app);
+  attachPresenceAndTelemetryRoutes(app);
 
   // Allow static deployments (e.g., GitHub Pages) to query this public TMDB proxy via VITE_API_BASE_URL
   app.use('/api/tmdb', (req, res, next) => {

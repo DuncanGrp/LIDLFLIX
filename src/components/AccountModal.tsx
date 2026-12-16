@@ -173,20 +173,20 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="account-modal-title"
       onClick={() => !savingName && !savingPassword && closeAccountModal()}
     >
       <div
-        className="w-full max-w-md bg-[#0F1420] border border-white/15 rounded-2xl p-6 space-y-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-md glass-elevated rounded-3xl p-6 space-y-6 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-[#0050AA] border border-[#FFF000] flex items-center justify-center text-[#FFF000] font-display font-extrabold text-lg shrink-0">
+            <div className="w-11 h-11 rounded-xl glass-cobalt !border-[#FFF000]/75 flex items-center justify-center text-[#FFF000] font-display font-extrabold text-lg shrink-0">
               {user.displayName.slice(0, 1).toUpperCase() || (
                 <User className="w-5 h-5" aria-hidden="true" />
               )}
@@ -211,7 +211,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
           <button
             type="button"
             onClick={closeAccountModal}
-            className="w-8 h-8 rounded-lg bg-[#07090F] border border-white/10 text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-xl glass-control text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
             aria-label="Close account settings"
           >
             <X className="w-4 h-4" aria-hidden="true" />
@@ -220,7 +220,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
 
         {/* Email verification alert when pending */}
         {!user.emailVerified && (
-          <div className="rounded-xl bg-[#07090F] border border-[#FFF000]/40 p-4 space-y-3">
+          <div className="rounded-2xl glass-control !border-[#FFF000]/40 p-4 space-y-3">
             <div className="flex items-start gap-2 text-xs text-[#FFF000] font-semibold">
               <Mail className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>Verify your email to enable cloud sync &amp; comments</span>
@@ -236,7 +236,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 type="button"
                 disabled={checkingVerify}
                 onClick={() => void handleCheckVerify()}
-                className="px-3 py-1.5 rounded-lg bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                className="px-3 py-1.5 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${checkingVerify ? 'animate-spin' : ''}`} />
                 <span>{checkingVerify ? 'Checking...' : "I've Verified"}</span>
@@ -245,7 +245,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 type="button"
                 disabled={resendingVerify}
                 onClick={() => void handleResendVerify()}
-                className="px-3 py-1.5 rounded-lg bg-[#0F1420] border border-white/15 hover:border-white/35 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+                className="px-3 py-1.5 rounded-xl glass-control text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
               >
                 {resendingVerify ? 'Sending...' : 'Resend Link'}
               </button>
@@ -301,12 +301,12 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 setDisplayName(e.target.value);
                 setProfileSaved(false);
               }}
-              className="flex-1 min-w-0 px-3.5 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white disabled:opacity-60"
+              className="flex-1 min-w-0 px-3.5 py-2 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white disabled:opacity-60"
             />
             <button
               type="submit"
               disabled={!user.emailVerified || savingName || displayName.trim() === user.displayName}
-              className="px-4 py-2 rounded-lg bg-[#0050AA] hover:brightness-110 disabled:opacity-50 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2 rounded-xl glass-cobalt disabled:opacity-50 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
             >
               {savingName ? 'Saving...' : 'Save'}
             </button>
@@ -348,7 +348,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Current password"
-                className="w-full px-3.5 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                className="w-full px-3.5 py-2 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
               />
               <input
                 type="password"
@@ -356,7 +356,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="New password (6+ characters)"
-                className="w-full px-3.5 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                className="w-full px-3.5 py-2 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
               />
               <input
                 type="password"
@@ -364,7 +364,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 value={confirmNewPassword}
                 onChange={(e) => setConfirmNewPassword(e.target.value)}
                 placeholder="Confirm new password"
-                className="w-full px-3.5 py-2 rounded-lg bg-[#07090F] border border-white/15 focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                className="w-full px-3.5 py-2 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
               />
               {passwordError && (
                 <p className="flex items-center gap-1.5 text-xs text-red-300" role="alert">
@@ -381,7 +381,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
               <button
                 type="submit"
                 disabled={savingPassword}
-                className="px-4 py-2 rounded-lg bg-[#FFF000] hover:brightness-95 disabled:opacity-60 text-[#07090F] text-xs font-bold whitespace-nowrap cursor-pointer"
+                className="px-4 py-2 rounded-xl glass-gold disabled:opacity-60 text-xs font-bold whitespace-nowrap cursor-pointer"
               >
                 {savingPassword ? 'Updating...' : 'Update Password'}
               </button>
@@ -394,7 +394,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
           <button
             type="button"
             onClick={() => void logout()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#07090F] border border-white/15 hover:border-red-400/60 hover:text-red-200 text-xs font-semibold text-[#E2E8F0] whitespace-nowrap cursor-pointer transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl glass-control hover:!border-red-400/60 hover:text-red-200 text-xs font-semibold text-[#E2E8F0] whitespace-nowrap cursor-pointer transition-colors"
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Sign Out</span>

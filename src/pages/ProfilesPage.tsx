@@ -107,9 +107,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
   };
 
   return (
-    <div className="min-h-screen bg-[#07090F] text-[#F8FAFC] flex flex-col justify-between relative overflow-hidden select-none">
-      {/* Background radial glow */}
-      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#0050AA]/20 via-[#07090F]/80 to-[#07090F]" />
+    <div className="min-h-screen text-[#F8FAFC] flex flex-col justify-between relative overflow-hidden select-none">
 
       {/* Top Navbar Header */}
       <header className="relative z-10 px-6 sm:px-10 py-6 flex items-center justify-between">
@@ -235,10 +233,10 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
               role="button"
               aria-label="Add new family profile"
             >
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl sm:rounded-3xl border-2 border-dashed border-white/30 group-hover:border-[#FFF000] group-hover:bg-[#FFF000]/10 flex flex-col items-center justify-center text-white/50 group-hover:text-[#FFF000] transition-all duration-200 transform group-hover:scale-105">
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl sm:rounded-3xl glass-control border-dashed border-white/30 group-hover:border-[#FFF000] flex flex-col items-center justify-center text-white/60 group-hover:text-[#FFF000] transition-all duration-200 transform group-hover:scale-105">
                 <Plus className="w-10 h-10 stroke-[2]" />
               </div>
-              <span className="text-sm sm:text-base font-medium text-[#94A3B8] group-hover:text-white transition-colors">
+              <span className="text-sm sm:text-base font-medium text-[#CBD5E1] group-hover:text-white transition-colors">
                 Add Profile
               </span>
             </div>
@@ -250,10 +248,10 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
           <button
             type="button"
             onClick={() => setIsManaging((prev) => !prev)}
-            className={`px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold tracking-wider uppercase border transition-colors cursor-pointer ${
+            className={`px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold tracking-wider uppercase cursor-pointer ${
               isManaging
-                ? 'bg-[#FFF000] border-[#FFF000] text-[#07090F] hover:brightness-95'
-                : 'bg-transparent border-white/20 text-[#94A3B8] hover:border-white hover:text-white'
+                ? 'glass-gold'
+                : 'glass-control text-[#CBD5E1] hover:text-white'
             }`}
           >
             {isManaging ? 'Done' : 'Manage Profiles'}
@@ -269,18 +267,18 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
       {/* Add / Edit Profile Modal */}
       {(isCreating || editingProfile) && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-[#0F1420] border border-white/20 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative space-y-6">
+          <div className="glass-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full relative space-y-6">
             <button
               type="button"
               onClick={handleCloseModal}
-              className="absolute top-5 right-5 text-[#94A3B8] hover:text-white cursor-pointer"
+              className="absolute top-5 right-5 w-8 h-8 rounded-full glass-control text-[#CBD5E1] hover:text-white flex items-center justify-center cursor-pointer"
               aria-label="Close"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
 
             <div className="space-y-1">
@@ -313,7 +311,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                   }}
                   placeholder="e.g. Mum, Dad, Kids, Alex"
                   maxLength={20}
-                  className="w-full px-4 py-2.5 rounded-xl bg-[#182032] border border-white/20 focus:border-[#FFF000] focus:outline-none text-white text-sm"
+                  className="w-full px-4 py-2.5 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-white text-sm"
                   autoFocus
                 />
                 {formError && <p className="text-xs text-[#E60A14] font-medium">{formError}</p>}
@@ -354,10 +352,10 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                       key={item.id}
                       type="button"
                       onClick={() => setFormIcon(item.id)}
-                      className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
+                      className={`p-2.5 rounded-xl flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
                         formIcon === item.id
-                          ? 'bg-[#0050AA] border-[#FFF000] text-white'
-                          : 'bg-[#182032] border-white/10 text-[#94A3B8] hover:text-white hover:border-white/20'
+                          ? 'glass-cobalt border-[#FFF000] text-white'
+                          : 'glass-control text-[#CBD5E1] hover:text-white'
                       }`}
                       aria-label={item.label}
                     >
@@ -379,7 +377,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                   <button
                     type="button"
                     onClick={() => handleDelete(editingProfile.id)}
-                    className="px-3 py-2 rounded-xl border border-red-500/30 hover:bg-red-500/10 text-red-400 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-2 rounded-xl border border-red-500/30 hover:bg-red-500/15 text-red-400 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Delete</span>
@@ -392,13 +390,13 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                   <button
                     type="button"
                     onClick={handleCloseModal}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold text-[#94A3B8] hover:text-white cursor-pointer"
+                    className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] text-xs font-bold cursor-pointer transition-colors"
+                    className="px-5 py-2 rounded-xl glass-gold text-xs font-bold cursor-pointer"
                   >
                     {isCreating ? 'Create Profile' : 'Save Changes'}
                   </button>

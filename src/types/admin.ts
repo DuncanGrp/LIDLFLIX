@@ -5,7 +5,6 @@ export type FeedbackTopic =
   | 'General Question';
 export type FeedbackStatus = 'pending' | 'added';
 
-
 export interface FeedbackSubmission {
   id: string;
   name: string;
@@ -45,8 +44,112 @@ export interface AdminUserSummary {
   username: string;
   displayName: string;
   verified: boolean;
+  suspended: boolean;
   watchlistCount: number;
   historyCount: number;
   createdAtMs: number;
   updatedAtMs: number;
+}
+
+export type AnnouncementTone = 'info' | 'gold' | 'alert';
+
+export interface SiteConfig {
+  id: 'global';
+  announcementEnabled: boolean;
+  announcementTitle: string;
+  announcementMessage: string;
+  announcementTone: AnnouncementTone;
+  announcementCtaLabel: string;
+  announcementCtaUrl: string;
+  announcementVersion: string;
+  maintenanceMode: boolean;
+  maintenanceTitle: string;
+  maintenanceMessage: string;
+  maintenanceEta: string;
+  updatedAtMs: number;
+}
+
+export interface FeaturedFilmItem {
+  id: string;
+  mediaType: AdminMediaType;
+  tmdbId: number;
+  customId: string;
+  title: string;
+  year: string;
+  overview: string;
+  posterUrl: string;
+  backdropUrl: string;
+  voteAverage: number;
+  spotlight: boolean;
+  order: number;
+  createdAtMs: number;
+}
+
+export type StreamReportStatus = 'open' | 'resolved';
+
+export interface StreamReportItem {
+  id: string;
+  mediaType: AdminMediaType;
+  tmdbId: number;
+  customId: string;
+  title: string;
+  seasonNumber: number;
+  episodeNumber: number;
+  serverId: string;
+  errorSummary: string;
+  details: string;
+  reporterUid: string;
+  reporterName: string;
+  status: StreamReportStatus;
+  createdAtMs: number;
+}
+
+export interface MediaWatchStatItem {
+  id: string;
+  mediaType: AdminMediaType;
+  tmdbId: number;
+  customId: string;
+  title: string;
+  posterPath: string;
+  backdropPath: string;
+  releaseYear: string;
+  voteAverage: number;
+  watchCount: number;
+  lastWatchedAtMs: number;
+}
+
+export interface ActiveViewerSession {
+  sessionId: string;
+  displayName: string;
+  isAuthenticated: boolean;
+  view: string;
+  watchingTitle: string;
+  mediaType: '' | 'movie' | 'tv';
+  tmdbId: number;
+  customId: string;
+  partyCode: string;
+  lastSeenMs: number;
+}
+
+export interface ActiveWatchPartyRoomSummary {
+  code: string;
+  mediaType: 'movie' | 'tv';
+  tmdbId: number;
+  season: number;
+  episode: number;
+  title: string;
+  hostName: string;
+  memberCount: number;
+  members: Array<{ id: string; displayName: string; isHost: boolean }>;
+  isPlaying: boolean;
+  playbackSeconds: number;
+  lastActivityAtMs: number;
+}
+
+export interface AdminLiveTelemetryResponse {
+  activeViewersCount: number;
+  activeWatchingCount: number;
+  activeViewers: ActiveViewerSession[];
+  activeRooms: ActiveWatchPartyRoomSummary[];
+  serverTimeMs: number;
 }

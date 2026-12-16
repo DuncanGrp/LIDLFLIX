@@ -10,10 +10,14 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
+  increment,
   limit,
+  orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -26,13 +30,21 @@ import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import type {
   AdminCatalogItem,
   AdminCatalogSource,
+  AdminLiveTelemetryResponse,
   AdminMediaType,
   AdminUserSummary,
+  AnnouncementTone,
+  FeaturedFilmItem,
   FeedbackStatus,
   FeedbackSubmission,
   FeedbackTopic,
+  MediaWatchStatItem,
+  SiteConfig,
+  StreamReportItem,
+  StreamReportStatus,
 } from '../types/admin';
 import { ensureAccountUserProfiles, mapFirebaseAuthError } from './firebaseAccount';
+import { resolveApiBase } from './tmdb';
 
 function toMillis(val: unknown, fallback = Date.now()): number {
   if (typeof val === 'number' && Number.isFinite(val)) return val;
@@ -63,6 +75,57 @@ function sanitizeCatalogMediaPathOrUrl(val: string | undefined): string {
     return clean;
   }
   return '';
+}
+
+function sanitizeCtaUrl(val: string | undefined): string {
+  const clean = (val || '').trim().slice(0, 300);
+  if (!clean) return '';
+  if (/^https:\/\/.+/.test(clean) || /^#\/[a-zA-Z0-9_\-/?=&%.]*$/.test(clean)) {
+    return clean;
+  }
+  return '';
+}
+
+export const DEFAULT_SITE_CONFIG: SiteConfig = {
+  id: 'global',
+  announcementEnabled: false,
+  announcementTitle: '',
+  announcementMessage: '',
+  announcementTone: 'info',
+  announcementCtaLabel: '',
+  announcementCtaUrl: '',
+  announcementVersion: 'v1',
+  maintenanceMode: false,
+  maintenanceTitle: 'LIDLFLIX is undergoing scheduled maintenance',
+  maintenanceMessage:
+    'We are upgrading our streaming servers and catalog experience. Playback will resume shortly.',
+  maintenanceEta: '',
+  updatedAtMs: 0,
+};
+
+export function mapSiteConfigDoc(data: Record<string, unknown> | undefined): SiteConfig {
+  if (!data) return { ...DEFAULT_SITE_CONFIG };
+  const tone: AnnouncementTone =
+    data.announcementTone === 'gold' || data.announcementTone === 'alert'
+      ? data.announcementTone
+      : 'info';
+  return {
+    id: 'global',
+    announcementEnabled: Boolean(data.announcementEnabled),
+    announcementTitle: clampStr(data.announcementTitle, 100),
+    announcementMessage: clampStr(data.announcementMessage, 500),
+    announcementTone: tone,
+    announcementCtaLabel: clampStr(data.announcementCtaLabel, 40),
+    announcementCtaUrl: sanitizeCtaUrl(typeof data.announcementCtaUrl === 'string' ? data.announcementCtaUrl : ''),
+    announcementVersion: clampStr(data.announcementVersion, 40) || 'v1',
+    maintenanceMode: Boolean(data.maintenanceMode),
+    maintenanceTitle:
+      clampStr(data.maintenanceTitle, 120) || DEFAULT_SITE_CONFIG.maintenanceTitle,
+    maintenanceMessage:
+      clampStr(data.maintenanceMessage, 600) || DEFAULT_SITE_CONFIG.maintenanceMessage,
+    maintenanceEta: clampStr(data.maintenanceEta, 80),
+    updatedAtMs: toMillis(data.updatedAt, 0),
+  };
 }
 
 export async function checkIsFirebaseAdmin(firebaseUser: User | null): Promise<boolean> {
@@ -324,10 +387,19 @@ export async function deleteAdminCatalogItemFromFirestore(id: string): Promise<v
   }
 }
 
+export async function fetchTotalRegisteredUsersCount(): Promise<number> {
+  try {
+    const countSnap = await getCountFromServer(collection(db, 'users'));
+    return countSnap.data().count;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'users');
+  }
+}
+
 export async function fetchAdminUsersFromFirestore(): Promise<AdminUserSummary[]> {
   let snap;
   try {
-    snap = await getDocs(query(collection(db, 'users'), limit(200)));
+    snap = await getDocs(query(collection(db, 'users'), limit(500)));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'users');
   }
@@ -340,6 +412,7 @@ export async function fetchAdminUsersFromFirestore(): Promise<AdminUserSummary[]
         username: clampStr(data.username, 24) || 'viewer',
         displayName: clampStr(data.displayName, 40) || 'Viewer',
         verified: Boolean(data.verified),
+        suspended: Boolean(data.suspended),
         watchlistCount: clampInt(data.watchlistCount, 0, 5000, 0),
         historyCount: clampInt(data.historyCount, 0, 5000, 0),
         createdAtMs: toMillis(data.createdAt),
@@ -351,8 +424,14 @@ export async function fetchAdminUsersFromFirestore(): Promise<AdminUserSummary[]
 
 export async function updateAdminUserInFirestore(
   uid: string,
-  input: { displayName?: string; verified?: boolean }
-): Promise<{ id: string; username: string; displayName: string; verified: boolean }> {
+  input: { displayName?: string; verified?: boolean; suspended?: boolean }
+): Promise<{
+  id: string;
+  username: string;
+  displayName: string;
+  verified: boolean;
+  suspended: boolean;
+}> {
   const userRef = doc(db, 'users', uid);
   const publicRef = doc(db, 'publicProfiles', uid);
 
@@ -376,6 +455,8 @@ export async function updateAdminUserInFirestore(
       : clampStr(currentData.displayName, 40) || safeUsername;
   const nextVerified =
     input.verified !== undefined ? Boolean(input.verified) : Boolean(currentData.verified);
+  const nextSuspended =
+    input.suspended !== undefined ? Boolean(input.suspended) : Boolean(currentData.suspended);
   const rawPhoto = clampStr(currentData.photoUrl, 500);
   const safePhotoUrl = rawPhoto.startsWith('https://') ? rawPhoto : '';
   const safeWatchlistCount = clampInt(currentData.watchlistCount, 0, 5000, 0);
@@ -393,6 +474,7 @@ export async function updateAdminUserInFirestore(
     displayName: nextDisplayName,
     photoUrl: safePhotoUrl,
     verified: nextVerified,
+    suspended: nextSuspended,
     watchlistCount: safeWatchlistCount,
     historyCount: safeHistoryCount,
     createdAt: hasCreatedTimestamp ? currentData.createdAt : serverTimestamp(),
@@ -403,6 +485,7 @@ export async function updateAdminUserInFirestore(
     username: safeUsername,
     displayName: nextDisplayName,
     verified: nextVerified,
+    suspended: nextSuspended,
     updatedAt: serverTimestamp(),
   });
 
@@ -417,11 +500,11 @@ export async function updateAdminUserInFirestore(
     username: safeUsername,
     displayName: nextDisplayName,
     verified: nextVerified,
+    suspended: nextSuspended,
   };
 }
 
 export async function deleteAdminUserFromFirestore(uid: string): Promise<void> {
-  // Clean up subcollections first, then remove user & publicProfile docs
   const [watchSnap, histSnap] = await Promise.all([
     getDocs(query(collection(db, 'users', uid, 'watchlist'), limit(500))),
     getDocs(query(collection(db, 'users', uid, 'history'), limit(500))),
@@ -438,4 +521,535 @@ export async function deleteAdminUserFromFirestore(uid: string): Promise<void> {
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `users/${uid}`);
   }
+}
+
+// ==========================================
+// Site Config (Announcements & Maintenance)
+// ==========================================
+
+export async function fetchSiteConfigFromFirestore(): Promise<SiteConfig> {
+  try {
+    const snap = await getDoc(doc(db, 'siteConfig', 'global'));
+    return snap.exists()
+      ? mapSiteConfigDoc(snap.data() as Record<string, unknown>)
+      : { ...DEFAULT_SITE_CONFIG };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, 'siteConfig/global');
+  }
+}
+
+export async function saveSiteConfigInFirestore(
+  input: Omit<SiteConfig, 'id' | 'updatedAtMs'>
+): Promise<SiteConfig> {
+  const payload = {
+    id: 'global' as const,
+    announcementEnabled: Boolean(input.announcementEnabled),
+    announcementTitle: clampStr(input.announcementTitle, 100),
+    announcementMessage: clampStr(input.announcementMessage, 500),
+    announcementTone: (
+      input.announcementTone === 'gold' || input.announcementTone === 'alert'
+        ? input.announcementTone
+        : 'info'
+    ) as AnnouncementTone,
+    announcementCtaLabel: clampStr(input.announcementCtaLabel, 40),
+    announcementCtaUrl: sanitizeCtaUrl(input.announcementCtaUrl),
+    announcementVersion: clampStr(input.announcementVersion, 40) || `v_${Date.now()}`,
+    maintenanceMode: Boolean(input.maintenanceMode),
+    maintenanceTitle:
+      clampStr(input.maintenanceTitle, 120) || DEFAULT_SITE_CONFIG.maintenanceTitle,
+    maintenanceMessage:
+      clampStr(input.maintenanceMessage, 600) || DEFAULT_SITE_CONFIG.maintenanceMessage,
+    maintenanceEta: clampStr(input.maintenanceEta, 80),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'siteConfig', 'global'), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'siteConfig/global');
+  }
+
+  return {
+    ...payload,
+    updatedAtMs: Date.now(),
+  };
+}
+
+// ==========================================
+// Homepage Featured Films
+// ==========================================
+
+export async function fetchFeaturedFilmsFromFirestore(): Promise<FeaturedFilmItem[]> {
+  let snap;
+  try {
+    snap = await getDocs(
+      query(
+        collection(db, 'featuredFilms'),
+        where('mediaType', 'in', ['movie', 'tv']),
+        limit(50)
+      )
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'featuredFilms');
+  }
+
+  return snap.docs
+    .map((d) => {
+      const data = d.data() as Record<string, unknown>;
+      return {
+        id: String(data.id || d.id),
+        mediaType: (data.mediaType === 'tv' ? 'tv' : 'movie') as AdminMediaType,
+        tmdbId: clampInt(data.tmdbId, 0, 999999999, 0),
+        customId: clampStr(data.customId, 128),
+        title: clampStr(data.title, 140) || 'Untitled',
+        year: clampStr(data.year, 10),
+        overview: clampStr(data.overview, 800),
+        posterUrl: clampStr(data.posterUrl, 500),
+        backdropUrl: clampStr(data.backdropUrl, 500),
+        voteAverage: clampNum(data.voteAverage, 0, 10, 0),
+        spotlight: Boolean(data.spotlight),
+        order: clampInt(data.order, 0, 1000, 0),
+        createdAtMs: toMillis(data.createdAt),
+      } satisfies FeaturedFilmItem;
+    })
+    .sort((a, b) => {
+      if (a.spotlight !== b.spotlight) return a.spotlight ? -1 : 1;
+      if (a.order !== b.order) return a.order - b.order;
+      return b.createdAtMs - a.createdAtMs;
+    });
+}
+
+export async function addFeaturedFilmInFirestore(input: {
+  mediaType: AdminMediaType;
+  tmdbId: number;
+  customId?: string;
+  title: string;
+  year: string;
+  overview: string;
+  posterUrl: string;
+  backdropUrl: string;
+  voteAverage: number;
+  spotlight?: boolean;
+  order?: number;
+}): Promise<FeaturedFilmItem> {
+  const safeCustomId = (input.customId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  const safeTmdbId = safeCustomId ? 0 : clampInt(input.tmdbId, 1, 999999999, 1);
+  const id = safeCustomId ? `custom_${safeCustomId}` : `${input.mediaType}_${safeTmdbId}`;
+  const mediaType: AdminMediaType = input.mediaType === 'tv' ? 'tv' : 'movie';
+  const posterUrl = sanitizeCatalogMediaPathOrUrl(input.posterUrl);
+  const backdropUrl = sanitizeCatalogMediaPathOrUrl(input.backdropUrl) || posterUrl;
+  const title = clampStr(input.title, 140) || 'Untitled';
+  const year = clampStr(input.year, 10);
+  const overview = clampStr(input.overview, 800);
+  const voteAverage = clampNum(input.voteAverage, 0, 10, 0);
+  const spotlight = input.spotlight !== undefined ? Boolean(input.spotlight) : true;
+  const order = clampInt(input.order, 0, 1000, 0);
+
+  const ref = doc(db, 'featuredFilms', id);
+  try {
+    const existing = await getDoc(ref);
+    await setDoc(ref, {
+      id,
+      mediaType,
+      tmdbId: safeTmdbId,
+      customId: safeCustomId,
+      title,
+      year,
+      overview,
+      posterUrl,
+      backdropUrl,
+      voteAverage,
+      spotlight,
+      order,
+      createdAt: existing.exists() ? existing.data().createdAt : serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `featuredFilms/${id}`);
+  }
+
+  return {
+    id,
+    mediaType,
+    tmdbId: safeTmdbId,
+    customId: safeCustomId,
+    title,
+    year,
+    overview,
+    posterUrl,
+    backdropUrl,
+    voteAverage,
+    spotlight,
+    order,
+    createdAtMs: Date.now(),
+  };
+}
+
+export async function updateFeaturedFilmInFirestore(
+  item: FeaturedFilmItem,
+  patch: { spotlight?: boolean; order?: number }
+): Promise<FeaturedFilmItem> {
+  const ref = doc(db, 'featuredFilms', item.id);
+  const nextSpotlight = patch.spotlight !== undefined ? patch.spotlight : item.spotlight;
+  const nextOrder = patch.order !== undefined ? clampInt(patch.order, 0, 1000, item.order) : item.order;
+
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      throw new Error('Featured item not found.');
+    }
+    const existing = snap.data();
+    await setDoc(ref, {
+      id: item.id,
+      mediaType: item.mediaType,
+      tmdbId: item.tmdbId,
+      customId: item.customId,
+      title: item.title,
+      year: item.year,
+      overview: item.overview,
+      posterUrl: sanitizeCatalogMediaPathOrUrl(item.posterUrl),
+      backdropUrl: sanitizeCatalogMediaPathOrUrl(item.backdropUrl),
+      voteAverage: item.voteAverage,
+      spotlight: nextSpotlight,
+      order: nextOrder,
+      createdAt: existing.createdAt,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `featuredFilms/${item.id}`);
+  }
+
+  return {
+    ...item,
+    spotlight: nextSpotlight,
+    order: nextOrder,
+  };
+}
+
+export async function deleteFeaturedFilmFromFirestore(id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'featuredFilms', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `featuredFilms/${id}`);
+  }
+}
+
+// ==========================================
+// Failed Stream Reports
+// ==========================================
+
+export async function submitStreamReportToFirestore(input: {
+  mediaType: AdminMediaType;
+  tmdbId?: number;
+  customId?: string;
+  title: string;
+  seasonNumber?: number;
+  episodeNumber?: number;
+  serverId?: string;
+  errorSummary: string;
+  details: string;
+  reporterName?: string;
+}): Promise<StreamReportItem> {
+  const reportRef = doc(collection(db, 'streamReports'));
+  const id = reportRef.id;
+  const currentUid = auth.currentUser?.uid || '';
+  const cleanCustomId = (input.customId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  const cleanTmdbId = cleanCustomId ? 0 : clampInt(input.tmdbId, 0, 999999999, 0);
+  const mediaType: AdminMediaType = input.mediaType === 'tv' ? 'tv' : 'movie';
+  const title = clampStr(input.title, 200) || 'Untitled';
+  const seasonNumber = mediaType === 'tv' ? clampInt(input.seasonNumber, 0, 200, 0) : 0;
+  const episodeNumber = mediaType === 'tv' ? clampInt(input.episodeNumber, 0, 2000, 0) : 0;
+  const serverId = clampStr(input.serverId, 60) || 'auto';
+  const errorSummary = clampStr(input.errorSummary, 200) || 'Stream failed to load';
+  const details = clampStr(input.details, 1000);
+  const reporterName =
+    clampStr(input.reporterName, 80) ||
+    clampStr(auth.currentUser?.displayName, 80) ||
+    'Viewer';
+
+  try {
+    await setDoc(reportRef, {
+      id,
+      mediaType,
+      tmdbId: cleanTmdbId,
+      customId: cleanCustomId,
+      title,
+      seasonNumber,
+      episodeNumber,
+      serverId,
+      errorSummary,
+      details,
+      reporterUid: currentUid,
+      reporterName,
+      status: 'open',
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `streamReports/${id}`);
+  }
+
+  return {
+    id,
+    mediaType,
+    tmdbId: cleanTmdbId,
+    customId: cleanCustomId,
+    title,
+    seasonNumber,
+    episodeNumber,
+    serverId,
+    errorSummary,
+    details,
+    reporterUid: currentUid,
+    reporterName,
+    status: 'open',
+    createdAtMs: Date.now(),
+  };
+}
+
+export async function fetchStreamReportsFromFirestore(): Promise<StreamReportItem[]> {
+  let snap;
+  try {
+    snap = await getDocs(query(collection(db, 'streamReports'), limit(300)));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'streamReports');
+  }
+
+  return snap.docs
+    .map((d) => {
+      const data = d.data() as Record<string, unknown>;
+      return {
+        id: String(data.id || d.id),
+        mediaType: (data.mediaType === 'tv' ? 'tv' : 'movie') as AdminMediaType,
+        tmdbId: clampInt(data.tmdbId, 0, 999999999, 0),
+        customId: clampStr(data.customId, 128),
+        title: clampStr(data.title, 200) || 'Untitled',
+        seasonNumber: clampInt(data.seasonNumber, 0, 200, 0),
+        episodeNumber: clampInt(data.episodeNumber, 0, 2000, 0),
+        serverId: clampStr(data.serverId, 60) || 'auto',
+        errorSummary: clampStr(data.errorSummary, 200) || 'Playback error',
+        details: clampStr(data.details, 1000),
+        reporterUid: clampStr(data.reporterUid, 128),
+        reporterName: clampStr(data.reporterName, 80) || 'Viewer',
+        status: (data.status === 'resolved' ? 'resolved' : 'open') as StreamReportStatus,
+        createdAtMs: toMillis(data.createdAt),
+      } satisfies StreamReportItem;
+    })
+    .sort((a, b) => b.createdAtMs - a.createdAtMs);
+}
+
+export async function updateStreamReportStatusInFirestore(
+  id: string,
+  status: StreamReportStatus
+): Promise<StreamReportStatus> {
+  try {
+    await updateDoc(doc(db, 'streamReports', id), { status });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `streamReports/${id}`);
+  }
+  return status;
+}
+
+export async function deleteStreamReportFromFirestore(id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'streamReports', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `streamReports/${id}`);
+  }
+}
+
+// ==========================================
+// Watch Analytics (Most Watched Films & Popular TV Shows)
+// ==========================================
+
+export async function recordMediaWatchInFirestore(input: {
+  mediaType: AdminMediaType;
+  tmdbId?: number;
+  customId?: string;
+  title: string;
+  posterPath?: string | null;
+  backdropPath?: string | null;
+  releaseYear?: string;
+  voteAverage?: number;
+}): Promise<void> {
+  const cleanCustomId = (input.customId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  const cleanTmdbId = cleanCustomId ? 0 : clampInt(input.tmdbId, 0, 999999999, 0);
+  if (!cleanCustomId && cleanTmdbId < 1) return;
+
+  const mediaType: AdminMediaType = input.mediaType === 'tv' ? 'tv' : 'movie';
+  const statId = cleanCustomId
+    ? (cleanCustomId.startsWith('custom_') ? cleanCustomId : `custom_${cleanCustomId}`)
+    : `${mediaType}_${cleanTmdbId}`;
+  const ref = doc(db, 'mediaStats', statId);
+  const safePoster = sanitizeCatalogMediaPathOrUrl(input.posterPath || '');
+  const safeBackdrop = sanitizeCatalogMediaPathOrUrl(input.backdropPath || '');
+  const title = clampStr(input.title, 200) || 'Untitled';
+  const releaseYear = clampStr(input.releaseYear, 10);
+  const voteAverage = clampNum(input.voteAverage, 0, 10, 0);
+
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) {
+        tx.set(ref, {
+          id: statId,
+          mediaType,
+          tmdbId: cleanTmdbId,
+          customId: cleanCustomId,
+          title,
+          posterPath: safePoster,
+          backdropPath: safeBackdrop,
+          releaseYear,
+          voteAverage,
+          watchCount: 1,
+          lastWatchedAt: serverTimestamp(),
+        });
+      } else {
+        tx.update(ref, {
+          title,
+          posterPath: safePoster || snap.data().posterPath || '',
+          backdropPath: safeBackdrop || snap.data().backdropPath || '',
+          releaseYear: releaseYear || snap.data().releaseYear || '',
+          voteAverage,
+          watchCount: increment(1),
+          lastWatchedAt: serverTimestamp(),
+        });
+      }
+    });
+  } catch {
+    // Analytics recording should remain non-blocking for video playback
+  }
+}
+
+export async function fetchTopWatchedMediaFromFirestore(
+  mediaType: AdminMediaType,
+  maxItems = 12
+): Promise<MediaWatchStatItem[]> {
+  let snap;
+  try {
+    snap = await getDocs(
+      query(
+        collection(db, 'mediaStats'),
+        where('mediaType', '==', mediaType),
+        orderBy('watchCount', 'desc'),
+        limit(maxItems)
+      )
+    );
+  } catch {
+    // Fallback without composite index if still building
+    try {
+      const fallbackSnap = await getDocs(
+        query(collection(db, 'mediaStats'), where('mediaType', '==', mediaType), limit(150))
+      );
+      return fallbackSnap.docs
+        .map((d) => mapMediaStatDoc(d.id, d.data() as Record<string, unknown>))
+        .sort((a, b) => b.watchCount - a.watchCount)
+        .slice(0, maxItems);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'mediaStats');
+    }
+  }
+
+  return snap.docs.map((d) => mapMediaStatDoc(d.id, d.data() as Record<string, unknown>));
+}
+
+function mapMediaStatDoc(id: string, data: Record<string, unknown>): MediaWatchStatItem {
+  return {
+    id: String(data.id || id),
+    mediaType: (data.mediaType === 'tv' ? 'tv' : 'movie') as AdminMediaType,
+    tmdbId: clampInt(data.tmdbId, 0, 999999999, 0),
+    customId: clampStr(data.customId, 128),
+    title: clampStr(data.title, 200) || 'Untitled',
+    posterPath: clampStr(data.posterPath, 500),
+    backdropPath: clampStr(data.backdropPath, 500),
+    releaseYear: clampStr(data.releaseYear, 10),
+    voteAverage: clampNum(data.voteAverage, 0, 10, 0),
+    watchCount: clampInt(data.watchCount, 0, 100000000, 0),
+    lastWatchedAtMs: toMillis(data.lastWatchedAt),
+  };
+}
+
+// ==========================================
+// Live Telemetry & Watch Together Control (Server API)
+// ==========================================
+
+export async function fetchAdminLiveTelemetry(): Promise<AdminLiveTelemetryResponse> {
+  const current = auth.currentUser;
+  if (!current) {
+    throw new Error('Admin sign-in required.');
+  }
+  const token = await current.getIdToken();
+  const base = resolveApiBase();
+  const res = await fetch(`${base}/api/admin/live-telemetry`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+    },
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error || `Failed to load live telemetry (${res.status}).`);
+  }
+  return (await res.json()) as AdminLiveTelemetryResponse;
+}
+
+export async function closeWatchPartyRoomAdmin(code: string): Promise<void> {
+  const current = auth.currentUser;
+  if (!current) {
+    throw new Error('Admin sign-in required.');
+  }
+  const token = await current.getIdToken();
+  const base = resolveApiBase();
+  const res = await fetch(`${base}/api/admin/watch-party/${encodeURIComponent(code)}/close`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+    },
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error || `Could not close Watch Together room (${res.status}).`);
+  }
+}
+
+export function sendPresenceHeartbeat(payload: {
+  sessionId: string;
+  displayName: string;
+  isAuthenticated: boolean;
+  view: string;
+  watchingTitle?: string;
+  mediaType?: '' | 'movie' | 'tv';
+  tmdbId?: number;
+  customId?: string;
+  partyCode?: string;
+}): void {
+  const base = resolveApiBase();
+  void fetch(`${base}/api/presence/heartbeat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    keepalive: true,
+  }).catch(() => {
+    // Non-fatal
+  });
+}
+
+export function sendPresenceLeave(sessionId: string): void {
+  const base = resolveApiBase();
+  const body = JSON.stringify({ sessionId });
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+      const blob = new Blob([body], { type: 'application/json' });
+      navigator.sendBeacon(`${base}/api/presence/leave`, blob);
+      return;
+    }
+  } catch {
+    // Fall back to fetch
+  }
+  void fetch(`${base}/api/presence/leave`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    keepalive: true,
+  }).catch(() => {
+    // Non-fatal
+  });
 }
