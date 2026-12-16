@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Play, Search, X } from 'lucide-react';
+import { ComingSoonSection } from '../components/ComingSoonSection';
 import { FeaturedHero } from '../components/FeaturedHero';
 import { MediaCarousel } from '../components/MediaCarousel';
 import { PlatformLogo } from '../components/PlatformLogo';
@@ -499,6 +500,9 @@ export function HomePage({
             })}
           </div>
         </section>
+
+        {/* 2c. Coming Soon — Week Ahead */}
+        <ComingSoonSection onSelectDetails={onSelectDetails} />
 
         {/* Added on LIDLFLIX (Admin Additions) */}
         {adminAddedItems.length > 0 && (

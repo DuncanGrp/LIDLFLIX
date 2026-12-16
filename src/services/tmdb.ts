@@ -490,3 +490,61 @@ export async function getSkipSegments(
     return [];
   }
 }
+
+export interface ComingSoonEpisodeInfo {
+  seasonNumber: number;
+  episodeNumber: number;
+  episodeName: string;
+  isPremiere: boolean;
+  isSeasonPremiere: boolean;
+}
+
+export interface ComingSoonItem {
+  tmdbId: number;
+  mediaType: MediaKind;
+  title: string;
+  overview: string;
+  posterPath: string | null;
+  backdropPath: string | null;
+  releaseDate: string;
+  popularity: number;
+  voteAverage: number;
+  genreIds: number[];
+  episodeInfo?: ComingSoonEpisodeInfo;
+}
+
+export interface ComingSoonDayGroup {
+  date: string;
+  dayLabel: string;
+  shortDayLabel: string;
+  formattedDate: string;
+  items: ComingSoonItem[];
+}
+
+export interface ComingSoonResponse {
+  startDate: string;
+  endDate: string;
+  days: ComingSoonDayGroup[];
+}
+
+export async function getComingSoonWeek(): Promise<ComingSoonResponse> {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const startDate = `${y}-${m}-${d}`;
+  return apiGet<ComingSoonResponse>(
+    `/api/tmdb/coming-soon?startDate=${encodeURIComponent(startDate)}`,
+    10 * 60 * 1000
+  );
+}
+
+export async function getTitleTrailer(
+  mediaType: MediaKind,
+  tmdbId: number
+): Promise<TmdbVideo | null> {
+  const details =
+    mediaType === 'tv' ? await getTvDetails(tmdbId) : await getMovieDetails(tmdbId);
+  return getBestTrailer(details.videos);
+}
+
