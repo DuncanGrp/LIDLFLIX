@@ -601,7 +601,7 @@ function LidlflixRouterShell() {
           <div className="pt-2">
             <button
               type="button"
-              onClick={() => setRoute({ view: 'admin' })}
+              onClick={() => navigate({ view: 'admin' })}
               className="text-xs font-semibold text-[#94A3B8] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />

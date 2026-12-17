@@ -16,6 +16,20 @@ interface AdminMaintenanceTabProps {
   onSaveSiteConfig: (next: Omit<SiteConfig, 'id' | 'updatedAtMs'>) => Promise<void>;
 }
 
+function toLocalDatetimeInput(ms?: number): string {
+  if (!ms || !Number.isFinite(ms)) return '';
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fromLocalDatetimeInput(val: string): number | undefined {
+  if (!val) return undefined;
+  const ms = new Date(val).getTime();
+  return Number.isFinite(ms) && ms > 0 ? Math.round(ms) : undefined;
+}
+
 export function AdminMaintenanceTab({
   siteConfig,
   onSaveSiteConfig,
@@ -24,22 +38,12 @@ export function AdminMaintenanceTab({
   const [maintenanceTitle, setMaintenanceTitle] = useState(siteConfig.maintenanceTitle);
   const [maintenanceMessage, setMaintenanceMessage] = useState(siteConfig.maintenanceMessage);
   const [maintenanceEta, setMaintenanceEta] = useState(siteConfig.maintenanceEta);
-  const [maintenanceStartsAt, setMaintenanceStartsAt] = useState(() => {
-    if (!siteConfig.maintenanceStartsAtMs) return '';
-    try {
-      return new Date(siteConfig.maintenanceStartsAtMs).toISOString().slice(0, 16);
-    } catch {
-      return '';
-    }
-  });
-  const [maintenanceEndsAt, setMaintenanceEndsAt] = useState(() => {
-    if (!siteConfig.maintenanceEndsAtMs) return '';
-    try {
-      return new Date(siteConfig.maintenanceEndsAtMs).toISOString().slice(0, 16);
-    } catch {
-      return '';
-    }
-  });
+  const [maintenanceStartsAt, setMaintenanceStartsAt] = useState(() =>
+    toLocalDatetimeInput(siteConfig.maintenanceStartsAtMs)
+  );
+  const [maintenanceEndsAt, setMaintenanceEndsAt] = useState(() =>
+    toLocalDatetimeInput(siteConfig.maintenanceEndsAtMs)
+  );
 
   const [saving, setSaving] = useState(false);
   const [nowTick, setNowTick] = useState(Date.now());
@@ -54,20 +58,12 @@ export function AdminMaintenanceTab({
     setMaintenanceTitle(siteConfig.maintenanceTitle);
     setMaintenanceMessage(siteConfig.maintenanceMessage);
     setMaintenanceEta(siteConfig.maintenanceEta);
-    setMaintenanceStartsAt(
-      siteConfig.maintenanceStartsAtMs
-        ? new Date(siteConfig.maintenanceStartsAtMs).toISOString().slice(0, 16)
-        : ''
-    );
-    setMaintenanceEndsAt(
-      siteConfig.maintenanceEndsAtMs
-        ? new Date(siteConfig.maintenanceEndsAtMs).toISOString().slice(0, 16)
-        : ''
-    );
+    setMaintenanceStartsAt(toLocalDatetimeInput(siteConfig.maintenanceStartsAtMs));
+    setMaintenanceEndsAt(toLocalDatetimeInput(siteConfig.maintenanceEndsAtMs));
   }, [siteConfig]);
 
-  const startsMs = maintenanceStartsAt ? new Date(maintenanceStartsAt).getTime() : 0;
-  const endsMs = maintenanceEndsAt ? new Date(maintenanceEndsAt).getTime() : 0;
+  const startsMs = fromLocalDatetimeInput(maintenanceStartsAt) ?? 0;
+  const endsMs = fromLocalDatetimeInput(maintenanceEndsAt) ?? 0;
   const isScheduledActive =
     Boolean(startsMs && endsMs) && nowTick >= startsMs && nowTick <= endsMs;
   const isCurrentlyDown = maintenanceMode || isScheduledActive;
@@ -271,7 +267,7 @@ export function AdminMaintenanceTab({
               maxLength={120}
               value={maintenanceTitle}
               onChange={(e) => setMaintenanceTitle(e.target.value)}
-              placeholder="Scheduled Server Upgrade &amp; Maintenance"
+              placeholder="Scheduled Server Upgrade & Maintenance"
               className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
           </label>

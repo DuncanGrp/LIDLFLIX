@@ -14,6 +14,20 @@ interface AdminSiteControlsTabProps {
   onSaveSiteConfig: (next: Omit<SiteConfig, 'id' | 'updatedAtMs'>) => Promise<void>;
 }
 
+function toLocalDatetimeInput(ms?: number): string {
+  if (!ms || !Number.isFinite(ms)) return '';
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fromLocalDatetimeInput(val: string): number | undefined {
+  if (!val) return undefined;
+  const ms = new Date(val).getTime();
+  return Number.isFinite(ms) && ms > 0 ? Math.round(ms) : undefined;
+}
+
 export function AdminSiteControlsTab({
   siteConfig,
   onSaveSiteConfig,
@@ -34,22 +48,12 @@ export function AdminSiteControlsTab({
   const [maintenanceTitle, setMaintenanceTitle] = useState(siteConfig.maintenanceTitle);
   const [maintenanceMessage, setMaintenanceMessage] = useState(siteConfig.maintenanceMessage);
   const [maintenanceEta, setMaintenanceEta] = useState(siteConfig.maintenanceEta);
-  const [maintenanceStartsAt, setMaintenanceStartsAt] = useState(() => {
-    if (!siteConfig.maintenanceStartsAtMs) return '';
-    try {
-      return new Date(siteConfig.maintenanceStartsAtMs).toISOString().slice(0, 16);
-    } catch {
-      return '';
-    }
-  });
-  const [maintenanceEndsAt, setMaintenanceEndsAt] = useState(() => {
-    if (!siteConfig.maintenanceEndsAtMs) return '';
-    try {
-      return new Date(siteConfig.maintenanceEndsAtMs).toISOString().slice(0, 16);
-    } catch {
-      return '';
-    }
-  });
+  const [maintenanceStartsAt, setMaintenanceStartsAt] = useState(() =>
+    toLocalDatetimeInput(siteConfig.maintenanceStartsAtMs)
+  );
+  const [maintenanceEndsAt, setMaintenanceEndsAt] = useState(() =>
+    toLocalDatetimeInput(siteConfig.maintenanceEndsAtMs)
+  );
 
   const [saving, setSaving] = useState(false);
 
@@ -64,16 +68,8 @@ export function AdminSiteControlsTab({
     setMaintenanceTitle(siteConfig.maintenanceTitle);
     setMaintenanceMessage(siteConfig.maintenanceMessage);
     setMaintenanceEta(siteConfig.maintenanceEta);
-    setMaintenanceStartsAt(
-      siteConfig.maintenanceStartsAtMs
-        ? new Date(siteConfig.maintenanceStartsAtMs).toISOString().slice(0, 16)
-        : ''
-    );
-    setMaintenanceEndsAt(
-      siteConfig.maintenanceEndsAtMs
-        ? new Date(siteConfig.maintenanceEndsAtMs).toISOString().slice(0, 16)
-        : ''
-    );
+    setMaintenanceStartsAt(toLocalDatetimeInput(siteConfig.maintenanceStartsAtMs));
+    setMaintenanceEndsAt(toLocalDatetimeInput(siteConfig.maintenanceEndsAtMs));
   }, [siteConfig]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -96,8 +92,8 @@ export function AdminSiteControlsTab({
         maintenanceTitle,
         maintenanceMessage,
         maintenanceEta,
-        maintenanceStartsAtMs: maintenanceStartsAt ? new Date(maintenanceStartsAt).getTime() : undefined,
-        maintenanceEndsAtMs: maintenanceEndsAt ? new Date(maintenanceEndsAt).getTime() : undefined,
+        maintenanceStartsAtMs: fromLocalDatetimeInput(maintenanceStartsAt),
+        maintenanceEndsAtMs: fromLocalDatetimeInput(maintenanceEndsAt),
       });
     } finally {
       setSaving(false);
@@ -209,7 +205,7 @@ export function AdminSiteControlsTab({
             </span>
             <input
               type="text"
-              maxLength={500}
+              maxLength={300}
               value={announcementCtaUrl}
               onChange={(e) => setAnnouncementCtaUrl(e.target.value)}
               placeholder="#/movies or https://..."

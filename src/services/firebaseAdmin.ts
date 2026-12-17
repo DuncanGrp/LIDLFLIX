@@ -543,6 +543,19 @@ export async function fetchSiteConfigFromFirestore(): Promise<SiteConfig> {
 export async function saveSiteConfigInFirestore(
   input: Omit<SiteConfig, 'id' | 'updatedAtMs'>
 ): Promise<SiteConfig> {
+  const startsAt =
+    typeof input.maintenanceStartsAtMs === 'number' &&
+    Number.isFinite(input.maintenanceStartsAtMs) &&
+    input.maintenanceStartsAtMs > 0
+      ? Math.round(input.maintenanceStartsAtMs)
+      : null;
+  const endsAt =
+    typeof input.maintenanceEndsAtMs === 'number' &&
+    Number.isFinite(input.maintenanceEndsAtMs) &&
+    input.maintenanceEndsAtMs > 0
+      ? Math.round(input.maintenanceEndsAtMs)
+      : null;
+
   const payload = {
     id: 'global' as const,
     announcementEnabled: Boolean(input.announcementEnabled),
@@ -562,8 +575,8 @@ export async function saveSiteConfigInFirestore(
     maintenanceMessage:
       clampStr(input.maintenanceMessage, 600) || DEFAULT_SITE_CONFIG.maintenanceMessage,
     maintenanceEta: clampStr(input.maintenanceEta, 80),
-    maintenanceStartsAtMs: input.maintenanceStartsAtMs && Number.isFinite(input.maintenanceStartsAtMs) ? input.maintenanceStartsAtMs : null,
-    maintenanceEndsAtMs: input.maintenanceEndsAtMs && Number.isFinite(input.maintenanceEndsAtMs) ? input.maintenanceEndsAtMs : null,
+    maintenanceStartsAtMs: startsAt,
+    maintenanceEndsAtMs: endsAt,
     updatedAt: serverTimestamp(),
   };
 
@@ -575,8 +588,8 @@ export async function saveSiteConfigInFirestore(
 
   return {
     ...payload,
-    maintenanceStartsAtMs: input.maintenanceStartsAtMs,
-    maintenanceEndsAtMs: input.maintenanceEndsAtMs,
+    maintenanceStartsAtMs: startsAt ?? undefined,
+    maintenanceEndsAtMs: endsAt ?? undefined,
     updatedAtMs: Date.now(),
   };
 }

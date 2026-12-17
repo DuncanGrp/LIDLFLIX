@@ -75,7 +75,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     refreshSession,
   } = useAccount();
   const { watchlist, history, syncingLibrary, showToast } = useLibrary();
-  const { activeProfile, updateProfile } = useProfile();
+  const { profiles, activeProfile, updateProfile } = useProfile();
 
   const [activeTab, setActiveTab] = useState<AccountModalTab>('profile');
 
@@ -179,8 +179,11 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     try {
       const updated = await updateDisplayName(clean);
       setDisplayName(updated.displayName);
-      if (activeProfile) {
-        updateProfile(activeProfile.id, { name: updated.displayName });
+      const mainProfile =
+        profiles.find((p) => p.isMain || p.id === 'profile_main') ||
+        (activeProfile?.isMain ? activeProfile : undefined);
+      if (mainProfile) {
+        updateProfile(mainProfile.id, { name: updated.displayName });
       }
       setProfileSaved(true);
       showToast(`Display name updated to ${updated.displayName}.`);
@@ -266,14 +269,15 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
         });
       }
 
-      // 2. If it's an HTTPS URL and user is authenticated, sync to Firestore photoUrl
-      if (avatarUrlDraft.startsWith('https://')) {
+      // 2. Only sync to Firestore photoUrl when editing the main account profile
+      const isEditingMain = !activeProfile || activeProfile.isMain || activeProfile.id === 'profile_main';
+      if (isEditingMain && avatarUrlDraft.startsWith('https://')) {
         try {
           await updatePhotoUrl(avatarUrlDraft);
         } catch {
           // Local save remains successful
         }
-      } else if (!avatarUrlDraft) {
+      } else if (isEditingMain && !avatarUrlDraft) {
         try {
           await updatePhotoUrl('');
         } catch {

@@ -591,7 +591,7 @@ export function HomePage({
         {/* 5c. Christmas & Holiday Specials */}
         {christmasMovies.length > 0 && (
           <MediaCarousel
-            title="🎄 Christmas &amp; Holiday Specials"
+            title="🎄 Christmas & Holiday Specials"
             subtitle="Cozy festive movies and holiday favorites."
             items={christmasMovies}
             mediaKindOverride="movie"

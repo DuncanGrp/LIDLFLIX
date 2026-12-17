@@ -19,7 +19,7 @@ import {
   PROFILE_ICONS,
   useProfile,
 } from '../context/ProfileContext';
-import { processAvatarFile } from '../utils/avatarUtils';
+import { isValidImageUrl, processAvatarFile } from '../utils/avatarUtils';
 
 interface ProfilesPageProps {
   onSelectProfile: (profile: FamilyProfile) => void;
@@ -42,6 +42,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
   const [showUrlField, setShowUrlField] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [formError, setFormError] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -54,6 +55,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
     setFormAvatarUrl('');
     setShowUrlField(false);
     setFormError('');
+    setConfirmDeleteId(null);
     setIsCreating(true);
     setEditingProfile(null);
   };
@@ -65,6 +67,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
     setFormAvatarUrl(profile.avatarUrl || '');
     setShowUrlField(Boolean(profile.avatarUrl && profile.avatarUrl.startsWith('https://')));
     setFormError('');
+    setConfirmDeleteId(null);
     setEditingProfile(profile);
     setIsCreating(false);
   };
@@ -75,6 +78,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
     setFormAvatarUrl('');
     setShowUrlField(false);
     setFormError('');
+    setConfirmDeleteId(null);
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -109,11 +113,17 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
       return;
     }
 
+    const cleanAvatarUrl = formAvatarUrl.trim();
+    if (cleanAvatarUrl && !isValidImageUrl(cleanAvatarUrl)) {
+      setFormError('Please enter a valid HTTPS image URL or upload an image file.');
+      return;
+    }
+
     if (isCreating) {
       const created = addProfile(trimmed, formColor, formIcon);
       if (created) {
-        if (formAvatarUrl.trim()) {
-          updateProfile(created.id, { avatarUrl: formAvatarUrl.trim() });
+        if (cleanAvatarUrl) {
+          updateProfile(created.id, { avatarUrl: cleanAvatarUrl });
         }
         handleCloseModal();
       } else {
@@ -124,17 +134,15 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
         name: trimmed,
         avatarColor: formColor,
         avatarIcon: formIcon,
-        avatarUrl: formAvatarUrl.trim() || undefined,
+        avatarUrl: cleanAvatarUrl || undefined,
       });
       handleCloseModal();
     }
   };
 
-  const handleDelete = (id: string) => {
-    if (window.confirm('Are you sure you want to delete this profile and its history?')) {
-      deleteProfile(id);
-      handleCloseModal();
-    }
+  const handleConfirmDelete = (id: string) => {
+    deleteProfile(id);
+    handleCloseModal();
   };
 
   const handleProfileClick = (profile: FamilyProfile) => {
@@ -480,16 +488,35 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
               </div>
 
               {/* Modal Buttons */}
-              <div className="flex items-center justify-between gap-3 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
                 {editingProfile && !editingProfile.isMain && profiles.length > 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(editingProfile.id)}
-                    className="px-3 py-2 rounded-xl border border-red-500/30 hover:bg-red-500/15 text-red-400 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete</span>
-                  </button>
+                  confirmDeleteId === editingProfile.id ? (
+                    <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleConfirmDelete(editingProfile.id)}
+                        className="px-3 py-2 rounded-xl bg-red-500/25 border border-red-500/60 hover:bg-red-500/35 text-red-200 text-xs font-bold cursor-pointer"
+                      >
+                        Confirm Delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-2.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer"
+                      >
+                        Keep
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(editingProfile.id)}
+                      className="px-3 py-2 rounded-xl border border-red-500/30 hover:bg-red-500/15 text-red-400 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  )
                 ) : (
                   <div />
                 )}

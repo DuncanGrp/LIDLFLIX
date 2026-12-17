@@ -165,6 +165,7 @@ export function buildFallbackAccountUser(firebaseUser: User): AccountUser {
     email: firebaseUser.email || '',
     username,
     displayName,
+    photoUrl: sanitizePhotoUrl(firebaseUser.photoURL) || undefined,
     verified: false,
     suspended: false,
     emailVerified: firebaseUser.emailVerified,
@@ -251,6 +252,8 @@ export async function ensureAccountUserProfiles(
       data.displayName.length >= 1 &&
       data.displayName.length <= 40 &&
       typeof data.photoUrl === 'string' &&
+      data.photoUrl.length <= 500 &&
+      (data.photoUrl === '' || data.photoUrl.startsWith('https://')) &&
       typeof data.verified === 'boolean' &&
       (!('suspended' in data) || typeof data.suspended === 'boolean') &&
       typeof data.watchlistCount === 'number' &&
@@ -300,6 +303,7 @@ export async function ensureAccountUserProfiles(
       email: firebaseUser.email || '',
       username,
       displayName,
+      photoUrl: photoUrl || undefined,
       verified,
       suspended,
       emailVerified: true,
@@ -344,6 +348,7 @@ export async function ensureAccountUserProfiles(
     email: firebaseUser.email || '',
     username: fallbackUsername,
     displayName: fallbackDisplayName,
+    photoUrl: sanitizePhotoUrl(firebaseUser.photoURL) || undefined,
     verified: false,
     suspended: false,
     emailVerified: true,

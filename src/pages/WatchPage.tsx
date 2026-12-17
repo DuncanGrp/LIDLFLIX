@@ -116,6 +116,29 @@ function writeSavedPref(key: string, value: string): void {
   }
 }
 
+const SUBTITLE_CODE_TO_LABEL: Record<string, string> = {
+  off: 'off',
+  auto: 'auto',
+  en: 'English',
+  es: 'Spanish',
+  fr: 'French',
+  de: 'German',
+  it: 'Italian',
+  pt: 'Portuguese',
+  ja: 'Japanese',
+  ko: 'Korean',
+  ar: 'Arabic',
+};
+
+function normalizeSubtitlePref(pref?: string): string {
+  if (!pref) return 'off';
+  const trimmed = pref.trim();
+  const mapped = SUBTITLE_CODE_TO_LABEL[trimmed.toLowerCase()];
+  if (mapped) return mapped;
+  const exact = SUBTITLE_OPTIONS.find((opt) => opt.id.toLowerCase() === trimmed.toLowerCase());
+  return exact ? exact.id : 'off';
+}
+
 export function WatchPage({
   mediaType,
   tmdbId,
@@ -198,8 +221,8 @@ export function WatchPage({
   const [playbackRate, setPlaybackRate] = useState(1);
   const [subtitleLang, setSubtitleLang] = useState(() => {
     const pref = activeProfile?.preferences?.defaultSubtitles;
-    if (pref) return pref;
-    return readSavedPref(SUBTITLE_STORAGE_KEY, 'off');
+    if (pref) return normalizeSubtitlePref(pref);
+    return normalizeSubtitlePref(readSavedPref(SUBTITLE_STORAGE_KEY, 'off'));
   });
 
   useEffect(() => {
@@ -207,7 +230,7 @@ export function WatchPage({
       setAutoNext(activeProfile.preferences.autoplayNextEpisode);
     }
     if (activeProfile?.preferences?.defaultSubtitles) {
-      setSubtitleLang(activeProfile.preferences.defaultSubtitles);
+      setSubtitleLang(normalizeSubtitlePref(activeProfile.preferences.defaultSubtitles));
     }
   }, [activeProfile?.preferences?.autoplayNextEpisode, activeProfile?.preferences?.defaultSubtitles]);
   const [audioLang, setAudioLang] = useState(() => readSavedPref(AUDIO_STORAGE_KEY, 'default'));
@@ -222,44 +245,53 @@ export function WatchPage({
   const [playerError, setPlayerError] = useState<string | null>(null);
 
   const historyEntry = getHistoryEntry(mediaType, tmdbId);
+  const historyEntryRef = useRef(historyEntry);
+  historyEntryRef.current = historyEntry;
+  const roomForSeekRef = useRef(room);
+  roomForSeekRef.current = room;
+  const isHostForSeekRef = useRef(isHost);
+  isHostForSeekRef.current = isHost;
 
-  // Capture initial resume timestamp when switching media/episode (or matching active Watch Party / track reload timestamp)
+  // Capture initial resume timestamp ONLY when target movie/episode, track reload, or manual reload changes.
+  // Never recompute on progress updates (pause/timeupdate/seek) or Watch Party heartbeats, or the iframe will reload.
   const initialSeekSeconds = useMemo(() => {
     if (trackSeekOverride !== null && trackSeekOverride > 0) {
       return Math.floor(trackSeekOverride);
     }
+    const activeRoom = roomForSeekRef.current;
+    const host = isHostForSeekRef.current;
     if (
-      room &&
-      !isHost &&
-      room.mediaType === iframeTarget.mediaType &&
-      room.tmdbId === iframeTarget.tmdbId &&
-      (room.mediaType === 'movie' ||
-        (room.season === iframeTarget.season && room.episode === iframeTarget.episode))
+      activeRoom &&
+      !host &&
+      activeRoom.mediaType === iframeTarget.mediaType &&
+      activeRoom.tmdbId === iframeTarget.tmdbId &&
+      (activeRoom.mediaType === 'movie' ||
+        (activeRoom.season === iframeTarget.season && activeRoom.episode === iframeTarget.episode))
     ) {
-      const elapsed = room.isPlaying ? Math.max(0, (Date.now() - room.updatedAtMs) / 1000) : 0;
-      return Math.max(0, Math.floor(room.playbackSeconds + elapsed));
+      const elapsed = activeRoom.isPlaying
+        ? Math.max(0, (Date.now() - activeRoom.updatedAtMs) / 1000)
+        : 0;
+      return Math.max(0, Math.floor(activeRoom.playbackSeconds + elapsed));
     }
-    if (!historyEntry || historyEntry.completed) return 0;
-    if (mediaType === 'tv') {
+    const savedEntry = historyEntryRef.current;
+    if (!savedEntry || savedEntry.completed) return 0;
+    if (iframeTarget.mediaType === 'tv') {
       if (
-        historyEntry.seasonNumber === iframeTarget.season &&
-        historyEntry.episodeNumber === iframeTarget.episode &&
-        historyEntry.progressSeconds > 10
+        savedEntry.seasonNumber === iframeTarget.season &&
+        savedEntry.episodeNumber === iframeTarget.episode &&
+        savedEntry.progressSeconds > 10
       ) {
-        return Math.floor(historyEntry.progressSeconds);
+        return Math.floor(savedEntry.progressSeconds);
       }
       return 0;
     }
-    return historyEntry.progressSeconds > 10 ? Math.floor(historyEntry.progressSeconds) : 0;
+    return savedEntry.progressSeconds > 10 ? Math.floor(savedEntry.progressSeconds) : 0;
   }, [
-    historyEntry,
     iframeTarget.episode,
     iframeTarget.mediaType,
+    iframeTarget.reloadNonce,
     iframeTarget.season,
     iframeTarget.tmdbId,
-    isHost,
-    mediaType,
-    room,
     trackSeekOverride,
   ]);
 

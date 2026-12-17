@@ -134,6 +134,9 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const lastHistorySaveRef = useRef<Map<string, number>>(new Map());
   const syncedUserIdRef = useRef<string | null>(null);
+  const activeStorageProfileRef = useRef<string>(activeProfileId);
+  const activeIsMainRef = useRef<boolean>(Boolean(activeProfile.isMain));
+  activeIsMainRef.current = Boolean(activeProfile.isMain);
 
   const showToast = useCallback((msg: string) => setToastMessage(msg), []);
   const dismissToast = useCallback(() => setToastMessage(null), []);
@@ -148,32 +151,35 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const loadedWatchlist = readLocalJson<WatchlistRecord[]>(profileWatchlistKey, []);
     const loadedHistory = readLocalJson<HistoryRecord[]>(profileHistoryKey, []);
+    activeStorageProfileRef.current = activeProfileId;
     setWatchlist(loadedWatchlist);
     setHistory(loadedHistory);
-  }, [profileHistoryKey, profileWatchlistKey]);
+  }, [activeProfileId, profileHistoryKey, profileWatchlistKey]);
 
   // Persist to profile-scoped storage keys (and mirror main profile to legacy keys)
   useEffect(() => {
+    if (activeStorageProfileRef.current !== activeProfileId) return;
     writeLocalJson(profileWatchlistKey, watchlist);
     if (activeProfile.isMain) {
       writeLocalJson(LS_WATCHLIST, watchlist);
     }
-  }, [activeProfile.isMain, profileWatchlistKey, watchlist]);
+  }, [activeProfile.isMain, activeProfileId, profileWatchlistKey, watchlist]);
 
   useEffect(() => {
+    if (activeStorageProfileRef.current !== activeProfileId) return;
     writeLocalJson(profileHistoryKey, history);
     if (activeProfile.isMain) {
       writeLocalJson(LS_HISTORY, history);
     }
-  }, [activeProfile.isMain, profileHistoryKey, history]);
+  }, [activeProfile.isMain, activeProfileId, profileHistoryKey, history]);
 
   // Sync guest library on interactive verified sign-in, or load cloud library silently when session restores
   useEffect(() => {
     if (!user) {
       if (syncedUserIdRef.current !== null) {
         syncedUserIdRef.current = null;
-        setWatchlist(readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, []));
-        setHistory(readLocalJson<HistoryRecord[]>(LS_HISTORY, []));
+        setWatchlist(readLocalJson<WatchlistRecord[]>(getProfileWatchlistKey('profile_main'), readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, [])));
+        setHistory(readLocalJson<HistoryRecord[]>(getProfileHistoryKey('profile_main'), readLocalJson<HistoryRecord[]>(LS_HISTORY, [])));
         showToast('Signed out.');
       }
       return;
@@ -189,8 +195,14 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
 
     let cancelled = false;
     const activeUser = user;
-    const guestWatchlist = readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, []);
-    const guestHistory = readLocalJson<HistoryRecord[]>(LS_HISTORY, []);
+    const guestWatchlist = readLocalJson<WatchlistRecord[]>(
+      LS_WATCHLIST,
+      readLocalJson<WatchlistRecord[]>(getProfileWatchlistKey('profile_main'), [])
+    );
+    const guestHistory = readLocalJson<HistoryRecord[]>(
+      LS_HISTORY,
+      readLocalJson<HistoryRecord[]>(getProfileHistoryKey('profile_main'), [])
+    );
     const hasGuestSaves = guestWatchlist.length > 0 || guestHistory.length > 0;
 
     setSyncingLibrary(true);
@@ -203,11 +215,13 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       .then((snapshot) => {
         if (cancelled) return;
         syncedUserIdRef.current = activeUser.uid;
-        setWatchlist(snapshot.watchlist);
-        setHistory(snapshot.history);
-        if (hasGuestSaves) {
-          removeLocalKey(LS_WATCHLIST);
-          removeLocalKey(LS_HISTORY);
+        writeLocalJson(getProfileWatchlistKey('profile_main'), snapshot.watchlist);
+        writeLocalJson(getProfileHistoryKey('profile_main'), snapshot.history);
+        writeLocalJson(LS_WATCHLIST, snapshot.watchlist);
+        writeLocalJson(LS_HISTORY, snapshot.history);
+        if (activeIsMainRef.current) {
+          setWatchlist(snapshot.watchlist);
+          setHistory(snapshot.history);
         }
         const mergedCount = snapshot.mergedNewCount || 0;
         if (authOrigin === 'interactive') {
@@ -284,7 +298,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       );
       showToast(exists ? `Removed "${item.title}" from My List.` : `Added "${item.title}" to My List.`);
 
-      if (user && user.emailVerified) {
+      if (canCloudSync && user) {
         try {
           if (exists) {
             await deleteWatchlistItemInFirestore(user.uid, mediaId, nextCount);
@@ -296,7 +310,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [showToast, user, watchlist.length, watchlistIds]
+    [canCloudSync, showToast, user, watchlist.length, watchlistIds]
   );
 
   const saveWatchProgress = useCallback(
@@ -335,7 +349,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         setHistory((prev) => [nextRecord, ...prev.filter((h) => h.mediaId !== mediaId)]);
       });
 
-      if (user && user.emailVerified) {
+      if (canCloudSync && user) {
         try {
           await putHistoryItemInFirestore(user.uid, nextRecord, nextCount);
         } catch {
@@ -343,7 +357,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [history.length, historyMap, user]
+    [canCloudSync, history.length, historyMap, user]
   );
 
   const removeFromHistory = useCallback(
@@ -352,7 +366,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       setHistory((prev) => prev.filter((h) => h.mediaId !== mediaId));
       showToast('Removed from Continue Watching.');
 
-      if (user && user.emailVerified) {
+      if (canCloudSync && user) {
         try {
           await deleteHistoryItemInFirestore(user.uid, mediaId, nextCount);
         } catch {
@@ -360,7 +374,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [history, showToast, user]
+    [canCloudSync, history, showToast, user]
   );
 
   const value: LibraryContextValue = {
