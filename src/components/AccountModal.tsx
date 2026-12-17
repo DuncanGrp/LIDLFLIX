@@ -1,23 +1,65 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   Bookmark,
+  Camera,
+  Check,
   CheckCircle2,
+  Film,
   KeyRound,
+  Link as LinkIcon,
   Loader2,
   LogOut,
   Mail,
   RefreshCw,
+  Sliders,
+  Sparkles,
+  Subtitles,
+  Trash2,
+  Upload,
   User,
   X,
 } from 'lucide-react';
+import { ProfileAvatar } from './ProfileAvatar';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
 import { useLibrary } from '../context/LibraryContext';
+import { useProfile } from '../context/ProfileContext';
+import type { UserPreferences } from '../types/account';
+
+import { processAvatarFile } from '../utils/avatarUtils';
 
 interface AccountModalProps {
   onOpenMyList: () => void;
 }
+
+type AccountModalTab = 'profile' | 'personalize' | 'security';
+
+export const PERSONALIZATION_GENRES = [
+  { id: 28, name: 'Action' },
+  { id: 12, name: 'Adventure' },
+  { id: 16, name: 'Animation' },
+  { id: 35, name: 'Comedy' },
+  { id: 80, name: 'Crime' },
+  { id: 99, name: 'Documentary' },
+  { id: 18, name: 'Drama' },
+  { id: 14, name: 'Fantasy' },
+  { id: 27, name: 'Horror' },
+  { id: 9648, name: 'Mystery' },
+  { id: 10749, name: 'Romance' },
+  { id: 878, name: 'Sci-Fi' },
+  { id: 53, name: 'Thriller' },
+];
+
+export const SUBTITLE_OPTIONS = [
+  { code: 'off', label: 'Subtitles Off' },
+  { code: 'en', label: 'English' },
+  { code: 'es', label: 'Spanish (Español)' },
+  { code: 'fr', label: 'French (Français)' },
+  { code: 'de', label: 'German (Deutsch)' },
+  { code: 'it', label: 'Italian (Italiano)' },
+  { code: 'pt', label: 'Portuguese (Português)' },
+];
 
 export function AccountModal({ onOpenMyList }: AccountModalProps) {
   const {
@@ -25,6 +67,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     isAccountModalOpen,
     closeAccountModal,
     updateDisplayName,
+    updatePhotoUrl,
     changePassword,
     resendVerificationEmail,
     checkEmailVerification,
@@ -32,17 +75,36 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     refreshSession,
   } = useAccount();
   const { watchlist, history, syncingLibrary, showToast } = useLibrary();
+  const { activeProfile, updateProfile } = useProfile();
 
+  const [activeTab, setActiveTab] = useState<AccountModalTab>('profile');
+
+  // Profile Tab state
   const [displayName, setDisplayName] = useState('');
   const [savingName, setSavingName] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileSaved, setProfileSaved] = useState(false);
 
+  // Email verification state
   const [checkingVerify, setCheckingVerify] = useState(false);
   const [resendingVerify, setResendingVerify] = useState(false);
   const [verifyFeedback, setVerifyFeedback] = useState('');
 
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  // Personalization Tab state
+  const [avatarUrlDraft, setAvatarUrlDraft] = useState('');
+  const [urlInput, setUrlInput] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [personalizeError, setPersonalizeError] = useState('');
+  const [personalizeSaved, setPersonalizeSaved] = useState(false);
+  const [savingPersonalize, setSavingPersonalize] = useState(false);
+
+  const [favoriteGenres, setFavoriteGenres] = useState<number[]>([]);
+  const [autoplayNextEpisode, setAutoplayNextEpisode] = useState(true);
+  const [defaultSubtitles, setDefaultSubtitles] = useState('off');
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Security Tab state
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -56,13 +118,33 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     setProfileError('');
     setProfileSaved(false);
     setVerifyFeedback('');
-    setShowPasswordForm(false);
+
+    // Personalization initialization
+    const currentAvatar = activeProfile?.avatarUrl || user.photoUrl || '';
+    setAvatarUrlDraft(currentAvatar);
+    setUrlInput(currentAvatar.startsWith('https://') ? currentAvatar : '');
+
+    const currentPrefs: UserPreferences = activeProfile?.preferences || user.preferences || {
+      favoriteGenres: [],
+      autoplayNextEpisode: true,
+      defaultSubtitles: 'off',
+    };
+    setFavoriteGenres(currentPrefs.favoriteGenres || []);
+    setAutoplayNextEpisode(
+      currentPrefs.autoplayNextEpisode !== undefined ? currentPrefs.autoplayNextEpisode : true
+    );
+    setDefaultSubtitles(currentPrefs.defaultSubtitles || 'off');
+
+    setPersonalizeError('');
+    setPersonalizeSaved(false);
+
+    // Password fields reset
     setCurrentPassword('');
     setNewPassword('');
     setConfirmNewPassword('');
     setPasswordError('');
     setPasswordSaved(false);
-  }, [isAccountModalOpen, user]);
+  }, [isAccountModalOpen, user, activeProfile]);
 
   useEffect(() => {
     if (!isAccountModalOpen) return;
@@ -72,16 +154,17 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
   useEffect(() => {
     if (!isAccountModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !savingName && !savingPassword) {
+      if (e.key === 'Escape' && !savingName && !savingPassword && !savingPersonalize) {
         closeAccountModal();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [closeAccountModal, isAccountModalOpen, savingName, savingPassword]);
+  }, [closeAccountModal, isAccountModalOpen, savingName, savingPassword, savingPersonalize]);
 
   if (!isAccountModalOpen || !user) return null;
 
+  // Handle Display Name save
   const handleSaveName = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = displayName.trim();
@@ -96,17 +179,118 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     try {
       const updated = await updateDisplayName(clean);
       setDisplayName(updated.displayName);
+      if (activeProfile) {
+        updateProfile(activeProfile.id, { name: updated.displayName });
+      }
       setProfileSaved(true);
       showToast(`Display name updated to ${updated.displayName}.`);
     } catch (err) {
-      setProfileError(
-        err instanceof Error ? err.message : 'Unable to update display name.'
-      );
+      setProfileError(err instanceof Error ? err.message : 'Unable to update display name.');
     } finally {
       setSavingName(false);
     }
   };
 
+  // Handle Device File Upload
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingPhoto(true);
+    setPersonalizeError('');
+    try {
+      const dataUrl = await processAvatarFile(file);
+      setAvatarUrlDraft(dataUrl);
+      setUrlInput('');
+      setPersonalizeSaved(false);
+    } catch (err) {
+      setPersonalizeError(err instanceof Error ? err.message : 'Failed to process image file.');
+    } finally {
+      setUploadingPhoto(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  // Handle Direct Image URL apply
+  const handleApplyUrl = () => {
+    const clean = urlInput.trim();
+    if (!clean) {
+      setPersonalizeError('Enter a valid image URL starting with https://');
+      return;
+    }
+    if (!clean.startsWith('https://')) {
+      setPersonalizeError('Image URL must start with https://');
+      return;
+    }
+    setAvatarUrlDraft(clean);
+    setPersonalizeError('');
+    setPersonalizeSaved(false);
+  };
+
+  // Remove custom photo
+  const handleRemovePhoto = () => {
+    setAvatarUrlDraft('');
+    setUrlInput('');
+    setPersonalizeSaved(false);
+  };
+
+  // Toggle Genre
+  const handleToggleGenre = (genreId: number) => {
+    setFavoriteGenres((prev) =>
+      prev.includes(genreId) ? prev.filter((id) => id !== genreId) : [...prev, genreId]
+    );
+    setPersonalizeSaved(false);
+  };
+
+  // Save Personalization Preferences
+  const handleSavePersonalization = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingPersonalize(true);
+    setPersonalizeError('');
+    setPersonalizeSaved(false);
+
+    try {
+      const updatedPrefs: UserPreferences = {
+        favoriteGenres,
+        autoplayNextEpisode,
+        defaultSubtitles,
+      };
+
+      // 1. Update ProfileContext (immediate local & active profile reflection)
+      if (activeProfile) {
+        updateProfile(activeProfile.id, {
+          avatarUrl: avatarUrlDraft || undefined,
+          preferences: updatedPrefs,
+        });
+      }
+
+      // 2. If it's an HTTPS URL and user is authenticated, sync to Firestore photoUrl
+      if (avatarUrlDraft.startsWith('https://')) {
+        try {
+          await updatePhotoUrl(avatarUrlDraft);
+        } catch {
+          // Local save remains successful
+        }
+      } else if (!avatarUrlDraft) {
+        try {
+          await updatePhotoUrl('');
+        } catch {
+          // Ignore
+        }
+      }
+
+      setPersonalizeSaved(true);
+      showToast('Personalization settings saved.');
+    } catch (err) {
+      setPersonalizeError(err instanceof Error ? err.message : 'Could not save preferences.');
+    } finally {
+      setSavingPersonalize(false);
+    }
+  };
+
+  // Handle Password Save
   const handleSavePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentPassword) {
@@ -131,11 +315,9 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
       setNewPassword('');
       setConfirmNewPassword('');
       setPasswordSaved(true);
-      showToast('Password updated.');
+      showToast('Password updated successfully.');
     } catch (err) {
-      setPasswordError(
-        err instanceof Error ? err.message : 'Unable to update password.'
-      );
+      setPasswordError(err instanceof Error ? err.message : 'Unable to update password.');
     } finally {
       setSavingPassword(false);
     }
@@ -173,24 +355,25 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 selection:bg-[#FFF000] selection:text-[#07090F]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="account-modal-title"
-      onClick={() => !savingName && !savingPassword && closeAccountModal()}
+      onClick={() => !savingName && !savingPassword && !savingPersonalize && closeAccountModal()}
     >
       <div
-        className="w-full max-w-md glass-elevated rounded-3xl p-6 space-y-6 max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-lg glass-elevated rounded-3xl p-6 sm:p-7 space-y-6 max-h-[90vh] overflow-y-auto shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
+        {/* Header with Live Avatar */}
         <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl glass-cobalt !border-[#FFF000]/75 flex items-center justify-center text-[#FFF000] font-display font-extrabold text-lg shrink-0">
-              {user.displayName.slice(0, 1).toUpperCase() || (
-                <User className="w-5 h-5" aria-hidden="true" />
-              )}
-            </div>
+          <div className="flex items-center gap-3.5 min-w-0">
+            <ProfileAvatar
+              profile={activeProfile}
+              avatarUrl={avatarUrlDraft || activeProfile?.avatarUrl || user.photoUrl}
+              size="lg"
+              className="ring-2 ring-[#FFF000]/60 ring-offset-2 ring-offset-[#07090F]"
+            />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 min-w-0">
                 <h2
@@ -211,144 +394,395 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
           <button
             type="button"
             onClick={closeAccountModal}
-            className="w-8 h-8 rounded-xl glass-control text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-xl glass-control text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer shrink-0 transition-colors"
             aria-label="Close account settings"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Email verification alert when pending */}
-        {!user.emailVerified && (
-          <div className="rounded-2xl glass-control !border-[#FFF000]/40 p-4 space-y-3">
-            <div className="flex items-start gap-2 text-xs text-[#FFF000] font-semibold">
-              <Mail className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>Verify your email to enable cloud sync &amp; comments</span>
-            </div>
-            <p className="text-xs text-[#CBD5E1] leading-relaxed">
-              Your local saves stay safe on this device until your email ({user.email}) is verified.
-            </p>
-            {verifyFeedback && (
-              <p className="text-xs text-[#FFF000]">{verifyFeedback}</p>
+        {/* Tab Navigation Segmented Control */}
+        <div className="grid grid-cols-3 gap-1 p-1 glass-control rounded-2xl">
+          <button
+            type="button"
+            onClick={() => setActiveTab('profile')}
+            className={`py-2 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+              activeTab === 'profile'
+                ? 'glass-gold text-[#07090F]'
+                : 'text-[#CBD5E1] hover:text-white'
+            }`}
+          >
+            <User className="w-3.5 h-3.5 shrink-0" />
+            <span>Profile</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('personalize')}
+            className={`py-2 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+              activeTab === 'personalize'
+                ? 'glass-gold text-[#07090F]'
+                : 'text-[#CBD5E1] hover:text-white'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span>Personalize</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('security')}
+            className={`py-2 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+              activeTab === 'security'
+                ? 'glass-gold text-[#07090F]'
+                : 'text-[#CBD5E1] hover:text-white'
+            }`}
+          >
+            <KeyRound className="w-3.5 h-3.5 shrink-0" />
+            <span>Security</span>
+          </button>
+        </div>
+
+        {/* ============================================================== */}
+        {/* TAB 1: PROFILE & LIBRARY OVERVIEW                              */}
+        {/* ============================================================== */}
+        {activeTab === 'profile' && (
+          <div className="space-y-6">
+            {/* Email verification alert when pending */}
+            {!user.emailVerified && (
+              <div className="rounded-2xl glass-control !border-[#FFF000]/40 p-4 space-y-3">
+                <div className="flex items-start gap-2 text-xs text-[#FFF000] font-semibold">
+                  <Mail className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>Verify your email to enable cloud sync &amp; comments</span>
+                </div>
+                <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                  Your local saves stay safe on this device until your email ({user.email}) is verified.
+                </p>
+                {verifyFeedback && (
+                  <p className="text-xs text-[#FFF000] font-medium">{verifyFeedback}</p>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={checkingVerify}
+                    onClick={() => void handleCheckVerify()}
+                    className="px-3 py-1.5 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 text-[#07090F]"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${checkingVerify ? 'animate-spin' : ''}`} />
+                    <span>{checkingVerify ? 'Checking...' : "I've Verified"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={resendingVerify}
+                    onClick={() => void handleResendVerify()}
+                    className="px-3 py-1.5 rounded-xl glass-control text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+                  >
+                    {resendingVerify ? 'Sending...' : 'Resend Link'}
+                  </button>
+                </div>
+              </div>
             )}
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={checkingVerify}
-                onClick={() => void handleCheckVerify()}
-                className="px-3 py-1.5 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${checkingVerify ? 'animate-spin' : ''}`} />
-                <span>{checkingVerify ? 'Checking...' : "I've Verified"}</span>
-              </button>
-              <button
-                type="button"
-                disabled={resendingVerify}
-                onClick={() => void handleResendVerify()}
-                className="px-3 py-1.5 rounded-xl glass-control text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
-              >
-                {resendingVerify ? 'Sending...' : 'Resend Link'}
-              </button>
+
+            {/* Synced Stats */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-white/10 py-3 text-xs text-[#CBD5E1]">
+              <div className="flex items-center gap-2 tabular-nums">
+                <span>{watchlist.length} in My List</span>
+                <span aria-hidden="true" className="text-[#64748B]">
+                  ·
+                </span>
+                <span>{history.length} in Continue Watching</span>
+              </div>
+              {syncingLibrary ? (
+                <span className="inline-flex items-center gap-1 text-[#FFF000]">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  <span>Syncing</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeAccountModal();
+                    onOpenMyList();
+                  }}
+                  className="inline-flex items-center gap-1.5 text-[#FFF000] hover:underline font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Open My List</span>
+                </button>
+              )}
             </div>
+
+            {/* Display Name Form */}
+            <form onSubmit={handleSaveName} className="space-y-3" noValidate>
+              <label
+                htmlFor="account-display-name"
+                className="block text-xs font-semibold text-[#E2E8F0]"
+              >
+                Display Name
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="account-display-name"
+                  type="text"
+                  maxLength={40}
+                  disabled={!user.emailVerified}
+                  value={displayName}
+                  onChange={(e) => {
+                    setDisplayName(e.target.value);
+                    setProfileSaved(false);
+                  }}
+                  className="flex-1 min-w-0 px-4 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white disabled:opacity-60 bg-[#07090F]"
+                />
+                <button
+                  type="submit"
+                  disabled={
+                    !user.emailVerified || savingName || displayName.trim() === user.displayName
+                  }
+                  className="px-4 py-2.5 rounded-xl glass-cobalt disabled:opacity-50 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {savingName ? 'Saving...' : 'Save'}
+                </button>
+              </div>
+              {profileError && (
+                <p className="flex items-center gap-1.5 text-xs text-red-300" role="alert">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{profileError}</span>
+                </p>
+              )}
+              {profileSaved && (
+                <p className="flex items-center gap-1.5 text-xs text-emerald-300">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Display name saved across devices.</span>
+                </p>
+              )}
+            </form>
           </div>
         )}
 
-        {/* Synced stats */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-white/10 py-3 text-xs text-[#CBD5E1]">
-          <div className="flex items-center gap-2 tabular-nums">
-            <span>{watchlist.length} in My List</span>
-            <span aria-hidden="true" className="text-[#64748B]">
-              ·
-            </span>
-            <span>{history.length} in Continue Watching</span>
-          </div>
-          {syncingLibrary ? (
-            <span className="inline-flex items-center gap-1 text-[#FFF000]">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-              <span>Syncing</span>
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                closeAccountModal();
-                onOpenMyList();
-              }}
-              className="inline-flex items-center gap-1.5 text-[#FFF000] hover:underline font-semibold cursor-pointer whitespace-nowrap"
-            >
-              <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Open My List</span>
-            </button>
-          )}
-        </div>
+        {/* ============================================================== */}
+        {/* TAB 2: PERSONALIZATION (CUSTOM PHOTO, GENRES, PLAYBACK)       */}
+        {/* ============================================================== */}
+        {activeTab === 'personalize' && (
+          <form onSubmit={handleSavePersonalization} className="space-y-6">
+            {/* Custom Photo Uploader */}
+            <div className="space-y-3 rounded-2xl glass-control p-4 border border-white/5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-white uppercase tracking-wider font-mono">
+                  Profile Picture
+                </span>
+                {avatarUrlDraft && (
+                  <button
+                    type="button"
+                    onClick={handleRemovePhoto}
+                    className="text-xs text-[#FCA5A5] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Reset to Icon</span>
+                  </button>
+                )}
+              </div>
 
-        {/* Display Name form */}
-        <form onSubmit={handleSaveName} className="space-y-3" noValidate>
-          <label
-            htmlFor="account-display-name"
-            className="block text-xs font-semibold text-[#E2E8F0]"
-          >
-            Display Name
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              id="account-display-name"
-              type="text"
-              maxLength={40}
-              disabled={!user.emailVerified}
-              value={displayName}
-              onChange={(e) => {
-                setDisplayName(e.target.value);
-                setProfileSaved(false);
-              }}
-              className="flex-1 min-w-0 px-3.5 py-2 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white disabled:opacity-60"
-            />
-            <button
-              type="submit"
-              disabled={!user.emailVerified || savingName || displayName.trim() === user.displayName}
-              className="px-4 py-2 rounded-xl glass-cobalt disabled:opacity-50 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {savingName ? 'Saving...' : 'Save'}
-            </button>
-          </div>
-          {profileError && (
-            <p className="flex items-center gap-1.5 text-xs text-red-300" role="alert">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>{profileError}</span>
-            </p>
-          )}
-          {profileSaved && (
-            <p className="flex items-center gap-1.5 text-xs text-emerald-300">
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Display name saved across devices.</span>
-            </p>
-          )}
-        </form>
+              <div className="flex flex-col sm:flex-row items-center gap-4">
+                <ProfileAvatar
+                  profile={activeProfile}
+                  avatarUrl={avatarUrlDraft}
+                  size="xl"
+                  className="ring-2 ring-[#FFF000]/50"
+                />
 
-        {/* Change Password toggle/form */}
-        <div className="space-y-3 border-t border-white/10 pt-4">
-          <button
-            type="button"
-            onClick={() => {
-              setShowPasswordForm((prev) => !prev);
-              setPasswordError('');
-              setPasswordSaved(false);
-            }}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer"
-          >
-            <KeyRound className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
-            <span>{showPasswordForm ? 'Cancel Password Change' : 'Change Password'}</span>
-          </button>
+                <div className="space-y-2.5 flex-1 min-w-0 w-full text-center sm:text-left">
+                  <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                    Set a custom photo from your device or paste a public image link.
+                  </p>
 
-          {showPasswordForm && (
-            <form onSubmit={handleSavePassword} className="space-y-3 pt-1" noValidate>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => void handleFileChange(e)}
+                    />
+
+                    <button
+                      type="button"
+                      disabled={uploadingPhoto}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-3.5 py-2 rounded-xl glass-gold text-xs font-bold text-[#07090F] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingPhoto ? 'Processing...' : 'Upload Photo'}</span>
+                    </button>
+                  </div>
+
+                  {/* Direct URL input */}
+                  <div className="flex items-center gap-1.5 pt-1">
+                    <div className="relative flex-1 min-w-0">
+                      <LinkIcon className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="url"
+                        value={urlInput}
+                        onChange={(e) => setUrlInput(e.target.value)}
+                        placeholder="https://.../avatar.jpg"
+                        className="w-full pl-8 pr-3 py-1.5 rounded-lg glass-control focus:!border-[#FFF000]/70 focus:outline-none text-xs text-white placeholder:text-[#64748B] bg-[#07090F]"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleApplyUrl}
+                      className="px-3 py-1.5 rounded-lg glass-cobalt text-xs font-semibold text-white cursor-pointer shrink-0"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Favorite Genres Selector */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-[#E2E8F0] flex items-center gap-1.5">
+                  <Film className="w-3.5 h-3.5 text-[#FFF000]" />
+                  <span>Favorite Genres</span>
+                </label>
+                <span className="text-[11px] font-mono text-[#94A3B8]">
+                  {favoriteGenres.length} selected
+                </span>
+              </div>
+              <p className="text-xs text-[#94A3B8]">
+                Select the types of movies and shows you enjoy most.
+              </p>
+
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {PERSONALIZATION_GENRES.map((genre) => {
+                  const isSelected = favoriteGenres.includes(genre.id);
+                  return (
+                    <button
+                      key={genre.id}
+                      type="button"
+                      onClick={() => handleToggleGenre(genre.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+                        isSelected
+                          ? 'glass-gold text-[#07090F] font-bold shadow-sm'
+                          : 'glass-control text-[#CBD5E1] hover:text-white'
+                      }`}
+                    >
+                      {isSelected && <Check className="w-3 h-3 stroke-[2.5]" />}
+                      <span>{genre.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Playback & Viewing Preferences */}
+            <div className="space-y-3.5 border-t border-white/10 pt-4">
+              <span className="text-xs font-bold text-white uppercase tracking-wider font-mono flex items-center gap-1.5">
+                <Sliders className="w-3.5 h-3.5 text-[#FFF000]" />
+                <span>Viewing Experience</span>
+              </span>
+
+              {/* Autoplay Next Episode */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl glass-control p-3.5 border border-white/5">
+                <div className="space-y-0.5">
+                  <span className="text-xs font-semibold text-white block">
+                    Autoplay Next Episode
+                  </span>
+                  <span className="text-[11px] text-[#94A3B8] block">
+                    Automatically roll into the next episode when watching TV series.
+                  </span>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={autoplayNextEpisode}
+                    onChange={(e) => {
+                      setAutoplayNextEpisode(e.target.checked);
+                      setPersonalizeSaved(false);
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0050AA]" />
+                </label>
+              </div>
+
+              {/* Subtitle Language Defaults */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="default-subtitles-select"
+                  className="text-xs font-semibold text-[#CBD5E1] flex items-center gap-1.5"
+                >
+                  <Subtitles className="w-3.5 h-3.5 text-[#FFF000]" />
+                  <span>Default Subtitles</span>
+                </label>
+                <select
+                  id="default-subtitles-select"
+                  value={defaultSubtitles}
+                  onChange={(e) => {
+                    setDefaultSubtitles(e.target.value);
+                    setPersonalizeSaved(false);
+                  }}
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control text-xs text-white bg-[#07090F] focus:!border-[#FFF000]/70 focus:outline-none cursor-pointer"
+                >
+                  {SUBTITLE_OPTIONS.map((opt) => (
+                    <option key={opt.code} value={opt.code} className="bg-[#07090F] text-white">
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Error or Success Notice */}
+            {personalizeError && (
+              <p className="flex items-center gap-1.5 text-xs text-red-300" role="alert">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{personalizeError}</span>
+              </p>
+            )}
+            {personalizeSaved && (
+              <p className="flex items-center gap-1.5 text-xs text-emerald-300">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Personalization settings saved!</span>
+              </p>
+            )}
+
+            {/* Save Button */}
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="submit"
+                disabled={savingPersonalize}
+                className="px-6 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#07090F] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 shadow-md shadow-[#FFF000]/10"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{savingPersonalize ? 'Saving...' : 'Save Personalization'}</span>
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB 3: SECURITY & SIGN OUT                                     */}
+        {/* ============================================================== */}
+        {activeTab === 'security' && (
+          <div className="space-y-6">
+            {/* Change Password Form */}
+            <form onSubmit={handleSavePassword} className="space-y-3.5" noValidate>
+              <div className="space-y-1">
+                <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono">
+                  Change Password
+                </h3>
+                <p className="text-xs text-[#94A3B8]">
+                  Ensure your account is protected with a strong, memorable password.
+                </p>
+              </div>
+
               <input
                 type="password"
                 autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Current password"
-                className="w-full px-3.5 py-2 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#07090F]"
               />
               <input
                 type="password"
@@ -356,7 +790,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="New password (6+ characters)"
-                className="w-full px-3.5 py-2 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#07090F]"
               />
               <input
                 type="password"
@@ -364,8 +798,9 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 value={confirmNewPassword}
                 onChange={(e) => setConfirmNewPassword(e.target.value)}
                 placeholder="Confirm new password"
-                className="w-full px-3.5 py-2 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#07090F]"
               />
+
               {passwordError && (
                 <p className="flex items-center gap-1.5 text-xs text-red-300" role="alert">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -375,31 +810,33 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
               {passwordSaved && (
                 <p className="flex items-center gap-1.5 text-xs text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Password updated.</span>
+                  <span>Password updated successfully.</span>
                 </p>
               )}
+
               <button
                 type="submit"
                 disabled={savingPassword}
-                className="px-4 py-2 rounded-xl glass-gold disabled:opacity-60 text-xs font-bold whitespace-nowrap cursor-pointer"
+                className="px-4 py-2.5 rounded-xl glass-gold disabled:opacity-60 text-xs font-bold text-[#07090F] whitespace-nowrap cursor-pointer"
               >
                 {savingPassword ? 'Updating...' : 'Update Password'}
               </button>
             </form>
-          )}
-        </div>
 
-        {/* Sign Out */}
-        <div className="border-t border-white/10 pt-4 flex items-center justify-end">
-          <button
-            type="button"
-            onClick={() => void logout()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl glass-control hover:!border-red-400/60 hover:text-red-200 text-xs font-semibold text-[#E2E8F0] whitespace-nowrap cursor-pointer transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Sign Out</span>
-          </button>
-        </div>
+            {/* Sign Out Section */}
+            <div className="border-t border-white/10 pt-4 flex items-center justify-between">
+              <span className="text-xs text-[#94A3B8]">Sign out of this session</span>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl glass-control hover:!border-red-400/60 hover:text-red-200 text-xs font-semibold text-[#E2E8F0] whitespace-nowrap cursor-pointer transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

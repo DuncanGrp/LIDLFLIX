@@ -18,6 +18,7 @@ interface ProfileAvatarProps {
   profile?: FamilyProfile | null;
   icon?: string;
   color?: string;
+  avatarUrl?: string;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
   className?: string;
 }
@@ -26,11 +27,18 @@ export function ProfileAvatar({
   profile,
   icon,
   color,
+  avatarUrl,
   size = 'md',
   className = '',
 }: ProfileAvatarProps) {
   const activeIcon = icon || profile?.avatarIcon || 'smile';
   const activeColor = color || profile?.avatarColor || '#0050AA';
+  const activeAvatarUrl = avatarUrl !== undefined ? avatarUrl : profile?.avatarUrl;
+  const [imageError, setImageError] = React.useState(false);
+
+  React.useEffect(() => {
+    setImageError(false);
+  }, [activeAvatarUrl]);
 
   const sizeClasses = {
     xs: 'w-6 h-6 rounded-md text-xs',
@@ -84,7 +92,17 @@ export function ProfileAvatar({
       style={{ backgroundColor: activeColor }}
       aria-hidden="true"
     >
-      {renderIcon()}
+      {activeAvatarUrl && !imageError ? (
+        <img
+          src={activeAvatarUrl}
+          alt={profile?.name || 'Profile'}
+          referrerPolicy="no-referrer"
+          onError={() => setImageError(true)}
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        renderIcon()
+      )}
     </div>
   );
 }

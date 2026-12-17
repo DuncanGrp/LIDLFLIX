@@ -19,6 +19,7 @@ import { StreamingAvailabilityBadges } from '../components/StreamingAvailability
 import { WatchTogetherPanel } from '../components/WatchTogetherPanel';
 import { useLibrary } from '../context/LibraryContext';
 import { usePresence } from '../context/PresenceContext';
+import { useProfile } from '../context/ProfileContext';
 import { useWatchParty } from '../context/WatchPartyContext';
 import { recordMediaWatchInFirestore } from '../services/firebaseAdmin';
 import {
@@ -126,6 +127,7 @@ export function WatchPage({
 }: WatchPageProps) {
   const { isInWatchlist, toggleWatchlist, getHistoryEntry, saveWatchProgress } = useLibrary();
   const { setWatchingActivity } = usePresence();
+  const { activeProfile } = useProfile();
   const { room, isHost, playbackSignal, emitHostSync, reactions, sendReaction } =
     useWatchParty();
 
@@ -188,9 +190,26 @@ export function WatchPage({
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
-  const [autoNext, setAutoNext] = useState(true);
+  const [autoNext, setAutoNext] = useState(() => {
+    return activeProfile?.preferences?.autoplayNextEpisode !== undefined
+      ? activeProfile.preferences.autoplayNextEpisode
+      : true;
+  });
   const [playbackRate, setPlaybackRate] = useState(1);
-  const [subtitleLang, setSubtitleLang] = useState(() => readSavedPref(SUBTITLE_STORAGE_KEY, 'off'));
+  const [subtitleLang, setSubtitleLang] = useState(() => {
+    const pref = activeProfile?.preferences?.defaultSubtitles;
+    if (pref) return pref;
+    return readSavedPref(SUBTITLE_STORAGE_KEY, 'off');
+  });
+
+  useEffect(() => {
+    if (activeProfile?.preferences?.autoplayNextEpisode !== undefined) {
+      setAutoNext(activeProfile.preferences.autoplayNextEpisode);
+    }
+    if (activeProfile?.preferences?.defaultSubtitles) {
+      setSubtitleLang(activeProfile.preferences.defaultSubtitles);
+    }
+  }, [activeProfile?.preferences?.autoplayNextEpisode, activeProfile?.preferences?.defaultSubtitles]);
   const [audioLang, setAudioLang] = useState(() => readSavedPref(AUDIO_STORAGE_KEY, 'default'));
   const [autoSkipIntro, setAutoSkipIntro] = useState(
     () => readSavedPref(AUTO_SKIP_STORAGE_KEY, 'false') === 'true'

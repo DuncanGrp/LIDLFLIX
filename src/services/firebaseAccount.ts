@@ -462,6 +462,36 @@ export async function updateFirebaseDisplayName(
   return clean;
 }
 
+export async function updateFirebasePhotoUrl(
+  uid: string,
+  photoUrl: string
+): Promise<string> {
+  const current = auth.currentUser;
+  if (!current || current.uid !== uid) {
+    throw new Error('Please sign in first.');
+  }
+
+  const clean = sanitizePhotoUrl(photoUrl);
+  try {
+    await updateProfile(current, { photoURL: clean || null });
+  } catch {
+    // Continue to Firestore update
+  }
+
+  if (current.emailVerified) {
+    try {
+      await updateDoc(doc(db, 'users', uid), {
+        photoUrl: clean,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
+    }
+  }
+
+  return clean;
+}
+
 export async function changeFirebaseUserPassword(
   currentPassword: string,
   newPassword: string

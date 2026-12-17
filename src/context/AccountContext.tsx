@@ -14,6 +14,7 @@ import {
   requestPasswordReset,
   resendVerificationForCurrentUser,
   updateFirebaseDisplayName,
+  updateFirebasePhotoUrl,
 } from '../services/firebaseAccount';
 import type { AccountUser } from '../types/account';
 
@@ -43,6 +44,7 @@ interface AccountContextValue {
   resendVerificationEmail: () => Promise<void>;
   checkEmailVerification: () => Promise<boolean>;
   updateDisplayName: (displayName: string) => Promise<AccountUser>;
+  updatePhotoUrl: (photoUrl: string) => Promise<AccountUser>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
@@ -219,6 +221,23 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     [user]
   );
 
+  const updatePhotoUrl = useCallback(
+    async (photoUrl: string) => {
+      if (!user) {
+        throw new Error('Please sign in first.');
+      }
+      const nextPhoto = await updateFirebasePhotoUrl(user.uid, photoUrl);
+      const updatedUser: AccountUser = {
+        ...user,
+        photoUrl: nextPhoto || undefined,
+        updatedAtMs: Date.now(),
+      };
+      setUser(updatedUser);
+      return updatedUser;
+    },
+    [user]
+  );
+
   const changePassword = useCallback(
     async (currentPassword: string, newPassword: string) => {
       if (!user) {
@@ -284,6 +303,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         resendVerificationEmail,
         checkEmailVerification,
         updateDisplayName,
+        updatePhotoUrl,
         changePassword,
         logout,
         refreshSession,

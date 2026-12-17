@@ -1,11 +1,14 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAccount } from './AccountContext';
+import type { UserPreferences } from '../types/account';
 
 export interface FamilyProfile {
   id: string;
   name: string;
   avatarColor: string;
   avatarIcon: string;
+  avatarUrl?: string;
+  preferences?: UserPreferences;
   isMain?: boolean;
   createdAt: number;
 }
@@ -57,7 +60,7 @@ interface ProfileContextValue {
   addProfile: (name: string, avatarColor: string, avatarIcon: string) => FamilyProfile | null;
   updateProfile: (
     id: string,
-    updates: Partial<Pick<FamilyProfile, 'name' | 'avatarColor' | 'avatarIcon'>>
+    updates: Partial<Pick<FamilyProfile, 'name' | 'avatarColor' | 'avatarIcon' | 'avatarUrl' | 'preferences'>>
   ) => void;
   deleteProfile: (id: string) => void;
 }
@@ -217,7 +220,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const updateProfile = useCallback(
     (
       id: string,
-      updates: Partial<Pick<FamilyProfile, 'name' | 'avatarColor' | 'avatarIcon'>>
+      updates: Partial<Pick<FamilyProfile, 'name' | 'avatarColor' | 'avatarIcon' | 'avatarUrl' | 'preferences'>>
     ) => {
       setProfiles((prev) => {
         const next = prev.map((p) => {
@@ -227,6 +230,8 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
             name: updates.name !== undefined ? updates.name.trim().slice(0, 24) || p.name : p.name,
             avatarColor: updates.avatarColor ?? p.avatarColor,
             avatarIcon: updates.avatarIcon ?? p.avatarIcon,
+            avatarUrl: updates.avatarUrl !== undefined ? (updates.avatarUrl || undefined) : p.avatarUrl,
+            preferences: updates.preferences !== undefined ? { ...(p.preferences || { favoriteGenres: [], autoplayNextEpisode: true, defaultSubtitles: 'off' }), ...updates.preferences } : p.preferences,
           };
         });
         try {

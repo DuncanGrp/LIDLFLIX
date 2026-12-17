@@ -1,11 +1,19 @@
 import type { HistoryRecord, WatchlistRecord } from './tmdb';
 
+export interface UserPreferences {
+  favoriteGenres: number[];
+  autoplayNextEpisode: boolean;
+  defaultSubtitles: string;
+}
+
 export interface AccountUser {
   id: string;
   uid: string;
   email: string;
   username: string;
   displayName: string;
+  photoUrl?: string;
+  preferences?: UserPreferences;
   verified: boolean;
   suspended?: boolean;
   emailVerified: boolean;

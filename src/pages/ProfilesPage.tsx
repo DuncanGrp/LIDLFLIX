@@ -1,10 +1,14 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  Camera,
   Check,
   Edit2,
+  Link as LinkIcon,
+  Loader2,
   Pencil,
   Plus,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { ProfileAvatar } from '../components/ProfileAvatar';
@@ -15,6 +19,7 @@ import {
   PROFILE_ICONS,
   useProfile,
 } from '../context/ProfileContext';
+import { processAvatarFile } from '../utils/avatarUtils';
 
 interface ProfilesPageProps {
   onSelectProfile: (profile: FamilyProfile) => void;
@@ -33,7 +38,12 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
   const [formName, setFormName] = useState('');
   const [formColor, setFormColor] = useState<string>(PROFILE_COLORS[0]);
   const [formIcon, setFormIcon] = useState<string>('smile');
+  const [formAvatarUrl, setFormAvatarUrl] = useState<string>('');
+  const [showUrlField, setShowUrlField] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [formError, setFormError] = useState('');
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const openAddModal = () => {
     if (!canAddProfile) return;
@@ -41,6 +51,8 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
     setFormName('');
     setFormColor(defaultColor);
     setFormIcon('smile');
+    setFormAvatarUrl('');
+    setShowUrlField(false);
     setFormError('');
     setIsCreating(true);
     setEditingProfile(null);
@@ -50,6 +62,8 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
     setFormName(profile.name);
     setFormColor(profile.avatarColor);
     setFormIcon(profile.avatarIcon);
+    setFormAvatarUrl(profile.avatarUrl || '');
+    setShowUrlField(Boolean(profile.avatarUrl && profile.avatarUrl.startsWith('https://')));
     setFormError('');
     setEditingProfile(profile);
     setIsCreating(false);
@@ -58,7 +72,29 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
   const handleCloseModal = () => {
     setIsCreating(false);
     setEditingProfile(null);
+    setFormAvatarUrl('');
+    setShowUrlField(false);
     setFormError('');
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingPhoto(true);
+    setFormError('');
+    try {
+      const dataUrl = await processAvatarFile(file);
+      setFormAvatarUrl(dataUrl);
+      setShowUrlField(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Failed to process avatar image.');
+    } finally {
+      setUploadingPhoto(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
   };
 
   const handleSaveModal = (e: React.FormEvent) => {
@@ -76,6 +112,9 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
     if (isCreating) {
       const created = addProfile(trimmed, formColor, formIcon);
       if (created) {
+        if (formAvatarUrl.trim()) {
+          updateProfile(created.id, { avatarUrl: formAvatarUrl.trim() });
+        }
         handleCloseModal();
       } else {
         setFormError(`Maximum limit of ${MAX_FAMILY_PROFILES} family profiles reached.`);
@@ -85,6 +124,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
         name: trimmed,
         avatarColor: formColor,
         avatarIcon: formIcon,
+        avatarUrl: formAvatarUrl.trim() || undefined,
       });
       handleCloseModal();
     }
@@ -291,8 +331,76 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
             </div>
 
             {/* Avatar Live Preview */}
-            <div className="flex items-center justify-center py-2">
-              <ProfileAvatar icon={formIcon} color={formColor} size="xl" />
+            <div className="flex flex-col items-center justify-center py-2 gap-3">
+              <ProfileAvatar icon={formIcon} color={formColor} avatarUrl={formAvatarUrl} size="xl" />
+
+              {/* Photo Upload / URL Controls */}
+              <div className="flex items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="hidden"
+                  id="profile-avatar-file-input"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadingPhoto}
+                  className="px-3 py-1.5 rounded-xl glass-control hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 text-[#CBD5E1] cursor-pointer"
+                >
+                  {uploadingPhoto ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FFF000]" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5 text-[#FFF000]" />
+                  )}
+                  <span>Upload Photo</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowUrlField((prev) => !prev)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                    showUrlField
+                      ? 'glass-cobalt border-[#FFF000] text-white'
+                      : 'glass-control text-[#CBD5E1] hover:text-white'
+                  }`}
+                >
+                  <LinkIcon className="w-3.5 h-3.5 text-[#FFF000]" />
+                  <span>Image URL</span>
+                </button>
+
+                {formAvatarUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormAvatarUrl('');
+                      setShowUrlField(false);
+                    }}
+                    className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-red-400 hover:text-red-300 glass-control inline-flex items-center gap-1 cursor-pointer"
+                    title="Remove custom photo and use icon"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Reset</span>
+                  </button>
+                )}
+              </div>
+
+              {showUrlField && (
+                <div className="w-full space-y-1">
+                  <input
+                    type="url"
+                    value={formAvatarUrl.startsWith('data:') ? '' : formAvatarUrl}
+                    onChange={(e) => setFormAvatarUrl(e.target.value.trim())}
+                    placeholder="https://example.com/avatar.jpg"
+                    className="w-full px-3 py-2 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-white text-xs"
+                  />
+                  <p className="text-[11px] text-[#94A3B8]">
+                    Paste any public image link (HTTPS).
+                  </p>
+                </div>
+              )}
             </div>
 
             <form onSubmit={handleSaveModal} className="space-y-5">
