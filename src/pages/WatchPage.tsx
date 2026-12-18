@@ -20,6 +20,7 @@ import { WatchTogetherPanel } from '../components/WatchTogetherPanel';
 import { useLibrary } from '../context/LibraryContext';
 import { usePresence } from '../context/PresenceContext';
 import { useProfile } from '../context/ProfileContext';
+import { useSiteConfig } from '../context/SiteConfigContext';
 import { useWatchParty } from '../context/WatchPartyContext';
 import { recordMediaWatchInFirestore } from '../services/firebaseAdmin';
 import {
@@ -30,6 +31,7 @@ import {
   getTmdbStillUrl,
   getTvDetails,
   getTvSeasonDetails,
+  resolveApiBase,
   SkipSegment,
 } from '../services/tmdb';
 import {
@@ -151,6 +153,7 @@ export function WatchPage({
   const { isInWatchlist, toggleWatchlist, getHistoryEntry, saveWatchProgress } = useLibrary();
   const { setWatchingActivity } = usePresence();
   const { activeProfile } = useProfile();
+  const { isBackupPlayerEnabled } = useSiteConfig();
   const { room, isHost, playbackSignal, emitHostSync, reactions, sendReaction } =
     useWatchParty();
 
@@ -192,6 +195,12 @@ export function WatchPage({
   const selectedServerMeta = useMemo(
     () => getCineSrcServerById(selectedCineSrcServer, cineSrcServers),
     [cineSrcServers, selectedCineSrcServer]
+  );
+  const isUsingBackupPlayer = isBackupPlayerEnabled(
+    iframeTarget.mediaType,
+    iframeTarget.tmdbId,
+    iframeTarget.mediaType === 'tv' ? iframeTarget.season : 0,
+    iframeTarget.mediaType === 'tv' ? iframeTarget.episode : 0
   );
 
   useEffect(() => {
@@ -296,6 +305,19 @@ export function WatchPage({
   ]);
 
   const iframeSrc = useMemo(() => {
+    if (isUsingBackupPlayer) {
+      const base = resolveApiBase();
+      const params = new URLSearchParams({
+        mediaType: iframeTarget.mediaType,
+        tmdbId: String(iframeTarget.tmdbId),
+        r: String(iframeTarget.reloadNonce),
+      });
+      if (iframeTarget.mediaType === 'tv') {
+        params.set('season', String(iframeTarget.season));
+        params.set('episode', String(iframeTarget.episode));
+      }
+      return `${base}/api/backup-player/embed?${params.toString()}`;
+    }
     const embedOpts = {
       startTimeSeconds: initialSeekSeconds,
       preferredServerId: selectedCineSrcServer,
@@ -313,7 +335,25 @@ export function WatchPage({
       );
     }
     return buildCineSrcMovieUrl(iframeTarget.tmdbId, embedOpts);
-  }, [audioLang, iframeTarget, initialSeekSeconds, selectedCineSrcServer, subtitleLang]);
+  }, [
+    audioLang,
+    iframeTarget,
+    initialSeekSeconds,
+    isUsingBackupPlayer,
+    selectedCineSrcServer,
+    subtitleLang,
+  ]);
+
+  const prevBackupModeRef = useRef(isUsingBackupPlayer);
+  useEffect(() => {
+    if (prevBackupModeRef.current !== isUsingBackupPlayer) {
+      prevBackupModeRef.current = isUsingBackupPlayer;
+      setPlayerReady(false);
+      setPlayerError(null);
+      setIsPlaying(false);
+      setIsSeeking(false);
+    }
+  }, [isUsingBackupPlayer]);
 
   const suppressIframeSyncRef = useRef<{ season: number; episode: number } | null>(null);
   const prevMediaTargetRef = useRef({ mediaType, tmdbId, season, episode });
@@ -719,6 +759,7 @@ export function WatchPage({
   // Apply incoming host playback updates to guest CineSRC iframe
   const applyRemoteStateToIframe = useCallback(
     (targetPlaying: boolean, targetSeconds: number, forceSeek: boolean) => {
+      if (isUsingBackupPlayer) return;
       applyingRemoteSyncUntilRef.current = Date.now() + 1400;
       const drift = Math.abs(currentTimeRef.current - targetSeconds);
       if (forceSeek || drift > 2.5) {
@@ -730,7 +771,7 @@ export function WatchPage({
       setIsPlaying(targetPlaying);
       sendCineSrcCommand(iframeRef.current, targetPlaying ? 'play' : 'pause');
     },
-    []
+    [isUsingBackupPlayer]
   );
 
   const lastSyncedRoomCodeRef = useRef<string | null>(null);
@@ -780,7 +821,7 @@ export function WatchPage({
 
   const handleGuestTapToPlay = useCallback(() => {
     setGuestNeedsGesture(false);
-    if (!room) return;
+    if (!room || isUsingBackupPlayer) return;
     const elapsed = room.isPlaying ? Math.max(0, (Date.now() - room.updatedAtMs) / 1000) : 0;
     const liveTarget = Math.max(0, Math.floor(room.playbackSeconds + elapsed));
     currentTimeRef.current = liveTarget;
@@ -789,7 +830,7 @@ export function WatchPage({
     setIsPlaying(true);
     sendCineSrcCommand(iframeRef.current, 'seek', [liveTarget]);
     sendCineSrcCommand(iframeRef.current, 'play');
-  }, [room]);
+  }, [isUsingBackupPlayer, room]);
 
   useEffect(() => {
     if (!playbackSignal || isHost) return;
@@ -839,6 +880,7 @@ export function WatchPage({
 
   // Official CineSRC postMessage Event Listener (origin verified)
   useEffect(() => {
+    if (isUsingBackupPlayer) return;
     const handleMessage = (event: MessageEvent) => {
       if (event.origin !== CINESRC_ORIGIN) return;
       const parsed = parseCineSrcMessage(event);
@@ -1048,10 +1090,10 @@ export function WatchPage({
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [applyRemoteStateToIframe, mediaType, tmdbId, onChangeWatchTarget]);
+  }, [applyRemoteStateToIframe, isUsingBackupPlayer, mediaType, tmdbId, onChangeWatchTarget]);
 
   const handleTogglePlayPause = useCallback(() => {
-    if (room && !isHost) return;
+    if ((room && !isHost) || isUsingBackupPlayer) return;
     const nextPlaying = !isPlaying;
     setIsPlaying(nextPlaying);
     sendCineSrcCommand(iframeRef.current, nextPlaying ? 'play' : 'pause');
@@ -1062,11 +1104,11 @@ export function WatchPage({
         playbackSeconds: currentTimeRef.current,
       });
     }
-  }, [emitHostSync, isHost, isPlaying, room]);
+  }, [emitHostSync, isHost, isPlaying, isUsingBackupPlayer, room]);
 
   const handleSeekTo = useCallback(
     (nextSeconds: number) => {
-      if (room && !isHost) return;
+      if ((room && !isHost) || isUsingBackupPlayer) return;
       const clamped = Math.max(0, Math.min(duration || nextSeconds, nextSeconds));
       currentTimeRef.current = clamped;
       setCurrentTime(clamped);
@@ -1079,7 +1121,7 @@ export function WatchPage({
         });
       }
     },
-    [duration, emitHostSync, isHost, isPlaying, room]
+    [duration, emitHostSync, isHost, isPlaying, isUsingBackupPlayer, room]
   );
 
   // Load intro/recap/outro skip timestamps whenever title or episode changes
@@ -1184,11 +1226,15 @@ export function WatchPage({
     applyRemoteStateToIframe(room.isPlaying, room.playbackSeconds + elapsed, true);
   }, [applyRemoteStateToIframe, room]);
 
-  const handleVolumeChange = useCallback((nextVol: number) => {
-    setVolume(nextVol);
-    setMuted(nextVol === 0);
-    sendCineSrcCommand(iframeRef.current, 'setVolume', [nextVol]);
-  }, []);
+  const handleVolumeChange = useCallback(
+    (nextVol: number) => {
+      if (isUsingBackupPlayer) return;
+      setVolume(nextVol);
+      setMuted(nextVol === 0);
+      sendCineSrcCommand(iframeRef.current, 'setVolume', [nextVol]);
+    },
+    [isUsingBackupPlayer]
+  );
 
   const handleToggleMute = useCallback(() => {
     const nextVol = muted || volume === 0 ? 1 : 0;
@@ -1249,6 +1295,8 @@ export function WatchPage({
         return;
       }
 
+      if (isUsingBackupPlayer) return;
+
       if (e.key === ' ' || e.key.toLowerCase() === 'k') {
         e.preventDefault();
         handleTogglePlayPause();
@@ -1271,6 +1319,7 @@ export function WatchPage({
     handleSeekTo,
     handleToggleMute,
     handleTogglePlayPause,
+    isUsingBackupPlayer,
   ]);
 
   const handleSelectSubtitle = useCallback((nextLang: string) => {
@@ -1291,10 +1340,14 @@ export function WatchPage({
     setIframeTarget((prev) => ({ ...prev, reloadNonce: prev.reloadNonce + 1 }));
   }, []);
 
-  const handleChangePlaybackRate = useCallback((rate: number) => {
-    setPlaybackRate(rate);
-    sendCineSrcCommand(iframeRef.current, 'setPlaybackRate', [rate]);
-  }, []);
+  const handleChangePlaybackRate = useCallback(
+    (rate: number) => {
+      if (isUsingBackupPlayer) return;
+      setPlaybackRate(rate);
+      sendCineSrcCommand(iframeRef.current, 'setPlaybackRate', [rate]);
+    },
+    [isUsingBackupPlayer]
+  );
 
   const handleRetryPlayer = () => {
     setPlayerError(null);
@@ -1400,7 +1453,7 @@ export function WatchPage({
               <div className="absolute inset-0 z-20 bg-[#05070E]/85 backdrop-blur-md flex flex-col items-center justify-center gap-3 pointer-events-none">
                 <div className="w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
                 <p className="text-xs font-mono text-[#CBD5E1]">
-                  Connecting to CineSRC ({selectedServerMeta.name})...
+                  Loading video player...
                 </p>
               </div>
             )}
@@ -1421,22 +1474,24 @@ export function WatchPage({
                     <RotateCw className="w-3.5 h-3.5" />
                     <span>Retry Stream</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleSelectCineSrcServer(
-                        getNextCineSrcServerId(
-                          selectedCineSrcServer === 'auto' && activeCineSrcSourceId
-                            ? activeCineSrcSourceId
-                            : selectedCineSrcServer,
-                          cineSrcServers
+                  {!isUsingBackupPlayer && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSelectCineSrcServer(
+                          getNextCineSrcServerId(
+                            selectedCineSrcServer === 'auto' && activeCineSrcSourceId
+                              ? activeCineSrcSourceId
+                              : selectedCineSrcServer,
+                            cineSrcServers
+                          )
                         )
-                      )
-                    }
-                    className="px-4 py-2 rounded-xl glass-cobalt text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-                  >
-                    Try Next Server
-                  </button>
+                      }
+                      className="px-4 py-2 rounded-xl glass-cobalt text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                    >
+                      Try Next Server
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setShowReportModal(true)}
@@ -1450,12 +1505,14 @@ export function WatchPage({
             )}
 
             <iframe
-              key={`${selectedCineSrcServer}_${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
+              key={`${isUsingBackupPlayer ? 'backup' : selectedCineSrcServer}_${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
               ref={iframeRef}
               src={iframeSrc}
               title={`Lidlflix Player — ${activeTitle}`}
               className={`w-full h-full border-0 ${
-                streamMenuUnlocked ? 'pointer-events-auto' : 'pointer-events-none select-none'
+                isUsingBackupPlayer || streamMenuUnlocked
+                  ? 'pointer-events-auto'
+                  : 'pointer-events-none select-none'
               }`}
               allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
               allowFullScreen
@@ -1463,59 +1520,61 @@ export function WatchPage({
               onLoad={() => setPlayerReady(true)}
             />
 
-            <LidlflixPlayerControls
-              title={activeTitle}
-              subtitle={
-                mediaType === 'tv'
-                  ? `S${String(displayEpisodeMeta.season).padStart(2, '0')}E${String(displayEpisodeMeta.episode).padStart(2, '0')}${
-                      activeEpisodeObj?.name ? ` · ${activeEpisodeObj.name}` : ''
-                    }`
-                  : activeYear || undefined
-              }
-              isPlaying={isPlaying}
-              isSeeking={isSeeking}
-              currentTime={currentTime}
-              duration={duration > 0 ? duration : fallbackDuration}
-              volume={volume}
-              muted={muted}
-              isFullscreen={isFullscreen}
-              controlsLocked={Boolean(room && !isHost)}
-              hideCenterPlay={!playerReady || Boolean(playerError)}
-              onTogglePlayPause={handleTogglePlayPause}
-              onSeekTo={handleSeekTo}
-              onVolumeChange={handleVolumeChange}
-              onToggleMute={handleToggleMute}
-              onToggleFullscreen={handleFullscreen}
-              subtitleOptions={SUBTITLE_OPTIONS}
-              selectedSubtitleId={subtitleLang}
-              onSelectSubtitle={handleSelectSubtitle}
-              audioOptions={AUDIO_OPTIONS}
-              selectedAudioId={audioLang}
-              onSelectAudio={handleSelectAudio}
-              playbackRate={playbackRate}
-              onChangePlaybackRate={handleChangePlaybackRate}
-              streamMenuUnlocked={streamMenuUnlocked}
-              onToggleStreamMenu={() => setStreamMenuUnlocked((prev) => !prev)}
-              activeSkipSegment={activeSkipSegment}
-              introMarker={introMarker}
-              onSkipSegment={handleSkipSegment}
-              onDismissSkipSegment={handleDismissSkipSegment}
-              autoSkipIntro={autoSkipIntro}
-              onToggleAutoSkipIntro={handleToggleAutoSkipIntro}
-              showEpisodeControls={mediaType === 'tv'}
-              autoNext={autoNext}
-              onToggleAutoNext={setAutoNext}
-              hasPrevEpisode={Boolean(prevEpisodeTarget)}
-              hasNextEpisode={Boolean(nextEpisodeTarget)}
-              onPrevEpisode={() =>
-                prevEpisodeTarget &&
-                handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode)
-              }
-              onNextEpisode={() =>
-                nextEpisodeTarget &&
-                handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
-              }
-            />
+            {!isUsingBackupPlayer && (
+              <LidlflixPlayerControls
+                title={activeTitle}
+                subtitle={
+                  mediaType === 'tv'
+                    ? `S${String(displayEpisodeMeta.season).padStart(2, '0')}E${String(displayEpisodeMeta.episode).padStart(2, '0')}${
+                        activeEpisodeObj?.name ? ` · ${activeEpisodeObj.name}` : ''
+                      }`
+                    : activeYear || undefined
+                }
+                isPlaying={isPlaying}
+                isSeeking={isSeeking}
+                currentTime={currentTime}
+                duration={duration > 0 ? duration : fallbackDuration}
+                volume={volume}
+                muted={muted}
+                isFullscreen={isFullscreen}
+                controlsLocked={Boolean(room && !isHost)}
+                hideCenterPlay={!playerReady || Boolean(playerError)}
+                onTogglePlayPause={handleTogglePlayPause}
+                onSeekTo={handleSeekTo}
+                onVolumeChange={handleVolumeChange}
+                onToggleMute={handleToggleMute}
+                onToggleFullscreen={handleFullscreen}
+                subtitleOptions={SUBTITLE_OPTIONS}
+                selectedSubtitleId={subtitleLang}
+                onSelectSubtitle={handleSelectSubtitle}
+                audioOptions={AUDIO_OPTIONS}
+                selectedAudioId={audioLang}
+                onSelectAudio={handleSelectAudio}
+                playbackRate={playbackRate}
+                onChangePlaybackRate={handleChangePlaybackRate}
+                streamMenuUnlocked={streamMenuUnlocked}
+                onToggleStreamMenu={() => setStreamMenuUnlocked((prev) => !prev)}
+                activeSkipSegment={activeSkipSegment}
+                introMarker={introMarker}
+                onSkipSegment={handleSkipSegment}
+                onDismissSkipSegment={handleDismissSkipSegment}
+                autoSkipIntro={autoSkipIntro}
+                onToggleAutoSkipIntro={handleToggleAutoSkipIntro}
+                showEpisodeControls={mediaType === 'tv'}
+                autoNext={autoNext}
+                onToggleAutoNext={setAutoNext}
+                hasPrevEpisode={Boolean(prevEpisodeTarget)}
+                hasNextEpisode={Boolean(nextEpisodeTarget)}
+                onPrevEpisode={() =>
+                  prevEpisodeTarget &&
+                  handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode)
+                }
+                onNextEpisode={() =>
+                  nextEpisodeTarget &&
+                  handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
+                }
+              />
+            )}
 
             {/* Sync Status Banner */}
             {syncBanner && (
@@ -1547,7 +1606,7 @@ export function WatchPage({
             )}
 
             {/* Tap to Play & Sync Overlay (Unlocks Autoplay Without Refresh) */}
-            {guestNeedsGesture && room && !isHost && (
+            {!isUsingBackupPlayer && guestNeedsGesture && room && !isHost && (
               <div
                 className="absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-3.5 cursor-pointer select-none"
                 onClick={handleGuestTapToPlay}
@@ -1567,30 +1626,89 @@ export function WatchPage({
             )}
           </div>
 
-          {/* CineSRC Server Switcher & Quick Controls Bar Under Player */}
-          <ServerSelector
-            servers={cineSrcServers}
-            selectedServerId={selectedCineSrcServer}
-            activeSourceId={activeCineSrcSourceId}
-            streamMenuUnlocked={streamMenuUnlocked}
-            onToggleStreamMenu={() => setStreamMenuUnlocked((prev) => !prev)}
-            onSelectServer={handleSelectCineSrcServer}
-            onReloadStream={handleRetryPlayer}
-            isFullscreen={isFullscreen}
-            onToggleFullscreen={handleFullscreen}
-            isTv={mediaType === 'tv'}
-            hasPrevEpisode={Boolean(prevEpisodeTarget)}
-            hasNextEpisode={Boolean(nextEpisodeTarget)}
-            onPrevEpisode={() =>
-              prevEpisodeTarget &&
-              handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode)
-            }
-            onNextEpisode={() =>
-              nextEpisodeTarget &&
-              handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
-            }
-            onReportStream={() => setShowReportModal(true)}
-          />
+          {/* Server Switcher & Quick Controls Bar Under Player */}
+          {!isUsingBackupPlayer ? (
+            <ServerSelector
+              servers={cineSrcServers}
+              selectedServerId={selectedCineSrcServer}
+              activeSourceId={activeCineSrcSourceId}
+              streamMenuUnlocked={streamMenuUnlocked}
+              onToggleStreamMenu={() => setStreamMenuUnlocked((prev) => !prev)}
+              onSelectServer={handleSelectCineSrcServer}
+              onReloadStream={handleRetryPlayer}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={handleFullscreen}
+              isTv={mediaType === 'tv'}
+              hasPrevEpisode={Boolean(prevEpisodeTarget)}
+              hasNextEpisode={Boolean(nextEpisodeTarget)}
+              onPrevEpisode={() =>
+                prevEpisodeTarget &&
+                handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode)
+              }
+              onNextEpisode={() =>
+                nextEpisodeTarget &&
+                handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
+              }
+              onReportStream={() => setShowReportModal(true)}
+            />
+          ) : (
+            <div className="rounded-2xl glass-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                {mediaType === 'tv' && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={!prevEpisodeTarget}
+                      onClick={() =>
+                        prevEpisodeTarget &&
+                        handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode)
+                      }
+                      className="px-3 py-1.5 rounded-xl glass-control text-xs font-semibold text-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Previous Ep
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!nextEpisodeTarget}
+                      onClick={() =>
+                        nextEpisodeTarget &&
+                        handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
+                      }
+                      className="px-3 py-1.5 rounded-xl glass-control text-xs font-semibold text-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Next Ep
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleRetryPlayer}
+                  className="px-3 py-1.5 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Reload</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFullscreen}
+                  className="px-3 py-1.5 rounded-xl glass-control text-xs font-semibold text-white cursor-pointer"
+                >
+                  {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReportModal(true)}
+                  className="px-3 py-1.5 rounded-xl glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Report Stream</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Mobile Watch Together Action Bar */}
           {room && (
@@ -1871,7 +1989,11 @@ export function WatchPage({
         title={activeTitle}
         seasonNumber={mediaType === 'tv' ? displayEpisodeMeta.season : 0}
         episodeNumber={mediaType === 'tv' ? displayEpisodeMeta.episode : 0}
-        serverId={activeCineSrcSourceId || selectedCineSrcServer}
+        serverId={
+          isUsingBackupPlayer
+            ? 'backup-player'
+            : activeCineSrcSourceId || selectedCineSrcServer
+        }
       />
     </div>
   );

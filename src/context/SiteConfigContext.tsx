@@ -1,13 +1,15 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { collection, doc, limit, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
 import {
   DEFAULT_SITE_CONFIG,
   fetchFeaturedFilmsFromFirestore,
+  mapBackupPlayerOverrideDoc,
   mapSiteConfigDoc,
 } from '../services/firebaseAdmin';
-import type { FeaturedFilmItem, SiteConfig } from '../types/admin';
-import type { TmdbMediaSummary } from '../types/tmdb';
+import { buildBackupOverrideId } from '../types/admin';
+import type { BackupPlayerOverride, FeaturedFilmItem, SiteConfig } from '../types/admin';
+import type { MediaKind, TmdbMediaSummary } from '../types/tmdb';
 
 function hashCustomId(customId: string): number {
   let hash = 2166136261;
@@ -44,6 +46,14 @@ interface SiteConfigContextValue {
   featuredFilms: FeaturedFilmItem[];
   featuredFilmsLoaded: boolean;
   refreshFeaturedFilms: () => Promise<void>;
+  backupOverrides: BackupPlayerOverride[];
+  backupOverridesMap: Record<string, BackupPlayerOverride>;
+  isBackupPlayerEnabled: (
+    mediaType: MediaKind,
+    tmdbId: number,
+    season?: number,
+    episode?: number
+  ) => boolean;
 }
 
 const SiteConfigContext = createContext<SiteConfigContextValue | null>(null);
@@ -53,6 +63,7 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   const [siteConfigLoaded, setSiteConfigLoaded] = useState(false);
   const [featuredFilms, setFeaturedFilms] = useState<FeaturedFilmItem[]>([]);
   const [featuredFilmsLoaded, setFeaturedFilmsLoaded] = useState(false);
+  const [backupOverrides, setBackupOverrides] = useState<BackupPlayerOverride[]>([]);
 
   useEffect(() => {
     const unsubscribe = onSnapshot(
@@ -71,6 +82,44 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
     );
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    const q = query(
+      collection(db, 'backupPlayerOverrides'),
+      where('mediaType', 'in', ['movie', 'tv']),
+      limit(500)
+    );
+    const unsubscribe = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => mapBackupPlayerOverrideDoc(d.id, d.data() as Record<string, unknown>))
+          .sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+        setBackupOverrides(list);
+      },
+      () => {
+        // Non-fatal: keep CineSRC default if overrides listener fails
+      }
+    );
+    return () => unsubscribe();
+  }, []);
+
+  const backupOverridesMap = useMemo(() => {
+    const map: Record<string, BackupPlayerOverride> = {};
+    for (const item of backupOverrides) {
+      map[item.id] = item;
+    }
+    return map;
+  }, [backupOverrides]);
+
+  const isBackupPlayerEnabled = useCallback(
+    (mediaType: MediaKind, tmdbId: number, season = 0, episode = 0): boolean => {
+      if (!Number.isFinite(tmdbId) || tmdbId < 1) return false;
+      const key = buildBackupOverrideId(mediaType, tmdbId, season, episode);
+      return Boolean(backupOverridesMap[key]?.enabled);
+    },
+    [backupOverridesMap]
+  );
 
   const refreshFeaturedFilms = useCallback(async () => {
     try {
@@ -95,6 +144,9 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
         featuredFilms,
         featuredFilmsLoaded,
         refreshFeaturedFilms,
+        backupOverrides,
+        backupOverridesMap,
+        isBackupPlayerEnabled,
       }}
     >
       {children}

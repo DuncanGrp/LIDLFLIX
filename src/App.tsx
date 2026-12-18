@@ -720,7 +720,7 @@ function LidlflixRouterShell() {
         <div className="apple-glass-backdrop" aria-hidden="true" />
         <div className="relative z-10 flex-1 flex flex-col">
           <AdminPage
-            onWatchCatalog={(kind, id) => handleWatch(kind, id)}
+            onWatchCatalog={(kind, id, season, episode) => handleWatch(kind, id, season, episode)}
             onSelectCatalogDetails={handleSelectDetails}
             onWatchCustom={(customId) => navigate({ view: 'watch-custom', customId })}
             onBackToSite={() => navigate({ view: 'browse' })}

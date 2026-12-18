@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Ban,
+  BarChart3,
   Check,
   CheckCircle2,
   Copy,
@@ -20,6 +21,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Server,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -30,6 +32,8 @@ import {
 } from 'lucide-react';
 import { sendEmailVerification } from 'firebase/auth';
 import { VerifiedBadge } from '../components/VerifiedBadge';
+import { AdminBackupPlayerTab } from '../components/admin/AdminBackupPlayerTab';
+import { AdminChartsAnalyticsTab } from '../components/admin/AdminChartsAnalyticsTab';
 import { AdminFeaturedFilmsTab } from '../components/admin/AdminFeaturedFilmsTab';
 import { AdminLiveAnalyticsTab } from '../components/admin/AdminLiveAnalyticsTab';
 import { AdminMaintenanceTab } from '../components/admin/AdminMaintenanceTab';
@@ -54,6 +58,7 @@ import {
   fetchTopWatchedMediaFromFirestore,
   fetchTotalRegisteredUsersCount,
   registerBootstrapAdminWithEmail,
+  saveBackupPlayerOverrideInFirestore,
   saveSiteConfigInFirestore,
   signInAdminWithEmail,
   signInAdminWithGoogle,
@@ -83,11 +88,12 @@ import type {
   SiteConfig,
   StreamReportItem,
   StreamReportStatus,
+  TelemetrySnapshot,
 } from '../types/admin';
 import type { MediaKind, TmdbGenre, TmdbMediaSummary } from '../types/tmdb';
 
 interface AdminPageProps {
-  onWatchCatalog: (mediaType: MediaKind, tmdbId: number) => void;
+  onWatchCatalog: (mediaType: MediaKind, tmdbId: number, season?: number, episode?: number) => void;
   onSelectCatalogDetails: (mediaType: MediaKind, tmdbId: number) => void;
   onWatchCustom: (customId: string) => void;
   onBackToSite: () => void;
@@ -96,7 +102,9 @@ interface AdminPageProps {
 type AdminTab =
   | 'overview'
   | 'analytics'
+  | 'charts'
   | 'reports'
+  | 'backup'
   | 'featured'
   | 'site'
   | 'maintenance'
@@ -158,7 +166,13 @@ export function AdminPage({
     refreshCustomCatalog,
   } = useAdmin();
 
-  const { siteConfig, featuredFilms, refreshFeaturedFilms } = useSiteConfig();
+  const {
+    siteConfig,
+    featuredFilms,
+    refreshFeaturedFilms,
+    backupOverrides,
+    backupOverridesMap,
+  } = useSiteConfig();
 
   // Firebase Admin auth gate state
   const [emailInput, setEmailInput] = useState(ADMIN_BOOTSTRAP_EMAIL);
@@ -184,6 +198,7 @@ export function AdminPage({
 
   // Live Telemetry & Analytics state
   const [liveTelemetry, setLiveTelemetry] = useState<AdminLiveTelemetryResponse | null>(null);
+  const [telemetryHistory, setTelemetryHistory] = useState<TelemetrySnapshot[]>([]);
   const [telemetryLoading, setTelemetryLoading] = useState(false);
   const [autoRefreshTelemetry, setAutoRefreshTelemetry] = useState(true);
   const [topMovies, setTopMovies] = useState<MediaWatchStatItem[]>([]);
@@ -234,6 +249,19 @@ export function AdminPage({
     try {
       const data = await fetchAdminLiveTelemetry();
       setLiveTelemetry(data);
+      const ts = data.serverTimeMs || Date.now();
+      const snap: TelemetrySnapshot = {
+        timestampMs: ts,
+        timeLabel: new Date(ts).toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }),
+        activeViewers: data.activeViewersCount,
+        activeStreaming: data.activeWatchingCount,
+        activeRooms: data.activeRooms.length,
+      };
+      setTelemetryHistory((prev) => [...prev, snap].slice(-24));
     } catch {
       // Non-fatal if server restarted mid-poll
     } finally {
@@ -743,6 +771,36 @@ export function AdminPage({
     }
   };
 
+  const handleToggleBackupFromReport = async (
+    report: StreamReportItem,
+    nextEnabled: boolean
+  ) => {
+    setActionError('');
+    try {
+      await saveBackupPlayerOverrideInFirestore({
+        mediaType: report.mediaType,
+        tmdbId: report.tmdbId,
+        seasonNumber: report.mediaType === 'tv' ? report.seasonNumber : 0,
+        episodeNumber: report.mediaType === 'tv' ? report.episodeNumber : 0,
+        title: report.title,
+        posterPath: '',
+        enabled: nextEnabled,
+        note: report.errorSummary.slice(0, 240),
+      });
+      const epTag =
+        report.mediaType === 'tv'
+          ? ` S${String(report.seasonNumber).padStart(2, '0')}E${String(report.episodeNumber).padStart(2, '0')}`
+          : '';
+      setActionBanner(
+        nextEnabled
+          ? `Backup player enabled for "${report.title}"${epTag}.`
+          : `Backup player disabled for "${report.title}"${epTag} (reverted to primary player).`
+      );
+    } catch (err) {
+      handleAuthError(err);
+    }
+  };
+
   const handleAddFeaturedFilm = async (input: {
     mediaType: 'movie' | 'tv';
     tmdbId: number;
@@ -861,19 +919,23 @@ export function AdminPage({
       ? 'Overview'
       : activeTab === 'analytics'
         ? 'Live Viewers & Popular Titles'
-        : activeTab === 'reports'
-          ? 'Failed Stream Reports'
-          : activeTab === 'featured'
-            ? 'Homepage Featured Films'
-            : activeTab === 'site'
-              ? 'Site & Announcements'
-              : activeTab === 'maintenance'
-                ? 'Scheduled Maintenance & Downtime'
-                : activeTab === 'inbox'
-                  ? 'Requests & Feedback'
-                  : activeTab === 'catalog'
-                    ? 'Movies & TV Manager'
-                    : 'User Accounts';
+        : activeTab === 'charts'
+          ? 'Analytics & Charts'
+          : activeTab === 'reports'
+            ? 'Failed Stream Reports'
+            : activeTab === 'backup'
+              ? 'Backup Player Overrides'
+              : activeTab === 'featured'
+                ? 'Homepage Featured Films'
+                : activeTab === 'site'
+                  ? 'Site & Announcements'
+                  : activeTab === 'maintenance'
+                    ? 'Scheduled Maintenance & Downtime'
+                    : activeTab === 'inbox'
+                      ? 'Requests & Feedback'
+                      : activeTab === 'catalog'
+                        ? 'Movies & TV Manager'
+                        : 'User Accounts';
 
   // Locked View (Private Hidden Dashboard Sign-In via Firebase Auth)
   if (!isAdminAuthenticated) {
@@ -1135,7 +1197,18 @@ export function AdminPage({
       icon: Activity,
       count: liveTelemetry?.activeViewersCount,
     },
+    {
+      id: 'charts',
+      label: 'Analytics Charts',
+      icon: BarChart3,
+    },
     { id: 'reports', label: 'Stream Reports', icon: AlertTriangle, count: openReportsCount },
+    {
+      id: 'backup',
+      label: 'Backup Player',
+      icon: Server,
+      count: backupOverrides.filter((o) => o.enabled).length,
+    },
     { id: 'featured', label: 'Featured Films', icon: Sparkles, count: featuredFilms.length },
     { id: 'site', label: 'Site & Alerts', icon: Megaphone },
     { id: 'maintenance', label: 'Maintenance', icon: Wrench },
@@ -1639,15 +1712,45 @@ export function AdminPage({
             />
           )}
 
+          {/* ANALYTICS CHARTS (RECHARTS) TAB */}
+          {activeTab === 'charts' && (
+            <AdminChartsAnalyticsTab
+              telemetry={liveTelemetry}
+              telemetryHistory={telemetryHistory}
+              telemetryLoading={telemetryLoading}
+              analyticsLoading={dashboardLoading}
+              autoRefresh={autoRefreshTelemetry}
+              onToggleAutoRefresh={() => setAutoRefreshTelemetry((prev) => !prev)}
+              onRefreshAll={() => void loadDashboardData()}
+              topMovies={topMovies}
+              topShows={topShows}
+              onWatchCatalog={onWatchCatalog}
+              onWatchCustom={onWatchCustom}
+            />
+          )}
+
           {/* STREAM REPORTS TAB */}
           {activeTab === 'reports' && (
             <AdminStreamReportsTab
               reports={streamReports}
               loading={dashboardLoading}
+              backupOverridesMap={backupOverridesMap}
+              onToggleBackupOverride={handleToggleBackupFromReport}
               onUpdateStatus={handleUpdateStreamReportStatus}
               onDeleteReport={handleDeleteStreamReport}
               onWatchCatalog={onWatchCatalog}
               onWatchCustom={onWatchCustom}
+              formatDate={formatDate}
+            />
+          )}
+
+          {/* BACKUP PLAYER OVERRIDES TAB */}
+          {activeTab === 'backup' && (
+            <AdminBackupPlayerTab
+              overrides={backupOverrides}
+              onWatchCatalog={onWatchCatalog}
+              onStatusBanner={(msg) => setActionBanner(msg)}
+              onError={(msg) => setActionError(msg)}
               formatDate={formatDate}
             />
           )}

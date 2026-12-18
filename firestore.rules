@@ -385,6 +385,45 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidBackupPlayerOverride(data, overrideId) {
+      return data.keys().hasAll([
+          'id', 'mediaType', 'tmdbId', 'seasonNumber', 'episodeNumber',
+          'title', 'posterPath', 'enabled', 'note', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'mediaType', 'tmdbId', 'seasonNumber', 'episodeNumber',
+          'title', 'posterPath', 'enabled', 'note', 'updatedAt'
+        ])
+        && data.id == overrideId
+        && isValidId(data.id)
+        && data.mediaType in ['movie', 'tv']
+        && data.tmdbId is int
+        && data.tmdbId >= 1
+        && data.tmdbId <= 999999999
+        && data.seasonNumber is int
+        && data.episodeNumber is int
+        && (
+          (data.mediaType == 'movie'
+            && data.seasonNumber == 0
+            && data.episodeNumber == 0
+            && overrideId == 'movie_' + string(data.tmdbId))
+          || (data.mediaType == 'tv'
+            && data.seasonNumber >= 1
+            && data.seasonNumber <= 200
+            && data.episodeNumber >= 1
+            && data.episodeNumber <= 2000
+            && overrideId == 'tv_' + string(data.tmdbId) + '_s' + string(data.seasonNumber) + '_e' + string(data.episodeNumber))
+        )
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && isValidTmdbOrHttpsOrEmpty(data.posterPath, 500)
+        && data.enabled is bool
+        && data.note is string
+        && data.note.size() <= 240
+        && data.updatedAt == request.time;
+    }
+
     function isValidFeaturedFilm(data, itemId) {
       return data.keys().hasAll([
           'id', 'mediaType', 'tmdbId', 'customId', 'title', 'year',
@@ -853,6 +892,15 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
       allow delete: if isAdmin() && isValidId(signupId);
+    }
+
+    match /backupPlayerOverrides/{overrideId} {
+      allow get: if isValidId(overrideId);
+      allow list: if resource.data.mediaType in ['movie', 'tv'];
+      allow create, update: if isAdmin()
+        && isValidId(overrideId)
+        && isValidBackupPlayerOverride(incoming(), overrideId);
+      allow delete: if isAdmin() && isValidId(overrideId);
     }
   }
 }

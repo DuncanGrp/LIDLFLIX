@@ -1475,6 +1475,62 @@ async function startServer() {
     res.json(fallbackPayload);
   });
 
+  // ==========================================
+  // CodeSpecters Backup Player (Server-Side Secret Proxy/Redirect)
+  // ==========================================
+
+  app.get('/api/backup-player/status', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const configured = Boolean((process.env.CODESPECTERS_API_KEY || '').trim());
+    res.json({ configured });
+  });
+
+  app.get('/api/backup-player/embed', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const apiKey = (process.env.CODESPECTERS_API_KEY || '').trim();
+    if (!apiKey) {
+      res
+        .status(503)
+        .type('html')
+        .send(
+          `<!doctype html><html><head><meta charset="utf-8"><title>Stream Unavailable</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#05070e;color:#e2e8f0;font-family:system-ui,sans-serif;text-align:center;padding:24px}.card{max-width:420px;background:rgba(16,24,42,.85);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:24px}h1{font-size:18px;margin:0 0 8px;color:#fff}p{font-size:13px;line-height:1.5;color:#94a3b8;margin:0}</style></head><body><div class="card"><h1>Stream Temporarily Unavailable</h1><p>This video source is not yet configured on the server. Please check back shortly.</p></div></body></html>`
+        );
+      return;
+    }
+
+    const mediaType = req.query.mediaType === 'tv' ? 'tv' : req.query.mediaType === 'movie' ? 'movie' : '';
+    const tmdbId = Number(req.query.tmdbId);
+    if (!mediaType || !Number.isInteger(tmdbId) || tmdbId < 1 || tmdbId > 999999999) {
+      res.status(400).json({ error: 'Invalid media target.' });
+      return;
+    }
+
+    const baseOrigin = 'https://api.codespecters.com';
+    let targetUrl: URL;
+
+    if (mediaType === 'tv') {
+      const season = Number(req.query.season);
+      const episode = Number(req.query.episode);
+      if (
+        !Number.isInteger(season) ||
+        season < 1 ||
+        season > 200 ||
+        !Number.isInteger(episode) ||
+        episode < 1 ||
+        episode > 2000
+      ) {
+        res.status(400).json({ error: 'Invalid season or episode.' });
+        return;
+      }
+      targetUrl = new URL(`/embed/tv/${tmdbId}/${season}/${episode}`, baseOrigin);
+    } else {
+      targetUrl = new URL(`/embed/movie/${tmdbId}`, baseOrigin);
+    }
+
+    targetUrl.searchParams.set('apikey', apiKey);
+    res.redirect(302, targetUrl.toString());
+  });
+
   // Ensure unmatched /api/* routes return JSON 404 instead of SPA index.html
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });

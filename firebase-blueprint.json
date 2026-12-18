@@ -795,6 +795,35 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "email", "status", "createdAt"]
+    },
+    "BackupPlayerOverride": {
+      "title": "BackupPlayerOverride",
+      "description": "Admin-managed per-movie or per-episode backup player routing override.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^(movie_[1-9][0-9]{0,9}|tv_[1-9][0-9]{0,9}_s[1-9][0-9]{0,2}_e[1-9][0-9]{0,3})$" },
+        "mediaType": { "type": "string", "enum": ["movie", "tv"] },
+        "tmdbId": { "type": "number" },
+        "seasonNumber": { "type": "number" },
+        "episodeNumber": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "posterPath": { "type": "string", "maxLength": 500 },
+        "enabled": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "mediaType",
+        "tmdbId",
+        "seasonNumber",
+        "episodeNumber",
+        "title",
+        "posterPath",
+        "enabled",
+        "note",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -853,6 +882,10 @@
     "/maintenanceSignups/{signupId}": {
       "schema": { "$ref": "MaintenanceSignup" },
       "description": "Back-online email notification signups collected during site maintenance."
+    },
+    "/backupPlayerOverrides/{overrideId}": {
+      "schema": { "$ref": "BackupPlayerOverride" },
+      "description": "Admin-controlled backup player routing overrides per movie or individual TV episode."
     },
     "/admins/{userId}": {
       "schema": { "$ref": "AdminRoleMarker" },

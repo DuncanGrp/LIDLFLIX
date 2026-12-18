@@ -165,3 +165,39 @@ export interface MaintenanceSignupItem {
   status: MaintenanceSignupStatus;
   createdAtMs: number;
 }
+
+export interface TelemetrySnapshot {
+  timestampMs: number;
+  timeLabel: string;
+  activeViewers: number;
+  activeStreaming: number;
+  activeRooms: number;
+}
+
+export interface BackupPlayerOverride {
+  id: string;
+  mediaType: AdminMediaType;
+  tmdbId: number;
+  seasonNumber: number;
+  episodeNumber: number;
+  title: string;
+  posterPath: string;
+  enabled: boolean;
+  note: string;
+  updatedAtMs: number;
+}
+
+export function buildBackupOverrideId(
+  mediaType: AdminMediaType,
+  tmdbId: number,
+  seasonNumber = 0,
+  episodeNumber = 0
+): string {
+  const safeTmdb = Math.max(1, Math.round(Number(tmdbId) || 0));
+  if (mediaType === 'tv') {
+    const safeS = Math.max(1, Math.round(Number(seasonNumber) || 1));
+    const safeE = Math.max(1, Math.round(Number(episodeNumber) || 1));
+    return `tv_${safeTmdb}_s${safeS}_e${safeE}`;
+  }
+  return `movie_${safeTmdb}`;
+}

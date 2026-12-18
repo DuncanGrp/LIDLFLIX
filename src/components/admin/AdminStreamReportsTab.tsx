@@ -1,14 +1,21 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Check, Play, RotateCcw, Trash2 } from 'lucide-react';
-import type { StreamReportItem, StreamReportStatus } from '../../types/admin';
+import { AlertTriangle, Check, Play, RotateCcw, Server, Trash2 } from 'lucide-react';
+import { buildBackupOverrideId } from '../../types/admin';
+import type {
+  BackupPlayerOverride,
+  StreamReportItem,
+  StreamReportStatus,
+} from '../../types/admin';
 import type { MediaKind } from '../../types/tmdb';
 
 interface AdminStreamReportsTabProps {
   reports: StreamReportItem[];
   loading: boolean;
+  backupOverridesMap: Record<string, BackupPlayerOverride>;
+  onToggleBackupOverride: (report: StreamReportItem, nextEnabled: boolean) => Promise<void>;
   onUpdateStatus: (id: string, status: StreamReportStatus) => Promise<void>;
   onDeleteReport: (id: string) => Promise<void>;
-  onWatchCatalog: (mediaType: MediaKind, tmdbId: number) => void;
+  onWatchCatalog: (mediaType: MediaKind, tmdbId: number, season?: number, episode?: number) => void;
   onWatchCustom: (customId: string) => void;
   formatDate: (ms: number) => string;
 }
@@ -18,6 +25,8 @@ type ReportFilter = 'all' | 'open' | 'resolved';
 export function AdminStreamReportsTab({
   reports,
   loading,
+  backupOverridesMap,
+  onToggleBackupOverride,
   onUpdateStatus,
   onDeleteReport,
   onWatchCatalog,
@@ -27,6 +36,7 @@ export function AdminStreamReportsTab({
   const [filter, setFilter] = useState<ReportFilter>('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [togglingBackupId, setTogglingBackupId] = useState<string | null>(null);
 
   const openCount = useMemo(
     () => reports.filter((r) => r.status === 'open').length,
@@ -159,6 +169,45 @@ export function AdminStreamReportsTab({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {!report.customId && report.tmdbId > 0 && (
+                    (() => {
+                      const canTargetEpisode =
+                        report.mediaType === 'movie' ||
+                        (report.seasonNumber >= 1 && report.episodeNumber >= 1);
+                      if (!canTargetEpisode) return null;
+                      const overrideId = buildBackupOverrideId(
+                        report.mediaType,
+                        report.tmdbId,
+                        report.mediaType === 'tv' ? report.seasonNumber : 0,
+                        report.mediaType === 'tv' ? report.episodeNumber : 0
+                      );
+                      const isBackupOn = Boolean(backupOverridesMap[overrideId]?.enabled);
+                      const isToggling = togglingBackupId === report.id;
+                      return (
+                        <button
+                          type="button"
+                          disabled={isToggling}
+                          onClick={async () => {
+                            setTogglingBackupId(report.id);
+                            try {
+                              await onToggleBackupOverride(report, !isBackupOn);
+                            } finally {
+                              setTogglingBackupId(null);
+                            }
+                          }}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 ${
+                            isBackupOn
+                              ? 'glass-gold text-[#07090F]'
+                              : 'glass-control text-white hover:border-[#FFF000]'
+                          }`}
+                        >
+                          <Server className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{isBackupOn ? 'Backup ON' : 'Enable Backup'}</span>
+                        </button>
+                      );
+                    })()
+                  )}
+
                   {(report.customId || report.tmdbId > 0) && (
                     <button
                       type="button"
@@ -166,7 +215,16 @@ export function AdminStreamReportsTab({
                         if (report.customId) {
                           onWatchCustom(report.customId);
                         } else {
-                          onWatchCatalog(report.mediaType, report.tmdbId);
+                          onWatchCatalog(
+                            report.mediaType,
+                            report.tmdbId,
+                            report.mediaType === 'tv' && report.seasonNumber >= 1
+                              ? report.seasonNumber
+                              : undefined,
+                            report.mediaType === 'tv' && report.episodeNumber >= 1
+                              ? report.episodeNumber
+                              : undefined
+                          );
                         }
                       }}
                       className="px-3 py-1.5 rounded-lg glass-cobalt text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"

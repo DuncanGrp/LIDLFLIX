@@ -34,6 +34,7 @@ import type {
   AdminMediaType,
   AdminUserSummary,
   AnnouncementTone,
+  BackupPlayerOverride,
   FeaturedFilmItem,
   FeedbackStatus,
   FeedbackSubmission,
@@ -45,6 +46,7 @@ import type {
   StreamReportItem,
   StreamReportStatus,
 } from '../types/admin';
+import { buildBackupOverrideId } from '../types/admin';
 import { ensureAccountUserProfiles, mapFirebaseAuthError } from './firebaseAccount';
 import { resolveApiBase } from './tmdb';
 
@@ -1150,3 +1152,92 @@ export function sendPresenceLeave(sessionId: string): void {
     // Non-fatal
   });
 }
+
+// ==========================================
+// CodeSpecters Backup Player Overrides
+// ==========================================
+
+export function mapBackupPlayerOverrideDoc(
+  id: string,
+  data: Record<string, unknown>
+): BackupPlayerOverride {
+  const mediaType: AdminMediaType = data.mediaType === 'tv' ? 'tv' : 'movie';
+  const tmdbId = clampInt(data.tmdbId, 1, 999999999, 1);
+  const seasonNumber = mediaType === 'tv' ? clampInt(data.seasonNumber, 1, 200, 1) : 0;
+  const episodeNumber = mediaType === 'tv' ? clampInt(data.episodeNumber, 1, 2000, 1) : 0;
+  return {
+    id: typeof data.id === 'string' && data.id ? data.id : id,
+    mediaType,
+    tmdbId,
+    seasonNumber,
+    episodeNumber,
+    title: clampStr(data.title, 200) || 'Untitled',
+    posterPath: clampStr(data.posterPath, 500),
+    enabled: Boolean(data.enabled),
+    note: clampStr(data.note, 240),
+    updatedAtMs: toMillis(data.updatedAt, 0),
+  };
+}
+
+export async function saveBackupPlayerOverrideInFirestore(input: {
+  mediaType: AdminMediaType;
+  tmdbId: number;
+  seasonNumber?: number;
+  episodeNumber?: number;
+  title: string;
+  posterPath?: string;
+  enabled: boolean;
+  note?: string;
+}): Promise<BackupPlayerOverride> {
+  const mediaType: AdminMediaType = input.mediaType === 'tv' ? 'tv' : 'movie';
+  const tmdbId = clampInt(input.tmdbId, 1, 999999999, 1);
+  const seasonNumber = mediaType === 'tv' ? clampInt(input.seasonNumber, 1, 200, 1) : 0;
+  const episodeNumber = mediaType === 'tv' ? clampInt(input.episodeNumber, 1, 2000, 1) : 0;
+  const id = buildBackupOverrideId(mediaType, tmdbId, seasonNumber, episodeNumber);
+
+  const payload = {
+    id,
+    mediaType,
+    tmdbId,
+    seasonNumber,
+    episodeNumber,
+    title: clampStr(input.title, 200) || 'Untitled',
+    posterPath: sanitizeCatalogMediaPathOrUrl(input.posterPath),
+    enabled: Boolean(input.enabled),
+    note: clampStr(input.note, 240),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'backupPlayerOverrides', id), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `backupPlayerOverrides/${id}`);
+  }
+
+  return {
+    ...payload,
+    updatedAtMs: Date.now(),
+  };
+}
+
+export async function deleteBackupPlayerOverrideFromFirestore(id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'backupPlayerOverrides', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `backupPlayerOverrides/${id}`);
+  }
+}
+
+export async function fetchBackupPlayerStatus(): Promise<{ configured: boolean }> {
+  const base = resolveApiBase();
+  const res = await fetch(`${base}/api/backup-player/status`, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    return { configured: false };
+  }
+  const data = (await res.json().catch(() => ({}))) as { configured?: boolean };
+  return { configured: Boolean(data.configured) };
+}
+
