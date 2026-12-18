@@ -20,6 +20,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
+import { GlassSelect, type GlassSelectOption } from '../components/GlassSelect';
 import { AdminAuthGate } from '../components/admin/AdminAuthGate';
 import { VerifiedBadge } from '../components/VerifiedBadge';
 import { useAdmin } from '../context/AdminContext';
@@ -228,6 +229,76 @@ export function AdminKeysPage({
   );
 
   const selectedUserPass = selectedUserObj ? passesByUid[selectedUserObj.id] || null : null;
+
+  const customUnitOptions: GlassSelectOption[] = useMemo(
+    () => [
+      { value: 'hours', label: 'Hours' },
+      { value: 'days', label: 'Days' },
+    ],
+    []
+  );
+
+  const assignTargetOptions: GlassSelectOption[] = useMemo(
+    () => [
+      {
+        value: '',
+        label: 'Leave unassigned',
+        sublabel: 'Generate a shareable key code',
+      },
+      ...usersList.map((u) => ({
+        value: u.id,
+        label: `@${u.username}`,
+        sublabel: u.displayName,
+      })),
+    ],
+    [usersList]
+  );
+
+  const grantUserOptions: GlassSelectOption[] = useMemo(
+    () =>
+      filteredGrantUsers.map((u) => {
+        const pass = passesByUid[u.id];
+        const active = isUserAccessPassActive(pass);
+        const statusText = active
+          ? pass?.isLifetime
+            ? 'Lifetime'
+            : 'Active Pass'
+          : pass?.revoked
+            ? 'Revoked'
+            : pass
+              ? 'Expired'
+              : 'No Key';
+        const statusTone: GlassSelectOption['statusTone'] = active
+          ? pass?.isLifetime
+            ? 'gold'
+            : 'green'
+          : pass?.revoked
+            ? 'red'
+            : 'muted';
+        return {
+          value: u.id,
+          label: `@${u.username}`,
+          sublabel: u.displayName,
+          statusText,
+          statusTone,
+        };
+      }),
+    [filteredGrantUsers, passesByUid]
+  );
+
+  const unusedKeyOptions: GlassSelectOption[] = useMemo(
+    () => [
+      { value: '', label: 'Choose an unused key...' },
+      ...unusedKeys.map((k) => ({
+        value: k.id,
+        label: k.id,
+        sublabel: k.note || undefined,
+        statusText: formatAccessDuration(k.durationHours, k.isLifetime),
+        statusTone: (k.isLifetime ? 'gold' : 'green') as GlassSelectOption['statusTone'],
+      })),
+    ],
+    [unusedKeys]
+  );
 
   const filteredKeys = useMemo(() => {
     const q = ledgerSearch.trim().toLowerCase();
@@ -914,14 +985,14 @@ export function AdminKeysPage({
                           onChange={(e) => setGenCustomAmount(Number(e.target.value) || 1)}
                           className="w-28 px-3 py-2 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-sm font-mono text-white tabular-nums"
                         />
-                        <select
-                          value={genCustomUnit}
-                          onChange={(e) => setGenCustomUnit(e.target.value as CustomUnit)}
-                          className="flex-1 px-3 py-2 rounded-xl glass-control text-xs font-semibold text-white bg-[#07090F] focus:!border-[#FFF000] focus:outline-none cursor-pointer"
-                        >
-                          <option value="hours">Hours</option>
-                          <option value="days">Days</option>
-                        </select>
+                        <div className="flex-1">
+                          <GlassSelect
+                            ariaLabel="Custom duration unit"
+                            value={genCustomUnit}
+                            onChange={(val) => setGenCustomUnit(val as CustomUnit)}
+                            options={customUnitOptions}
+                          />
+                        </div>
                       </div>
                     )}
                   </div>
@@ -959,23 +1030,18 @@ export function AdminKeysPage({
                   </div>
 
                   {/* Optional Direct Account Attachment */}
-                  <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold text-[#CBD5E1]">
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-semibold text-[#CBD5E1]">
                       Assign directly onto an account? (optional)
                     </span>
-                    <select
+                    <GlassSelect
+                      ariaLabel="Assign directly onto an account"
                       value={genTargetUid}
-                      onChange={(e) => setGenTargetUid(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control text-xs sm:text-sm text-white bg-[#07090F] focus:!border-[#FFF000] focus:outline-none cursor-pointer"
-                    >
-                      <option value="">Leave unassigned (generate shareable key code)</option>
-                      {usersList.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          @{u.username} — {u.displayName}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      onChange={setGenTargetUid}
+                      options={assignTargetOptions}
+                      placeholder="Leave unassigned (generate shareable key code)"
+                    />
+                  </div>
 
                   <button
                     type="submit"
@@ -1095,34 +1161,14 @@ export function AdminKeysPage({
                       />
                     </div>
 
-                    <select
+                    <GlassSelect
+                      ariaLabel="Select user account"
                       value={selectedUserUid}
-                      onChange={(e) => setSelectedUserUid(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control text-xs sm:text-sm text-white bg-[#07090F] focus:!border-[#FFF000] focus:outline-none cursor-pointer"
-                    >
-                      {filteredGrantUsers.length === 0 ? (
-                        <option value="">No matching user accounts</option>
-                      ) : (
-                        filteredGrantUsers.map((u) => {
-                          const pass = passesByUid[u.id];
-                          const active = isUserAccessPassActive(pass);
-                          const statusTxt = active
-                            ? pass?.isLifetime
-                              ? 'Lifetime'
-                              : 'Active Pass'
-                            : pass?.revoked
-                              ? 'Revoked'
-                              : pass
-                                ? 'Expired'
-                                : 'No Key';
-                          return (
-                            <option key={u.id} value={u.id}>
-                              @{u.username} ({u.displayName}) — {statusTxt}
-                            </option>
-                          );
-                        })
-                      )}
-                    </select>
+                      onChange={setSelectedUserUid}
+                      options={grantUserOptions}
+                      placeholder="Select a user account..."
+                      emptyText="No matching user accounts"
+                    />
                   </div>
 
                   {/* Selected Account Pass Summary */}
@@ -1240,36 +1286,32 @@ export function AdminKeysPage({
                             onChange={(e) => setGrantCustomAmount(Number(e.target.value) || 1)}
                             className="w-28 px-3 py-2 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-sm font-mono text-white tabular-nums"
                           />
-                          <select
-                            value={grantCustomUnit}
-                            onChange={(e) => setGrantCustomUnit(e.target.value as CustomUnit)}
-                            className="flex-1 px-3 py-2 rounded-xl glass-control text-xs font-semibold text-white bg-[#07090F] focus:!border-[#FFF000] focus:outline-none cursor-pointer"
-                          >
-                            <option value="hours">Hours</option>
-                            <option value="days">Days</option>
-                          </select>
+                          <div className="flex-1">
+                            <GlassSelect
+                              ariaLabel="Grant custom duration unit"
+                              value={grantCustomUnit}
+                              onChange={(val) => setGrantCustomUnit(val as CustomUnit)}
+                              options={customUnitOptions}
+                            />
+                          </div>
                         </div>
                       )}
                     </div>
                   ) : (
-                    <label className="block space-y-1.5">
-                      <span className="text-xs font-semibold text-[#CBD5E1]">
+                    <div className="space-y-1.5">
+                      <span className="block text-xs font-semibold text-[#CBD5E1]">
                         Select Unused Access Key
                       </span>
-                      <select
+                      <GlassSelect
+                        ariaLabel="Select unused access key"
+                        mono
                         value={selectedExistingKeyId}
-                        onChange={(e) => setSelectedExistingKeyId(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl glass-control text-xs font-mono text-white bg-[#07090F] focus:!border-[#FFF000] focus:outline-none cursor-pointer"
-                      >
-                        <option value="">Choose an unused key...</option>
-                        {unusedKeys.map((k) => (
-                          <option key={k.id} value={k.id}>
-                            {k.id} ({formatAccessDuration(k.durationHours, k.isLifetime)}
-                            {k.note ? ` · ${k.note}` : ''})
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                        onChange={setSelectedExistingKeyId}
+                        options={unusedKeyOptions}
+                        placeholder="Choose an unused key..."
+                        emptyText="No unused keys available"
+                      />
+                    </div>
                   )}
 
                   <label className="block space-y-1.5">

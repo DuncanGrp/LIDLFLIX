@@ -8,10 +8,18 @@
 
 @layer base {
   html {
+    color-scheme: dark;
     background-color: #05070e;
     color: #f8fafc;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+  }
+
+  select,
+  select option,
+  select optgroup {
+    background-color: #0b101c;
+    color: #f8fafc;
   }
 
   h1, h2, h3, h4, .font-display {
