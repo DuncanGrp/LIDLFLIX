@@ -24,9 +24,11 @@ import {
 import { ProfileAvatar } from './ProfileAvatar';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
+import { useAdmin } from '../context/AdminContext';
 import { useLibrary } from '../context/LibraryContext';
 import { useMessages } from '../context/MessagesContext';
 import { useProfile } from '../context/ProfileContext';
+import { formatAccessDuration } from '../services/firebaseAdmin';
 import type { UserPreferences } from '../types/account';
 import type { DirectMessageCategory } from '../types/admin';
 
@@ -86,6 +88,9 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     accountModalTab,
     setAccountModalTab,
     closeAccountModal,
+    accessPass,
+    hasActiveAccessKey,
+    redeemAccessKey,
     updateDisplayName,
     updatePhotoUrl,
     changePassword,
@@ -94,6 +99,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     logout,
     refreshSession,
   } = useAccount();
+  const { isAdminAuthenticated } = useAdmin();
   const { watchlist, history, syncingLibrary, showToast } = useLibrary();
   const { messages, unreadCount, loading: messagesLoading, markRead, markAllRead, deleteMessage } =
     useMessages();
@@ -105,6 +111,12 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
   const [confirmDeleteMsgId, setConfirmDeleteMsgId] = useState<string | null>(null);
   const [busyMsgId, setBusyMsgId] = useState<string | null>(null);
   const [markingAllRead, setMarkingAllRead] = useState(false);
+
+  // Access Key Redemption state
+  const [redeemKeyInput, setRedeemKeyInput] = useState('');
+  const [redeemingKey, setRedeemingKey] = useState(false);
+  const [redeemKeyError, setRedeemKeyError] = useState('');
+  const [redeemKeySuccess, setRedeemKeySuccess] = useState('');
 
   // Profile Tab state
   const [displayName, setDisplayName] = useState('');
@@ -145,6 +157,9 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     setProfileError('');
     setProfileSaved(false);
     setVerifyFeedback('');
+    setRedeemKeyInput('');
+    setRedeemKeyError('');
+    setRedeemKeySuccess('');
 
     // Personalization initialization
     const currentAvatar = activeProfile?.avatarUrl || user.photoUrl || '';
@@ -384,6 +399,32 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     }
   };
 
+  const handleRedeemAccessKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = redeemKeyInput.trim().toUpperCase();
+    if (!cleaned) {
+      setRedeemKeyError('Enter your access key code.');
+      return;
+    }
+
+    setRedeemKeyError('');
+    setRedeemKeySuccess('');
+    setRedeemingKey(true);
+    try {
+      const activated = await redeemAccessKey(cleaned);
+      setRedeemKeyInput('');
+      const label = activated.isLifetime
+        ? 'Lifetime access activated!'
+        : `Access activated (${formatAccessDuration(activated.durationHours, false)}).`;
+      setRedeemKeySuccess(label);
+      showToast(label);
+    } catch (err) {
+      setRedeemKeyError(err instanceof Error ? err.message : 'Unable to redeem access key.');
+    } finally {
+      setRedeemingKey(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 selection:bg-[#FFF000] selection:text-[#07090F]"
@@ -602,6 +643,93 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 </p>
               )}
             </form>
+
+            {/* Website Access Pass */}
+            <div className="rounded-2xl glass-control p-4 space-y-3 border border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white uppercase tracking-wider font-mono">
+                  <KeyRound className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                  <span>Website Access Pass</span>
+                </span>
+                {isAdminAuthenticated ? (
+                  <span className="text-[11px] font-mono font-semibold text-[#FFF000]">
+                    Admin Bypass
+                  </span>
+                ) : hasActiveAccessKey ? (
+                  <span className="text-[11px] font-mono font-semibold text-emerald-300">
+                    {accessPass?.isLifetime ? 'Active · Lifetime' : 'Active'}
+                  </span>
+                ) : accessPass?.revoked ? (
+                  <span className="text-[11px] font-mono font-semibold text-[#FCA5A5]">
+                    Revoked
+                  </span>
+                ) : accessPass ? (
+                  <span className="text-[11px] font-mono font-semibold text-[#FCA5A5]">
+                    Expired
+                  </span>
+                ) : (
+                  <span className="text-[11px] font-mono font-semibold text-[#94A3B8]">
+                    No Key Redeemed
+                  </span>
+                )}
+              </div>
+
+              {accessPass && (
+                <div className="text-xs text-[#CBD5E1] space-y-1">
+                  {accessPass.activeKeyId && (
+                    <p className="font-mono text-[#FFF000] tabular-nums">
+                      Key: {accessPass.activeKeyId}
+                    </p>
+                  )}
+                  <p className="text-[#94A3B8]">
+                    {accessPass.revoked
+                      ? 'This access pass was revoked by an administrator.'
+                      : accessPass.isLifetime
+                        ? 'Your account has permanent lifetime access to LIDLFLIX.'
+                        : hasActiveAccessKey
+                          ? `Duration: ${formatAccessDuration(accessPass.durationHours, false)} · Expires ${formatMessageTime(accessPass.expiresAtMs)}`
+                          : `Expired on ${formatMessageTime(accessPass.expiresAtMs)}. Redeem a new key to continue watching.`}
+                  </p>
+                </div>
+              )}
+
+              {user.emailVerified && (
+                <form onSubmit={(e) => void handleRedeemAccessKey(e)} className="space-y-2 pt-1">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={redeemKeyInput}
+                      onChange={(e) => {
+                        setRedeemKeyInput(e.target.value.toUpperCase());
+                        setRedeemKeyError('');
+                        setRedeemKeySuccess('');
+                      }}
+                      placeholder="LIDL-XXXX-XXXX-XXXX"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-xs font-mono uppercase tracking-wider text-white placeholder:text-[#64748B] bg-[#07090F]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={redeemingKey || !redeemKeyInput.trim()}
+                      className="px-3.5 py-2 rounded-xl glass-gold disabled:opacity-50 text-[#07090F] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {redeemingKey ? 'Activating...' : 'Redeem Key'}
+                    </button>
+                  </div>
+                  {redeemKeyError && (
+                    <p className="flex items-center gap-1.5 text-xs text-red-300" role="alert">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{redeemKeyError}</span>
+                    </p>
+                  )}
+                  {redeemKeySuccess && (
+                    <p className="flex items-center gap-1.5 text-xs text-emerald-300">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{redeemKeySuccess}</span>
+                    </p>
+                  )}
+                </form>
+              )}
+            </div>
           </div>
         )}
 

@@ -313,7 +313,8 @@ service cloud.firestore {
           'id', 'announcementEnabled', 'announcementTitle', 'announcementMessage',
           'announcementTone', 'announcementCtaLabel', 'announcementCtaUrl', 'announcementVersion',
           'maintenanceMode', 'maintenanceTitle', 'maintenanceMessage', 'maintenanceEta',
-          'maintenanceStartsAtMs', 'maintenanceEndsAtMs', 'holidayThemeEnabled', 'updatedAt'
+          'maintenanceStartsAtMs', 'maintenanceEndsAtMs', 'holidayThemeEnabled',
+          'requireAccessKey', 'accessGateMessage', 'updatedAt'
         ])
         && data.id == 'global'
         && data.announcementEnabled is bool
@@ -337,6 +338,8 @@ service cloud.firestore {
         && (data.maintenanceStartsAtMs is int || data.maintenanceStartsAtMs == null)
         && (data.maintenanceEndsAtMs is int || data.maintenanceEndsAtMs == null)
         && (!('holidayThemeEnabled' in data) || data.holidayThemeEnabled is bool)
+        && (!('requireAccessKey' in data) || data.requireAccessKey is bool)
+        && (!('accessGateMessage' in data) || (data.accessGateMessage is string && data.accessGateMessage.size() <= 300))
         && data.updatedAt == request.time;
     }
 
@@ -677,6 +680,77 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidAccessKeyFormat(keyId) {
+      return keyId is string
+        && keyId.size() >= 8
+        && keyId.size() <= 64
+        && keyId.matches('^LIDL-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$');
+    }
+
+    function isValidAccessKey(data, keyId) {
+      return data.keys().hasAll([
+          'id', 'status', 'durationHours', 'isLifetime', 'note',
+          'createdByUid', 'createdAt', 'redeemedByUid', 'redeemedByUsername',
+          'redeemedAt', 'expiresAtMs'
+        ])
+        && data.keys().hasOnly([
+          'id', 'status', 'durationHours', 'isLifetime', 'note',
+          'createdByUid', 'createdAt', 'redeemedByUid', 'redeemedByUsername',
+          'redeemedAt', 'expiresAtMs'
+        ])
+        && data.id == keyId
+        && isValidAccessKeyFormat(data.id)
+        && data.status in ['unused', 'redeemed', 'revoked']
+        && data.durationHours is int
+        && data.durationHours >= 0
+        && data.durationHours <= 87600
+        && data.isLifetime is bool
+        && ((data.isLifetime && data.durationHours == 0) || (!data.isLifetime && data.durationHours >= 1))
+        && data.note is string
+        && data.note.size() <= 120
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.redeemedByUid is string
+        && data.redeemedByUid.size() <= 128
+        && (data.redeemedByUid == '' || isValidId(data.redeemedByUid))
+        && data.redeemedByUsername is string
+        && data.redeemedByUsername.size() <= 40
+        && (data.redeemedAt is timestamp || data.redeemedAt == null)
+        && data.expiresAtMs is int
+        && data.expiresAtMs >= 0
+        && data.expiresAtMs <= 9999999999999;
+    }
+
+    function isValidUserAccessPass(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'activeKeyId', 'isLifetime', 'durationHours', 'note',
+          'grantedByAdmin', 'revoked', 'activatedAt', 'expiresAtMs', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'activeKeyId', 'isLifetime', 'durationHours', 'note',
+          'grantedByAdmin', 'revoked', 'activatedAt', 'expiresAtMs', 'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.activeKeyId is string
+        && data.activeKeyId.size() <= 64
+        && (data.activeKeyId == '' || isValidAccessKeyFormat(data.activeKeyId))
+        && data.isLifetime is bool
+        && data.durationHours is int
+        && data.durationHours >= 0
+        && data.durationHours <= 87600
+        && ((data.isLifetime && data.durationHours == 0) || (!data.isLifetime && (data.durationHours >= 1 || data.revoked)))
+        && data.note is string
+        && data.note.size() <= 120
+        && data.grantedByAdmin is bool
+        && data.revoked is bool
+        && data.activatedAt is timestamp
+        && data.expiresAtMs is int
+        && data.expiresAtMs >= 0
+        && data.expiresAtMs <= 9999999999999
+        && data.updatedAt == request.time;
+    }
+
     // 4. Collection Match Blocks
     match /admins/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -995,6 +1069,69 @@ service cloud.firestore {
         && isValidAdminSentMessage(incoming(), messageId)
         && incoming().createdAt == request.time;
       allow update: if false;
+    }
+
+    match /accessKeys/{keyId} {
+      allow get: if isValidAccessKeyFormat(keyId) && (isAdmin() || isVerified());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidAccessKeyFormat(keyId)
+        && isValidAccessKey(incoming(), keyId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (
+          (incoming().status == 'unused' && incoming().redeemedByUid == '' && incoming().redeemedByUsername == '' && incoming().redeemedAt == null && incoming().expiresAtMs == 0)
+          || (incoming().status == 'redeemed' && isValidId(incoming().redeemedByUid) && incoming().redeemedAt == request.time)
+        );
+      allow update: if isValidAccessKeyFormat(keyId)
+        && isValidAccessKey(incoming(), keyId)
+        && incoming().id == existing().id
+        && incoming().durationHours == existing().durationHours
+        && incoming().isLifetime == existing().isLifetime
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            isVerified()
+            && existing().status == 'unused'
+            && incoming().status == 'redeemed'
+            && incoming().redeemedByUid == request.auth.uid
+            && incoming().redeemedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'redeemedByUid', 'redeemedByUsername', 'redeemedAt', 'expiresAtMs'
+            ])
+            && existsAfter(/databases/$(database)/documents/userAccess/$(request.auth.uid))
+            && getAfter(/databases/$(database)/documents/userAccess/$(request.auth.uid)).data.activeKeyId == keyId
+            && getAfter(/databases/$(database)/documents/userAccess/$(request.auth.uid)).data.revoked == false
+          )
+        );
+      allow delete: if isAdmin() && isValidAccessKeyFormat(keyId);
+    }
+
+    match /userAccess/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(userId)
+        && isValidUserAccessPass(incoming(), userId)
+        && (
+          isAdmin() ||
+          (
+            isVerified()
+            && isOwner(userId)
+            && incoming().grantedByAdmin == false
+            && incoming().revoked == false
+            && incoming().activatedAt == request.time
+            && isValidAccessKeyFormat(incoming().activeKeyId)
+            && exists(/databases/$(database)/documents/accessKeys/$(incoming().activeKeyId))
+            && get(/databases/$(database)/documents/accessKeys/$(incoming().activeKeyId)).data.status == 'unused'
+            && getAfter(/databases/$(database)/documents/accessKeys/$(incoming().activeKeyId)).data.status == 'redeemed'
+            && getAfter(/databases/$(database)/documents/accessKeys/$(incoming().activeKeyId)).data.redeemedByUid == request.auth.uid
+            && incoming().isLifetime == get(/databases/$(database)/documents/accessKeys/$(incoming().activeKeyId)).data.isLifetime
+            && incoming().durationHours == get(/databases/$(database)/documents/accessKeys/$(incoming().activeKeyId)).data.durationHours
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
     }
   }
 }

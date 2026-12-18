@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Ban, Coffee, ExternalLink, Megaphone, ShieldCheck, Wrench, X } from 'lucide-react';
+import { AccessKeyGate } from './components/AccessKeyGate';
 import { AccountModal } from './components/AccountModal';
 import { AuthModal } from './components/AuthModal';
 import { DonateModal } from './components/DonateModal';
@@ -14,6 +15,7 @@ import { ProfileProvider } from './context/ProfileContext';
 import { SiteConfigProvider, useSiteConfig } from './context/SiteConfigContext';
 import { LibraryProvider, useLibrary } from './context/LibraryContext';
 import { useWatchParty, WatchPartyProvider } from './context/WatchPartyContext';
+import { AdminKeysPage } from './pages/AdminKeysPage';
 import { AdminPage } from './pages/AdminPage';
 import { ComingSoonPage } from './pages/ComingSoonPage';
 import { CustomWatchPage } from './pages/CustomWatchPage';
@@ -52,6 +54,7 @@ type AppRoute =
   | { view: 'search'; query?: string }
   | { view: 'mylist' }
   | { view: 'admin' }
+  | { view: 'keys'; targetUid?: string }
   | { view: 'watch-custom'; customId: string }
   | { view: 'movie-details'; tmdbId: number }
   | { view: 'tv-details'; tmdbId: number }
@@ -165,6 +168,10 @@ function parseLocationToRoute(): AppRoute {
   if (/\/admin\/?$/.test(pathname)) {
     return { view: 'admin' };
   }
+  if (/\/keys\/?$/.test(pathname)) {
+    const targetUid = params.get('uid')?.trim() || undefined;
+    return { view: 'keys', targetUid };
+  }
 
   return { view: 'landing' };
 }
@@ -215,6 +222,10 @@ function routeToHash(route: AppRoute): string {
       return '#/my-list';
     case 'admin':
       return '#/admin';
+    case 'keys':
+      return route.targetUid
+        ? `#/keys?uid=${encodeURIComponent(route.targetUid)}`
+        : '#/keys';
     case 'watch-custom':
       return `#/watch/custom/${route.customId}`;
     case 'movie-details':
@@ -229,7 +240,7 @@ function routeToHash(route: AppRoute): string {
 }
 
 function LidlflixRouterShell() {
-  const { user, authChecking, logout } = useAccount();
+  const { user, authChecking, hasActiveAccessKey, logout } = useAccount();
   const { toastMessage, dismissToast, getHistoryEntry } = useLibrary();
   const { getCustomItemByNumericId, isAdminAuthenticated, adminAuthChecking } = useAdmin();
   const { siteConfig, siteConfigLoaded } = useSiteConfig();
@@ -492,6 +503,7 @@ function LidlflixRouterShell() {
     siteConfigLoaded &&
     isMaintenanceActive &&
     route.view !== 'admin' &&
+    route.view !== 'keys' &&
     !adminAuthChecking &&
     !isAdminAuthenticated
   ) {
@@ -645,7 +657,7 @@ function LidlflixRouterShell() {
   }
 
   // Suspended Account Gate
-  if (user?.suspended && route.view !== 'admin' && !isAdminAuthenticated) {
+  if (user?.suspended && route.view !== 'admin' && route.view !== 'keys' && !isAdminAuthenticated) {
     return (
       <div className="min-h-screen relative text-[#F8FAFC] flex flex-col items-center justify-center px-5 py-12">
         <div className="apple-glass-backdrop" aria-hidden="true" />
@@ -668,6 +680,65 @@ function LidlflixRouterShell() {
           </button>
         </div>
       </div>
+    );
+  }
+
+  if (route.view === 'admin') {
+    return (
+      <div className="min-h-screen relative text-[#F8FAFC] flex flex-col">
+        <div className="apple-glass-backdrop" aria-hidden="true" />
+        <div className="relative z-10 flex-1 flex flex-col">
+          <AdminPage
+            onWatchCatalog={(kind, id, season, episode) => handleWatch(kind, id, season, episode)}
+            onSelectCatalogDetails={handleSelectDetails}
+            onWatchCustom={(customId) => navigate({ view: 'watch-custom', customId })}
+            onOpenKeysConsole={(targetUid) => navigate({ view: 'keys', targetUid })}
+            onBackToSite={() => navigate({ view: 'browse' })}
+          />
+        </div>
+        {globalModals}
+      </div>
+    );
+  }
+
+  if (route.view === 'keys') {
+    return (
+      <div className="min-h-screen relative text-[#F8FAFC] flex flex-col">
+        <div className="apple-glass-backdrop" aria-hidden="true" />
+        <div className="relative z-10 flex-1 flex flex-col">
+          <AdminKeysPage
+            initialTargetUid={route.targetUid}
+            onOpenAdminDashboard={() => navigate({ view: 'admin' })}
+            onBackToSite={() => navigate({ view: 'browse' })}
+          />
+        </div>
+        {globalModals}
+      </div>
+    );
+  }
+
+  // Wait cleanly before public routes load so gated visitors never see a catalog flash
+  if (!siteConfigLoaded || adminAuthChecking) {
+    return (
+      <div className="min-h-screen relative flex items-center justify-center">
+        <div className="apple-glass-backdrop" aria-hidden="true" />
+        <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+        {globalModals}
+      </div>
+    );
+  }
+
+  // Website Access Key Gate (everyone except verified admins must hold an active pass)
+  if ((siteConfig.requireAccessKey ?? true) && !isAdminAuthenticated && !hasActiveAccessKey) {
+    return (
+      <>
+        <AccessKeyGate
+          customMessage={siteConfig.accessGateMessage}
+          onOpenAdminDashboard={() => navigate({ view: 'admin' })}
+          onOpenAdminKeys={() => navigate({ view: 'keys' })}
+        />
+        {globalModals}
+      </>
     );
   }
 
@@ -713,23 +784,6 @@ function LidlflixRouterShell() {
         </div>
       );
     }
-  }
-
-  if (route.view === 'admin') {
-    return (
-      <div className="min-h-screen relative text-[#F8FAFC] flex flex-col">
-        <div className="apple-glass-backdrop" aria-hidden="true" />
-        <div className="relative z-10 flex-1 flex flex-col">
-          <AdminPage
-            onWatchCatalog={(kind, id, season, episode) => handleWatch(kind, id, season, episode)}
-            onSelectCatalogDetails={handleSelectDetails}
-            onWatchCustom={(customId) => navigate({ view: 'watch-custom', customId })}
-            onBackToSite={() => navigate({ view: 'browse' })}
-          />
-        </div>
-        {globalModals}
-      </div>
-    );
   }
 
   const activeNavTab: NavTab =

@@ -69,6 +69,8 @@ export interface SiteConfig {
   maintenanceStartsAtMs?: number;
   maintenanceEndsAtMs?: number;
   holidayThemeEnabled: boolean;
+  requireAccessKey?: boolean;
+  accessGateMessage?: string;
   updatedAtMs: number;
 }
 
@@ -280,4 +282,50 @@ export const DM_TEMPLATES: DmTemplate[] = [
     buildBody: () => '',
   },
 ];
+
+export type AccessKeyStatus = 'unused' | 'redeemed' | 'revoked';
+
+export interface AccessKeyItem {
+  id: string;
+  status: AccessKeyStatus;
+  durationHours: number;
+  isLifetime: boolean;
+  note: string;
+  createdByUid: string;
+  createdAtMs: number;
+  redeemedByUid: string;
+  redeemedByUsername: string;
+  redeemedAtMs: number;
+  expiresAtMs: number;
+}
+
+export interface UserAccessPass {
+  uid: string;
+  activeKeyId: string;
+  isLifetime: boolean;
+  durationHours: number;
+  note: string;
+  grantedByAdmin: boolean;
+  revoked: boolean;
+  activatedAtMs: number;
+  expiresAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface AccessDurationPreset {
+  id: string;
+  label: string;
+  durationHours: number;
+  isLifetime: boolean;
+}
+
+export const ACCESS_DURATION_PRESETS: AccessDurationPreset[] = [
+  { id: '24h', label: '24 Hours', durationHours: 24, isLifetime: false },
+  { id: '7d', label: '7 Days', durationHours: 24 * 7, isLifetime: false },
+  { id: '30d', label: '30 Days', durationHours: 24 * 30, isLifetime: false },
+  { id: '90d', label: '90 Days', durationHours: 24 * 90, isLifetime: false },
+  { id: '1y', label: '1 Year', durationHours: 24 * 365, isLifetime: false },
+  { id: 'lifetime', label: 'Lifetime', durationHours: 0, isLifetime: true },
+];
+
 

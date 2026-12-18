@@ -122,6 +122,8 @@ export function AdminMaintenanceTab({
         maintenanceStartsAtMs: startsMs > 0 ? startsMs : undefined,
         maintenanceEndsAtMs: endsMs > 0 ? endsMs : undefined,
         holidayThemeEnabled: siteConfig.holidayThemeEnabled,
+        requireAccessKey: siteConfig.requireAccessKey,
+        accessGateMessage: siteConfig.accessGateMessage,
       });
     } finally {
       setSaving(false);
@@ -147,6 +149,8 @@ export function AdminMaintenanceTab({
         maintenanceStartsAtMs: startsMs > 0 ? startsMs : undefined,
         maintenanceEndsAtMs: endsMs > 0 ? endsMs : undefined,
         holidayThemeEnabled: siteConfig.holidayThemeEnabled,
+        requireAccessKey: siteConfig.requireAccessKey,
+        accessGateMessage: siteConfig.accessGateMessage,
       });
     } finally {
       setSaving(false);

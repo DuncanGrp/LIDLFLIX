@@ -28,6 +28,8 @@ import {
 import { ADMIN_BOOTSTRAP_EMAIL, auth, db, googleProvider } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import type {
+  AccessKeyItem,
+  AccessKeyStatus,
   AdminCatalogItem,
   AdminCatalogSource,
   AdminLiveTelemetryResponse,
@@ -48,6 +50,7 @@ import type {
   SiteConfig,
   StreamReportItem,
   StreamReportStatus,
+  UserAccessPass,
 } from '../types/admin';
 import { buildBackupOverrideId } from '../types/admin';
 import { ensureAccountUserProfiles, mapFirebaseAuthError } from './firebaseAccount';
@@ -108,6 +111,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     'We are upgrading our streaming servers and catalog experience. Playback will resume shortly.',
   maintenanceEta: '',
   holidayThemeEnabled: true,
+  requireAccessKey: true,
+  accessGateMessage: '',
   updatedAtMs: 0,
 };
 
@@ -135,6 +140,8 @@ export function mapSiteConfigDoc(data: Record<string, unknown> | undefined): Sit
     maintenanceStartsAtMs: typeof data.maintenanceStartsAtMs === 'number' ? data.maintenanceStartsAtMs : undefined,
     maintenanceEndsAtMs: typeof data.maintenanceEndsAtMs === 'number' ? data.maintenanceEndsAtMs : undefined,
     holidayThemeEnabled: data.holidayThemeEnabled === undefined ? true : Boolean(data.holidayThemeEnabled),
+    requireAccessKey: data.requireAccessKey === undefined ? true : Boolean(data.requireAccessKey),
+    accessGateMessage: clampStr(data.accessGateMessage, 300),
     updatedAtMs: toMillis(data.updatedAt, 0),
   };
 }
@@ -588,6 +595,9 @@ export async function saveSiteConfigInFirestore(
     maintenanceEndsAtMs: endsAt,
     holidayThemeEnabled:
       input.holidayThemeEnabled === undefined ? true : Boolean(input.holidayThemeEnabled),
+    requireAccessKey:
+      input.requireAccessKey === undefined ? true : Boolean(input.requireAccessKey),
+    accessGateMessage: clampStr(input.accessGateMessage, 300),
     updatedAt: serverTimestamp(),
   };
 
@@ -1442,3 +1452,534 @@ export async function deleteDirectMessageInFirestore(
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+// ==========================================
+// Website Access Keys & User Passes
+// ==========================================
+
+const ACCESS_KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const ACCESS_KEY_PATTERN = /^LIDL-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+
+export function normalizeAccessKeyCode(raw: string): string {
+  const stripped = raw
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
+  if (!stripped) return '';
+  const body = stripped.startsWith('LIDL') ? stripped.slice(4) : stripped;
+  const trimmedBody = body.slice(0, 12);
+  if (trimmedBody.length !== 12) {
+    return raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  }
+  return `LIDL-${trimmedBody.slice(0, 4)}-${trimmedBody.slice(4, 8)}-${trimmedBody.slice(8, 12)}`;
+}
+
+export function generateRandomAccessKeyCode(): string {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  let raw = '';
+  for (let i = 0; i < bytes.length; i++) {
+    raw += ACCESS_KEY_ALPHABET[bytes[i] % ACCESS_KEY_ALPHABET.length];
+  }
+  return `LIDL-${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
+}
+
+export function formatAccessDuration(durationHours: number, isLifetime: boolean): string {
+  if (isLifetime) return 'Lifetime';
+  const hrs = Math.max(1, Math.round(durationHours));
+  if (hrs % (24 * 365) === 0) {
+    const years = hrs / (24 * 365);
+    return years === 1 ? '1 Year' : `${years} Years`;
+  }
+  if (hrs % 24 === 0) {
+    const days = hrs / 24;
+    return days === 1 ? '1 Day' : `${days} Days`;
+  }
+  return hrs === 1 ? '1 Hour' : `${hrs} Hours`;
+}
+
+export function isUserAccessPassActive(
+  pass: UserAccessPass | null | undefined,
+  nowMs = Date.now()
+): boolean {
+  if (!pass || pass.revoked) return false;
+  if (pass.isLifetime) return true;
+  if (pass.expiresAtMs <= 0) return false;
+  return pass.expiresAtMs > nowMs;
+}
+
+export function mapAccessKeyDoc(id: string, data: Record<string, unknown>): AccessKeyItem {
+  const isLifetime = Boolean(data.isLifetime);
+  const durationHours = isLifetime ? 0 : clampInt(data.durationHours, 1, 87600, 24);
+  const status: AccessKeyStatus =
+    data.status === 'redeemed' || data.status === 'revoked' ? data.status : 'unused';
+  const redeemedAtMs = data.redeemedAt ? toMillis(data.redeemedAt, 0) : 0;
+  const computedExpires =
+    status === 'redeemed' && !isLifetime && redeemedAtMs > 0
+      ? redeemedAtMs + durationHours * 3600000
+      : clampInt(data.expiresAtMs, 0, 9999999999999, 0);
+
+  return {
+    id: typeof data.id === 'string' && data.id ? data.id : id,
+    status,
+    durationHours,
+    isLifetime,
+    note: clampStr(data.note, 120),
+    createdByUid: clampStr(data.createdByUid, 128),
+    createdAtMs: toMillis(data.createdAt, 0),
+    redeemedByUid: clampStr(data.redeemedByUid, 128),
+    redeemedByUsername: clampStr(data.redeemedByUsername, 40),
+    redeemedAtMs,
+    expiresAtMs: isLifetime ? 0 : computedExpires,
+  };
+}
+
+export function mapUserAccessPassDoc(uid: string, data: Record<string, unknown>): UserAccessPass {
+  const isLifetime = Boolean(data.isLifetime);
+  const revoked = Boolean(data.revoked);
+  const durationHours = isLifetime ? 0 : clampInt(data.durationHours, 0, 87600, 0);
+  const activatedAtMs = toMillis(data.activatedAt, 0);
+  const rawExpiresAtMs = clampInt(data.expiresAtMs, 0, 9999999999999, 0);
+  const expiresAtMs = isLifetime
+    ? 0
+    : activatedAtMs > 0 && durationHours >= 1
+      ? activatedAtMs + durationHours * 3600000
+      : rawExpiresAtMs;
+
+  return {
+    uid: typeof data.uid === 'string' && data.uid ? data.uid : uid,
+    activeKeyId: clampStr(data.activeKeyId, 64),
+    isLifetime,
+    durationHours,
+    note: clampStr(data.note, 120),
+    grantedByAdmin: Boolean(data.grantedByAdmin),
+    revoked,
+    activatedAtMs,
+    expiresAtMs,
+    updatedAtMs: toMillis(data.updatedAt, 0),
+  };
+}
+
+export async function fetchAccessKeysFromFirestore(): Promise<AccessKeyItem[]> {
+  let snap;
+  try {
+    snap = await getDocs(query(collection(db, 'accessKeys'), limit(300)));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'accessKeys');
+  }
+
+  return snap.docs
+    .map((d) => mapAccessKeyDoc(d.id, d.data() as Record<string, unknown>))
+    .sort((a, b) => b.createdAtMs - a.createdAtMs);
+}
+
+export async function fetchUserAccessPassesFromFirestore(): Promise<UserAccessPass[]> {
+  let snap;
+  try {
+    snap = await getDocs(query(collection(db, 'userAccess'), limit(500)));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'userAccess');
+  }
+
+  return snap.docs
+    .map((d) => mapUserAccessPassDoc(d.id, d.data() as Record<string, unknown>))
+    .sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+}
+
+export async function createAccessKeysInFirestore(input: {
+  count?: number;
+  durationHours: number;
+  isLifetime: boolean;
+  note?: string;
+}): Promise<AccessKeyItem[]> {
+  const adminUid = auth.currentUser?.uid || '';
+  if (!adminUid) {
+    throw new Error('Please sign in as an admin first.');
+  }
+
+  const count = clampInt(input.count ?? 1, 1, 25, 1);
+  const isLifetime = Boolean(input.isLifetime);
+  const durationHours = isLifetime ? 0 : clampInt(input.durationHours, 1, 87600, 24);
+  const note = clampStr(input.note, 120);
+
+  const generatedIds: string[] = [];
+  const usedSet = new Set<string>();
+  while (generatedIds.length < count) {
+    const code = generateRandomAccessKeyCode();
+    if (!usedSet.has(code)) {
+      usedSet.add(code);
+      generatedIds.push(code);
+    }
+  }
+
+  const batch = writeBatch(db);
+  const createdItems: AccessKeyItem[] = [];
+  const nowMs = Date.now();
+
+  for (const keyId of generatedIds) {
+    batch.set(doc(db, 'accessKeys', keyId), {
+      id: keyId,
+      status: 'unused',
+      durationHours,
+      isLifetime,
+      note,
+      createdByUid: adminUid,
+      createdAt: serverTimestamp(),
+      redeemedByUid: '',
+      redeemedByUsername: '',
+      redeemedAt: null,
+      expiresAtMs: 0,
+    });
+
+    createdItems.push({
+      id: keyId,
+      status: 'unused',
+      durationHours,
+      isLifetime,
+      note,
+      createdByUid: adminUid,
+      createdAtMs: nowMs,
+      redeemedByUid: '',
+      redeemedByUsername: '',
+      redeemedAtMs: 0,
+      expiresAtMs: 0,
+    });
+  }
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, 'accessKeys');
+  }
+
+  return createdItems;
+}
+
+export async function grantAccessKeyToUserInFirestore(input: {
+  targetUid: string;
+  targetUsername: string;
+  existingKeyId?: string;
+  durationHours?: number;
+  isLifetime?: boolean;
+  note?: string;
+}): Promise<{ key: AccessKeyItem; pass: UserAccessPass }> {
+  const adminUid = auth.currentUser?.uid || '';
+  if (!adminUid) {
+    throw new Error('Please sign in as an admin first.');
+  }
+
+  const targetUid = clampStr(input.targetUid, 128);
+  if (!/^[a-zA-Z0-9_-]+$/.test(targetUid)) {
+    throw new Error('Invalid user account selected.');
+  }
+  const targetUsername = clampStr(input.targetUsername, 40) || 'viewer';
+  const note = clampStr(input.note, 120);
+  const nowMs = Date.now();
+
+  if (input.existingKeyId) {
+    const keyId = normalizeAccessKeyCode(input.existingKeyId);
+    if (!ACCESS_KEY_PATTERN.test(keyId)) {
+      throw new Error('Invalid access key format.');
+    }
+
+    const result = await runTransaction(db, async (tx) => {
+      const keyRef = doc(db, 'accessKeys', keyId);
+      const keySnap = await tx.get(keyRef);
+      if (!keySnap.exists()) {
+        throw new Error('Access key was not found.');
+      }
+      const existingKey = mapAccessKeyDoc(keySnap.id, keySnap.data() as Record<string, unknown>);
+      if (existingKey.status !== 'unused') {
+        throw new Error(`This key is already ${existingKey.status}.`);
+      }
+
+      const expiresAtMs = existingKey.isLifetime
+        ? 0
+        : nowMs + existingKey.durationHours * 3600000;
+      const finalNote = note || existingKey.note;
+
+      tx.update(keyRef, {
+        status: 'redeemed',
+        redeemedByUid: targetUid,
+        redeemedByUsername: targetUsername,
+        redeemedAt: serverTimestamp(),
+        expiresAtMs,
+      });
+
+      tx.set(doc(db, 'userAccess', targetUid), {
+        uid: targetUid,
+        activeKeyId: keyId,
+        isLifetime: existingKey.isLifetime,
+        durationHours: existingKey.durationHours,
+        note: finalNote,
+        grantedByAdmin: true,
+        revoked: false,
+        activatedAt: serverTimestamp(),
+        expiresAtMs,
+        updatedAt: serverTimestamp(),
+      });
+
+      return {
+        key: {
+          ...existingKey,
+          status: 'redeemed' as const,
+          redeemedByUid: targetUid,
+          redeemedByUsername: targetUsername,
+          redeemedAtMs: nowMs,
+          expiresAtMs,
+        },
+        pass: {
+          uid: targetUid,
+          activeKeyId: keyId,
+          isLifetime: existingKey.isLifetime,
+          durationHours: existingKey.durationHours,
+          note: finalNote,
+          grantedByAdmin: true,
+          revoked: false,
+          activatedAtMs: nowMs,
+          expiresAtMs,
+          updatedAtMs: nowMs,
+        },
+      };
+    }).catch((error) => {
+      if (
+        error instanceof Error &&
+        (error.message.includes('not found') || error.message.includes('already'))
+      ) {
+        throw error;
+      }
+      handleFirestoreError(error, OperationType.WRITE, `userAccess/${targetUid}`);
+    });
+
+    return result;
+  }
+
+  const isLifetime = Boolean(input.isLifetime);
+  const durationHours = isLifetime ? 0 : clampInt(input.durationHours, 1, 87600, 24 * 30);
+  const keyId = generateRandomAccessKeyCode();
+  const expiresAtMs = isLifetime ? 0 : nowMs + durationHours * 3600000;
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'accessKeys', keyId), {
+    id: keyId,
+    status: 'redeemed',
+    durationHours,
+    isLifetime,
+    note,
+    createdByUid: adminUid,
+    createdAt: serverTimestamp(),
+    redeemedByUid: targetUid,
+    redeemedByUsername: targetUsername,
+    redeemedAt: serverTimestamp(),
+    expiresAtMs,
+  });
+
+  batch.set(doc(db, 'userAccess', targetUid), {
+    uid: targetUid,
+    activeKeyId: keyId,
+    isLifetime,
+    durationHours,
+    note,
+    grantedByAdmin: true,
+    revoked: false,
+    activatedAt: serverTimestamp(),
+    expiresAtMs,
+    updatedAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `userAccess/${targetUid}`);
+  }
+
+  return {
+    key: {
+      id: keyId,
+      status: 'redeemed',
+      durationHours,
+      isLifetime,
+      note,
+      createdByUid: adminUid,
+      createdAtMs: nowMs,
+      redeemedByUid: targetUid,
+      redeemedByUsername: targetUsername,
+      redeemedAtMs: nowMs,
+      expiresAtMs,
+    },
+    pass: {
+      uid: targetUid,
+      activeKeyId: keyId,
+      isLifetime,
+      durationHours,
+      note,
+      grantedByAdmin: true,
+      revoked: false,
+      activatedAtMs: nowMs,
+      expiresAtMs,
+      updatedAtMs: nowMs,
+    },
+  };
+}
+
+export async function revokeAccessKeyInFirestore(key: AccessKeyItem): Promise<void> {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'accessKeys', key.id), {
+    status: 'revoked',
+  });
+
+  if (key.redeemedByUid && /^[a-zA-Z0-9_-]+$/.test(key.redeemedByUid)) {
+    try {
+      const passSnap = await getDoc(doc(db, 'userAccess', key.redeemedByUid));
+      if (passSnap.exists()) {
+        const passData = passSnap.data() as Record<string, unknown>;
+        if (passData.activeKeyId === key.id) {
+          batch.update(doc(db, 'userAccess', key.redeemedByUid), {
+            revoked: true,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+    } catch {
+      // Non-fatal if pass doc doesn't exist
+    }
+  }
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `accessKeys/${key.id}`);
+  }
+}
+
+export async function deleteAccessKeyFromFirestore(keyId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'accessKeys', keyId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `accessKeys/${keyId}`);
+  }
+}
+
+export async function revokeUserAccessPassInFirestore(targetUid: string): Promise<void> {
+  const safeUid = clampStr(targetUid, 128);
+  if (!/^[a-zA-Z0-9_-]+$/.test(safeUid)) {
+    throw new Error('Invalid user account.');
+  }
+
+  try {
+    const passSnap = await getDoc(doc(db, 'userAccess', safeUid));
+    if (!passSnap.exists()) {
+      await setDoc(doc(db, 'userAccess', safeUid), {
+        uid: safeUid,
+        activeKeyId: '',
+        isLifetime: false,
+        durationHours: 0,
+        note: 'Revoked by admin',
+        grantedByAdmin: true,
+        revoked: true,
+        activatedAt: serverTimestamp(),
+        expiresAtMs: 0,
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    }
+
+    await updateDoc(doc(db, 'userAccess', safeUid), {
+      revoked: true,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `userAccess/${safeUid}`);
+  }
+}
+
+export async function redeemAccessKeyForCurrentUser(
+  rawKeyCode: string,
+  usernameHint = ''
+): Promise<UserAccessPass> {
+  const current = auth.currentUser;
+  if (!current) {
+    throw new Error('Please sign in before redeeming an access key.');
+  }
+  if (!current.emailVerified) {
+    throw new Error('Please verify your email address before redeeming an access key.');
+  }
+
+  const keyId = normalizeAccessKeyCode(rawKeyCode);
+  if (!ACCESS_KEY_PATTERN.test(keyId)) {
+    throw new Error('Please enter a valid access key (format: LIDL-XXXX-XXXX-XXXX).');
+  }
+
+  const uid = current.uid;
+  const cleanUsername =
+    clampStr(usernameHint, 40) ||
+    clampStr(current.displayName, 40) ||
+    clampStr(current.email?.split('@')[0], 40) ||
+    'viewer';
+
+  const pass = await runTransaction(db, async (tx) => {
+    const keyRef = doc(db, 'accessKeys', keyId);
+    const keySnap = await tx.get(keyRef);
+    if (!keySnap.exists()) {
+      throw new Error('That access key does not exist. Double-check the code and try again.');
+    }
+
+    const key = mapAccessKeyDoc(keySnap.id, keySnap.data() as Record<string, unknown>);
+    if (key.status === 'redeemed') {
+      throw new Error('This access key has already been redeemed by an account.');
+    }
+    if (key.status === 'revoked') {
+      throw new Error('This access key has been revoked by an administrator.');
+    }
+
+    const nowMs = Date.now();
+    const expiresAtMs = key.isLifetime ? 0 : nowMs + key.durationHours * 3600000;
+
+    tx.update(keyRef, {
+      status: 'redeemed',
+      redeemedByUid: uid,
+      redeemedByUsername: cleanUsername,
+      redeemedAt: serverTimestamp(),
+      expiresAtMs,
+    });
+
+    tx.set(doc(db, 'userAccess', uid), {
+      uid,
+      activeKeyId: keyId,
+      isLifetime: key.isLifetime,
+      durationHours: key.durationHours,
+      note: key.note,
+      grantedByAdmin: false,
+      revoked: false,
+      activatedAt: serverTimestamp(),
+      expiresAtMs,
+      updatedAt: serverTimestamp(),
+    });
+
+    return {
+      uid,
+      activeKeyId: keyId,
+      isLifetime: key.isLifetime,
+      durationHours: key.durationHours,
+      note: key.note,
+      grantedByAdmin: false,
+      revoked: false,
+      activatedAtMs: nowMs,
+      expiresAtMs,
+      updatedAtMs: nowMs,
+    } satisfies UserAccessPass;
+  }).catch((error) => {
+    if (
+      error instanceof Error &&
+      (error.message.includes('does not exist') ||
+        error.message.includes('already been redeemed') ||
+        error.message.includes('has been revoked'))
+    ) {
+      throw error;
+    }
+    handleFirestoreError(error, OperationType.WRITE, `accessKeys/${keyId}`);
+  });
+
+  return pass;
+}
+

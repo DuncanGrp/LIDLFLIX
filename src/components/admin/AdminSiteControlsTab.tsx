@@ -100,6 +100,8 @@ export function AdminSiteControlsTab({
         maintenanceStartsAtMs: fromLocalDatetimeInput(maintenanceStartsAt),
         maintenanceEndsAtMs: fromLocalDatetimeInput(maintenanceEndsAt),
         holidayThemeEnabled,
+        requireAccessKey: siteConfig.requireAccessKey,
+        accessGateMessage: siteConfig.accessGateMessage,
       });
     } finally {
       setSaving(false);

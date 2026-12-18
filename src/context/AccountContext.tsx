@@ -1,6 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
-import { auth } from '../firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { auth, db } from '../firebase';
 import {
   buildFallbackAccountUser,
   changeFirebaseUserPassword,
@@ -16,7 +17,13 @@ import {
   updateFirebaseDisplayName,
   updateFirebasePhotoUrl,
 } from '../services/firebaseAccount';
+import {
+  isUserAccessPassActive,
+  mapUserAccessPassDoc,
+  redeemAccessKeyForCurrentUser,
+} from '../services/firebaseAdmin';
 import type { AccountUser } from '../types/account';
+import type { UserAccessPass } from '../types/admin';
 
 export type AuthModalMode = 'login' | 'register';
 export type AuthOriginKind = 'interactive' | 'restored' | null;
@@ -27,6 +34,10 @@ interface AccountContextValue {
   token: string | null;
   authOrigin: AuthOriginKind;
   authChecking: boolean;
+  accessPass: UserAccessPass | null;
+  accessChecking: boolean;
+  hasActiveAccessKey: boolean;
+  redeemAccessKey: (keyCode: string) => Promise<UserAccessPass>;
   authModalMode: AuthModalMode | null;
   isAccountModalOpen: boolean;
   accountModalTab: AccountModalTab;
@@ -60,6 +71,9 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AccountUser | null>(null);
   const [authOrigin, setAuthOrigin] = useState<AuthOriginKind>(null);
   const [authChecking, setAuthChecking] = useState(true);
+  const [accessPass, setAccessPass] = useState<UserAccessPass | null>(null);
+  const [accessChecking, setAccessChecking] = useState(false);
+  const [clockTick, setClockTick] = useState(() => Date.now());
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode | null>(null);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [accountModalTab, setAccountModalTab] = useState<AccountModalTab>('profile');
@@ -75,6 +89,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       if (!firebaseUser) {
         setUser(null);
         setAuthOrigin(null);
+        setAccessPass(null);
+        setAccessChecking(false);
         setAuthChecking(false);
         return;
       }
@@ -103,6 +119,62 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    const uid = user?.uid;
+    const isVerified = Boolean(user?.emailVerified);
+    if (!uid || !isVerified) {
+      setAccessPass(null);
+      setAccessChecking(false);
+      return;
+    }
+
+    setAccessChecking(true);
+    const unsubscribe = onSnapshot(
+      doc(db, 'userAccess', uid),
+      (snap) => {
+        if (snap.exists()) {
+          setAccessPass(mapUserAccessPassDoc(snap.id, snap.data() as Record<string, unknown>));
+        } else {
+          setAccessPass(null);
+        }
+        setAccessChecking(false);
+      },
+      () => {
+        setAccessChecking(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [user?.emailVerified, user?.uid]);
+
+  useEffect(() => {
+    if (!accessPass || accessPass.isLifetime || accessPass.revoked || accessPass.expiresAtMs <= 0) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setClockTick(Date.now());
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [accessPass]);
+
+  const hasActiveAccessKey = useMemo(() => {
+    if (!user?.emailVerified) return false;
+    return isUserAccessPassActive(accessPass, Math.max(Date.now(), clockTick));
+  }, [accessPass, clockTick, user?.emailVerified]);
+
+  const redeemAccessKey = useCallback(
+    async (keyCode: string): Promise<UserAccessPass> => {
+      const pass = await redeemAccessKeyForCurrentUser(
+        keyCode,
+        user?.username || user?.displayName || ''
+      );
+      setAccessPass(pass);
+      setClockTick(Date.now());
+      return pass;
+    },
+    [user?.displayName, user?.username]
+  );
 
   const openAuthModal = useCallback((mode: AuthModalMode = 'login') => {
     setIsAccountModalOpen(false);
@@ -265,6 +337,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     }
     setUser(null);
     setAuthOrigin(null);
+    setAccessPass(null);
+    setAccessChecking(false);
     setIsAccountModalOpen(false);
     setAuthModalMode(null);
   }, []);
@@ -285,6 +359,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const clearExpiredSession = useCallback(() => {
     setUser(null);
     setAuthOrigin(null);
+    setAccessPass(null);
+    setAccessChecking(false);
     setIsAccountModalOpen(false);
   }, []);
 
@@ -295,6 +371,10 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         token: null,
         authOrigin,
         authChecking,
+        accessPass,
+        accessChecking,
+        hasActiveAccessKey,
+        redeemAccessKey,
         authModalMode,
         isAccountModalOpen,
         accountModalTab,
