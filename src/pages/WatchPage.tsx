@@ -165,6 +165,8 @@ export function WatchPage({
   const [showPartySetup, setShowPartySetup] = useState(false);
   const [showMobileSheet, setShowMobileSheet] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [reportDefaultScope, setReportDefaultScope] = useState<'episode' | 'season'>('episode');
+  const [reportSeasonOverride, setReportSeasonOverride] = useState<number | null>(null);
   const [guestNeedsGesture, setGuestNeedsGesture] = useState(false);
   const [syncBanner, setSyncBanner] = useState<{ id: number; message: string } | null>(null);
   const [movie, setMovie] = useState<TmdbMovieDetails | null>(null);
@@ -2143,6 +2145,20 @@ export function WatchPage({
                   Season {s.season_number}
                 </button>
               ))}
+              {selectedSeasonTab >= 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportDefaultScope('season');
+                    setReportSeasonOverride(selectedSeasonTab);
+                    setShowReportModal(true);
+                  }}
+                  className="px-3.5 py-1.5 rounded-xl glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                >
+                  <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Report Season {selectedSeasonTab}</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -2217,12 +2233,21 @@ export function WatchPage({
 
       <ReportStreamModal
         isOpen={showReportModal}
-        onClose={() => setShowReportModal(false)}
+        onClose={() => {
+          setShowReportModal(false);
+          setReportDefaultScope('episode');
+          setReportSeasonOverride(null);
+        }}
         mediaType={mediaType}
         tmdbId={tmdbId}
         title={activeTitle}
         seasonNumber={mediaType === 'tv' ? displayEpisodeMeta.season : 0}
+        initialSeasonNumber={mediaType === 'tv' && reportSeasonOverride ? reportSeasonOverride : undefined}
         episodeNumber={mediaType === 'tv' ? displayEpisodeMeta.episode : 0}
+        availableSeasons={
+          mediaType === 'tv' ? regularSeasons.map((s) => s.season_number) : undefined
+        }
+        defaultScope={reportDefaultScope}
         serverId={
           isUsingBackupPlayer
             ? 'backup-player'

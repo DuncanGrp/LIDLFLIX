@@ -1626,6 +1626,19 @@ async function startServer() {
     return result;
   }
 
+  // Allow static deployments (e.g., lidlflix.co.uk / GitHub Pages) to query backup player status/resolve
+  app.use('/api/backup-player', (req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type');
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
   app.get('/api/backup-player/status', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const configured = Boolean((process.env.CODESPECTERS_API_KEY || '').trim());

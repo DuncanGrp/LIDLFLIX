@@ -150,7 +150,9 @@ export function AdminStreamReportsTab({
                     <span className="font-semibold text-white">
                       {report.title}
                       {report.mediaType === 'tv' && report.seasonNumber > 0
-                        ? ` · S${report.seasonNumber} E${report.episodeNumber}`
+                        ? report.episodeNumber > 0
+                          ? ` · S${report.seasonNumber} E${report.episodeNumber}`
+                          : ` · Full Season ${report.seasonNumber}`
                         : ''}
                     </span>
                     <span aria-hidden="true" className="text-[#64748B]">
@@ -277,8 +279,10 @@ export function AdminStreamReportsTab({
                             report.mediaType === 'tv' && report.seasonNumber >= 1
                               ? report.seasonNumber
                               : undefined,
-                            report.mediaType === 'tv' && report.episodeNumber >= 1
-                              ? report.episodeNumber
+                            report.mediaType === 'tv' && report.seasonNumber >= 1
+                              ? report.episodeNumber >= 1
+                                ? report.episodeNumber
+                                : 1
                               : undefined
                           );
                         }

@@ -312,10 +312,27 @@ export function HomePage({
           hostname !== '127.0.0.1' &&
           (errorMsg.includes('status 404') || errorMsg.includes('invalid response'))));
 
+    const lowerErr = errorMsg.toLowerCase();
+    const isCredentialsError =
+      lowerErr.includes('credential') ||
+      lowerErr.includes('authentication') ||
+      lowerErr.includes('status 401');
+    const isServerUnreachable =
+      !isCredentialsError &&
+      (lowerErr.includes('failed to fetch') ||
+        lowerErr.includes('could not reach') ||
+        lowerErr.includes('temporarily unavailable') ||
+        lowerErr.includes('networkerror') ||
+        lowerErr.includes('status 502') ||
+        lowerErr.includes('status 503') ||
+        lowerErr.includes('status 504'));
+
     return (
       <div className="max-w-2xl mx-auto px-6 py-20 text-center space-y-5">
         <div className="glass-surface border-[#E60A14]/40 rounded-3xl p-8 space-y-4">
-          <h1 className="font-display text-2xl font-bold text-white">Catalog Connection Needed</h1>
+          <h1 className="font-display text-2xl font-bold text-white">
+            {isServerUnreachable ? 'Catalog Server Reconnecting' : 'Catalog Connection Needed'}
+          </h1>
           <p className="text-sm text-[#CBD5E1] leading-relaxed">
             {errorMsg || 'Could not load catalog.'}
           </p>
@@ -323,6 +340,10 @@ export function HomePage({
             {looksLikeStaticHost ? (
               <>
                 Static hosts such as GitHub Pages do not run the backend catalog proxy. Set the repository variable <span className="font-mono text-[#FFF000]">VITE_API_BASE_URL</span> in GitHub Actions to your deployed Lidlflix backend URL and re-run the deploy workflow.
+              </>
+            ) : isServerUnreachable ? (
+              <>
+                The backend server appears to be waking up, restarting, or temporarily unreachable. Wait a few seconds and click Retry Connection.
               </>
             ) : (
               <>

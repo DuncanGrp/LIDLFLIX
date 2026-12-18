@@ -13,6 +13,9 @@ interface ReportStreamModalProps {
   title: string;
   seasonNumber?: number;
   episodeNumber?: number;
+  initialSeasonNumber?: number;
+  availableSeasons?: number[];
+  defaultScope?: 'episode' | 'season';
   serverId?: string;
 }
 
@@ -33,15 +36,38 @@ export function ReportStreamModal({
   title,
   seasonNumber,
   episodeNumber,
+  initialSeasonNumber,
+  availableSeasons,
+  defaultScope = 'episode',
   serverId = 'auto',
 }: ReportStreamModalProps) {
   const { user } = useAccount();
   const [errorSummary, setErrorSummary] = useState(PRESET_ISSUES[0]);
   const [details, setDetails] = useState('');
   const [reporterName, setReporterName] = useState('');
+  const [reportScope, setReportScope] = useState<'episode' | 'season'>(defaultScope);
+  const [selectedSeason, setSelectedSeason] = useState<number>(
+    initialSeasonNumber && initialSeasonNumber >= 1
+      ? initialSeasonNumber
+      : seasonNumber && seasonNumber >= 1
+        ? seasonNumber
+        : 1
+  );
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  const canChooseSeasonScope =
+    mediaType === 'tv' && !customId && ((seasonNumber && seasonNumber >= 1) || (availableSeasons && availableSeasons.length > 0));
+  const seasonOptions =
+    availableSeasons && availableSeasons.length > 0
+      ? availableSeasons
+      : seasonNumber && seasonNumber >= 1
+        ? [seasonNumber]
+        : [];
+  const isWholeSeason = canChooseSeasonScope && reportScope === 'season';
+  const effectiveSeason = mediaType === 'tv' ? (isWholeSeason ? selectedSeason : seasonNumber || selectedSeason) : 0;
+  const effectiveEpisode = mediaType === 'tv' ? (isWholeSeason ? 0 : episodeNumber || 0) : 0;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -49,8 +75,22 @@ export function ReportStreamModal({
     setDetails('');
     setSubmitted(false);
     setErrorMsg('');
+    setReportScope(
+      mediaType === 'tv' && (defaultScope === 'season' || !episodeNumber || episodeNumber < 1)
+        ? 'season'
+        : 'episode'
+    );
+    setSelectedSeason(
+      initialSeasonNumber && initialSeasonNumber >= 1
+        ? initialSeasonNumber
+        : seasonNumber && seasonNumber >= 1
+          ? seasonNumber
+          : availableSeasons && availableSeasons.length > 0
+            ? availableSeasons[0]
+            : 1
+    );
     setReporterName(user?.displayName || (user?.username ? `@${user.username}` : ''));
-  }, [isOpen, user]);
+  }, [isOpen, user, mediaType, defaultScope, initialSeasonNumber, seasonNumber, episodeNumber, availableSeasons]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -73,8 +113,8 @@ export function ReportStreamModal({
         tmdbId,
         customId,
         title,
-        seasonNumber,
-        episodeNumber,
+        seasonNumber: effectiveSeason,
+        episodeNumber: effectiveEpisode,
         serverId,
         errorSummary,
         details,
@@ -103,12 +143,16 @@ export function ReportStreamModal({
             </div>
             <div className="min-w-0">
               <h2 id="report-stream-heading" className="font-display text-lg font-bold text-white truncate">
-                Report Broken Stream
+                {isWholeSeason ? 'Report Broken Season' : 'Report Broken Stream'}
               </h2>
               <p className="text-xs text-[#94A3B8] truncate">
                 {title}
-                {mediaType === 'tv' && seasonNumber && episodeNumber
-                  ? ` · S${String(seasonNumber).padStart(2, '0')}E${String(episodeNumber).padStart(2, '0')}`
+                {mediaType === 'tv' && effectiveSeason >= 1
+                  ? isWholeSeason
+                    ? ` · Full Season ${effectiveSeason}`
+                    : effectiveEpisode >= 1
+                      ? ` · S${String(effectiveSeason).padStart(2, '0')}E${String(effectiveEpisode).padStart(2, '0')}`
+                      : ''
                   : ''}
                 {serverId ? ` · Server: ${serverId}` : ''}
               </p>
@@ -131,7 +175,9 @@ export function ReportStreamModal({
             <div className="space-y-1">
               <p className="font-display text-lg font-bold text-white">Report Sent to Admin</p>
               <p className="text-sm text-[#CBD5E1]">
-                Thanks for flagging this stream. In the meantime, try switching servers from the selector below the player.
+                {isWholeSeason
+                  ? `Thanks for flagging Season ${effectiveSeason}. An admin will check the season and switch players if needed.`
+                  : 'Thanks for flagging this stream. In the meantime, try switching servers from the selector below the player.'}
               </p>
             </div>
             <button
@@ -144,6 +190,56 @@ export function ReportStreamModal({
           </div>
         ) : (
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+            {canChooseSeasonScope && (
+              <div className="space-y-2">
+                <span className="text-xs font-semibold text-[#CBD5E1]">What are you reporting?</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setReportScope('episode')}
+                    disabled={!episodeNumber || episodeNumber < 1}
+                    className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                      !isWholeSeason
+                        ? 'glass-cobalt text-white'
+                        : 'glass-control text-[#CBD5E1] hover:text-white'
+                    }`}
+                  >
+                    {seasonNumber && episodeNumber
+                      ? `This Episode (S${String(seasonNumber).padStart(2, '0')}E${String(episodeNumber).padStart(2, '0')})`
+                      : 'This Episode'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReportScope('season')}
+                    className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      isWholeSeason
+                        ? 'glass-gold text-[#07090F] font-bold'
+                        : 'glass-control text-[#CBD5E1] hover:text-white'
+                    }`}
+                  >
+                    Whole Season
+                  </button>
+                </div>
+
+                {isWholeSeason && seasonOptions.length > 1 && (
+                  <label className="block space-y-1.5 pt-1">
+                    <span className="text-xs font-semibold text-[#CBD5E1]">Select Season</span>
+                    <select
+                      value={selectedSeason}
+                      onChange={(e) => setSelectedSeason(Number(e.target.value))}
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white focus:border-[#FFF000] focus:outline-none"
+                    >
+                      {seasonOptions.map((num) => (
+                        <option key={num} value={num} className="bg-[#0F1420] text-white">
+                          Season {num}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+            )}
+
             <label className="block space-y-1.5">
               <span className="text-xs font-semibold text-[#CBD5E1]">What went wrong?</span>
               <select
@@ -182,7 +278,11 @@ export function ReportStreamModal({
                 maxLength={1000}
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
-                placeholder="e.g. Keeps stopping at 14:20 on Nebula server..."
+                placeholder={
+                  isWholeSeason
+                    ? `e.g. Multiple episodes in Season ${effectiveSeason} fail to load or keep buffering...`
+                    : 'e.g. Keeps stopping at 14:20 on Nebula server...'
+                }
                 className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
               />
             </label>

@@ -137,7 +137,36 @@ async function apiGet<T>(url: string, ttlMs = 3 * 60 * 1000): Promise<T> {
     return cached.data as T;
   }
 
-  const res = await fetch(fullUrl, { headers: { Accept: 'application/json' } });
+  let res: Response | null = null;
+  let lastNetworkErr: unknown = null;
+  const maxAttempts = 2;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      res = await fetch(fullUrl, { headers: { Accept: 'application/json' } });
+      if ((res.status === 502 || res.status === 504) && attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+      break;
+    } catch (err) {
+      lastNetworkErr = err;
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+      throw new Error(
+        'Could not reach the catalog server. It may be waking up or restarting — please try again in a moment.'
+      );
+    }
+  }
+
+  if (!res) {
+    throw lastNetworkErr instanceof Error
+      ? lastNetworkErr
+      : new Error('Could not reach the catalog server.');
+  }
+
   const rawText = await res.text();
   let payload: unknown = null;
   try {
@@ -151,7 +180,9 @@ async function apiGet<T>(url: string, ttlMs = 3 * 60 * 1000): Promise<T> {
     const message =
       typeof errRecord?.error === 'string'
         ? errRecord.error
-        : `Request failed with status ${res.status}`;
+        : res.status === 502 || res.status === 504
+          ? 'The catalog server is temporarily unavailable (it may be waking up or restarting). Please retry shortly.'
+          : `Request failed with status ${res.status}`;
     throw new Error(message);
   }
 

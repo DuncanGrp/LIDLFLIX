@@ -831,8 +831,10 @@ export function AdminPage({
 
   const handleMessageReporter = (report: StreamReportItem) => {
     const epTag =
-      report.mediaType === 'tv' && report.seasonNumber >= 1 && report.episodeNumber >= 1
-        ? `S${String(report.seasonNumber).padStart(2, '0')}E${String(report.episodeNumber).padStart(2, '0')}`
+      report.mediaType === 'tv' && report.seasonNumber >= 1
+        ? report.episodeNumber >= 1
+          ? `S${String(report.seasonNumber).padStart(2, '0')}E${String(report.episodeNumber).padStart(2, '0')}`
+          : `Season ${report.seasonNumber}`
         : undefined;
     openDmComposer({
       recipientUid: report.reporterUid,
