@@ -555,7 +555,7 @@ service cloud.firestore {
         && data.details.size() <= 1000
         && data.reporterUid is string
         && data.reporterUid.size() <= 128
-        && ((isSignedIn() && data.reporterUid == request.auth.uid) || (!isSignedIn() && data.reporterUid == ''))
+        && (data.reporterUid == '' || isValidId(data.reporterUid))
         && data.reporterName is string
         && data.reporterName.size() >= 1
         && data.reporterName.size() <= 80
@@ -926,6 +926,7 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isValidId(reportId)
         && isValidStreamReport(incoming(), reportId)
+        && ((isSignedIn() && incoming().reporterUid == request.auth.uid) || (!isSignedIn() && incoming().reporterUid == ''))
         && incoming().status == 'open'
         && incoming().createdAt == request.time;
       allow update: if isAdmin()
