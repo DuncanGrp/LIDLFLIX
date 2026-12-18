@@ -204,7 +204,7 @@ export function LandingPage({
             {user ? (
               <button
                 type="button"
-                onClick={openAccountModal}
+                onClick={() => openAccountModal()}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-control hover:border-[#FFF000] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                 aria-label={`Account settings for ${user.displayName}`}
               >
@@ -335,7 +335,7 @@ export function LandingPage({
               {user ? (
                 <button
                   type="button"
-                  onClick={openAccountModal}
+                  onClick={() => openAccountModal()}
                   className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full glass-cobalt hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <User className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />

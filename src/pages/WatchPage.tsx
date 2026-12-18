@@ -48,10 +48,7 @@ import {
   parseCineSrcMessage,
   sendCineSrcCommand,
 } from '../utils/cinesrc';
-import {
-  parseBackupPlayerMessage,
-  sendBackupPlayerCommand,
-} from '../utils/backupPlayer';
+import { parseBackupPlayerMessage } from '../utils/backupPlayer';
 import {
   CINESRC_SERVERS,
   CineSrcServerOption,
@@ -215,8 +212,10 @@ export function WatchPage({
     supportsOverlay: false,
     error: null,
   });
-  const backupSupportsOverlay = isUsingBackupPlayer && backupStreamState.supportsOverlay;
-  const hasOverlayControls = !isUsingBackupPlayer || backupSupportsOverlay;
+  const backupSupportsEvents = isUsingBackupPlayer && backupStreamState.supportsOverlay;
+  // EmbedMaster / CodeSpecters public embeds do not accept reliable cross-origin playback commands
+  // (play/pause/seek), so keep the native player directly interactive instead of placing a blocking overlay over it.
+  const hasOverlayControls = !isUsingBackupPlayer;
 
   useEffect(() => {
     let cancelled = false;
@@ -862,24 +861,12 @@ export function WatchPage({
         const clamped = Math.max(0, Math.floor(targetSeconds));
         currentTimeRef.current = clamped;
         setCurrentTime(clamped);
-        if (isUsingBackupPlayer) {
-          sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'seek', clamped);
-        } else {
-          sendCineSrcCommand(iframeRef.current, 'seek', [clamped]);
-        }
+        sendCineSrcCommand(iframeRef.current, 'seek', [clamped]);
       }
       setIsPlaying(targetPlaying);
-      if (isUsingBackupPlayer) {
-        sendBackupPlayerCommand(
-          iframeRef.current,
-          backupStreamState.origin,
-          targetPlaying ? 'play' : 'pause'
-        );
-      } else {
-        sendCineSrcCommand(iframeRef.current, targetPlaying ? 'play' : 'pause');
-      }
+      sendCineSrcCommand(iframeRef.current, targetPlaying ? 'play' : 'pause');
     },
-    [backupStreamState.origin, hasOverlayControls, isUsingBackupPlayer]
+    [hasOverlayControls]
   );
 
   const lastSyncedRoomCodeRef = useRef<string | null>(null);
@@ -936,14 +923,9 @@ export function WatchPage({
     setCurrentTime(liveTarget);
     setPlayerReady(true);
     setIsPlaying(true);
-    if (isUsingBackupPlayer) {
-      sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'seek', liveTarget);
-      sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'play');
-    } else {
-      sendCineSrcCommand(iframeRef.current, 'seek', [liveTarget]);
-      sendCineSrcCommand(iframeRef.current, 'play');
-    }
-  }, [backupStreamState.origin, hasOverlayControls, isUsingBackupPlayer, room]);
+    sendCineSrcCommand(iframeRef.current, 'seek', [liveTarget]);
+    sendCineSrcCommand(iframeRef.current, 'play');
+  }, [hasOverlayControls, room]);
 
   useEffect(() => {
     if (!playbackSignal || isHost) return;
@@ -1205,40 +1187,19 @@ export function WatchPage({
     return () => window.removeEventListener('message', handleMessage);
   }, [applyRemoteStateToIframe, isUsingBackupPlayer, mediaType, tmdbId, onChangeWatchTarget]);
 
-  // Origin-verified EmbedMaster / PlayerJS postMessage Listener when backup overlay is active
+  // Passive origin-verified EmbedMaster / PlayerJS postMessage listener for Continue Watching & Auto-Next
   useEffect(() => {
-    if (!backupSupportsOverlay || !backupStreamState.origin) return;
+    if (!backupSupportsEvents || !backupStreamState.origin) return;
     const expectedOrigin = backupStreamState.origin;
 
     const handleBackupMessage = (event: MessageEvent) => {
       const parsed = parseBackupPlayerMessage(event, expectedOrigin);
       if (!parsed) return;
 
-      const isApplyingRemote = Date.now() < applyingRemoteSyncUntilRef.current;
-
       switch (parsed.type) {
         case 'ready': {
           setPlayerReady(true);
           setPlayerError(null);
-          if (playbackRateRef.current !== 1) {
-            sendBackupPlayerCommand(
-              iframeRef.current,
-              expectedOrigin,
-              'speed',
-              playbackRateRef.current
-            );
-          }
-          const activeRoom = roomRef.current;
-          if (activeRoom && !isHostRef.current) {
-            const elapsed = activeRoom.isPlaying
-              ? Math.max(0, (Date.now() - activeRoom.updatedAtMs) / 1000)
-              : 0;
-            applyRemoteStateToIframe(
-              activeRoom.isPlaying,
-              activeRoom.playbackSeconds + elapsed,
-              true
-            );
-          }
           break;
         }
         case 'play': {
@@ -1252,13 +1213,6 @@ export function WatchPage({
             durationRef.current = parsed.duration;
             setDuration(parsed.duration);
           }
-          if (roomRef.current && isHostRef.current && !isApplyingRemote) {
-            emitHostSyncRef.current({
-              action: 'play',
-              isPlaying: true,
-              playbackSeconds: parsed.currentTime ?? currentTimeRef.current,
-            });
-          }
           break;
         }
         case 'pause': {
@@ -1266,13 +1220,6 @@ export function WatchPage({
           const time = parsed.currentTime ?? currentTimeRef.current;
           const dur = parsed.duration ?? durationRef.current;
           persistProgressRef.current(time, dur, false, true);
-          if (roomRef.current && isHostRef.current && !isApplyingRemote) {
-            emitHostSyncRef.current({
-              action: 'pause',
-              isPlaying: false,
-              playbackSeconds: time,
-            });
-          }
           break;
         }
         case 'timeupdate': {
@@ -1306,13 +1253,6 @@ export function WatchPage({
             setCurrentTime(parsed.currentTime);
           }
           persistProgressRef.current(nextTime, nextDur, false, true);
-          if (roomRef.current && isHostRef.current && !isApplyingRemote) {
-            emitHostSyncRef.current({
-              action: 'seek',
-              isPlaying: isPlayingRef.current,
-              playbackSeconds: nextTime,
-            });
-          }
           break;
         }
         case 'volumechange': {
@@ -1364,28 +1304,13 @@ export function WatchPage({
 
     window.addEventListener('message', handleBackupMessage);
     return () => window.removeEventListener('message', handleBackupMessage);
-  }, [
-    applyRemoteStateToIframe,
-    backupStreamState.origin,
-    backupSupportsOverlay,
-    mediaType,
-    onChangeWatchTarget,
-    tmdbId,
-  ]);
+  }, [backupStreamState.origin, backupSupportsEvents, mediaType, onChangeWatchTarget, tmdbId]);
 
   const handleTogglePlayPause = useCallback(() => {
     if ((room && !isHost) || !hasOverlayControls) return;
     const nextPlaying = !isPlaying;
     setIsPlaying(nextPlaying);
-    if (isUsingBackupPlayer) {
-      sendBackupPlayerCommand(
-        iframeRef.current,
-        backupStreamState.origin,
-        nextPlaying ? 'play' : 'pause'
-      );
-    } else {
-      sendCineSrcCommand(iframeRef.current, nextPlaying ? 'play' : 'pause');
-    }
+    sendCineSrcCommand(iframeRef.current, nextPlaying ? 'play' : 'pause');
     if (room && isHost) {
       emitHostSync({
         action: nextPlaying ? 'play' : 'pause',
@@ -1393,15 +1318,7 @@ export function WatchPage({
         playbackSeconds: currentTimeRef.current,
       });
     }
-  }, [
-    backupStreamState.origin,
-    emitHostSync,
-    hasOverlayControls,
-    isHost,
-    isPlaying,
-    isUsingBackupPlayer,
-    room,
-  ]);
+  }, [emitHostSync, hasOverlayControls, isHost, isPlaying, room]);
 
   const handleSeekTo = useCallback(
     (nextSeconds: number) => {
@@ -1409,11 +1326,7 @@ export function WatchPage({
       const clamped = Math.max(0, Math.min(duration || nextSeconds, nextSeconds));
       currentTimeRef.current = clamped;
       setCurrentTime(clamped);
-      if (isUsingBackupPlayer) {
-        sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'seek', clamped);
-      } else {
-        sendCineSrcCommand(iframeRef.current, 'seek', [clamped]);
-      }
+      sendCineSrcCommand(iframeRef.current, 'seek', [clamped]);
       if (room && isHost) {
         emitHostSync({
           action: 'seek',
@@ -1422,16 +1335,7 @@ export function WatchPage({
         });
       }
     },
-    [
-      backupStreamState.origin,
-      duration,
-      emitHostSync,
-      hasOverlayControls,
-      isHost,
-      isPlaying,
-      isUsingBackupPlayer,
-      room,
-    ]
+    [duration, emitHostSync, hasOverlayControls, isHost, isPlaying, room]
   );
 
   // Load intro/recap/outro skip timestamps whenever title or episode changes
@@ -1541,18 +1445,9 @@ export function WatchPage({
       if (!hasOverlayControls) return;
       setVolume(nextVol);
       setMuted(nextVol === 0);
-      if (isUsingBackupPlayer) {
-        if (nextVol === 0) {
-          sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'mute');
-        } else {
-          sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'unmute');
-          sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'volume', nextVol);
-        }
-      } else {
-        sendCineSrcCommand(iframeRef.current, 'setVolume', [nextVol]);
-      }
+      sendCineSrcCommand(iframeRef.current, 'setVolume', [nextVol]);
     },
-    [backupStreamState.origin, hasOverlayControls, isUsingBackupPlayer]
+    [hasOverlayControls]
   );
 
   const handleToggleMute = useCallback(() => {
@@ -1663,13 +1558,9 @@ export function WatchPage({
     (rate: number) => {
       if (!hasOverlayControls) return;
       setPlaybackRate(rate);
-      if (isUsingBackupPlayer) {
-        sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'speed', rate);
-      } else {
-        sendCineSrcCommand(iframeRef.current, 'setPlaybackRate', [rate]);
-      }
+      sendCineSrcCommand(iframeRef.current, 'setPlaybackRate', [rate]);
     },
-    [backupStreamState.origin, hasOverlayControls, isUsingBackupPlayer]
+    [hasOverlayControls]
   );
 
   const handleRetryPlayer = () => {
@@ -1770,7 +1661,7 @@ export function WatchPage({
         <div className={room || showPartySetup ? 'lg:col-span-8 space-y-3' : 'space-y-3'}>
           <div
             ref={playerContainerRef}
-            className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]"
+            className="group relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]"
           >
             {!playerReady && !playerError && (
               <div className="absolute inset-0 z-20 bg-[#05070E]/85 backdrop-blur-md flex flex-col items-center justify-center gap-3 pointer-events-none">
@@ -1844,6 +1735,24 @@ export function WatchPage({
                 onLoad={() => setPlayerReady(true)}
               />
             ) : null}
+
+            {/* Non-blocking matching title bar on hover when native player controls are directly interactive */}
+            {isUsingBackupPlayer && !playerError && (
+              <div className="absolute inset-x-0 top-0 z-10 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-gradient-to-b from-black/75 via-black/35 to-transparent px-4 pt-3 pb-8">
+                <div className="flex flex-col gap-0.5 max-w-[80%]">
+                  <span className="font-display text-sm sm:text-base font-bold text-white truncate drop-shadow">
+                    {activeTitle}
+                  </span>
+                  <span className="text-[11px] font-mono text-[#E2E8F0]/85 truncate drop-shadow">
+                    {mediaType === 'tv'
+                      ? `S${String(displayEpisodeMeta.season).padStart(2, '0')}E${String(displayEpisodeMeta.episode).padStart(2, '0')}${
+                          activeEpisodeObj?.name ? ` · ${activeEpisodeObj.name}` : ''
+                        }`
+                      : activeYear || 'Streaming on LIDLFLIX'}
+                  </span>
+                </div>
+              </div>
+            )}
 
             {hasOverlayControls && (
               <LidlflixPlayerControls
@@ -1979,19 +1888,6 @@ export function WatchPage({
           ) : (
             <div className="rounded-2xl glass-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                {backupSupportsOverlay && (
-                  <button
-                    type="button"
-                    onClick={() => setStreamMenuUnlocked((prev) => !prev)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
-                      streamMenuUnlocked
-                        ? 'glass-gold font-bold'
-                        : 'glass-control text-white'
-                    }`}
-                  >
-                    {streamMenuUnlocked ? 'Lock Overlay' : 'Stream Menu'}
-                  </button>
-                )}
                 {mediaType === 'tv' && (
                   <>
                     <button

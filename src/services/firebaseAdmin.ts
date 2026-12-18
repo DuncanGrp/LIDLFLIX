@@ -32,9 +32,12 @@ import type {
   AdminCatalogSource,
   AdminLiveTelemetryResponse,
   AdminMediaType,
+  AdminSentMessageItem,
   AdminUserSummary,
   AnnouncementTone,
   BackupPlayerOverride,
+  DirectMessageCategory,
+  DirectMessageItem,
   FeaturedFilmItem,
   FeedbackStatus,
   FeedbackSubmission,
@@ -1241,3 +1244,201 @@ export async function fetchBackupPlayerStatus(): Promise<{ configured: boolean }
   return { configured: Boolean(data.configured) };
 }
 
+// ==========================================
+// Admin-to-User Direct Messages (DMs)
+// ==========================================
+
+function sanitizeMessageCategory(val: unknown): DirectMessageCategory {
+  if (val === 'stream_fixed' || val === 'request_added') return val;
+  return 'general';
+}
+
+export function mapDirectMessageDoc(
+  id: string,
+  data: Record<string, unknown>
+): DirectMessageItem {
+  return {
+    id: typeof data.id === 'string' && data.id ? data.id : id,
+    recipientUid: clampStr(data.recipientUid, 128),
+    senderRole: 'admin',
+    subject: clampStr(data.subject, 120) || 'Message from Admin',
+    body: clampStr(data.body, 1500),
+    category: sanitizeMessageCategory(data.category),
+    relatedTitle: clampStr(data.relatedTitle, 200),
+    read: Boolean(data.read),
+    createdAtMs: toMillis(data.createdAt),
+  };
+}
+
+export function mapAdminSentMessageDoc(
+  id: string,
+  data: Record<string, unknown>
+): AdminSentMessageItem {
+  return {
+    id: typeof data.id === 'string' && data.id ? data.id : id,
+    recipientUid: clampStr(data.recipientUid, 128),
+    recipientUsername: clampStr(data.recipientUsername, 24) || 'viewer',
+    recipientDisplayName: clampStr(data.recipientDisplayName, 40) || 'Viewer',
+    subject: clampStr(data.subject, 120) || 'Message from Admin',
+    body: clampStr(data.body, 1500),
+    category: sanitizeMessageCategory(data.category),
+    relatedTitle: clampStr(data.relatedTitle, 200),
+    createdAtMs: toMillis(data.createdAt),
+  };
+}
+
+export async function sendAdminDirectMessage(input: {
+  recipientUid: string;
+  recipientUsername: string;
+  recipientDisplayName: string;
+  subject: string;
+  body: string;
+  category: DirectMessageCategory;
+  relatedTitle?: string;
+}): Promise<AdminSentMessageItem> {
+  const recipientUid = clampStr(input.recipientUid, 128);
+  if (!/^[a-zA-Z0-9_-]+$/.test(recipientUid)) {
+    throw new Error('Invalid recipient account.');
+  }
+
+  const subject = clampStr(input.subject, 120);
+  const body = clampStr(input.body, 1500);
+  if (!subject) {
+    throw new Error('Please enter a subject.');
+  }
+  if (!body) {
+    throw new Error('Please enter a message.');
+  }
+
+  const category = sanitizeMessageCategory(input.category);
+  const relatedTitle = clampStr(input.relatedTitle, 200);
+  const recipientUsername = clampStr(input.recipientUsername, 24) || 'viewer';
+  const recipientDisplayName = clampStr(input.recipientDisplayName, 40) || 'Viewer';
+
+  const msgRef = doc(collection(db, 'users', recipientUid, 'messages'));
+  const messageId = msgRef.id;
+  const sentRef = doc(db, 'adminSentMessages', messageId);
+
+  const batch = writeBatch(db);
+  batch.set(msgRef, {
+    id: messageId,
+    recipientUid,
+    senderRole: 'admin',
+    subject,
+    body,
+    category,
+    relatedTitle,
+    read: false,
+    createdAt: serverTimestamp(),
+  });
+  batch.set(sentRef, {
+    id: messageId,
+    recipientUid,
+    recipientUsername,
+    recipientDisplayName,
+    subject,
+    body,
+    category,
+    relatedTitle,
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `users/${recipientUid}/messages/${messageId}`);
+  }
+
+  return {
+    id: messageId,
+    recipientUid,
+    recipientUsername,
+    recipientDisplayName,
+    subject,
+    body,
+    category,
+    relatedTitle,
+    createdAtMs: Date.now(),
+  };
+}
+
+export async function fetchAdminSentMessagesFromFirestore(): Promise<AdminSentMessageItem[]> {
+  let snap;
+  try {
+    snap = await getDocs(
+      query(
+        collection(db, 'adminSentMessages'),
+        orderBy('createdAt', 'desc'),
+        limit(100)
+      )
+    );
+  } catch {
+    try {
+      const fallbackSnap = await getDocs(query(collection(db, 'adminSentMessages'), limit(100)));
+      return fallbackSnap.docs
+        .map((d) => mapAdminSentMessageDoc(d.id, d.data() as Record<string, unknown>))
+        .sort((a, b) => b.createdAtMs - a.createdAtMs);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'adminSentMessages');
+    }
+  }
+
+  return snap.docs.map((d) => mapAdminSentMessageDoc(d.id, d.data() as Record<string, unknown>));
+}
+
+export async function deleteAdminSentMessageFromFirestore(
+  message: Pick<AdminSentMessageItem, 'id' | 'recipientUid'>
+): Promise<void> {
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'adminSentMessages', message.id));
+  if (message.recipientUid && /^[a-zA-Z0-9_-]+$/.test(message.recipientUid)) {
+    batch.delete(doc(db, 'users', message.recipientUid, 'messages', message.id));
+  }
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `adminSentMessages/${message.id}`);
+  }
+}
+
+export async function markDirectMessageReadInFirestore(
+  userUid: string,
+  messageId: string,
+  read = true
+): Promise<void> {
+  const path = `users/${userUid}/messages/${messageId}`;
+  try {
+    await updateDoc(doc(db, 'users', userUid, 'messages', messageId), { read });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function markAllDirectMessagesReadInFirestore(
+  userUid: string,
+  messageIds: string[]
+): Promise<void> {
+  const ids = messageIds.slice(0, 100).filter(Boolean);
+  if (ids.length === 0) return;
+  const batch = writeBatch(db);
+  ids.forEach((id) => {
+    batch.update(doc(db, 'users', userUid, 'messages', id), { read: true });
+  });
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `users/${userUid}/messages`);
+  }
+}
+
+export async function deleteDirectMessageInFirestore(
+  userUid: string,
+  messageId: string
+): Promise<void> {
+  const path = `users/${userUid}/messages/${messageId}`;
+  try {
+    await deleteDoc(doc(db, 'users', userUid, 'messages', messageId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}

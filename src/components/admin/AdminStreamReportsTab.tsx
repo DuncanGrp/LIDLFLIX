@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Check, Play, RotateCcw, Server, Trash2 } from 'lucide-react';
+import { AlertTriangle, Check, MessageSquare, Play, RotateCcw, Server, Trash2 } from 'lucide-react';
 import { buildBackupOverrideId } from '../../types/admin';
 import type {
   BackupPlayerOverride,
@@ -17,6 +17,7 @@ interface AdminStreamReportsTabProps {
   onDeleteReport: (id: string) => Promise<void>;
   onWatchCatalog: (mediaType: MediaKind, tmdbId: number, season?: number, episode?: number) => void;
   onWatchCustom: (customId: string) => void;
+  onMessageReporter?: (report: StreamReportItem) => void;
   formatDate: (ms: number) => string;
 }
 
@@ -31,6 +32,7 @@ export function AdminStreamReportsTab({
   onDeleteReport,
   onWatchCatalog,
   onWatchCustom,
+  onMessageReporter,
   formatDate,
 }: AdminStreamReportsTabProps) {
   const [filter, setFilter] = useState<ReportFilter>('all');
@@ -231,6 +233,17 @@ export function AdminStreamReportsTab({
                     >
                       <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                       <span>Test Stream</span>
+                    </button>
+                  )}
+
+                  {onMessageReporter && report.reporterUid && (
+                    <button
+                      type="button"
+                      onClick={() => onMessageReporter(report)}
+                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                      <span>DM Reporter</span>
                     </button>
                   )}
 

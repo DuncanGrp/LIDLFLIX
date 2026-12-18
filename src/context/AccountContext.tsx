@@ -20,6 +20,7 @@ import type { AccountUser } from '../types/account';
 
 export type AuthModalMode = 'login' | 'register';
 export type AuthOriginKind = 'interactive' | 'restored' | null;
+export type AccountModalTab = 'profile' | 'messages' | 'personalize' | 'security';
 
 interface AccountContextValue {
   user: AccountUser | null;
@@ -28,9 +29,11 @@ interface AccountContextValue {
   authChecking: boolean;
   authModalMode: AuthModalMode | null;
   isAccountModalOpen: boolean;
+  accountModalTab: AccountModalTab;
+  setAccountModalTab: (tab: AccountModalTab) => void;
   openAuthModal: (mode?: AuthModalMode) => void;
   closeAuthModal: () => void;
-  openAccountModal: () => void;
+  openAccountModal: (tab?: AccountModalTab) => void;
   closeAccountModal: () => void;
   register: (input: {
     email: string;
@@ -59,6 +62,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [authChecking, setAuthChecking] = useState(true);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode | null>(null);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+  const [accountModalTab, setAccountModalTab] = useState<AccountModalTab>('profile');
 
   const interactiveAuthRef = useRef(false);
 
@@ -109,8 +113,9 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     setAuthModalMode(null);
   }, []);
 
-  const openAccountModal = useCallback(() => {
+  const openAccountModal = useCallback((tab?: AccountModalTab) => {
     setAuthModalMode(null);
+    setAccountModalTab(tab ?? 'profile');
     setIsAccountModalOpen(true);
   }, []);
 
@@ -292,6 +297,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         authChecking,
         authModalMode,
         isAccountModalOpen,
+        accountModalTab,
+        setAccountModalTab,
         openAuthModal,
         closeAuthModal,
         openAccountModal,

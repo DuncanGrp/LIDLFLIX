@@ -242,7 +242,7 @@ export function CommentsSection({
             </div>
             <button
               type="button"
-              onClick={openAccountModal}
+              onClick={() => openAccountModal()}
               className="px-4 py-2 rounded-xl glass-gold text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
             >
               Open Account Settings

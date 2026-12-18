@@ -201,3 +201,83 @@ export function buildBackupOverrideId(
   }
   return `movie_${safeTmdb}`;
 }
+
+export type DirectMessageCategory = 'stream_fixed' | 'request_added' | 'general';
+
+export interface DirectMessageItem {
+  id: string;
+  recipientUid: string;
+  senderRole: 'admin';
+  subject: string;
+  body: string;
+  category: DirectMessageCategory;
+  relatedTitle: string;
+  read: boolean;
+  createdAtMs: number;
+}
+
+export interface AdminSentMessageItem {
+  id: string;
+  recipientUid: string;
+  recipientUsername: string;
+  recipientDisplayName: string;
+  subject: string;
+  body: string;
+  category: DirectMessageCategory;
+  relatedTitle: string;
+  createdAtMs: number;
+}
+
+export interface DmTemplate {
+  id: string;
+  label: string;
+  category: DirectMessageCategory;
+  buildSubject: (title?: string, episodeTag?: string) => string;
+  buildBody: (title?: string, episodeTag?: string) => string;
+}
+
+export const DM_TEMPLATES: DmTemplate[] = [
+  {
+    id: 'stream_sorted',
+    label: 'Stream Sorted',
+    category: 'stream_fixed',
+    buildSubject: (title) => (title ? `Stream sorted: ${title}` : 'Your stream report is sorted'),
+    buildBody: (title) =>
+      title
+        ? `Hi there! Just letting you know that the stream you reported for "${title}" is now sorted. Give it a quick reload and enjoy watching.`
+        : 'Hi there! Just letting you know that the stream issue you reported is now sorted. Give it a quick reload and enjoy watching.',
+  },
+  {
+    id: 'episode_sorted',
+    label: 'Episode Sorted',
+    category: 'stream_fixed',
+    buildSubject: (title, epTag) => {
+      const target = [title, epTag].filter(Boolean).join(' ');
+      return target ? `Episode sorted: ${target}` : 'Your episode report is sorted';
+    },
+    buildBody: (title, epTag) => {
+      const target = [title ? `"${title}"` : '', epTag].filter(Boolean).join(' ');
+      return target
+        ? `Hi there! The playback issue with ${target} has been sorted. Reload the episode and it should play smoothly now.`
+        : 'Hi there! The playback issue with the episode you reported has been sorted. Reload the episode and it should play smoothly now.';
+    },
+  },
+  {
+    id: 'request_added',
+    label: 'Request Added',
+    category: 'request_added',
+    buildSubject: (title) => (title ? `Now available: ${title}` : 'Your title request is added'),
+    buildBody: (title) =>
+      title
+        ? `Good news! Your requested title ("${title}") has been added and is ready to stream on LIDLFLIX. Enjoy!`
+        : 'Good news! Your requested title has been added and is ready to stream on LIDLFLIX. Enjoy!',
+  },
+  {
+    id: 'custom',
+    label: 'Custom Message',
+    category: 'general',
+    buildSubject: () => '',
+    buildBody: () => '',
+  },
+];
+

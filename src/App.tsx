@@ -8,6 +8,7 @@ import { JoinPartyModal } from './components/JoinPartyModal';
 import { Navbar, NavTab } from './components/Navbar';
 import { AccountProvider, useAccount } from './context/AccountContext';
 import { AdminProvider, useAdmin } from './context/AdminContext';
+import { MessagesProvider } from './context/MessagesContext';
 import { PresenceProvider, usePresence } from './context/PresenceContext';
 import { ProfileProvider } from './context/ProfileContext';
 import { SiteConfigProvider, useSiteConfig } from './context/SiteConfigContext';
@@ -966,15 +967,17 @@ export default function App() {
       <AdminProvider>
         <SiteConfigProvider>
           <AccountProvider>
-            <PresenceProvider>
-              <ProfileProvider>
-                <LibraryProvider>
-                  <WatchPartyProvider>
-                    <LidlflixRouterShell />
-                  </WatchPartyProvider>
-                </LibraryProvider>
-              </ProfileProvider>
-            </PresenceProvider>
+            <MessagesProvider>
+              <PresenceProvider>
+                <ProfileProvider>
+                  <LibraryProvider>
+                    <WatchPartyProvider>
+                      <LidlflixRouterShell />
+                    </WatchPartyProvider>
+                  </LibraryProvider>
+                </ProfileProvider>
+              </PresenceProvider>
+            </MessagesProvider>
           </AccountProvider>
         </SiteConfigProvider>
       </AdminProvider>

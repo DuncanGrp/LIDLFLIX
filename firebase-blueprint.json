@@ -824,6 +824,60 @@
         "note",
         "updatedAt"
       ]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Admin-to-user direct message stored in the recipient user's private messages subcollection.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderRole": { "type": "string", "enum": ["admin"] },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "category": { "type": "string", "enum": ["stream_fixed", "request_added", "general"] },
+        "relatedTitle": { "type": "string", "maxLength": 200 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "recipientUid",
+        "senderRole",
+        "subject",
+        "body",
+        "category",
+        "relatedTitle",
+        "read",
+        "createdAt"
+      ]
+    },
+    "AdminSentMessage": {
+      "title": "AdminSentMessage",
+      "description": "Admin-only audit log of sent direct messages across all users.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientUsername": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "recipientDisplayName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "category": { "type": "string", "enum": ["stream_fixed", "request_added", "general"] },
+        "relatedTitle": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "recipientUid",
+        "recipientUsername",
+        "recipientDisplayName",
+        "subject",
+        "body",
+        "category",
+        "relatedTitle",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -842,6 +896,10 @@
     "/users/{userId}/history/{mediaId}": {
       "schema": { "$ref": "HistoryItem" },
       "description": "Continue-watching playback progress and TV episode tracking."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "DirectMessage" },
+      "description": "Admin-to-user direct messages for resolved reports and title requests."
     },
     "/users/{userId}/customMedia/{mediaId}": {
       "schema": { "$ref": "CustomMediaItem" },
@@ -886,6 +944,10 @@
     "/backupPlayerOverrides/{overrideId}": {
       "schema": { "$ref": "BackupPlayerOverride" },
       "description": "Admin-controlled backup player routing overrides per movie or individual TV episode."
+    },
+    "/adminSentMessages/{messageId}": {
+      "schema": { "$ref": "AdminSentMessage" },
+      "description": "Admin-only log of direct messages sent to viewers."
     },
     "/admins/{userId}": {
       "schema": { "$ref": "AdminRoleMarker" },

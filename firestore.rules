@@ -424,6 +424,63 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidDirectMessage(data, userId, messageId) {
+      return data.keys().hasAll([
+          'id', 'recipientUid', 'senderRole', 'subject', 'body',
+          'category', 'relatedTitle', 'read', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'recipientUid', 'senderRole', 'subject', 'body',
+          'category', 'relatedTitle', 'read', 'createdAt'
+        ])
+        && data.id == messageId
+        && isValidId(data.id)
+        && data.recipientUid == userId
+        && isValidId(data.recipientUid)
+        && data.senderRole == 'admin'
+        && data.subject is string
+        && data.subject.size() >= 1
+        && data.subject.size() <= 120
+        && data.body is string
+        && data.body.size() >= 1
+        && data.body.size() <= 1500
+        && data.category in ['stream_fixed', 'request_added', 'general']
+        && data.relatedTitle is string
+        && data.relatedTitle.size() <= 200
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminSentMessage(data, messageId) {
+      return data.keys().hasAll([
+          'id', 'recipientUid', 'recipientUsername', 'recipientDisplayName',
+          'subject', 'body', 'category', 'relatedTitle', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'recipientUid', 'recipientUsername', 'recipientDisplayName',
+          'subject', 'body', 'category', 'relatedTitle', 'createdAt'
+        ])
+        && data.id == messageId
+        && isValidId(data.id)
+        && isValidId(data.recipientUid)
+        && data.recipientUsername is string
+        && data.recipientUsername.size() >= 1
+        && data.recipientUsername.size() <= 24
+        && data.recipientDisplayName is string
+        && data.recipientDisplayName.size() >= 1
+        && data.recipientDisplayName.size() <= 40
+        && data.subject is string
+        && data.subject.size() >= 1
+        && data.subject.size() <= 120
+        && data.body is string
+        && data.body.size() >= 1
+        && data.body.size() <= 1500
+        && data.category in ['stream_fixed', 'request_added', 'general']
+        && data.relatedTitle is string
+        && data.relatedTitle.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
     function isValidFeaturedFilm(data, itemId) {
       return data.keys().hasAll([
           'id', 'mediaType', 'tmdbId', 'customId', 'title', 'year',
@@ -733,6 +790,28 @@ service cloud.firestore {
           && ((isVerified() && isOwner(userId)) || isAdmin());
       }
 
+      match /messages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isAdmin()
+          && isValidId(userId)
+          && isValidId(messageId)
+          && isValidDirectMessage(incoming(), userId, messageId)
+          && incoming().read == false
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(messageId)
+          && isValidDirectMessage(incoming(), userId, messageId)
+          && incoming().id == existing().id
+          && incoming().recipientUid == existing().recipientUid
+          && incoming().createdAt == existing().createdAt
+          && (
+            isAdmin()
+            || (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['read']))
+          );
+        allow delete: if isValidId(userId) && isValidId(messageId) && (isOwner(userId) || isAdmin());
+      }
+
       match /customMedia/{mediaId} {
         allow get: if isValidId(userId) && isValidId(mediaId) && isOwner(userId);
         allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
@@ -901,6 +980,16 @@ service cloud.firestore {
         && isValidId(overrideId)
         && isValidBackupPlayerOverride(incoming(), overrideId);
       allow delete: if isAdmin() && isValidId(overrideId);
+    }
+
+    match /adminSentMessages/{messageId} {
+      allow get, delete: if isAdmin() && isValidId(messageId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(messageId)
+        && isValidAdminSentMessage(incoming(), messageId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
     }
   }
 }

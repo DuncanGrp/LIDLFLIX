@@ -16,6 +16,7 @@ import {
   LogOut,
   Mail,
   Megaphone,
+  MessageSquare,
   Pencil,
   Play,
   Plus,
@@ -37,8 +38,10 @@ import { AdminChartsAnalyticsTab } from '../components/admin/AdminChartsAnalytic
 import { AdminFeaturedFilmsTab } from '../components/admin/AdminFeaturedFilmsTab';
 import { AdminLiveAnalyticsTab } from '../components/admin/AdminLiveAnalyticsTab';
 import { AdminMaintenanceTab } from '../components/admin/AdminMaintenanceTab';
+import { AdminMessagesTab } from '../components/admin/AdminMessagesTab';
 import { AdminSiteControlsTab } from '../components/admin/AdminSiteControlsTab';
 import { AdminStreamReportsTab } from '../components/admin/AdminStreamReportsTab';
+import { SendDmModal, type DmComposerContext } from '../components/admin/SendDmModal';
 import { useAdmin } from '../context/AdminContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { ADMIN_BOOTSTRAP_EMAIL } from '../firebase';
@@ -47,12 +50,14 @@ import {
   closeWatchPartyRoomAdmin,
   createAdminCatalogItemInFirestore,
   deleteAdminCatalogItemFromFirestore,
+  deleteAdminSentMessageFromFirestore,
   deleteAdminUserFromFirestore,
   deleteFeaturedFilmFromFirestore,
   deleteFeedbackFromFirestore,
   deleteStreamReportFromFirestore,
   fetchAdminFeedbackFromFirestore,
   fetchAdminLiveTelemetry,
+  fetchAdminSentMessagesFromFirestore,
   fetchAdminUsersFromFirestore,
   fetchStreamReportsFromFirestore,
   fetchTopWatchedMediaFromFirestore,
@@ -80,6 +85,7 @@ import type {
   AdminCatalogItem,
   AdminLiveTelemetryResponse,
   AdminMediaType,
+  AdminSentMessageItem,
   AdminUserSummary,
   FeaturedFilmItem,
   FeedbackStatus,
@@ -109,6 +115,7 @@ type AdminTab =
   | 'site'
   | 'maintenance'
   | 'inbox'
+  | 'messages'
   | 'catalog'
   | 'users';
 type InboxFilter = 'all' | 'pending' | 'added';
@@ -190,6 +197,9 @@ export function AdminPage({
   // Inbox & Reports state
   const [feedbackList, setFeedbackList] = useState<FeedbackSubmission[]>([]);
   const [streamReports, setStreamReports] = useState<StreamReportItem[]>([]);
+  const [sentMessages, setSentMessages] = useState<AdminSentMessageItem[]>([]);
+  const [dmModalOpen, setDmModalOpen] = useState(false);
+  const [dmContext, setDmContext] = useState<DmComposerContext | null>(null);
   const [dashboardLoading, setDashboardLoading] = useState(false);
   const [inboxFilter, setInboxFilter] = useState<InboxFilter>('all');
   const [confirmDeleteFeedbackId, setConfirmDeleteFeedbackId] = useState<string | null>(null);
@@ -274,24 +284,33 @@ export function AdminPage({
     setDashboardLoading(true);
     setActionError('');
     try {
-      const [items, users, exactUserCount, reports, moviesLeaderboard, showsLeaderboard] =
-        await Promise.all([
-          fetchAdminFeedbackFromFirestore(),
-          fetchAdminUsersFromFirestore(),
-          fetchTotalRegisteredUsersCount(),
-          fetchStreamReportsFromFirestore(),
-          fetchTopWatchedMediaFromFirestore('movie', 12),
-          fetchTopWatchedMediaFromFirestore('tv', 12),
-          refreshCustomCatalog(),
-          refreshFeaturedFilms(),
-          loadTelemetry(),
-        ]);
+      const [
+        items,
+        users,
+        exactUserCount,
+        reports,
+        moviesLeaderboard,
+        showsLeaderboard,
+        sentDmHistory,
+      ] = await Promise.all([
+        fetchAdminFeedbackFromFirestore(),
+        fetchAdminUsersFromFirestore(),
+        fetchTotalRegisteredUsersCount(),
+        fetchStreamReportsFromFirestore(),
+        fetchTopWatchedMediaFromFirestore('movie', 12),
+        fetchTopWatchedMediaFromFirestore('tv', 12),
+        fetchAdminSentMessagesFromFirestore(),
+        refreshCustomCatalog(),
+        refreshFeaturedFilms(),
+        loadTelemetry(),
+      ]);
       setFeedbackList(items);
       setUsersList(users);
       setTotalRegisteredUsers(exactUserCount);
       setStreamReports(reports);
       setTopMovies(moviesLeaderboard);
       setTopShows(showsLeaderboard);
+      setSentMessages(sentDmHistory);
     } catch (err) {
       handleAuthError(err);
     } finally {
@@ -801,6 +820,57 @@ export function AdminPage({
     }
   };
 
+  const openDmComposer = (ctx: DmComposerContext) => {
+    setDmContext(ctx);
+    setDmModalOpen(true);
+  };
+
+  const handleMessageReporter = (report: StreamReportItem) => {
+    const epTag =
+      report.mediaType === 'tv' && report.seasonNumber >= 1 && report.episodeNumber >= 1
+        ? `S${String(report.seasonNumber).padStart(2, '0')}E${String(report.episodeNumber).padStart(2, '0')}`
+        : undefined;
+    openDmComposer({
+      recipientUid: report.reporterUid,
+      recipientDisplayName: report.reporterName,
+      relatedTitle: [report.title, epTag].filter(Boolean).join(' '),
+      episodeTag: epTag,
+      defaultTemplateId: epTag ? 'episode_sorted' : 'stream_sorted',
+      reportIdToResolve: report.status === 'open' ? report.id : undefined,
+      lockRecipient: true,
+    });
+  };
+
+  const handleDmSent = async (sent: AdminSentMessageItem, resolvedReportId?: string) => {
+    setSentMessages((prev) => [sent, ...prev.filter((m) => m.id !== sent.id)]);
+    if (resolvedReportId) {
+      try {
+        await updateStreamReportStatusInFirestore(resolvedReportId, 'resolved');
+        setStreamReports((prev) =>
+          prev.map((r) => (r.id === resolvedReportId ? { ...r, status: 'resolved' } : r))
+        );
+      } catch (err) {
+        handleAuthError(err);
+      }
+    }
+    setActionBanner(
+      resolvedReportId
+        ? `Message sent to @${sent.recipientUsername} and report marked as resolved.`
+        : `Message sent to @${sent.recipientUsername}.`
+    );
+  };
+
+  const handleDeleteSentMessage = async (msg: AdminSentMessageItem) => {
+    setActionError('');
+    try {
+      await deleteAdminSentMessageFromFirestore(msg);
+      setSentMessages((prev) => prev.filter((m) => m.id !== msg.id));
+      setActionBanner('Direct message deleted.');
+    } catch (err) {
+      handleAuthError(err);
+    }
+  };
+
   const handleAddFeaturedFilm = async (input: {
     mediaType: 'movie' | 'tv';
     tmdbId: number;
@@ -933,9 +1003,11 @@ export function AdminPage({
                     ? 'Scheduled Maintenance & Downtime'
                     : activeTab === 'inbox'
                       ? 'Requests & Feedback'
-                      : activeTab === 'catalog'
-                        ? 'Movies & TV Manager'
-                        : 'User Accounts';
+                      : activeTab === 'messages'
+                        ? 'Direct Messages'
+                        : activeTab === 'catalog'
+                          ? 'Movies & TV Manager'
+                          : 'User Accounts';
 
   // Locked View (Private Hidden Dashboard Sign-In via Firebase Auth)
   if (!isAdminAuthenticated) {
@@ -1213,6 +1285,7 @@ export function AdminPage({
     { id: 'site', label: 'Site & Alerts', icon: Megaphone },
     { id: 'maintenance', label: 'Maintenance', icon: Wrench },
     { id: 'inbox', label: 'Requests & Feedback', icon: Inbox, count: feedbackList.length },
+    { id: 'messages', label: 'Direct Messages', icon: MessageSquare, count: sentMessages.length },
     { id: 'catalog', label: 'Movies & TV', icon: Film, count: customCatalog.length },
     { id: 'users', label: 'User Accounts', icon: Users, count: displayedTotalUsers },
   ];
@@ -1740,6 +1813,7 @@ export function AdminPage({
               onDeleteReport={handleDeleteStreamReport}
               onWatchCatalog={onWatchCatalog}
               onWatchCustom={onWatchCustom}
+              onMessageReporter={handleMessageReporter}
               formatDate={formatDate}
             />
           )}
@@ -1886,6 +1960,24 @@ export function AdminPage({
 
                           <button
                             type="button"
+                            onClick={() =>
+                              openDmComposer({
+                                defaultTemplateId:
+                                  entry.topic === 'Title Request'
+                                    ? 'request_added'
+                                    : entry.topic === 'Video Not Playing'
+                                      ? 'stream_sorted'
+                                      : 'custom',
+                              })
+                            }
+                            className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5 text-[#FFF000]" />
+                            <span>Send DM</span>
+                          </button>
+
+                          <button
+                            type="button"
                             onClick={() => void handleToggleFeedbackStatus(entry)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                               isAdded
@@ -1932,6 +2024,19 @@ export function AdminPage({
                 </div>
               )}
             </section>
+          )}
+
+          {/* TAB: Direct Messages */}
+          {activeTab === 'messages' && (
+            <AdminMessagesTab
+              sentMessages={sentMessages}
+              loading={dashboardLoading}
+              onOpenComposer={() =>
+                openDmComposer({ defaultTemplateId: 'stream_sorted' })
+              }
+              onDeleteSentMessage={handleDeleteSentMessage}
+              formatDate={formatDate}
+            />
           )}
 
           {/* TAB: Movies & TV Manager */}
@@ -2453,6 +2558,25 @@ export function AdminPage({
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
                             <button
                               type="button"
+                              onClick={() =>
+                                openDmComposer({
+                                  recipientUid: userItem.id,
+                                  recipientDisplayName: userItem.displayName,
+                                  defaultTemplateId: 'custom',
+                                  lockRecipient: true,
+                                })
+                              }
+                              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFF000] text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <MessageSquare
+                                className="w-3.5 h-3.5 text-[#FFF000]"
+                                aria-hidden="true"
+                              />
+                              <span>Message</span>
+                            </button>
+
+                            <button
+                              type="button"
                               disabled={togglingSuspend}
                               onClick={() => void handleQuickToggleSuspend(userItem)}
                               className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
@@ -2590,6 +2714,14 @@ export function AdminPage({
           )}
         </div>
       </div>
+
+      <SendDmModal
+        isOpen={dmModalOpen}
+        users={usersList}
+        initialContext={dmContext}
+        onClose={() => setDmModalOpen(false)}
+        onSent={handleDmSent}
+      />
     </div>
   );
 }

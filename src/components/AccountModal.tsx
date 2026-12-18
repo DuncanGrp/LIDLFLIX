@@ -11,6 +11,7 @@ import {
   Loader2,
   LogOut,
   Mail,
+  MessageSquare,
   RefreshCw,
   Sliders,
   Sparkles,
@@ -24,8 +25,10 @@ import { ProfileAvatar } from './ProfileAvatar';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
 import { useLibrary } from '../context/LibraryContext';
+import { useMessages } from '../context/MessagesContext';
 import { useProfile } from '../context/ProfileContext';
 import type { UserPreferences } from '../types/account';
+import type { DirectMessageCategory } from '../types/admin';
 
 import { processAvatarFile } from '../utils/avatarUtils';
 
@@ -33,7 +36,22 @@ interface AccountModalProps {
   onOpenMyList: () => void;
 }
 
-type AccountModalTab = 'profile' | 'personalize' | 'security';
+function getDmCategoryLabel(category: DirectMessageCategory): string {
+  if (category === 'stream_fixed') return 'Stream Sorted';
+  if (category === 'request_added') return 'Request Added';
+  return 'Admin Note';
+}
+
+function formatMessageTime(ms: number): string {
+  try {
+    return new Date(ms).toLocaleString(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+  } catch {
+    return '';
+  }
+}
 
 export const PERSONALIZATION_GENRES = [
   { id: 28, name: 'Action' },
@@ -65,6 +83,8 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
   const {
     user,
     isAccountModalOpen,
+    accountModalTab,
+    setAccountModalTab,
     closeAccountModal,
     updateDisplayName,
     updatePhotoUrl,
@@ -75,9 +95,16 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     refreshSession,
   } = useAccount();
   const { watchlist, history, syncingLibrary, showToast } = useLibrary();
+  const { messages, unreadCount, loading: messagesLoading, markRead, markAllRead, deleteMessage } =
+    useMessages();
   const { profiles, activeProfile, updateProfile } = useProfile();
 
-  const [activeTab, setActiveTab] = useState<AccountModalTab>('profile');
+  const activeTab = accountModalTab;
+  const setActiveTab = setAccountModalTab;
+
+  const [confirmDeleteMsgId, setConfirmDeleteMsgId] = useState<string | null>(null);
+  const [busyMsgId, setBusyMsgId] = useState<string | null>(null);
+  const [markingAllRead, setMarkingAllRead] = useState(false);
 
   // Profile Tab state
   const [displayName, setDisplayName] = useState('');
@@ -406,42 +433,59 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
         </div>
 
         {/* Tab Navigation Segmented Control */}
-        <div className="grid grid-cols-3 gap-1 p-1 glass-control rounded-2xl">
+        <div className="grid grid-cols-4 gap-1 p-1 glass-control rounded-2xl">
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
-            className={`py-2 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+            className={`py-2 px-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
               activeTab === 'profile'
                 ? 'glass-gold text-[#07090F]'
                 : 'text-[#CBD5E1] hover:text-white'
             }`}
           >
             <User className="w-3.5 h-3.5 shrink-0" />
-            <span>Profile</span>
+            <span className="truncate">Profile</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('messages')}
+            className={`py-2 px-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+              activeTab === 'messages'
+                ? 'glass-gold text-[#07090F]'
+                : 'text-[#CBD5E1] hover:text-white'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Messages</span>
+            {unreadCount > 0 && (
+              <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-[#E60A14] text-white text-[10px] font-bold font-mono inline-flex items-center justify-center leading-none tabular-nums shrink-0">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('personalize')}
-            className={`py-2 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+            className={`py-2 px-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
               activeTab === 'personalize'
                 ? 'glass-gold text-[#07090F]'
                 : 'text-[#CBD5E1] hover:text-white'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span>Personalize</span>
+            <span className="truncate">Style</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('security')}
-            className={`py-2 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+            className={`py-2 px-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
               activeTab === 'security'
                 ? 'glass-gold text-[#07090F]'
                 : 'text-[#CBD5E1] hover:text-white'
             }`}
           >
             <KeyRound className="w-3.5 h-3.5 shrink-0" />
-            <span>Security</span>
+            <span className="truncate">Security</span>
           </button>
         </div>
 
@@ -558,6 +602,163 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 </p>
               )}
             </form>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB 2: DIRECT MESSAGES FROM ADMIN                              */}
+        {/* ============================================================== */}
+        {activeTab === 'messages' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-[#94A3B8]">
+                {unreadCount > 0
+                  ? `${unreadCount} unread update${unreadCount === 1 ? '' : 's'} from Admin`
+                  : 'Updates from the LIDLFLIX team'}
+              </p>
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  disabled={markingAllRead}
+                  onClick={async () => {
+                    setMarkingAllRead(true);
+                    try {
+                      await markAllRead();
+                      showToast('All messages marked as read.');
+                    } catch {
+                      showToast('Could not mark messages as read.');
+                    } finally {
+                      setMarkingAllRead(false);
+                    }
+                  }}
+                  className="px-3 py-1 rounded-lg glass-control text-[11px] font-semibold text-[#FFF000] hover:text-white cursor-pointer disabled:opacity-50"
+                >
+                  {markingAllRead ? 'Updating...' : 'Mark All Read'}
+                </button>
+              )}
+            </div>
+
+            {messagesLoading && messages.length === 0 ? (
+              <div className="space-y-2.5">
+                <div className="h-24 rounded-2xl glass-control animate-pulse" />
+                <div className="h-24 rounded-2xl glass-control animate-pulse" />
+              </div>
+            ) : messages.length === 0 ? (
+              <div className="rounded-2xl glass-control p-8 text-center space-y-2">
+                <MessageSquare className="w-6 h-6 text-[#FFF000] mx-auto" aria-hidden="true" />
+                <p className="font-display text-sm font-bold text-white">No messages yet</p>
+                <p className="text-xs text-[#94A3B8]">
+                  When an admin follows up on a stream report or title request, you&apos;ll see their message here.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {messages.map((msg) => {
+                  const isUnread = !msg.read;
+                  const confirmingDelete = confirmDeleteMsgId === msg.id;
+                  const isBusy = busyMsgId === msg.id;
+
+                  return (
+                    <article
+                      key={msg.id}
+                      className={`rounded-2xl glass-control p-4 space-y-2.5 border transition-colors ${
+                        isUnread ? '!border-[#FFF000]/60 bg-[#0050AA]/15' : 'border-white/10'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          {isUnread && (
+                            <span className="inline-block w-2 h-2 rounded-full bg-[#FFF000] shrink-0" />
+                          )}
+                          <span className="font-mono uppercase font-semibold text-[#FFF000]">
+                            {getDmCategoryLabel(msg.category)}
+                          </span>
+                          {msg.relatedTitle && (
+                            <>
+                              <span aria-hidden="true" className="text-[#64748B]">
+                                ·
+                              </span>
+                              <span className="text-[#CBD5E1] font-medium truncate max-w-[180px]">
+                                {msg.relatedTitle}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        <span className="font-mono text-[#64748B] shrink-0">
+                          {formatMessageTime(msg.createdAtMs)}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <h3 className="font-display text-sm font-bold text-white">{msg.subject}</h3>
+                        <p className="text-xs text-[#CBD5E1] leading-relaxed whitespace-pre-wrap break-words">
+                          {msg.body}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                        {isUnread && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={async () => {
+                              setBusyMsgId(msg.id);
+                              try {
+                                await markRead(msg.id, true);
+                              } finally {
+                                setBusyMsgId(null);
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg glass-gold text-[11px] font-bold text-[#07090F] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <Check className="w-3 h-3" aria-hidden="true" />
+                            <span>Mark Read</span>
+                          </button>
+                        )}
+
+                        {confirmingDelete ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={async () => {
+                                setBusyMsgId(msg.id);
+                                try {
+                                  await deleteMessage(msg.id);
+                                  setConfirmDeleteMsgId(null);
+                                  showToast('Message deleted.');
+                                } finally {
+                                  setBusyMsgId(null);
+                                }
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-[#E60A14] text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                            >
+                              Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteMsgId(null)}
+                              className="px-2 py-1 rounded-lg glass-control text-[11px] text-[#CBD5E1] cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteMsgId(msg.id)}
+                            className="px-2.5 py-1 rounded-lg glass-control hover:!border-[#E60A14]/70 text-[11px] text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" aria-hidden="true" />
+                            <span>Delete</span>
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
