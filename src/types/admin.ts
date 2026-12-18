@@ -196,8 +196,8 @@ export function buildBackupOverrideId(
   const safeTmdb = Math.max(1, Math.round(Number(tmdbId) || 0));
   if (mediaType === 'tv') {
     const safeS = Math.max(1, Math.round(Number(seasonNumber) || 1));
-    const safeE = Math.max(1, Math.round(Number(episodeNumber) || 1));
-    return `tv_${safeTmdb}_s${safeS}_e${safeE}`;
+    const safeE = Math.max(0, Math.round(Number(episodeNumber) || 0));
+    return safeE >= 1 ? `tv_${safeTmdb}_s${safeS}_e${safeE}` : `tv_${safeTmdb}_s${safeS}`;
   }
   return `movie_${safeTmdb}`;
 }

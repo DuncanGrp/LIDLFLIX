@@ -798,10 +798,10 @@
     },
     "BackupPlayerOverride": {
       "title": "BackupPlayerOverride",
-      "description": "Admin-managed per-movie or per-episode backup player routing override.",
+      "description": "Admin-managed per-movie, full-season, or per-episode backup player routing override.",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^(movie_[1-9][0-9]{0,9}|tv_[1-9][0-9]{0,9}_s[1-9][0-9]{0,2}_e[1-9][0-9]{0,3})$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^(movie_[1-9][0-9]{0,9}|tv_[1-9][0-9]{0,9}_s[1-9][0-9]{0,2}(_e[1-9][0-9]{0,3})?)$" },
         "mediaType": { "type": "string", "enum": ["movie", "tv"] },
         "tmdbId": { "type": "number" },
         "seasonNumber": { "type": "number" },

@@ -1167,7 +1167,7 @@ export function mapBackupPlayerOverrideDoc(
   const mediaType: AdminMediaType = data.mediaType === 'tv' ? 'tv' : 'movie';
   const tmdbId = clampInt(data.tmdbId, 1, 999999999, 1);
   const seasonNumber = mediaType === 'tv' ? clampInt(data.seasonNumber, 1, 200, 1) : 0;
-  const episodeNumber = mediaType === 'tv' ? clampInt(data.episodeNumber, 1, 2000, 1) : 0;
+  const episodeNumber = mediaType === 'tv' ? clampInt(data.episodeNumber, 0, 2000, 0) : 0;
   return {
     id: typeof data.id === 'string' && data.id ? data.id : id,
     mediaType,
@@ -1195,7 +1195,7 @@ export async function saveBackupPlayerOverrideInFirestore(input: {
   const mediaType: AdminMediaType = input.mediaType === 'tv' ? 'tv' : 'movie';
   const tmdbId = clampInt(input.tmdbId, 1, 999999999, 1);
   const seasonNumber = mediaType === 'tv' ? clampInt(input.seasonNumber, 1, 200, 1) : 0;
-  const episodeNumber = mediaType === 'tv' ? clampInt(input.episodeNumber, 1, 2000, 1) : 0;
+  const episodeNumber = mediaType === 'tv' ? clampInt(input.episodeNumber, 0, 2000, 0) : 0;
   const id = buildBackupOverrideId(mediaType, tmdbId, seasonNumber, episodeNumber);
 
   const payload = {

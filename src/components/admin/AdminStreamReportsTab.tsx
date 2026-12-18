@@ -12,7 +12,11 @@ interface AdminStreamReportsTabProps {
   reports: StreamReportItem[];
   loading: boolean;
   backupOverridesMap: Record<string, BackupPlayerOverride>;
-  onToggleBackupOverride: (report: StreamReportItem, nextEnabled: boolean) => Promise<void>;
+  onToggleBackupOverride: (
+    report: StreamReportItem,
+    nextEnabled: boolean,
+    fullSeason?: boolean
+  ) => Promise<void>;
   onUpdateStatus: (id: string, status: StreamReportStatus) => Promise<void>;
   onDeleteReport: (id: string) => Promise<void>;
   onWatchCatalog: (mediaType: MediaKind, tmdbId: number, season?: number, episode?: number) => void;
@@ -176,36 +180,86 @@ export function AdminStreamReportsTab({
                       const canTargetEpisode =
                         report.mediaType === 'movie' ||
                         (report.seasonNumber >= 1 && report.episodeNumber >= 1);
-                      if (!canTargetEpisode) return null;
-                      const overrideId = buildBackupOverrideId(
-                        report.mediaType,
-                        report.tmdbId,
-                        report.mediaType === 'tv' ? report.seasonNumber : 0,
-                        report.mediaType === 'tv' ? report.episodeNumber : 0
+                      const canTargetSeason =
+                        report.mediaType === 'tv' && report.seasonNumber >= 1;
+                      if (!canTargetEpisode && !canTargetSeason) return null;
+
+                      const seasonOverrideId = canTargetSeason
+                        ? buildBackupOverrideId('tv', report.tmdbId, report.seasonNumber, 0)
+                        : null;
+                      const isSeasonOn = Boolean(
+                        seasonOverrideId && backupOverridesMap[seasonOverrideId]?.enabled
                       );
-                      const isBackupOn = Boolean(backupOverridesMap[overrideId]?.enabled);
+                      const epOverrideId = canTargetEpisode
+                        ? buildBackupOverrideId(
+                            report.mediaType,
+                            report.tmdbId,
+                            report.mediaType === 'tv' ? report.seasonNumber : 0,
+                            report.mediaType === 'tv' ? report.episodeNumber : 0
+                          )
+                        : null;
+                      const epOverride = epOverrideId
+                        ? backupOverridesMap[epOverrideId]
+                        : undefined;
+                      const isEpBackupOn = epOverride ? epOverride.enabled : isSeasonOn;
                       const isToggling = togglingBackupId === report.id;
+                      const isTogglingSeason = togglingBackupId === `${report.id}_season`;
+                      const seasonLabel = `S${String(report.seasonNumber).padStart(2, '0')}`;
+
                       return (
-                        <button
-                          type="button"
-                          disabled={isToggling}
-                          onClick={async () => {
-                            setTogglingBackupId(report.id);
-                            try {
-                              await onToggleBackupOverride(report, !isBackupOn);
-                            } finally {
-                              setTogglingBackupId(null);
-                            }
-                          }}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 ${
-                            isBackupOn
-                              ? 'glass-gold text-[#07090F]'
-                              : 'glass-control text-white hover:border-[#FFF000]'
-                          }`}
-                        >
-                          <Server className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{isBackupOn ? 'Backup ON' : 'Enable Backup'}</span>
-                        </button>
+                        <>
+                          {canTargetEpisode && (
+                            <button
+                              type="button"
+                              disabled={isToggling}
+                              onClick={async () => {
+                                setTogglingBackupId(report.id);
+                                try {
+                                  await onToggleBackupOverride(report, !isEpBackupOn, false);
+                                } finally {
+                                  setTogglingBackupId(null);
+                                }
+                              }}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 ${
+                                isEpBackupOn
+                                  ? 'glass-gold text-[#07090F]'
+                                  : 'glass-control text-white hover:border-[#FFF000]'
+                              }`}
+                            >
+                              <Server className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>
+                                {isEpBackupOn
+                                  ? !epOverride && isSeasonOn
+                                    ? `Backup ON (${seasonLabel})`
+                                    : 'Backup ON'
+                                  : 'Enable Backup'}
+                              </span>
+                            </button>
+                          )}
+
+                          {canTargetSeason && (
+                            <button
+                              type="button"
+                              disabled={isTogglingSeason}
+                              onClick={async () => {
+                                setTogglingBackupId(`${report.id}_season`);
+                                try {
+                                  await onToggleBackupOverride(report, !isSeasonOn, true);
+                                } finally {
+                                  setTogglingBackupId(null);
+                                }
+                              }}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 ${
+                                isSeasonOn
+                                  ? 'glass-gold text-[#07090F]'
+                                  : 'glass-control text-white hover:border-[#FFF000]'
+                              }`}
+                            >
+                              <Server className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>{isSeasonOn ? `${seasonLabel} Backup ON` : `Backup Full ${seasonLabel}`}</span>
+                            </button>
+                          )}
+                        </>
                       );
                     })()
                   )}

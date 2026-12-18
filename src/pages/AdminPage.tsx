@@ -792,15 +792,17 @@ export function AdminPage({
 
   const handleToggleBackupFromReport = async (
     report: StreamReportItem,
-    nextEnabled: boolean
+    nextEnabled: boolean,
+    fullSeason = false
   ) => {
     setActionError('');
     try {
+      const useFullSeason = report.mediaType === 'tv' && fullSeason;
       await saveBackupPlayerOverrideInFirestore({
         mediaType: report.mediaType,
         tmdbId: report.tmdbId,
         seasonNumber: report.mediaType === 'tv' ? report.seasonNumber : 0,
-        episodeNumber: report.mediaType === 'tv' ? report.episodeNumber : 0,
+        episodeNumber: report.mediaType === 'tv' ? (useFullSeason ? 0 : report.episodeNumber) : 0,
         title: report.title,
         posterPath: '',
         enabled: nextEnabled,
@@ -808,7 +810,9 @@ export function AdminPage({
       });
       const epTag =
         report.mediaType === 'tv'
-          ? ` S${String(report.seasonNumber).padStart(2, '0')}E${String(report.episodeNumber).padStart(2, '0')}`
+          ? useFullSeason
+            ? ` (Full Season ${report.seasonNumber})`
+            : ` S${String(report.seasonNumber).padStart(2, '0')}E${String(report.episodeNumber).padStart(2, '0')}`
           : '';
       setActionBanner(
         nextEnabled

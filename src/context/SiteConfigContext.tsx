@@ -115,7 +115,19 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   const isBackupPlayerEnabled = useCallback(
     (mediaType: MediaKind, tmdbId: number, season = 0, episode = 0): boolean => {
       if (!Number.isFinite(tmdbId) || tmdbId < 1) return false;
-      const key = buildBackupOverrideId(mediaType, tmdbId, season, episode);
+      if (mediaType === 'tv') {
+        const safeSeason = Math.max(0, Math.round(Number(season) || 0));
+        const safeEpisode = Math.max(0, Math.round(Number(episode) || 0));
+        if (safeSeason < 1) return false;
+        if (safeEpisode >= 1) {
+          const epKey = buildBackupOverrideId('tv', tmdbId, safeSeason, safeEpisode);
+          const epOverride = backupOverridesMap[epKey];
+          if (epOverride) return Boolean(epOverride.enabled);
+        }
+        const seasonKey = buildBackupOverrideId('tv', tmdbId, safeSeason, 0);
+        return Boolean(backupOverridesMap[seasonKey]?.enabled);
+      }
+      const key = buildBackupOverrideId('movie', tmdbId);
       return Boolean(backupOverridesMap[key]?.enabled);
     },
     [backupOverridesMap]

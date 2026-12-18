@@ -62,6 +62,7 @@ export function AdminBackupPlayerTab({
   const [loadingSeasons, setLoadingSeasons] = useState(false);
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [selectedEpisode, setSelectedEpisode] = useState(1);
+  const [tvScope, setTvScope] = useState<'episode' | 'season'>('episode');
   const [overrideNote, setOverrideNote] = useState('');
   const [savingNew, setSavingNew] = useState(false);
 
@@ -109,6 +110,7 @@ export function AdminBackupPlayerTab({
     setOverrideNote('');
     setSelectedSeason(1);
     setSelectedEpisode(1);
+    setTvScope('episode');
     setTvSeasons([]);
 
     if (searchKind === 'tv') {
@@ -142,10 +144,10 @@ export function AdminBackupPlayerTab({
       searchKind,
       selectedItem.id,
       searchKind === 'tv' ? selectedSeason : 0,
-      searchKind === 'tv' ? selectedEpisode : 0
+      searchKind === 'tv' && tvScope === 'episode' ? selectedEpisode : 0
     );
     return overrides.find((o) => o.id === id) || null;
-  }, [overrides, searchKind, selectedEpisode, selectedItem, selectedSeason]);
+  }, [overrides, searchKind, selectedEpisode, selectedItem, selectedSeason, tvScope]);
 
   const handleSaveNewOverride = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,19 +156,23 @@ export function AdminBackupPlayerTab({
     onError('');
     try {
       const title = getMediaTitle(selectedItem);
+      const isFullSeason = searchKind === 'tv' && tvScope === 'season';
       const saved = await saveBackupPlayerOverrideInFirestore({
         mediaType: searchKind,
         tmdbId: selectedItem.id,
         seasonNumber: searchKind === 'tv' ? selectedSeason : 0,
-        episodeNumber: searchKind === 'tv' ? selectedEpisode : 0,
+        episodeNumber: searchKind === 'tv' ? (isFullSeason ? 0 : selectedEpisode) : 0,
         title,
         posterPath: selectedItem.poster_path || '',
         enabled: true,
         note: overrideNote,
       });
+      const seasonTag = `S${String(saved.seasonNumber).padStart(2, '0')}`;
       onStatusBanner(
         saved.mediaType === 'tv'
-          ? `Backup player enabled for ${saved.title} (S${String(saved.seasonNumber).padStart(2, '0')}E${String(saved.episodeNumber).padStart(2, '0')}).`
+          ? saved.episodeNumber === 0
+            ? `Backup player enabled for all of ${saved.title} (${seasonTag}).`
+            : `Backup player enabled for ${saved.title} (${seasonTag}E${String(saved.episodeNumber).padStart(2, '0')}).`
           : `Backup player enabled for ${saved.title}.`
       );
       setSelectedItem(null);
@@ -193,9 +199,12 @@ export function AdminBackupPlayerTab({
         enabled: nextEnabled,
         note: item.note,
       });
+      const seasonTag = `S${String(item.seasonNumber).padStart(2, '0')}`;
       const label =
         item.mediaType === 'tv'
-          ? `${item.title} (S${String(item.seasonNumber).padStart(2, '0')}E${String(item.episodeNumber).padStart(2, '0')})`
+          ? item.episodeNumber === 0
+            ? `${item.title} (${seasonTag} · Full Season)`
+            : `${item.title} (${seasonTag}E${String(item.episodeNumber).padStart(2, '0')})`
           : item.title;
       onStatusBanner(
         nextEnabled
@@ -281,7 +290,7 @@ export function AdminBackupPlayerTab({
                   Set <code className="font-mono text-[#FFF000]">CODESPECTERS_API_KEY</code> in AI Studio Secrets (server-side only) so backup streams can play. Overrides you toggle stay hidden from viewers.
                 </>
               ) : (
-                'Admin-exclusive override routing. Enable per movie or individual TV episode when CineSRC has broken audio, black screen, or missing sources.'
+                'Admin-exclusive override routing. Enable per movie, full TV season, or individual episode when CineSRC has broken audio, black screen, or missing sources.'
               )}
             </p>
           </div>
@@ -303,10 +312,10 @@ export function AdminBackupPlayerTab({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div>
             <h3 className="font-display text-base font-bold text-white">
-              Add Movie or Episode Override
+              Add Movie, Season, or Episode Override
             </h3>
             <p className="text-xs text-[#94A3B8]">
-              Search TMDB to switch a specific movie or individual TV episode onto CodeSpecters.
+              Search TMDB to switch a movie, a full TV season, or an individual episode onto CodeSpecters.
             </p>
           </div>
 
@@ -314,7 +323,7 @@ export function AdminBackupPlayerTab({
             {(
               [
                 { id: 'movie', label: 'Movie', icon: Film },
-                { id: 'tv', label: 'TV Episode', icon: Tv },
+                { id: 'tv', label: 'TV Show', icon: Tv },
               ] as const
             ).map(({ id, label, icon: Icon }) => (
               <button
@@ -428,7 +437,12 @@ export function AdminBackupPlayerTab({
                     {getMediaTitle(selectedItem)}
                   </p>
                   <p className="text-[11px] font-mono text-[#94A3B8]">
-                    {searchKind === 'tv' ? 'TV Episode Override' : 'Movie Override'} · TMDB {selectedItem.id}
+                    {searchKind === 'tv'
+                      ? tvScope === 'season'
+                        ? 'Full TV Season Override'
+                        : 'TV Episode Override'
+                      : 'Movie Override'}{' '}
+                    · TMDB {selectedItem.id}
                   </p>
                   {existingSelectedOverride && (
                     <p className="text-[11px] font-semibold text-[#FFF000] mt-0.5">
@@ -448,63 +462,114 @@ export function AdminBackupPlayerTab({
             </div>
 
             {searchKind === 'tv' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-[#CBD5E1]">
-                    Season {loadingSeasons ? '(loading...)' : ''}
-                  </span>
-                  {tvSeasons.length > 0 ? (
-                    <select
-                      value={selectedSeason}
-                      onChange={(e) => {
-                        setSelectedSeason(Number(e.target.value));
-                        setSelectedEpisode(1);
-                      }}
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white"
-                    >
-                      {tvSeasons.map((s) => (
-                        <option key={s.season_number} value={s.season_number} className="bg-[#0F1420] text-white">
-                          Season {s.season_number} ({s.episode_count} eps)
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      type="number"
-                      min={1}
-                      max={200}
-                      value={selectedSeason}
-                      onChange={(e) => setSelectedSeason(Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control text-sm text-white"
-                    />
-                  )}
-                </label>
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#CBD5E1]">Override Scope</span>
+                  <div className="inline-flex items-center gap-1 p-1 rounded-xl glass-control">
+                    {(
+                      [
+                        { id: 'episode', label: 'Single Episode' },
+                        { id: 'season', label: 'Full Season' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setTvScope(opt.id)}
+                        className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                          tvScope === opt.id
+                            ? 'glass-cobalt text-white'
+                            : 'text-[#CBD5E1] hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-                <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-[#CBD5E1]">Episode Number</span>
-                  {activeSeasonMeta && activeSeasonMeta.episode_count > 0 ? (
-                    <select
-                      value={selectedEpisode}
-                      onChange={(e) => setSelectedEpisode(Number(e.target.value))}
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white"
-                    >
-                      {Array.from({ length: activeSeasonMeta.episode_count }).map((_, i) => (
-                        <option key={i + 1} value={i + 1} className="bg-[#0F1420] text-white">
-                          Episode {i + 1}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      type="number"
-                      min={1}
-                      max={2000}
-                      value={selectedEpisode}
-                      onChange={(e) => setSelectedEpisode(Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control text-sm text-white"
-                    />
+                <div
+                  className={`grid grid-cols-1 gap-3 ${
+                    tvScope === 'episode' ? 'sm:grid-cols-2' : ''
+                  }`}
+                >
+                  <label className="block space-y-1">
+                    <span className="text-xs font-semibold text-[#CBD5E1]">
+                      Season {loadingSeasons ? '(loading...)' : ''}
+                    </span>
+                    {tvSeasons.length > 0 ? (
+                      <select
+                        value={selectedSeason}
+                        onChange={(e) => {
+                          setSelectedSeason(Number(e.target.value));
+                          setSelectedEpisode(1);
+                        }}
+                        className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white"
+                      >
+                        {tvSeasons.map((s) => (
+                          <option
+                            key={s.season_number}
+                            value={s.season_number}
+                            className="bg-[#0F1420] text-white"
+                          >
+                            Season {s.season_number} ({s.episode_count} eps)
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="number"
+                        min={1}
+                        max={200}
+                        value={selectedSeason}
+                        onChange={(e) =>
+                          setSelectedSeason(Math.max(1, Number(e.target.value) || 1))
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl glass-control text-sm text-white"
+                      />
+                    )}
+                  </label>
+
+                  {tvScope === 'episode' && (
+                    <label className="block space-y-1">
+                      <span className="text-xs font-semibold text-[#CBD5E1]">Episode Number</span>
+                      {activeSeasonMeta && activeSeasonMeta.episode_count > 0 ? (
+                        <select
+                          value={selectedEpisode}
+                          onChange={(e) => setSelectedEpisode(Number(e.target.value))}
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white"
+                        >
+                          {Array.from({ length: activeSeasonMeta.episode_count }).map((_, i) => (
+                            <option
+                              key={i + 1}
+                              value={i + 1}
+                              className="bg-[#0F1420] text-white"
+                            >
+                              Episode {i + 1}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          type="number"
+                          min={1}
+                          max={2000}
+                          value={selectedEpisode}
+                          onChange={(e) =>
+                            setSelectedEpisode(Math.max(1, Number(e.target.value) || 1))
+                          }
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control text-sm text-white"
+                        />
+                      )}
+                    </label>
                   )}
-                </label>
+                </div>
+
+                {tvScope === 'season' && (
+                  <p className="text-[11px] text-[#94A3B8] leading-relaxed">
+                    Every episode in Season {selectedSeason} will use the backup player. Any individual episode override you add takes priority over the season setting.
+                  </p>
+                )}
               </div>
             )}
 
@@ -551,7 +616,7 @@ export function AdminBackupPlayerTab({
                 { id: 'active', label: `Active (${activeCount})` },
                 { id: 'disabled', label: `Off (${overrides.length - activeCount})` },
                 { id: 'movie', label: 'Movies' },
-                { id: 'tv', label: 'TV Episodes' },
+                { id: 'tv', label: 'TV Shows' },
               ] as const
             ).map((tab) => (
               <button
@@ -591,7 +656,7 @@ export function AdminBackupPlayerTab({
                 : 'No overrides match your filter'}
             </p>
             <p className="text-sm text-[#94A3B8]">
-              Search above or use the quick toggle inside Stream Reports to route a broken movie or episode to CodeSpecters.
+              Search above or use the quick toggle inside Stream Reports to route a broken movie, full season, or episode to CodeSpecters.
             </p>
           </div>
         ) : (
@@ -629,7 +694,9 @@ export function AdminBackupPlayerTab({
                         </span>
                         {item.mediaType === 'tv' && (
                           <span className="px-2 py-0.5 rounded-md bg-white/10 text-[11px] font-mono text-[#FFF000]">
-                            S{String(item.seasonNumber).padStart(2, '0')}E{String(item.episodeNumber).padStart(2, '0')}
+                            {item.episodeNumber === 0
+                              ? `S${String(item.seasonNumber).padStart(2, '0')} · Full Season`
+                              : `S${String(item.seasonNumber).padStart(2, '0')}E${String(item.episodeNumber).padStart(2, '0')}`}
                           </span>
                         )}
                         <span
@@ -643,7 +710,12 @@ export function AdminBackupPlayerTab({
                         </span>
                       </div>
                       <p className="text-[11px] font-mono text-[#94A3B8]">
-                        {item.mediaType === 'tv' ? 'TV Episode' : 'Movie'} · TMDB {item.tmdbId}
+                        {item.mediaType === 'tv'
+                          ? item.episodeNumber === 0
+                            ? 'TV Season'
+                            : 'TV Episode'
+                          : 'Movie'}{' '}
+                        · TMDB {item.tmdbId}
                         {item.updatedAtMs > 0 ? ` · Updated ${formatDate(item.updatedAtMs)}` : ''}
                       </p>
                       {item.note && (
@@ -673,7 +745,11 @@ export function AdminBackupPlayerTab({
                           item.mediaType,
                           item.tmdbId,
                           item.mediaType === 'tv' ? item.seasonNumber : undefined,
-                          item.mediaType === 'tv' ? item.episodeNumber : undefined
+                          item.mediaType === 'tv'
+                            ? item.episodeNumber >= 1
+                              ? item.episodeNumber
+                              : 1
+                            : undefined
                         )
                       }
                       className="px-3 py-1.5 rounded-lg glass-cobalt text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
