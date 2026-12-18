@@ -1476,38 +1476,49 @@ async function startServer() {
   });
 
   // ==========================================
-  // CodeSpecters Backup Player (Server-Side Secret Proxy/Redirect)
+  // CodeSpecters Backup Player (Server-Side Secret Resolver)
   // ==========================================
 
-  app.get('/api/backup-player/status', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const configured = Boolean((process.env.CODESPECTERS_API_KEY || '').trim());
-    res.json({ configured });
-  });
+  interface BackupResolveCacheEntry {
+    embedUrl: string;
+    origin: string;
+    supportsOverlay: boolean;
+    expiresAt: number;
+  }
 
-  app.get('/api/backup-player/embed', (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const apiKey = (process.env.CODESPECTERS_API_KEY || '').trim();
-    if (!apiKey) {
-      res
-        .status(503)
-        .type('html')
-        .send(
-          `<!doctype html><html><head><meta charset="utf-8"><title>Stream Unavailable</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#05070e;color:#e2e8f0;font-family:system-ui,sans-serif;text-align:center;padding:24px}.card{max-width:420px;background:rgba(16,24,42,.85);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:24px}h1{font-size:18px;margin:0 0 8px;color:#fff}p{font-size:13px;line-height:1.5;color:#94a3b8;margin:0}</style></head><body><div class="card"><h1>Stream Temporarily Unavailable</h1><p>This video source is not yet configured on the server. Please check back shortly.</p></div></body></html>`
-        );
-      return;
+  const backupResolveCache = new Map<string, BackupResolveCacheEntry>();
+  const EMBEDMASTER_ORIGIN = 'https://embedmaster.link';
+
+  function isSafeExternalHttpsUrl(raw: string): URL | null {
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol !== 'https:') return null;
+      const host = parsed.hostname.toLowerCase();
+      if (
+        !host ||
+        host === 'localhost' ||
+        host.endsWith('.local') ||
+        host.endsWith('.internal') ||
+        /^(\d{1,3}\.){3}\d{1,3}$/.test(host) ||
+        host.startsWith('[')
+      ) {
+        return null;
+      }
+      return parsed;
+    } catch {
+      return null;
     }
+  }
 
-    const mediaType = req.query.mediaType === 'tv' ? 'tv' : req.query.mediaType === 'movie' ? 'movie' : '';
+  function parseBackupMediaQuery(
+    req: Request
+  ): { mediaType: 'movie' | 'tv'; tmdbId: number; season: number; episode: number } | null {
+    const mediaType =
+      req.query.mediaType === 'tv' ? 'tv' : req.query.mediaType === 'movie' ? 'movie' : '';
     const tmdbId = Number(req.query.tmdbId);
     if (!mediaType || !Number.isInteger(tmdbId) || tmdbId < 1 || tmdbId > 999999999) {
-      res.status(400).json({ error: 'Invalid media target.' });
-      return;
+      return null;
     }
-
-    const baseOrigin = 'https://api.codespecters.com';
-    let targetUrl: URL;
-
     if (mediaType === 'tv') {
       const season = Number(req.query.season);
       const episode = Number(req.query.episode);
@@ -1519,16 +1530,158 @@ async function startServer() {
         episode < 1 ||
         episode > 2000
       ) {
-        res.status(400).json({ error: 'Invalid season or episode.' });
-        return;
+        return null;
       }
-      targetUrl = new URL(`/embed/tv/${tmdbId}/${season}/${episode}`, baseOrigin);
-    } else {
-      targetUrl = new URL(`/embed/movie/${tmdbId}`, baseOrigin);
+      return { mediaType, tmdbId, season, episode };
+    }
+    return { mediaType, tmdbId, season: 0, episode: 0 };
+  }
+
+  async function resolveCodeSpectersStream(target: {
+    mediaType: 'movie' | 'tv';
+    tmdbId: number;
+    season: number;
+    episode: number;
+  }): Promise<Omit<BackupResolveCacheEntry, 'expiresAt'>> {
+    const apiKey = (process.env.CODESPECTERS_API_KEY || '').trim();
+    if (!apiKey) {
+      throw Object.assign(new Error('This video source is not yet configured on the server.'), {
+        status: 503,
+      });
     }
 
-    targetUrl.searchParams.set('apikey', apiKey);
-    res.redirect(302, targetUrl.toString());
+    const cacheKey =
+      target.mediaType === 'tv'
+        ? `tv_${target.tmdbId}_s${target.season}_e${target.episode}`
+        : `movie_${target.tmdbId}`;
+    const cached = backupResolveCache.get(cacheKey);
+    if (cached && Date.now() < cached.expiresAt) {
+      return {
+        embedUrl: cached.embedUrl,
+        origin: cached.origin,
+        supportsOverlay: cached.supportsOverlay,
+      };
+    }
+
+    const upstreamPath =
+      target.mediaType === 'tv'
+        ? `/api/tv/${target.tmdbId}/${target.season}/${target.episode}`
+        : `/api/movie/${target.tmdbId}`;
+    const upstreamUrl = new URL(upstreamPath, 'https://api.codespecters.com');
+    upstreamUrl.searchParams.set('apikey', apiKey);
+
+    const upstreamRes = await fetch(upstreamUrl.toString(), {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (!upstreamRes.ok) {
+      throw Object.assign(new Error('Could not resolve video source right now.'), {
+        status: 502,
+      });
+    }
+
+    const payload = (await upstreamRes.json().catch(() => null)) as {
+      sources?: Array<{ url?: unknown; name?: unknown }>;
+    } | null;
+    const sources = Array.isArray(payload?.sources) ? payload.sources : [];
+    let resolvedUrl: URL | null = null;
+    for (const s of sources) {
+      if (typeof s?.url === 'string') {
+        const candidate = isSafeExternalHttpsUrl(s.url);
+        if (candidate) {
+          resolvedUrl = candidate;
+          break;
+        }
+      }
+    }
+
+    if (!resolvedUrl) {
+      throw Object.assign(new Error('No playable stream source was found for this title.'), {
+        status: 404,
+      });
+    }
+
+    const supportsOverlay = resolvedUrl.origin === EMBEDMASTER_ORIGIN;
+    if (supportsOverlay) {
+      resolvedUrl.searchParams.set('skin', 'onyx');
+      resolvedUrl.searchParams.set('welcome_page', 'off');
+    }
+
+    const result = {
+      embedUrl: resolvedUrl.toString(),
+      origin: resolvedUrl.origin,
+      supportsOverlay,
+    };
+
+    if (backupResolveCache.size >= 300) {
+      const oldest = backupResolveCache.keys().next().value;
+      if (oldest) backupResolveCache.delete(oldest);
+    }
+    backupResolveCache.set(cacheKey, {
+      ...result,
+      expiresAt: Date.now() + 5 * 60 * 1000,
+    });
+
+    return result;
+  }
+
+  app.get('/api/backup-player/status', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const configured = Boolean((process.env.CODESPECTERS_API_KEY || '').trim());
+    res.json({ configured });
+  });
+
+  app.get('/api/backup-player/resolve', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const target = parseBackupMediaQuery(req);
+    if (!target) {
+      res.status(400).json({ error: 'Invalid media target.' });
+      return;
+    }
+
+    try {
+      const resolved = await resolveCodeSpectersStream(target);
+      res.json({
+        configured: true,
+        embedUrl: resolved.embedUrl,
+        origin: resolved.origin,
+        supportsOverlay: resolved.supportsOverlay,
+      });
+    } catch (err) {
+      const status =
+        typeof err === 'object' && err !== null && 'status' in err && typeof (err as { status: unknown }).status === 'number'
+          ? (err as { status: number }).status
+          : 502;
+      const message =
+        err instanceof Error ? err.message : 'Could not load this video source right now.';
+      res.status(status).json({ error: message });
+    }
+  });
+
+  app.get('/api/backup-player/embed', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const target = parseBackupMediaQuery(req);
+    if (!target) {
+      res.status(400).json({ error: 'Invalid media target.' });
+      return;
+    }
+
+    try {
+      const resolved = await resolveCodeSpectersStream(target);
+      res.redirect(302, resolved.embedUrl);
+    } catch (err) {
+      const status =
+        typeof err === 'object' && err !== null && 'status' in err && typeof (err as { status: unknown }).status === 'number'
+          ? (err as { status: number }).status
+          : 502;
+      res
+        .status(status)
+        .type('html')
+        .send(
+          `<!doctype html><html><head><meta charset="utf-8"><title>Stream Unavailable</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#05070e;color:#e2e8f0;font-family:system-ui,sans-serif;text-align:center;padding:24px}.card{max-width:420px;background:rgba(16,24,42,.85);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:24px}h1{font-size:18px;margin:0 0 8px;color:#fff}p{font-size:13px;line-height:1.5;color:#94a3b8;margin:0}</style></head><body><div class="card"><h1>Stream Temporarily Unavailable</h1><p>${status === 503 ? 'This video source is not yet configured on the server. Please check back shortly.' : 'We could not load this stream right now. Please try reloading.'}</p></div></body></html>`
+        );
+    }
   });
 
   // Ensure unmatched /api/* routes return JSON 404 instead of SPA index.html

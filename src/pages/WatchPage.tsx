@@ -49,6 +49,10 @@ import {
   sendCineSrcCommand,
 } from '../utils/cinesrc';
 import {
+  parseBackupPlayerMessage,
+  sendBackupPlayerCommand,
+} from '../utils/backupPlayer';
+import {
   CINESRC_SERVERS,
   CineSrcServerOption,
   fetchLiveCineSrcServers,
@@ -192,16 +196,27 @@ export function WatchPage({
     readPreferredCineSrcServer()
   );
   const [activeCineSrcSourceId, setActiveCineSrcSourceId] = useState<string | null>(null);
-  const selectedServerMeta = useMemo(
-    () => getCineSrcServerById(selectedCineSrcServer, cineSrcServers),
-    [cineSrcServers, selectedCineSrcServer]
-  );
   const isUsingBackupPlayer = isBackupPlayerEnabled(
     iframeTarget.mediaType,
     iframeTarget.tmdbId,
     iframeTarget.mediaType === 'tv' ? iframeTarget.season : 0,
     iframeTarget.mediaType === 'tv' ? iframeTarget.episode : 0
   );
+  const [backupStreamState, setBackupStreamState] = useState<{
+    loading: boolean;
+    embedUrl: string;
+    origin: string;
+    supportsOverlay: boolean;
+    error: string | null;
+  }>({
+    loading: false,
+    embedUrl: '',
+    origin: '',
+    supportsOverlay: false,
+    error: null,
+  });
+  const backupSupportsOverlay = isUsingBackupPlayer && backupStreamState.supportsOverlay;
+  const hasOverlayControls = !isUsingBackupPlayer || backupSupportsOverlay;
 
   useEffect(() => {
     let cancelled = false;
@@ -304,19 +319,98 @@ export function WatchPage({
     trackSeekOverride,
   ]);
 
+  // Resolve backup stream strictly server-side so no API key ever reaches the browser
+  useEffect(() => {
+    if (!isUsingBackupPlayer) {
+      setBackupStreamState({
+        loading: false,
+        embedUrl: '',
+        origin: '',
+        supportsOverlay: false,
+        error: null,
+      });
+      return;
+    }
+
+    let cancelled = false;
+    setBackupStreamState({
+      loading: true,
+      embedUrl: '',
+      origin: '',
+      supportsOverlay: false,
+      error: null,
+    });
+    setPlayerReady(false);
+    setPlayerError(null);
+    setStreamMenuUnlocked(false);
+    setIsPlaying(false);
+    setIsSeeking(false);
+
+    const base = resolveApiBase();
+    const params = new URLSearchParams({
+      mediaType: iframeTarget.mediaType,
+      tmdbId: String(iframeTarget.tmdbId),
+    });
+    if (iframeTarget.mediaType === 'tv') {
+      params.set('season', String(iframeTarget.season));
+      params.set('episode', String(iframeTarget.episode));
+    }
+
+    void fetch(`${base}/api/backup-player/resolve?${params.toString()}`, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    })
+      .then(async (res) => {
+        const data = (await res.json().catch(() => null)) as {
+          embedUrl?: string;
+          origin?: string;
+          supportsOverlay?: boolean;
+          error?: string;
+        } | null;
+        if (!res.ok || !data?.embedUrl || !data?.origin) {
+          throw new Error(data?.error || 'Could not load this video stream right now.');
+        }
+        if (!cancelled) {
+          setBackupStreamState({
+            loading: false,
+            embedUrl: data.embedUrl,
+            origin: data.origin,
+            supportsOverlay: Boolean(data.supportsOverlay),
+            error: null,
+          });
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          const message =
+            err instanceof Error ? err.message : 'Could not load this video stream right now.';
+          setBackupStreamState({
+            loading: false,
+            embedUrl: '',
+            origin: '',
+            supportsOverlay: false,
+            error: message,
+          });
+          setPlayerReady(true);
+          setPlayerError(message);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    iframeTarget.episode,
+    iframeTarget.mediaType,
+    iframeTarget.reloadNonce,
+    iframeTarget.season,
+    iframeTarget.tmdbId,
+    isUsingBackupPlayer,
+  ]);
+
   const iframeSrc = useMemo(() => {
     if (isUsingBackupPlayer) {
-      const base = resolveApiBase();
-      const params = new URLSearchParams({
-        mediaType: iframeTarget.mediaType,
-        tmdbId: String(iframeTarget.tmdbId),
-        r: String(iframeTarget.reloadNonce),
-      });
-      if (iframeTarget.mediaType === 'tv') {
-        params.set('season', String(iframeTarget.season));
-        params.set('episode', String(iframeTarget.episode));
-      }
-      return `${base}/api/backup-player/embed?${params.toString()}`;
+      return backupStreamState.embedUrl;
     }
     const embedOpts = {
       startTimeSeconds: initialSeekSeconds,
@@ -337,6 +431,7 @@ export function WatchPage({
     return buildCineSrcMovieUrl(iframeTarget.tmdbId, embedOpts);
   }, [
     audioLang,
+    backupStreamState.embedUrl,
     iframeTarget,
     initialSeekSeconds,
     isUsingBackupPlayer,
@@ -352,6 +447,7 @@ export function WatchPage({
       setPlayerError(null);
       setIsPlaying(false);
       setIsSeeking(false);
+      setStreamMenuUnlocked(false);
     }
   }, [isUsingBackupPlayer]);
 
@@ -756,22 +852,34 @@ export function WatchPage({
     }
   }, [activeDetails, activeTitle, emitHostSync, episode, isHost, mediaType, room, season, tmdbId]);
 
-  // Apply incoming host playback updates to guest CineSRC iframe
+  // Apply incoming host playback updates to guest player iframe
   const applyRemoteStateToIframe = useCallback(
     (targetPlaying: boolean, targetSeconds: number, forceSeek: boolean) => {
-      if (isUsingBackupPlayer) return;
+      if (!hasOverlayControls) return;
       applyingRemoteSyncUntilRef.current = Date.now() + 1400;
       const drift = Math.abs(currentTimeRef.current - targetSeconds);
       if (forceSeek || drift > 2.5) {
         const clamped = Math.max(0, Math.floor(targetSeconds));
         currentTimeRef.current = clamped;
         setCurrentTime(clamped);
-        sendCineSrcCommand(iframeRef.current, 'seek', [clamped]);
+        if (isUsingBackupPlayer) {
+          sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'seek', clamped);
+        } else {
+          sendCineSrcCommand(iframeRef.current, 'seek', [clamped]);
+        }
       }
       setIsPlaying(targetPlaying);
-      sendCineSrcCommand(iframeRef.current, targetPlaying ? 'play' : 'pause');
+      if (isUsingBackupPlayer) {
+        sendBackupPlayerCommand(
+          iframeRef.current,
+          backupStreamState.origin,
+          targetPlaying ? 'play' : 'pause'
+        );
+      } else {
+        sendCineSrcCommand(iframeRef.current, targetPlaying ? 'play' : 'pause');
+      }
     },
-    [isUsingBackupPlayer]
+    [backupStreamState.origin, hasOverlayControls, isUsingBackupPlayer]
   );
 
   const lastSyncedRoomCodeRef = useRef<string | null>(null);
@@ -821,16 +929,21 @@ export function WatchPage({
 
   const handleGuestTapToPlay = useCallback(() => {
     setGuestNeedsGesture(false);
-    if (!room || isUsingBackupPlayer) return;
+    if (!room || !hasOverlayControls) return;
     const elapsed = room.isPlaying ? Math.max(0, (Date.now() - room.updatedAtMs) / 1000) : 0;
     const liveTarget = Math.max(0, Math.floor(room.playbackSeconds + elapsed));
     currentTimeRef.current = liveTarget;
     setCurrentTime(liveTarget);
     setPlayerReady(true);
     setIsPlaying(true);
-    sendCineSrcCommand(iframeRef.current, 'seek', [liveTarget]);
-    sendCineSrcCommand(iframeRef.current, 'play');
-  }, [isUsingBackupPlayer, room]);
+    if (isUsingBackupPlayer) {
+      sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'seek', liveTarget);
+      sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'play');
+    } else {
+      sendCineSrcCommand(iframeRef.current, 'seek', [liveTarget]);
+      sendCineSrcCommand(iframeRef.current, 'play');
+    }
+  }, [backupStreamState.origin, hasOverlayControls, isUsingBackupPlayer, room]);
 
   useEffect(() => {
     if (!playbackSignal || isHost) return;
@@ -1092,11 +1205,187 @@ export function WatchPage({
     return () => window.removeEventListener('message', handleMessage);
   }, [applyRemoteStateToIframe, isUsingBackupPlayer, mediaType, tmdbId, onChangeWatchTarget]);
 
+  // Origin-verified EmbedMaster / PlayerJS postMessage Listener when backup overlay is active
+  useEffect(() => {
+    if (!backupSupportsOverlay || !backupStreamState.origin) return;
+    const expectedOrigin = backupStreamState.origin;
+
+    const handleBackupMessage = (event: MessageEvent) => {
+      const parsed = parseBackupPlayerMessage(event, expectedOrigin);
+      if (!parsed) return;
+
+      const isApplyingRemote = Date.now() < applyingRemoteSyncUntilRef.current;
+
+      switch (parsed.type) {
+        case 'ready': {
+          setPlayerReady(true);
+          setPlayerError(null);
+          if (playbackRateRef.current !== 1) {
+            sendBackupPlayerCommand(
+              iframeRef.current,
+              expectedOrigin,
+              'speed',
+              playbackRateRef.current
+            );
+          }
+          const activeRoom = roomRef.current;
+          if (activeRoom && !isHostRef.current) {
+            const elapsed = activeRoom.isPlaying
+              ? Math.max(0, (Date.now() - activeRoom.updatedAtMs) / 1000)
+              : 0;
+            applyRemoteStateToIframe(
+              activeRoom.isPlaying,
+              activeRoom.playbackSeconds + elapsed,
+              true
+            );
+          }
+          break;
+        }
+        case 'play': {
+          setPlayerReady(true);
+          setIsPlaying(true);
+          if (parsed.currentTime !== undefined) {
+            currentTimeRef.current = parsed.currentTime;
+            setCurrentTime(parsed.currentTime);
+          }
+          if (parsed.duration !== undefined && parsed.duration > 0) {
+            durationRef.current = parsed.duration;
+            setDuration(parsed.duration);
+          }
+          if (roomRef.current && isHostRef.current && !isApplyingRemote) {
+            emitHostSyncRef.current({
+              action: 'play',
+              isPlaying: true,
+              playbackSeconds: parsed.currentTime ?? currentTimeRef.current,
+            });
+          }
+          break;
+        }
+        case 'pause': {
+          setIsPlaying(false);
+          const time = parsed.currentTime ?? currentTimeRef.current;
+          const dur = parsed.duration ?? durationRef.current;
+          persistProgressRef.current(time, dur, false, true);
+          if (roomRef.current && isHostRef.current && !isApplyingRemote) {
+            emitHostSyncRef.current({
+              action: 'pause',
+              isPlaying: false,
+              playbackSeconds: time,
+            });
+          }
+          break;
+        }
+        case 'timeupdate': {
+          const nextTime = parsed.currentTime ?? currentTimeRef.current;
+          const nextDur = parsed.duration ?? durationRef.current;
+          if (parsed.currentTime !== undefined) {
+            currentTimeRef.current = parsed.currentTime;
+            setCurrentTime(parsed.currentTime);
+          }
+          if (parsed.duration !== undefined && parsed.duration > 0) {
+            durationRef.current = parsed.duration;
+            setDuration(parsed.duration);
+          }
+          const finished = nextDur > 60 && nextTime / nextDur >= 0.94;
+          persistProgressRef.current(nextTime, nextDur, finished, false);
+          break;
+        }
+        case 'duration': {
+          if (parsed.duration !== undefined && parsed.duration > 0) {
+            durationRef.current = parsed.duration;
+            setDuration(parsed.duration);
+          }
+          break;
+        }
+        case 'seeked': {
+          setIsSeeking(false);
+          const nextTime = parsed.currentTime ?? currentTimeRef.current;
+          const nextDur = parsed.duration ?? durationRef.current;
+          if (parsed.currentTime !== undefined) {
+            currentTimeRef.current = parsed.currentTime;
+            setCurrentTime(parsed.currentTime);
+          }
+          persistProgressRef.current(nextTime, nextDur, false, true);
+          if (roomRef.current && isHostRef.current && !isApplyingRemote) {
+            emitHostSyncRef.current({
+              action: 'seek',
+              isPlaying: isPlayingRef.current,
+              playbackSeconds: nextTime,
+            });
+          }
+          break;
+        }
+        case 'volumechange': {
+          if (parsed.volume !== undefined) setVolume(parsed.volume);
+          if (parsed.muted !== undefined) setMuted(parsed.muted);
+          break;
+        }
+        case 'ratechange': {
+          if (parsed.playbackRate !== undefined) setPlaybackRate(parsed.playbackRate);
+          break;
+        }
+        case 'ended': {
+          setIsPlaying(false);
+          const dur = durationRef.current;
+          const time = dur || currentTimeRef.current;
+          persistProgressRef.current(time, dur, true, true);
+          const nextTarget = nextEpisodeTargetRef.current;
+          if (
+            mediaType === 'tv' &&
+            autoNextRef.current &&
+            nextTarget &&
+            (!roomRef.current || isHostRef.current)
+          ) {
+            if (roomRef.current && isHostRef.current) {
+              emitHostSyncRef.current({
+                action: 'change-media',
+                mediaType: 'tv',
+                tmdbId,
+                season: nextTarget.season,
+                episode: nextTarget.episode,
+                title: activeTitleRef.current,
+                playbackSeconds: 0,
+                isPlaying: true,
+              });
+            }
+            onChangeWatchTarget('tv', tmdbId, nextTarget.season, nextTarget.episode);
+          }
+          break;
+        }
+        case 'error': {
+          setPlayerReady(true);
+          setPlayerError(
+            parsed.message || 'The video stream reported an error. Please reload or report it.'
+          );
+          break;
+        }
+      }
+    };
+
+    window.addEventListener('message', handleBackupMessage);
+    return () => window.removeEventListener('message', handleBackupMessage);
+  }, [
+    applyRemoteStateToIframe,
+    backupStreamState.origin,
+    backupSupportsOverlay,
+    mediaType,
+    onChangeWatchTarget,
+    tmdbId,
+  ]);
+
   const handleTogglePlayPause = useCallback(() => {
-    if ((room && !isHost) || isUsingBackupPlayer) return;
+    if ((room && !isHost) || !hasOverlayControls) return;
     const nextPlaying = !isPlaying;
     setIsPlaying(nextPlaying);
-    sendCineSrcCommand(iframeRef.current, nextPlaying ? 'play' : 'pause');
+    if (isUsingBackupPlayer) {
+      sendBackupPlayerCommand(
+        iframeRef.current,
+        backupStreamState.origin,
+        nextPlaying ? 'play' : 'pause'
+      );
+    } else {
+      sendCineSrcCommand(iframeRef.current, nextPlaying ? 'play' : 'pause');
+    }
     if (room && isHost) {
       emitHostSync({
         action: nextPlaying ? 'play' : 'pause',
@@ -1104,15 +1393,27 @@ export function WatchPage({
         playbackSeconds: currentTimeRef.current,
       });
     }
-  }, [emitHostSync, isHost, isPlaying, isUsingBackupPlayer, room]);
+  }, [
+    backupStreamState.origin,
+    emitHostSync,
+    hasOverlayControls,
+    isHost,
+    isPlaying,
+    isUsingBackupPlayer,
+    room,
+  ]);
 
   const handleSeekTo = useCallback(
     (nextSeconds: number) => {
-      if ((room && !isHost) || isUsingBackupPlayer) return;
+      if ((room && !isHost) || !hasOverlayControls) return;
       const clamped = Math.max(0, Math.min(duration || nextSeconds, nextSeconds));
       currentTimeRef.current = clamped;
       setCurrentTime(clamped);
-      sendCineSrcCommand(iframeRef.current, 'seek', [clamped]);
+      if (isUsingBackupPlayer) {
+        sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'seek', clamped);
+      } else {
+        sendCineSrcCommand(iframeRef.current, 'seek', [clamped]);
+      }
       if (room && isHost) {
         emitHostSync({
           action: 'seek',
@@ -1121,7 +1422,16 @@ export function WatchPage({
         });
       }
     },
-    [duration, emitHostSync, isHost, isPlaying, isUsingBackupPlayer, room]
+    [
+      backupStreamState.origin,
+      duration,
+      emitHostSync,
+      hasOverlayControls,
+      isHost,
+      isPlaying,
+      isUsingBackupPlayer,
+      room,
+    ]
   );
 
   // Load intro/recap/outro skip timestamps whenever title or episode changes
@@ -1228,12 +1538,21 @@ export function WatchPage({
 
   const handleVolumeChange = useCallback(
     (nextVol: number) => {
-      if (isUsingBackupPlayer) return;
+      if (!hasOverlayControls) return;
       setVolume(nextVol);
       setMuted(nextVol === 0);
-      sendCineSrcCommand(iframeRef.current, 'setVolume', [nextVol]);
+      if (isUsingBackupPlayer) {
+        if (nextVol === 0) {
+          sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'mute');
+        } else {
+          sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'unmute');
+          sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'volume', nextVol);
+        }
+      } else {
+        sendCineSrcCommand(iframeRef.current, 'setVolume', [nextVol]);
+      }
     },
-    [isUsingBackupPlayer]
+    [backupStreamState.origin, hasOverlayControls, isUsingBackupPlayer]
   );
 
   const handleToggleMute = useCallback(() => {
@@ -1295,7 +1614,7 @@ export function WatchPage({
         return;
       }
 
-      if (isUsingBackupPlayer) return;
+      if (!hasOverlayControls) return;
 
       if (e.key === ' ' || e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -1319,7 +1638,7 @@ export function WatchPage({
     handleSeekTo,
     handleToggleMute,
     handleTogglePlayPause,
-    isUsingBackupPlayer,
+    hasOverlayControls,
   ]);
 
   const handleSelectSubtitle = useCallback((nextLang: string) => {
@@ -1342,11 +1661,15 @@ export function WatchPage({
 
   const handleChangePlaybackRate = useCallback(
     (rate: number) => {
-      if (isUsingBackupPlayer) return;
+      if (!hasOverlayControls) return;
       setPlaybackRate(rate);
-      sendCineSrcCommand(iframeRef.current, 'setPlaybackRate', [rate]);
+      if (isUsingBackupPlayer) {
+        sendBackupPlayerCommand(iframeRef.current, backupStreamState.origin, 'speed', rate);
+      } else {
+        sendCineSrcCommand(iframeRef.current, 'setPlaybackRate', [rate]);
+      }
     },
-    [isUsingBackupPlayer]
+    [backupStreamState.origin, hasOverlayControls, isUsingBackupPlayer]
   );
 
   const handleRetryPlayer = () => {
@@ -1504,23 +1827,25 @@ export function WatchPage({
               </div>
             )}
 
-            <iframe
-              key={`${isUsingBackupPlayer ? 'backup' : selectedCineSrcServer}_${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
-              ref={iframeRef}
-              src={iframeSrc}
-              title={`Lidlflix Player — ${activeTitle}`}
-              className={`w-full h-full border-0 ${
-                isUsingBackupPlayer || streamMenuUnlocked
-                  ? 'pointer-events-auto'
-                  : 'pointer-events-none select-none'
-              }`}
-              allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-              allowFullScreen
-              referrerPolicy="origin"
-              onLoad={() => setPlayerReady(true)}
-            />
+            {iframeSrc ? (
+              <iframe
+                key={`${isUsingBackupPlayer ? 'backup' : selectedCineSrcServer}_${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
+                ref={iframeRef}
+                src={iframeSrc}
+                title={`Lidlflix Player — ${activeTitle}`}
+                className={`w-full h-full border-0 ${
+                  !hasOverlayControls || streamMenuUnlocked
+                    ? 'pointer-events-auto'
+                    : 'pointer-events-none select-none'
+                }`}
+                allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+                allowFullScreen
+                referrerPolicy="origin"
+                onLoad={() => setPlayerReady(true)}
+              />
+            ) : null}
 
-            {!isUsingBackupPlayer && (
+            {hasOverlayControls && (
               <LidlflixPlayerControls
                 title={activeTitle}
                 subtitle={
@@ -1538,18 +1863,18 @@ export function WatchPage({
                 muted={muted}
                 isFullscreen={isFullscreen}
                 controlsLocked={Boolean(room && !isHost)}
-                hideCenterPlay={!playerReady || Boolean(playerError)}
+                hideCenterPlay={!playerReady || Boolean(playerError) || (isUsingBackupPlayer && backupStreamState.loading)}
                 onTogglePlayPause={handleTogglePlayPause}
                 onSeekTo={handleSeekTo}
                 onVolumeChange={handleVolumeChange}
                 onToggleMute={handleToggleMute}
                 onToggleFullscreen={handleFullscreen}
-                subtitleOptions={SUBTITLE_OPTIONS}
-                selectedSubtitleId={subtitleLang}
-                onSelectSubtitle={handleSelectSubtitle}
-                audioOptions={AUDIO_OPTIONS}
-                selectedAudioId={audioLang}
-                onSelectAudio={handleSelectAudio}
+                subtitleOptions={!isUsingBackupPlayer ? SUBTITLE_OPTIONS : undefined}
+                selectedSubtitleId={!isUsingBackupPlayer ? subtitleLang : undefined}
+                onSelectSubtitle={!isUsingBackupPlayer ? handleSelectSubtitle : undefined}
+                audioOptions={!isUsingBackupPlayer ? AUDIO_OPTIONS : undefined}
+                selectedAudioId={!isUsingBackupPlayer ? audioLang : undefined}
+                onSelectAudio={!isUsingBackupPlayer ? handleSelectAudio : undefined}
                 playbackRate={playbackRate}
                 onChangePlaybackRate={handleChangePlaybackRate}
                 streamMenuUnlocked={streamMenuUnlocked}
@@ -1606,7 +1931,7 @@ export function WatchPage({
             )}
 
             {/* Tap to Play & Sync Overlay (Unlocks Autoplay Without Refresh) */}
-            {!isUsingBackupPlayer && guestNeedsGesture && room && !isHost && (
+            {hasOverlayControls && guestNeedsGesture && room && !isHost && (
               <div
                 className="absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-3.5 cursor-pointer select-none"
                 onClick={handleGuestTapToPlay}
@@ -1654,6 +1979,19 @@ export function WatchPage({
           ) : (
             <div className="rounded-2xl glass-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
+                {backupSupportsOverlay && (
+                  <button
+                    type="button"
+                    onClick={() => setStreamMenuUnlocked((prev) => !prev)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                      streamMenuUnlocked
+                        ? 'glass-gold font-bold'
+                        : 'glass-control text-white'
+                    }`}
+                  >
+                    {streamMenuUnlocked ? 'Lock Overlay' : 'Stream Menu'}
+                  </button>
+                )}
                 {mediaType === 'tv' && (
                   <>
                     <button
