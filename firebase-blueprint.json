@@ -479,6 +479,9 @@
         "maintenanceEndsAtMs": {
           "type": "number"
         },
+        "holidayThemeEnabled": {
+          "type": "boolean"
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"
@@ -747,6 +750,51 @@
         "title": { "type": "string", "minLength": 1, "maxLength": 140 }
       },
       "required": ["id", "ownerId", "mediaType", "title"]
+    },
+    "FamilyProfile": {
+      "title": "FamilyProfile",
+      "description": "Synced family profile and personalization settings stored under each verified user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "avatarColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "avatarIcon": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "favoriteGenres": { "type": "array", "maxItems": 20, "items": { "type": "number" } },
+        "autoplayNextEpisode": { "type": "boolean" },
+        "defaultSubtitles": { "type": "string", "maxLength": 20 },
+        "isMain": { "type": "boolean" },
+        "createdAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "avatarColor",
+        "avatarIcon",
+        "avatarUrl",
+        "favoriteGenres",
+        "autoplayNextEpisode",
+        "defaultSubtitles",
+        "isMain",
+        "createdAtMs",
+        "updatedAt"
+      ]
+    },
+    "MaintenanceSignup": {
+      "title": "MaintenanceSignup",
+      "description": "Visitor email captured on the maintenance screen for back-online notifications.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "notified"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -797,6 +845,14 @@
     "/mediaStats/{statId}": {
       "schema": { "$ref": "MediaWatchStat" },
       "description": "Aggregated watch counts per movie or TV show."
+    },
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": { "$ref": "FamilyProfile" },
+      "description": "Cross-device synced family profiles and playback personalization preferences."
+    },
+    "/maintenanceSignups/{signupId}": {
+      "schema": { "$ref": "MaintenanceSignup" },
+      "description": "Back-online email notification signups collected during site maintenance."
     },
     "/admins/{userId}": {
       "schema": { "$ref": "AdminRoleMarker" },

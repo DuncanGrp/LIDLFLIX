@@ -20,6 +20,7 @@ import {
 import { VerifiedBadge } from '../components/VerifiedBadge';
 import { Snowflakes } from '../components/Snowflakes';
 import { useAccount } from '../context/AccountContext';
+import { useSiteConfig } from '../context/SiteConfigContext';
 import { submitFeedbackToFirestore } from '../services/firebaseAdmin';
 import type { FeedbackTopic } from '../types/admin';
 
@@ -47,6 +48,7 @@ export function LandingPage({
   onOpenDonate,
 }: LandingPageProps) {
   const { user, openAuthModal, openAccountModal } = useAccount();
+  const { siteConfig } = useSiteConfig();
   const [activeNav, setActiveNav] = useState<LandingNavSection>('home');
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
@@ -117,26 +119,30 @@ export function LandingPage({
   return (
     <div className="min-h-screen text-[#F8FAFC] flex flex-col relative">
       <div className="apple-glass-backdrop" aria-hidden="true" />
-      <Snowflakes />
-      {/* Christmas Holiday Greeting Banner */}
-      <div className="relative z-10 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-4 w-full">
-        <div className="glass-surface border-[#FFF000]/35 rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="text-xl" role="img" aria-label="Christmas tree">🎄</span>
-            <div>
-              <p className="font-display text-sm font-bold text-white">
-                Merry Christmas &amp; Happy Holidays from LIDLFLIX!
-              </p>
-              <p className="text-xs text-[#CBD5E1]">
-                Enjoy festive holiday movies, cozy winter specials, and watch together with loved ones.
-              </p>
+      {siteConfig.holidayThemeEnabled && (
+        <>
+          <Snowflakes />
+          {/* Christmas Holiday Greeting Banner */}
+          <div className="relative z-10 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-4 w-full">
+            <div className="glass-surface border-[#FFF000]/35 rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xl" role="img" aria-label="Christmas tree">🎄</span>
+                <div>
+                  <p className="font-display text-sm font-bold text-white">
+                    Merry Christmas &amp; Happy Holidays from LIDLFLIX!
+                  </p>
+                  <p className="text-xs text-[#CBD5E1]">
+                    Enjoy festive holiday movies, cozy winter specials, and watch together with loved ones.
+                  </p>
+                </div>
+              </div>
+              <span className="px-3 py-1 rounded-full glass-gold text-xs font-bold font-mono">
+                SEASON&apos;S GREETINGS
+              </span>
             </div>
           </div>
-          <span className="px-3 py-1 rounded-full glass-gold text-xs font-bold font-mono">
-            SEASON'S GREETINGS
-          </span>
-        </div>
-      </div>
+        </>
+      )}
       {/* Top Bar matching the Welcome Screen */}
       <header className="sticky top-0 z-40 glass-bar border-b border-white/15 mt-3">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 h-16 sm:h-20 flex items-center justify-between gap-4 sm:gap-8">
@@ -147,12 +153,14 @@ export function LandingPage({
             className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#0050AA] border-2 border-[#FFF000] font-display text-xl sm:text-2xl font-extrabold tracking-tight leading-none whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000] relative mt-3"
             aria-label="LIDLFLIX Home"
           >
-            <span
-              className="absolute -top-5 -left-3.5 text-xl sm:text-2xl select-none pointer-events-none z-20 transform -rotate-12"
-              aria-hidden="true"
-            >
-              🎅
-            </span>
+            {siteConfig.holidayThemeEnabled && (
+              <span
+                className="absolute -top-5 -left-3.5 text-xl sm:text-2xl select-none pointer-events-none z-20 transform -rotate-12"
+                aria-hidden="true"
+              >
+                🎅
+              </span>
+            )}
             <span className="text-[#FFF000]">LIDL</span>
             <span className="text-white ml-0.5">FLIX</span>
             <span className="ml-1.5 inline-block w-2.5 h-2.5 rounded-full bg-[#E60A14]" aria-hidden="true" />

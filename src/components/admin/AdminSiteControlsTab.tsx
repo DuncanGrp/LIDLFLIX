@@ -4,6 +4,7 @@ import {
   Megaphone,
   Save,
   ShieldAlert,
+  Snowflake,
   Sparkles,
   Wrench,
 } from 'lucide-react';
@@ -54,6 +55,9 @@ export function AdminSiteControlsTab({
   const [maintenanceEndsAt, setMaintenanceEndsAt] = useState(() =>
     toLocalDatetimeInput(siteConfig.maintenanceEndsAtMs)
   );
+  const [holidayThemeEnabled, setHolidayThemeEnabled] = useState(
+    siteConfig.holidayThemeEnabled
+  );
 
   const [saving, setSaving] = useState(false);
 
@@ -70,6 +74,7 @@ export function AdminSiteControlsTab({
     setMaintenanceEta(siteConfig.maintenanceEta);
     setMaintenanceStartsAt(toLocalDatetimeInput(siteConfig.maintenanceStartsAtMs));
     setMaintenanceEndsAt(toLocalDatetimeInput(siteConfig.maintenanceEndsAtMs));
+    setHolidayThemeEnabled(siteConfig.holidayThemeEnabled);
   }, [siteConfig]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -94,6 +99,7 @@ export function AdminSiteControlsTab({
         maintenanceEta,
         maintenanceStartsAtMs: fromLocalDatetimeInput(maintenanceStartsAt),
         maintenanceEndsAtMs: fromLocalDatetimeInput(maintenanceEndsAt),
+        holidayThemeEnabled,
       });
     } finally {
       setSaving(false);
@@ -252,6 +258,50 @@ export function AdminSiteControlsTab({
             </div>
           </div>
         )}
+      </div>
+
+      {/* Seasonal Holiday Theme Toggle */}
+      <div className="glass-surface rounded-2xl p-6 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                holidayThemeEnabled ? 'glass-cobalt' : 'glass-control'
+              }`}
+            >
+              <Snowflake
+                className={`w-5 h-5 ${holidayThemeEnabled ? 'text-[#FFF000]' : 'text-[#94A3B8]'}`}
+                aria-hidden="true"
+              />
+            </div>
+            <div>
+              <h2 className="font-display text-xl font-bold text-white">
+                Seasonal Holiday Theme
+              </h2>
+              <p className="text-xs text-[#94A3B8] mt-0.5">
+                Toggle snowfall, Santa hats, Christmas greeting banners, the Holiday Specials carousel, and festive Surprise Me copy site-wide.
+              </p>
+            </div>
+          </div>
+
+          <label
+            className={`inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2 rounded-xl border shrink-0 ${
+              holidayThemeEnabled
+                ? 'bg-[#0050AA]/25 border-[#FFF000]/45 text-white'
+                : 'glass-control text-[#CBD5E1]'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={holidayThemeEnabled}
+              onChange={(e) => setHolidayThemeEnabled(e.target.checked)}
+              className="w-4 h-4 accent-[#FFF000] cursor-pointer"
+            />
+            <span className="text-xs font-bold">
+              {holidayThemeEnabled ? 'Holiday Theme ON' : 'Holiday Theme OFF'}
+            </span>
+          </label>
+        </div>
       </div>
 
       {/* Website Maintenance Mode */}

@@ -183,11 +183,15 @@ export function PlatformsPage({
       sortBy: effectiveSortBy,
       minVotes:
         effectiveSortBy === 'vote_average.desc'
-          ? 200
+          ? effectiveKind === 'tv' && (selectedGenreId === 27 || selectedGenreId === 53)
+            ? 25
+            : 200
           : isNewestSort
             ? 5
             : isTvExclusives
-              ? 20
+              ? effectiveKind === 'tv' && (selectedGenreId === 27 || selectedGenreId === 53)
+                ? 5
+                : 20
               : 35,
       dateLte: isNewestSort ? todayIso : undefined,
       page,

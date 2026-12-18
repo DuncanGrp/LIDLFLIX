@@ -13,6 +13,7 @@ import {
   Tv,
 } from 'lucide-react';
 import { useLibrary } from '../context/LibraryContext';
+import { useSiteConfig } from '../context/SiteConfigContext';
 import { StreamingAvailabilityBadges } from '../components/StreamingAvailabilityBadges';
 import {
   discoverCatalog,
@@ -108,13 +109,15 @@ function resolveGenreIdsForKind(
     }
   }
 
-  // If user selected genres that do not exist for this media type (e.g., Horror on TV list), return null
+  // If user selected genres that do not exist for this media type (e.g., Music on TV list), return null
   if (ids.size === 0) return null;
   return Array.from(ids);
 }
 
 export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps) {
   const { isInWatchlist, toggleWatchlist } = useLibrary();
+  const { siteConfig } = useSiteConfig();
+  const isHoliday = siteConfig.holidayThemeEnabled;
 
   const [movieGenres, setMovieGenres] = useState<TmdbGenre[]>([]);
   const [tvGenres, setTvGenres] = useState<TmdbGenre[]>([]);
@@ -391,7 +394,9 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
     setGiftSpinning(true);
     setSpinError('');
     try {
-      const queries = ['Christmas', 'Holiday', 'Santa', 'Elf', 'Winter Wonderland'];
+      const queries = isHoliday
+        ? ['Christmas', 'Holiday', 'Santa', 'Elf', 'Winter Wonderland']
+        : ['Adventure', 'Mystery', 'Classic', 'Space', 'Heist'];
       const q = queries[Math.floor(Math.random() * queries.length)];
       const searchRes = await searchMovies(q, Math.floor(Math.random() * 2) + 1);
       const results = searchRes.results || [];
@@ -401,7 +406,11 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
       const pick = finalPool[Math.floor(Math.random() * finalPool.length)] || results[0];
 
       if (!pick) {
-        setSpinError('Could not unwrap Christmas gift box right now. Try again!');
+        setSpinError(
+          isHoliday
+            ? 'Could not unwrap Christmas gift box right now. Try again!'
+            : 'Could not unwrap a surprise pick right now. Try again!'
+        );
         return;
       }
 
@@ -425,11 +434,17 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
         ...prev.filter((p) => !(p.mediaType === 'movie' && p.summary.id === nextPick.summary.id)),
       ].slice(0, 8));
     } catch (err) {
-      setSpinError(err instanceof Error ? err.message : 'Failed to unwrap Christmas gift box.');
+      setSpinError(
+        err instanceof Error
+          ? err.message
+          : isHoliday
+            ? 'Failed to unwrap Christmas gift box.'
+            : 'Failed to unwrap surprise pick.'
+      );
     } finally {
       setGiftSpinning(false);
     }
-  }, []);
+  }, [isHoliday]);
 
   // Compute active spotlight display fields
   const activeItem = currentPick?.details || currentPick?.summary || null;
@@ -522,25 +537,27 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
         </div>
       </section>
 
-      {/* Holiday Gift Box Surprise Spinning Wheel Banner */}
+      {/* Surprise Spotlight Wheel Banner */}
       <section className="glass-surface !border-[#FFF000]/45 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
         <div
           className="absolute inset-0 bg-gradient-to-r from-[#0050AA]/35 via-transparent to-[#E60A14]/20 pointer-events-none"
           aria-hidden="true"
         />
         <div className="absolute -right-8 -bottom-8 opacity-15 pointer-events-none text-9xl">
-          🎁
+          {isHoliday ? '🎁' : '🎬'}
         </div>
         <div className="space-y-2 max-w-xl relative z-10">
           <p className="inline-flex items-center gap-1.5 text-xs font-bold font-mono uppercase tracking-[0.18em] text-[#FFF000]">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>HOLIDAY SPECIAL</span>
+            <span>{isHoliday ? 'HOLIDAY SPECIAL' : 'MYSTERY PICK'}</span>
           </p>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            🎁 Christmas Gift Box Surprise Wheel
+            {isHoliday ? '🎁 Christmas Gift Box Surprise Wheel' : 'Mystery Movie Surprise Wheel'}
           </h2>
           <p className="text-sm text-[#CBD5E1] leading-relaxed">
-            Spin the magical holiday wheel or unwrap a surprise gift box to reveal a cozy Christmas movie pick instantly!
+            {isHoliday
+              ? 'Spin the magical holiday wheel or unwrap a surprise gift box to reveal a cozy Christmas movie pick instantly!'
+              : 'Spin the mystery wheel to uncover an unexpected crowd-pleasing movie pick instantly!'}
           </p>
         </div>
 
@@ -551,8 +568,20 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
             onClick={() => void handleSpinGiftBox()}
             className="px-6 py-3.5 rounded-xl glass-gold font-display font-bold text-sm sm:text-base inline-flex items-center gap-2.5 whitespace-nowrap cursor-pointer disabled:opacity-60 active:scale-[0.98]"
           >
-            <Gift className={`w-5 h-5 shrink-0 ${giftSpinning ? 'animate-bounce text-[#E60A14]' : ''}`} aria-hidden="true" />
-            <span>{giftSpinning ? 'Unwrapping Gift...' : 'Spin Gift Box Wheel 🎁'}</span>
+            {isHoliday ? (
+              <Gift className={`w-5 h-5 shrink-0 ${giftSpinning ? 'animate-bounce text-[#E60A14]' : ''}`} aria-hidden="true" />
+            ) : (
+              <Shuffle className={`w-5 h-5 shrink-0 ${giftSpinning ? 'animate-spin' : ''}`} aria-hidden="true" />
+            )}
+            <span>
+              {giftSpinning
+                ? isHoliday
+                  ? 'Unwrapping Gift...'
+                  : 'Picking Mystery Film...'
+                : isHoliday
+                  ? 'Spin Gift Box Wheel 🎁'
+                  : 'Spin Mystery Wheel'}
+            </span>
           </button>
         </div>
       </section>

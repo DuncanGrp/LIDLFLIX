@@ -211,6 +211,7 @@ async function startServer() {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type');
+    res.setHeader('Cache-Control', 'no-store');
     if (req.method === 'OPTIONS') {
       res.status(204).end();
       return;
@@ -654,6 +655,64 @@ async function startServer() {
   const TRUE_CRIME_GENRE_ID = 99080;
   const HARRY_POTTER_GENRE_ID = 99081;
   const ANIME_GENRE_ID = 99082;
+  const HORROR_GENRE_ID = 27;
+  const THRILLER_GENRE_ID = 53;
+
+  const TV_HORROR_KEYWORD_TERMS = [
+    'horror',
+    'supernatural horror',
+    'slasher',
+    'zombie',
+    'haunted house',
+    'body horror',
+    'psychological horror',
+    'folk horror',
+  ];
+  const TV_THRILLER_KEYWORD_TERMS = [
+    'thriller',
+    'psychological thriller',
+    'suspense',
+    'crime thriller',
+    'spy thriller',
+    'political thriller',
+    'mystery thriller',
+  ];
+
+  async function resolveTmdbKeywordIds(terms: string[]): Promise<number[]> {
+    const matches = await Promise.all(
+      terms.map(async (term) => {
+        try {
+          const data = (await fetchTmdb(
+            '/search/keyword',
+            { query: term },
+            24 * 60 * 60 * 1000
+          )) as { results?: Array<{ id: number; name: string }> };
+          const list = Array.isArray(data?.results) ? data.results : [];
+          const lower = term.toLowerCase();
+          const exact = list.find((k) => k.name.toLowerCase() === lower);
+          if (exact && Number.isFinite(exact.id)) return exact.id;
+          const boundary = new RegExp(`\\b${lower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+          const partial = list.find((k) => boundary.test(k.name));
+          return partial && Number.isFinite(partial.id) ? partial.id : null;
+        } catch {
+          return null;
+        }
+      })
+    );
+    return Array.from(new Set(matches.filter((id): id is number => typeof id === 'number' && id > 0)));
+  }
+
+  function insertGenreAlphabetically(list: TmdbGenre[], genre: TmdbGenre): void {
+    if (list.some((g) => g.id === genre.id || g.name.toLowerCase() === genre.name.toLowerCase())) {
+      return;
+    }
+    const idx = list.findIndex((g) => g.name.localeCompare(genre.name) > 0);
+    if (idx >= 0) {
+      list.splice(idx, 0, genre);
+    } else {
+      list.push(genre);
+    }
+  }
 
   // Genres
   app.get(
@@ -685,6 +744,9 @@ async function startServer() {
           const insertAt = fantasyIdx >= 0 ? fantasyIdx + 1 : 0;
           next.splice(insertAt, 0, { id: HARRY_POTTER_GENRE_ID, name: 'Harry Potter' });
         }
+      } else {
+        insertGenreAlphabetically(next, { id: HORROR_GENRE_ID, name: 'Horror' });
+        insertGenreAlphabetically(next, { id: THRILLER_GENRE_ID, name: 'Thriller' });
       }
       res.json({ genres: next });
     })
@@ -735,6 +797,8 @@ async function startServer() {
       const sortBy = allowedSorts.has(rawSort) ? rawSort : 'popularity.desc';
       const rawGenres = parseGenres(req.query.with_genres);
       const isAnimeQuery = genreIdList.includes(ANIME_GENRE_ID);
+      const isTvHorror = mediaType === 'tv' && genreIdList.includes(HORROR_GENRE_ID);
+      const isTvThriller = mediaType === 'tv' && genreIdList.includes(THRILLER_GENRE_ID);
 
       const expandedSet = new Set<number>();
       if (rawGenres) {
@@ -744,11 +808,34 @@ async function startServer() {
           } else if (id === TRUE_CRIME_GENRE_ID) {
             expandedSet.add(99);
             expandedSet.add(80);
+          } else if (mediaType === 'tv' && (id === HORROR_GENRE_ID || id === THRILLER_GENRE_ID)) {
+            // Handled via TMDB keyword discovery below since TMDB TV genres do not natively index 27/53
           } else if (id > 0) {
             expandedSet.add(id);
           }
         }
       }
+
+      let tvKeywordFilter = '';
+      if (isTvHorror || isTvThriller) {
+        const keywordTerms: string[] = [];
+        if (isTvHorror) keywordTerms.push(...TV_HORROR_KEYWORD_TERMS);
+        if (isTvThriller) keywordTerms.push(...TV_THRILLER_KEYWORD_TERMS);
+        const keywordIds = await resolveTmdbKeywordIds(keywordTerms);
+        if (keywordIds.length > 0) {
+          tvKeywordFilter = keywordIds.join('|');
+        } else if (expandedSet.size === 0) {
+          if (isTvHorror) {
+            expandedSet.add(9648);
+            expandedSet.add(10765);
+          }
+          if (isTvThriller) {
+            expandedSet.add(80);
+            expandedSet.add(9648);
+          }
+        }
+      }
+
       const expandedGenres = Array.from(expandedSet).join(',');
 
       const params: Record<string, string> = {
@@ -757,6 +844,8 @@ async function startServer() {
         include_adult: 'false',
       };
       if (expandedGenres) params.with_genres = expandedGenres;
+      if (tvKeywordFilter) params.with_keywords = tvKeywordFilter;
+      if (isTvHorror) params.without_genres = '10762';
 
       const rawOrigLang =
         typeof req.query.with_original_language === 'string'
@@ -782,7 +871,7 @@ async function startServer() {
       if (minVotes) {
         params['vote_count.gte'] = minVotes;
       } else if (sortBy === 'vote_average.desc') {
-        params['vote_count.gte'] = '200';
+        params['vote_count.gte'] = isTvHorror || isTvThriller ? '50' : '200';
       }
 
       if (mediaType === 'movie') {
@@ -858,7 +947,24 @@ async function startServer() {
       }
 
       if (!excludeJapaneseAnimation) {
-        const data = await fetchTmdb(`/discover/${mediaType}`, params, 5 * 60 * 1000);
+        const data = (await fetchTmdb(`/discover/${mediaType}`, params, 5 * 60 * 1000)) as {
+          results?: unknown[];
+        };
+        if (
+          (isTvHorror || isTvThriller) &&
+          Array.isArray(data?.results) &&
+          data.results.length === 0 &&
+          params.with_keywords
+        ) {
+          const fallbackParams = { ...params };
+          delete fallbackParams.with_keywords;
+          if (!fallbackParams.with_genres) {
+            fallbackParams.with_genres = isTvHorror ? '9648,10765' : '80,9648';
+          }
+          const fallbackData = await fetchTmdb(`/discover/${mediaType}`, fallbackParams, 5 * 60 * 1000);
+          res.json(fallbackData);
+          return;
+        }
         res.json(data);
         return;
       }

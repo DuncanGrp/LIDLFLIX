@@ -25,6 +25,7 @@ import { ProfilesPage } from './pages/ProfilesPage';
 import { SurpriseMePage } from './pages/SurpriseMePage';
 import { TvDetailsPage } from './pages/TvDetailsPage';
 import { WatchPage } from './pages/WatchPage';
+import { submitMaintenanceSignupToFirestore } from './services/firebaseAdmin';
 import { MediaKind } from './types/tmdb';
 import type { WatchPartyRoomState } from './types/watchParty';
 import { WATCH_REGIONS, WatchRegionCode } from './utils/streamingPlatforms';
@@ -237,6 +238,8 @@ function LidlflixRouterShell() {
   const [isDonateOpen, setIsDonateOpen] = useState(false);
   const [notifyEmail, setNotifyEmail] = useState('');
   const [notifySubmitted, setNotifySubmitted] = useState(false);
+  const [notifySubmitting, setNotifySubmitting] = useState(false);
+  const [notifyError, setNotifyError] = useState('');
   const [dismissedAnnouncementVersion, setDismissedAnnouncementVersion] = useState<string>(() => {
     try {
       return window.localStorage.getItem('lidlflix_dismissed_announcement') || '';
@@ -566,33 +569,59 @@ function LidlflixRouterShell() {
 
               {notifySubmitted ? (
                 <div className="rounded-2xl bg-emerald-500/20 border border-emerald-500/40 p-4 text-center text-xs font-semibold text-emerald-300">
-                  You're on the list! We'll notify you the moment LIDL FLIX comes back online.
+                  You&apos;re on the list! We&apos;ll notify you the moment LIDLFLIX comes back online.
                 </div>
               ) : (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (notifyEmail.trim()) {
-                      setNotifySubmitted(true);
-                    }
-                  }}
-                  className="flex flex-col sm:flex-row gap-2.5"
-                >
-                  <input
-                    type="email"
-                    required
-                    value={notifyEmail}
-                    onChange={(e) => setNotifyEmail(e.target.value)}
-                    placeholder="Enter your email address..."
-                    className="flex-1 px-4 py-3 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#07090F]"
-                  />
-                  <button
-                    type="submit"
-                    className="px-6 py-3 rounded-xl glass-gold text-sm font-bold text-[#07090F] hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap shadow-md shadow-[#FFF000]/20"
+                <div className="space-y-2">
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const trimmed = notifyEmail.trim();
+                      if (!trimmed || notifySubmitting) return;
+                      setNotifyError('');
+                      setNotifySubmitting(true);
+                      try {
+                        await submitMaintenanceSignupToFirestore(trimmed);
+                        setNotifySubmitted(true);
+                        setNotifyEmail('');
+                      } catch (err) {
+                        setNotifyError(
+                          err instanceof Error
+                            ? err.message
+                            : 'Could not save your email right now. Please try again.'
+                        );
+                      } finally {
+                        setNotifySubmitting(false);
+                      }
+                    }}
+                    className="flex flex-col sm:flex-row gap-2.5"
                   >
-                    Notify Me
-                  </button>
-                </form>
+                    <input
+                      type="email"
+                      required
+                      disabled={notifySubmitting}
+                      value={notifyEmail}
+                      onChange={(e) => {
+                        setNotifyEmail(e.target.value);
+                        if (notifyError) setNotifyError('');
+                      }}
+                      placeholder="Enter your email address..."
+                      className="flex-1 px-4 py-3 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#07090F] disabled:opacity-60"
+                    />
+                    <button
+                      type="submit"
+                      disabled={notifySubmitting}
+                      className="px-6 py-3 rounded-xl glass-gold text-sm font-bold text-[#07090F] hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap shadow-md shadow-[#FFF000]/20 disabled:opacity-60"
+                    >
+                      {notifySubmitting ? 'Saving...' : 'Notify Me'}
+                    </button>
+                  </form>
+                  {notifyError && (
+                    <p className="text-xs text-[#FCA5A5] text-center sm:text-left">
+                      {notifyError}
+                    </p>
+                  )}
+                </div>
               )}
             </div>
           </div>

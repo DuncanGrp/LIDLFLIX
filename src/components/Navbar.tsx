@@ -1,9 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogIn, Search, User, Users } from 'lucide-react';
+import {
+  Bookmark,
+  CalendarClock,
+  ChevronDown,
+  Clapperboard,
+  Home,
+  Layers,
+  LogIn,
+  Search,
+  Shuffle,
+  Tv,
+  User,
+  Users,
+} from 'lucide-react';
 import { ProfileAvatar } from './ProfileAvatar';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
 import { useProfile } from '../context/ProfileContext';
+import { useSiteConfig } from '../context/SiteConfigContext';
 import { useWatchParty } from '../context/WatchPartyContext';
 
 export type NavTab =
@@ -34,8 +48,18 @@ export function Navbar({
   const { user, openAuthModal, openAccountModal } = useAccount();
   const { room, openJoinModal } = useWatchParty();
   const { profiles, activeProfile, setActiveProfile } = useProfile();
+  const { siteConfig } = useSiteConfig();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
+  const activeMobileTabRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    activeMobileTabRef.current?.scrollIntoView({
+      inline: 'center',
+      block: 'nearest',
+      behavior: 'smooth',
+    });
+  }, [activeTab]);
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -64,21 +88,23 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 glass-bar border-b border-white/15">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-3 sm:gap-6">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-2.5 sm:gap-6">
         {/* Lidl-inspired Lidlflix Brand Wordmark */}
         <button
           type="button"
           onClick={() => (onLogoClick ? onLogoClick() : onNavigateTab('home'))}
-          className="font-display text-2xl font-extrabold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000] rounded-sm py-2"
+          className="font-display text-xl sm:text-2xl font-extrabold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000] rounded-sm py-2"
           aria-label="Lidlflix Welcome"
         >
           <div className="relative inline-flex">
-            <span
-              className="absolute -top-5 -left-3.5 text-xl sm:text-2xl select-none pointer-events-none z-20 transform -rotate-12"
-              aria-hidden="true"
-            >
-              🎅
-            </span>
+            {siteConfig.holidayThemeEnabled && (
+              <span
+                className="absolute -top-5 -left-3.5 text-xl sm:text-2xl select-none pointer-events-none z-20 transform -rotate-12"
+                aria-hidden="true"
+              >
+                🎅
+              </span>
+            )}
             <span className="inline-flex items-center px-2 py-0.5 rounded bg-[#0050AA] border border-[#FFF000] leading-none">
               <span className="text-[#FFF000]">LIDL</span>
               <span className="text-white ml-0.5">FLIX</span>
@@ -255,35 +281,46 @@ export function Navbar({
         </div>
       </div>
 
-      {/* Mobile Compact Navigation Row */}
-      <div className="md:hidden border-t border-white/10 px-5 py-2 flex items-center justify-between gap-3 overflow-x-auto">
-        {(['home', 'platforms', 'movies', 'tv', 'coming-soon', 'surprise', 'mylist', 'search'] as const).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => onNavigateTab(tab)}
-            className={`text-xs font-medium whitespace-nowrap shrink-0 py-1 px-2.5 rounded-md cursor-pointer ${
-              activeTab === tab ? 'glass-cobalt text-white' : 'text-[#CBD5E1]'
-            }`}
-          >
-            {tab === 'home'
-              ? 'Home'
-              : tab === 'platforms'
-                ? 'Platforms'
-                : tab === 'movies'
-                  ? 'Movies'
-                  : tab === 'tv'
-                    ? 'TV Shows'
-                    : tab === 'coming-soon'
-                      ? 'Coming Soon'
-                      : tab === 'surprise'
-                        ? 'Surprise Me'
-                        : tab === 'mylist'
-                          ? 'My List'
-                          : 'Search'}
-          </button>
-        ))}
-      </div>
+      {/* Mobile Liquid Glass Icon Tab Bar */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden border-t border-white/10 px-2 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar mobile-nav-fade"
+      >
+        {(
+          [
+            { id: 'home', label: 'Home', icon: Home },
+            { id: 'platforms', label: 'Platforms', icon: Layers },
+            { id: 'movies', label: 'Movies', icon: Clapperboard },
+            { id: 'tv', label: 'TV Shows', icon: Tv },
+            { id: 'coming-soon', label: 'Soon', icon: CalendarClock },
+            { id: 'surprise', label: 'Surprise', icon: Shuffle },
+            { id: 'mylist', label: 'My List', icon: Bookmark },
+            { id: 'search', label: 'Search', icon: Search },
+          ] as const
+        ).map(({ id, label, icon: Icon }) => {
+          const isActive = activeTab === id;
+          return (
+            <button
+              key={id}
+              ref={isActive ? activeMobileTabRef : null}
+              type="button"
+              onClick={() => onNavigateTab(id)}
+              aria-current={isActive ? 'page' : undefined}
+              className={`min-h-[36px] text-xs font-semibold whitespace-nowrap shrink-0 py-1.5 px-3 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-all active:scale-[0.97] ${
+                isActive
+                  ? 'glass-cobalt text-white'
+                  : 'text-[#CBD5E1] bg-white/[0.04] border border-white/10 hover:bg-white/[0.09] hover:text-white'
+              }`}
+            >
+              <Icon
+                className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#FFF000]' : 'text-[#94A3B8]'}`}
+                aria-hidden="true"
+              />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </nav>
     </header>
   );
 }

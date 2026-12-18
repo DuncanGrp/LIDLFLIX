@@ -19,6 +19,7 @@ import {
   PROFILE_ICONS,
   useProfile,
 } from '../context/ProfileContext';
+import { useSiteConfig } from '../context/SiteConfigContext';
 import { isValidImageUrl, processAvatarFile } from '../utils/avatarUtils';
 
 interface ProfilesPageProps {
@@ -29,6 +30,7 @@ interface ProfilesPageProps {
 export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageProps) {
   const { profiles, activeProfile, canAddProfile, setActiveProfile, addProfile, updateProfile, deleteProfile } =
     useProfile();
+  const { siteConfig } = useSiteConfig();
 
   const [isManaging, setIsManaging] = useState(false);
   const [editingProfile, setEditingProfile] = useState<FamilyProfile | null>(null);
@@ -166,12 +168,14 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
           aria-label="Lidlflix Home"
         >
           <div className="relative inline-flex">
-            <span
-              className="absolute -top-5 -left-3.5 text-xl sm:text-2xl select-none pointer-events-none z-20 transform -rotate-12"
-              aria-hidden="true"
-            >
-              🎅
-            </span>
+            {siteConfig.holidayThemeEnabled && (
+              <span
+                className="absolute -top-5 -left-3.5 text-xl sm:text-2xl select-none pointer-events-none z-20 transform -rotate-12"
+                aria-hidden="true"
+              >
+                🎅
+              </span>
+            )}
             <span className="inline-flex items-center px-2 py-0.5 rounded bg-[#0050AA] border border-[#FFF000] leading-none">
               <span className="text-[#FFF000]">LIDL</span>
               <span className="text-white ml-0.5">FLIX</span>

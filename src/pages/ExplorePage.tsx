@@ -595,6 +595,26 @@ export function ExplorePage({
             <div key={idx} className="aspect-[2/3] rounded-2xl glass-surface animate-pulse" />
           ))}
         </div>
+      ) : mergedBrowseItems.length === 0 ? (
+        <div className="glass-surface rounded-2xl p-10 text-center space-y-3">
+          <p className="font-display text-lg font-semibold text-white">
+            No {kind === 'tv' ? 'TV shows' : 'movies'} found for this filter
+          </p>
+          <p className="text-sm text-[#94A3B8]">
+            Try resetting the genre filter or changing the sort order.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedGenreId(0);
+              setBrowsePage(1);
+              onSyncBrowseRoute?.(0, 1, sortBy);
+            }}
+            className="px-4 py-2 rounded-xl glass-gold text-xs font-bold cursor-pointer"
+          >
+            Show All {kind === 'tv' ? 'TV Shows' : 'Movies'}
+          </button>
+        </div>
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">

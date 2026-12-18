@@ -68,6 +68,7 @@ export interface SiteConfig {
   maintenanceEta: string;
   maintenanceStartsAtMs?: number;
   maintenanceEndsAtMs?: number;
+  holidayThemeEnabled: boolean;
   updatedAtMs: number;
 }
 
@@ -154,4 +155,13 @@ export interface AdminLiveTelemetryResponse {
   activeViewers: ActiveViewerSession[];
   activeRooms: ActiveWatchPartyRoomSummary[];
   serverTimeMs: number;
+}
+
+export type MaintenanceSignupStatus = 'pending' | 'notified';
+
+export interface MaintenanceSignupItem {
+  id: string;
+  email: string;
+  status: MaintenanceSignupStatus;
+  createdAtMs: number;
 }

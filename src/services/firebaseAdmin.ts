@@ -38,6 +38,8 @@ import type {
   FeedbackStatus,
   FeedbackSubmission,
   FeedbackTopic,
+  MaintenanceSignupItem,
+  MaintenanceSignupStatus,
   MediaWatchStatItem,
   SiteConfig,
   StreamReportItem,
@@ -100,6 +102,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   maintenanceMessage:
     'We are upgrading our streaming servers and catalog experience. Playback will resume shortly.',
   maintenanceEta: '',
+  holidayThemeEnabled: true,
   updatedAtMs: 0,
 };
 
@@ -126,6 +129,7 @@ export function mapSiteConfigDoc(data: Record<string, unknown> | undefined): Sit
     maintenanceEta: clampStr(data.maintenanceEta, 80),
     maintenanceStartsAtMs: typeof data.maintenanceStartsAtMs === 'number' ? data.maintenanceStartsAtMs : undefined,
     maintenanceEndsAtMs: typeof data.maintenanceEndsAtMs === 'number' ? data.maintenanceEndsAtMs : undefined,
+    holidayThemeEnabled: data.holidayThemeEnabled === undefined ? true : Boolean(data.holidayThemeEnabled),
     updatedAtMs: toMillis(data.updatedAt, 0),
   };
 }
@@ -577,6 +581,8 @@ export async function saveSiteConfigInFirestore(
     maintenanceEta: clampStr(input.maintenanceEta, 80),
     maintenanceStartsAtMs: startsAt,
     maintenanceEndsAtMs: endsAt,
+    holidayThemeEnabled:
+      input.holidayThemeEnabled === undefined ? true : Boolean(input.holidayThemeEnabled),
     updatedAt: serverTimestamp(),
   };
 
@@ -592,6 +598,78 @@ export async function saveSiteConfigInFirestore(
     maintenanceEndsAtMs: endsAt ?? undefined,
     updatedAtMs: Date.now(),
   };
+}
+
+// ==========================================
+// Maintenance Email Signups
+// ==========================================
+
+export async function submitMaintenanceSignupToFirestore(
+  rawEmail: string
+): Promise<{ ok: boolean; id: string; email: string }> {
+  const cleanEmail = rawEmail.trim().toLowerCase().slice(0, 120);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error('Please enter a valid email address.');
+  }
+  const ref = doc(collection(db, 'maintenanceSignups'));
+  const id = ref.id;
+  try {
+    await setDoc(ref, {
+      id,
+      email: cleanEmail,
+      status: 'pending',
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `maintenanceSignups/${id}`);
+  }
+  return { ok: true, id, email: cleanEmail };
+}
+
+export async function fetchMaintenanceSignupsFromFirestore(): Promise<MaintenanceSignupItem[]> {
+  let snap;
+  try {
+    snap = await getDocs(
+      query(
+        collection(db, 'maintenanceSignups'),
+        orderBy('createdAt', 'desc'),
+        limit(200)
+      )
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'maintenanceSignups');
+  }
+
+  return snap.docs.map((d) => {
+    const data = d.data() as Record<string, unknown>;
+    const status: MaintenanceSignupStatus =
+      data.status === 'notified' ? 'notified' : 'pending';
+    return {
+      id: typeof data.id === 'string' ? data.id : d.id,
+      email: clampStr(data.email, 120),
+      status,
+      createdAtMs: toMillis(data.createdAt),
+    };
+  });
+}
+
+export async function updateMaintenanceSignupStatusInFirestore(
+  id: string,
+  status: MaintenanceSignupStatus
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'maintenanceSignups', id), { status });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `maintenanceSignups/${id}`);
+  }
+}
+
+export async function deleteMaintenanceSignupFromFirestore(id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'maintenanceSignups', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `maintenanceSignups/${id}`);
+  }
 }
 
 // ==========================================

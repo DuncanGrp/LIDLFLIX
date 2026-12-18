@@ -1,14 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Play, Search, X } from 'lucide-react';
+import { PERSONALIZATION_GENRES } from '../components/AccountModal';
 import { FeaturedHero } from '../components/FeaturedHero';
 import { MediaCarousel } from '../components/MediaCarousel';
 import { PlatformLogo } from '../components/PlatformLogo';
 import { Snowflakes } from '../components/Snowflakes';
 import { adminItemToSummary, useAdmin } from '../context/AdminContext';
 import { useLibrary } from '../context/LibraryContext';
+import { useProfile } from '../context/ProfileContext';
 import { featuredFilmToSummary, useSiteConfig } from '../context/SiteConfigContext';
 import {
   ANIME_GENRE_ID,
+  discoverCatalog,
   getMovieDetails,
   getTmdbHomeBundle,
   getTmdbPosterUrl,
@@ -18,6 +21,14 @@ import {
 } from '../services/tmdb';
 import { MediaKind, TmdbHomeBundle, TmdbMediaSummary } from '../types/tmdb';
 import { readPreferredWatchRegion, STREAMING_PLATFORMS } from '../utils/streamingPlatforms';
+
+const MOVIE_TO_TV_GENRE_MAP: Record<number, number> = {
+  28: 10759, // Action -> Action & Adventure
+  12: 10759, // Adventure -> Action & Adventure
+  14: 10765, // Fantasy -> Sci-Fi & Fantasy
+  878: 10765, // Sci-Fi -> Sci-Fi & Fantasy
+  10749: 18, // Romance -> Drama
+};
 
 interface HomePageProps {
   onSelectDetails: (mediaType: MediaKind, tmdbId: number) => void;
@@ -37,8 +48,15 @@ export function HomePage({
   onOpenPlatform,
 }: HomePageProps) {
   const { history, watchlist, removeFromHistory } = useLibrary();
+  const { activeProfile } = useProfile();
   const { customCatalog } = useAdmin();
-  const { featuredFilms } = useSiteConfig();
+  const { featuredFilms, siteConfig } = useSiteConfig();
+
+  const favoriteGenres = useMemo(
+    () => activeProfile?.preferences?.favoriteGenres ?? [],
+    [activeProfile?.preferences?.favoriteGenres]
+  );
+  const favoriteGenresKey = favoriteGenres.join(',');
 
   const adminAddedItems = useMemo(
     () => customCatalog.map(adminItemToSummary),
@@ -56,7 +74,7 @@ export function HomePage({
   const [quickQuery, setQuickQuery] = useState('');
   const [topRatedTab, setTopRatedTab] = useState<'all' | 'movie' | 'tv'>('all');
   const [personalizedRecs, setPersonalizedRecs] = useState<TmdbMediaSummary[]>([]);
-  const [recSeedTitle, setRecSeedTitle] = useState<string>('');
+  const [recSubtitle, setRecSubtitle] = useState<string>('');
   const [providerLogos, setProviderLogos] = useState<Record<number, string>>({});
 
   const loadHome = async () => {
@@ -99,10 +117,74 @@ export function HomePage({
     };
   }, []);
 
-  // Dynamically populate "Recommended For You" from user's latest watched/saved title or top trending
+  // Dynamically populate "Recommended For You" from favorite genres first, then history/watchlist/trending
   useEffect(() => {
     if (!bundle) return;
     let cancelled = false;
+
+    const genreIds = favoriteGenresKey
+      ? favoriteGenresKey.split(',').map(Number).filter((n) => Number.isFinite(n) && n > 0)
+      : [];
+
+    if (genreIds.length > 0) {
+      const topGenres = genreIds.slice(0, 3);
+      const genreNames = topGenres
+        .map((id) => PERSONALIZATION_GENRES.find((g) => g.id === id)?.name)
+        .filter((n): n is string => Boolean(n));
+
+      (async () => {
+        try {
+          const requests = topGenres.flatMap((gid) => {
+            const tvGid = MOVIE_TO_TV_GENRE_MAP[gid] ?? gid;
+            return [
+              discoverCatalog('movie', { genreIds: [gid], sortBy: 'popularity.desc', page: 1 })
+                .then((res) => (res.results ?? []).map((r) => ({ ...r, media_type: 'movie' as const })))
+                .catch(() => []),
+              discoverCatalog('tv', { genreIds: [tvGid], sortBy: 'popularity.desc', page: 1 })
+                .then((res) => (res.results ?? []).map((r) => ({ ...r, media_type: 'tv' as const })))
+                .catch(() => []),
+            ];
+          });
+
+          const buckets = await Promise.all(requests);
+          if (cancelled) return;
+
+          const seen = new Set<string>();
+          const watchedKeys = new Set(history.map((h) => `${h.mediaType}_${h.tmdbId}`));
+          const merged: TmdbMediaSummary[] = [];
+          const maxLen = buckets.reduce((max, b) => Math.max(max, b.length), 0);
+
+          for (let i = 0; i < maxLen; i++) {
+            for (const bucket of buckets) {
+              const item = bucket[i];
+              if (!item || !item.poster_path) continue;
+              const key = `${item.media_type}_${item.id}`;
+              if (seen.has(key) || watchedKeys.has(key)) continue;
+              seen.add(key);
+              merged.push(item);
+              if (merged.length >= 24) break;
+            }
+            if (merged.length >= 24) break;
+          }
+
+          if (merged.length > 0) {
+            setPersonalizedRecs(merged);
+            setRecSubtitle(
+              genreNames.length > 0
+                ? `Tailored to your favorite genres: ${genreNames.join(', ')}`
+                : 'Tailored to your favorite genres'
+            );
+            return;
+          }
+        } catch {
+          // Fall through to history/watchlist seed below
+        }
+      })();
+
+      return () => {
+        cancelled = true;
+      };
+    }
 
     const seed = history[0]
       ? { id: history[0].tmdbId, type: history[0].mediaType, title: history[0].title }
@@ -127,7 +209,7 @@ export function HomePage({
               ? details.recommendations.results
               : details.similar?.results || [];
             setPersonalizedRecs(recs.map((r) => ({ ...r, media_type: 'movie' })));
-            setRecSeedTitle(history[0] || watchlist[0] ? seed.title : '');
+            setRecSubtitle(history[0] || watchlist[0] ? `Based on ${seed.title}` : '');
           }
         } else {
           const details = await getTvDetails(seed.id);
@@ -136,7 +218,7 @@ export function HomePage({
               ? details.recommendations.results
               : details.similar?.results || [];
             setPersonalizedRecs(recs.map((r) => ({ ...r, media_type: 'tv' })));
-            setRecSeedTitle(history[0] || watchlist[0] ? seed.title : '');
+            setRecSubtitle(history[0] || watchlist[0] ? `Based on ${seed.title}` : '');
           }
         }
       } catch {
@@ -147,7 +229,7 @@ export function HomePage({
     return () => {
       cancelled = true;
     };
-  }, [bundle, history, watchlist]);
+  }, [bundle, favoriteGenresKey, history, watchlist]);
 
   const recentlyReleased = useMemo(() => {
     if (!bundle) return [];
@@ -272,26 +354,30 @@ export function HomePage({
 
   return (
     <div className="pb-20 relative">
-      <Snowflakes />
-      {/* Christmas Holiday Greeting Banner */}
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 pt-4">
-        <div className="glass-surface border-[#FFF000]/35 rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="text-xl" role="img" aria-label="Christmas tree">🎄</span>
-            <div>
-              <p className="font-display text-sm font-bold text-white">
-                Merry Christmas &amp; Happy Holidays from LIDLFLIX!
-              </p>
-              <p className="text-xs text-[#CBD5E1]">
-                Enjoy festive holiday movies, cozy winter specials, and watch together with loved ones.
-              </p>
+      {siteConfig.holidayThemeEnabled && (
+        <>
+          <Snowflakes />
+          {/* Christmas Holiday Greeting Banner */}
+          <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 pt-4">
+            <div className="glass-surface border-[#FFF000]/35 rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xl" role="img" aria-label="Christmas tree">🎄</span>
+                <div>
+                  <p className="font-display text-sm font-bold text-white">
+                    Merry Christmas &amp; Happy Holidays from LIDLFLIX!
+                  </p>
+                  <p className="text-xs text-[#CBD5E1]">
+                    Enjoy festive holiday movies, cozy winter specials, and watch together with loved ones.
+                  </p>
+                </div>
+              </div>
+              <span className="px-3 py-1 rounded-full glass-gold text-xs font-bold font-mono">
+                SEASON&apos;S GREETINGS
+              </span>
             </div>
           </div>
-          <span className="px-3 py-1 rounded-full glass-gold text-xs font-bold font-mono">
-            SEASON'S GREETINGS
-          </span>
-        </div>
-      </div>
+        </>
+      )}
       {/* 1. Featured Movies Hero */}
       <FeaturedHero
         items={heroItems}
@@ -589,7 +675,7 @@ export function HomePage({
         )}
 
         {/* 5c. Christmas & Holiday Specials */}
-        {christmasMovies.length > 0 && (
+        {siteConfig.holidayThemeEnabled && christmasMovies.length > 0 && (
           <MediaCarousel
             title="🎄 Christmas & Holiday Specials"
             subtitle="Cozy festive movies and holiday favorites."
@@ -638,11 +724,7 @@ export function HomePage({
         {/* 8. Recommended For You */}
         <MediaCarousel
           title="Recommended For You"
-          subtitle={
-            recSeedTitle
-              ? `Based on ${recSeedTitle}`
-              : 'Curated dynamically from recommendations'
-          }
+          subtitle={recSubtitle || 'Curated dynamically from recommendations'}
           items={recommendedList}
           onSelectDetails={onSelectDetails}
           onQuickWatch={(kind, id) => onWatch(kind, id)}

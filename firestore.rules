@@ -74,6 +74,14 @@ service cloud.firestore {
       return name is string && name.size() >= 3 && name.size() <= 24 && name.matches('^[a-zA-Z0-9._]{3,24}$');
     }
 
+    function isValidHexColor(color) {
+      return color is string && color.size() == 7 && color.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 3 && email.size() <= 120 && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
     function isParentTvShow(userId, mediaId) {
       return (
         exists(/databases/$(database)/documents/users/$(userId)/customMedia/$(mediaId))
@@ -305,7 +313,7 @@ service cloud.firestore {
           'id', 'announcementEnabled', 'announcementTitle', 'announcementMessage',
           'announcementTone', 'announcementCtaLabel', 'announcementCtaUrl', 'announcementVersion',
           'maintenanceMode', 'maintenanceTitle', 'maintenanceMessage', 'maintenanceEta',
-          'maintenanceStartsAtMs', 'maintenanceEndsAtMs', 'updatedAt'
+          'maintenanceStartsAtMs', 'maintenanceEndsAtMs', 'holidayThemeEnabled', 'updatedAt'
         ])
         && data.id == 'global'
         && data.announcementEnabled is bool
@@ -328,7 +336,53 @@ service cloud.firestore {
         && data.maintenanceEta.size() <= 80
         && (data.maintenanceStartsAtMs is int || data.maintenanceStartsAtMs == null)
         && (data.maintenanceEndsAtMs is int || data.maintenanceEndsAtMs == null)
+        && (!('holidayThemeEnabled' in data) || data.holidayThemeEnabled is bool)
         && data.updatedAt == request.time;
+    }
+
+    function isValidFamilyProfile(data, userId, profileId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'avatarColor', 'avatarIcon', 'avatarUrl',
+          'favoriteGenres', 'autoplayNextEpisode', 'defaultSubtitles', 'isMain',
+          'createdAtMs', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'avatarColor', 'avatarIcon', 'avatarUrl',
+          'favoriteGenres', 'autoplayNextEpisode', 'defaultSubtitles', 'isMain',
+          'createdAtMs', 'updatedAt'
+        ])
+        && data.id == profileId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 24
+        && isValidHexColor(data.avatarColor)
+        && data.avatarIcon is string
+        && data.avatarIcon.size() >= 1
+        && data.avatarIcon.size() <= 24
+        && isValidHttpsOrEmpty(data.avatarUrl, 500)
+        && data.favoriteGenres is list
+        && data.favoriteGenres.size() <= 20
+        && data.autoplayNextEpisode is bool
+        && data.defaultSubtitles is string
+        && data.defaultSubtitles.size() <= 20
+        && data.isMain is bool
+        && (data.isMain == (profileId == 'profile_main'))
+        && data.createdAtMs is int
+        && data.createdAtMs >= 0
+        && data.createdAtMs <= 4102444800000
+        && data.updatedAt == request.time;
+    }
+
+    function isValidMaintenanceSignup(data, signupId) {
+      return data.keys().hasAll(['id', 'email', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'email', 'status', 'createdAt'])
+        && data.id == signupId
+        && isValidId(data.id)
+        && isValidEmail(data.email)
+        && data.status in ['pending', 'notified']
+        && data.createdAt is timestamp;
     }
 
     function isValidFeaturedFilm(data, itemId) {
@@ -618,6 +672,28 @@ service cloud.firestore {
         allow delete: if isValidId(userId) && isValidId(mediaId) && ((isVerified() && isOwner(userId)) || isAdmin());
       }
 
+      match /profiles/{profileId} {
+        allow get: if isValidId(userId) && isValidId(profileId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && ((isOwner(userId) && resource.data.ownerId == request.auth.uid) || isAdmin());
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isOwner(userId)
+          && isValidFamilyProfile(incoming(), userId, profileId);
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isOwner(userId)
+          && isValidFamilyProfile(incoming(), userId, profileId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().isMain == existing().isMain;
+        allow delete: if isValidId(userId)
+          && isValidId(profileId)
+          && profileId != 'profile_main'
+          && ((isVerified() && isOwner(userId)) || isAdmin());
+      }
+
       match /customMedia/{mediaId} {
         allow get: if isValidId(userId) && isValidId(mediaId) && isOwner(userId);
         allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
@@ -760,6 +836,23 @@ service cloud.firestore {
         && incoming().watchCount == existing().watchCount + 1
         && incoming().lastWatchedAt == request.time;
       allow delete: if isAdmin() && isValidId(statId);
+    }
+
+    match /maintenanceSignups/{signupId} {
+      allow get: if isAdmin() && isValidId(signupId);
+      allow list: if isAdmin();
+      allow create: if isValidId(signupId)
+        && isValidMaintenanceSignup(incoming(), signupId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(signupId)
+        && isValidMaintenanceSignup(incoming(), signupId)
+        && incoming().id == existing().id
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(signupId);
     }
   }
 }

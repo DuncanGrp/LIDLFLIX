@@ -1,5 +1,10 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAccount } from './AccountContext';
+import {
+  deleteFamilyProfileFromFirestore,
+  fetchFamilyProfilesFromFirestore,
+  saveFamilyProfileToFirestore,
+} from '../services/firebaseAccount';
 import type { UserPreferences } from '../types/account';
 
 export interface FamilyProfile {
@@ -142,6 +147,12 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     return 'profile_main';
   });
 
+  const syncedUidRef = useRef<string | null>(null);
+  const profilesRef = useRef<FamilyProfile[]>(profiles);
+  profilesRef.current = profiles;
+
+  const canCloudSync = Boolean(user?.uid && user.emailVerified);
+
   // Clean up any lingering activeProfileId pointing to profile_dad
   useEffect(() => {
     if (activeProfileId === 'profile_dad') {
@@ -154,15 +165,84 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     }
   }, [activeProfileId]);
 
+  // Cross-device sync of family profiles & preferences for verified users
+  useEffect(() => {
+    if (!canCloudSync || !user?.uid) {
+      syncedUidRef.current = null;
+      return;
+    }
+    if (syncedUidRef.current === user.uid) return;
+    syncedUidRef.current = user.uid;
+    const uid = user.uid;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const cloudProfiles = await fetchFamilyProfilesFromFirestore(uid);
+        if (cancelled) return;
+
+        const localProfiles = profilesRef.current;
+
+        if (cloudProfiles.length === 0) {
+          // Seed cloud with current local profiles (up to MAX_FAMILY_PROFILES)
+          const seedList = localProfiles.slice(0, MAX_FAMILY_PROFILES);
+          await Promise.all(
+            seedList.map((p) => saveFamilyProfileToFirestore(uid, p).catch(() => undefined))
+          );
+          return;
+        }
+
+        // Cloud wins for synced fields, but preserve any local data:image/ upload
+        // when the cloud document has no https:// avatarUrl stored.
+        const localById = new Map(localProfiles.map((p) => [p.id, p]));
+        const merged: FamilyProfile[] = cloudProfiles.slice(0, MAX_FAMILY_PROFILES).map((cp) => {
+          const lp = localById.get(cp.id);
+          const preservedAvatarUrl =
+            cp.avatarUrl || (lp?.avatarUrl?.startsWith('data:image/') ? lp.avatarUrl : undefined);
+          return {
+            ...cp,
+            avatarUrl: preservedAvatarUrl,
+          };
+        });
+
+        setProfiles(merged);
+        try {
+          localStorage.setItem(LS_PROFILES, JSON.stringify(merged));
+        } catch {
+          // Ignore
+        }
+
+        // Ensure activeProfileId points to an existing synced profile
+        setActiveProfileId((prevId) => {
+          if (merged.some((p) => p.id === prevId)) return prevId;
+          const fallbackId = merged[0]?.id || 'profile_main';
+          try {
+            localStorage.setItem(LS_ACTIVE_PROFILE, fallbackId);
+          } catch {
+            // Ignore
+          }
+          return fallbackId;
+        });
+      } catch {
+        // Non-fatal: keep using localStorage profiles offline or on transient errors
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canCloudSync, user?.uid]);
+
   // Sync main profile name with logged-in user name if main profile is still default
   useEffect(() => {
     if (!user?.displayName) return;
+    let updatedMainForCloud: FamilyProfile | null = null;
     setProfiles((prev) => {
       const main = prev.find((p) => p.isMain || p.id === 'profile_main');
       if (main && (main.name === 'Main' || main.name === 'Mum')) {
-        const updated = prev.map((p) =>
-          p.id === main.id ? { ...p, name: user.displayName.slice(0, 24) } : p
-        );
+        const renamed = { ...main, name: user.displayName.slice(0, 24) };
+        updatedMainForCloud = renamed;
+        const updated = prev.map((p) => (p.id === main.id ? renamed : p));
         try {
           localStorage.setItem(LS_PROFILES, JSON.stringify(updated));
         } catch {
@@ -172,7 +252,10 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       }
       return prev;
     });
-  }, [user?.displayName]);
+    if (updatedMainForCloud && canCloudSync && user?.uid && syncedUidRef.current === user.uid) {
+      void saveFamilyProfileToFirestore(user.uid, updatedMainForCloud).catch(() => undefined);
+    }
+  }, [canCloudSync, user?.displayName, user?.uid]);
 
   // Save profiles on change
   const persistProfiles = useCallback((next: FamilyProfile[]) => {
@@ -206,14 +289,22 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         name: trimmed,
         avatarColor: avatarColor || PROFILE_COLORS[profiles.length % PROFILE_COLORS.length],
         avatarIcon: avatarIcon || 'smile',
+        preferences: {
+          favoriteGenres: [],
+          autoplayNextEpisode: true,
+          defaultSubtitles: 'off',
+        },
         createdAt: Date.now(),
       };
 
       const next = [...profiles, newProfile];
       persistProfiles(next);
+      if (canCloudSync && user?.uid) {
+        void saveFamilyProfileToFirestore(user.uid, newProfile).catch(() => undefined);
+      }
       return newProfile;
     },
-    [persistProfiles, profiles]
+    [canCloudSync, persistProfiles, profiles, user?.uid]
   );
 
   // Update profile
@@ -222,17 +313,25 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       id: string,
       updates: Partial<Pick<FamilyProfile, 'name' | 'avatarColor' | 'avatarIcon' | 'avatarUrl' | 'preferences'>>
     ) => {
+      let updatedForCloud: FamilyProfile | null = null;
       setProfiles((prev) => {
         const next = prev.map((p) => {
           if (p.id !== id) return p;
-          return {
+          const updated: FamilyProfile = {
             ...p,
             name: updates.name !== undefined ? updates.name.trim().slice(0, 24) || p.name : p.name,
             avatarColor: updates.avatarColor ?? p.avatarColor,
             avatarIcon: updates.avatarIcon ?? p.avatarIcon,
             avatarUrl: updates.avatarUrl !== undefined ? (updates.avatarUrl || undefined) : p.avatarUrl,
-            preferences: updates.preferences !== undefined ? { ...(p.preferences || { favoriteGenres: [], autoplayNextEpisode: true, defaultSubtitles: 'off' }), ...updates.preferences } : p.preferences,
+            preferences: updates.preferences !== undefined
+              ? {
+                  ...(p.preferences || { favoriteGenres: [], autoplayNextEpisode: true, defaultSubtitles: 'off' }),
+                  ...updates.preferences,
+                }
+              : p.preferences,
           };
+          updatedForCloud = updated;
+          return updated;
         });
         try {
           localStorage.setItem(LS_PROFILES, JSON.stringify(next));
@@ -241,18 +340,23 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         }
         return next;
       });
+      if (updatedForCloud && canCloudSync && user?.uid) {
+        void saveFamilyProfileToFirestore(user.uid, updatedForCloud).catch(() => undefined);
+      }
     },
-    []
+    [canCloudSync, user?.uid]
   );
 
   // Delete profile
   const deleteProfile = useCallback(
     (id: string) => {
+      let deleted = false;
       setProfiles((prev) => {
         if (prev.length <= 1) return prev; // Cannot delete last profile
         const toDelete = prev.find((p) => p.id === id);
         if (toDelete?.isMain) return prev; // Cannot delete main profile
 
+        deleted = true;
         const next = prev.filter((p) => p.id !== id);
         try {
           localStorage.setItem(LS_PROFILES, JSON.stringify(next));
@@ -276,8 +380,11 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
 
         return next;
       });
+      if (deleted && canCloudSync && user?.uid) {
+        void deleteFamilyProfileFromFirestore(user.uid, id).catch(() => undefined);
+      }
     },
-    [activeProfileId]
+    [activeProfileId, canCloudSync, user?.uid]
   );
 
   const activeProfile = useMemo(() => {

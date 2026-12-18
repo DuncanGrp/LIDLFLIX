@@ -785,3 +785,151 @@ export async function deleteHistoryItemInFirestore(
   }
   await updateProfileCounts(uid, { historyCount: nextCount });
 }
+
+// ==========================================
+// Cross-Device Family Profile Sync
+// ==========================================
+
+export interface SyncableFamilyProfile {
+  id: string;
+  name: string;
+  avatarColor: string;
+  avatarIcon: string;
+  avatarUrl?: string;
+  preferences?: {
+    favoriteGenres: number[];
+    autoplayNextEpisode: boolean;
+    defaultSubtitles: string;
+  };
+  isMain?: boolean;
+  createdAt: number;
+}
+
+function sanitizeProfileHexColor(color: string | undefined): string {
+  const clean = (color || '').trim();
+  return /^#[0-9a-fA-F]{6}$/.test(clean) ? clean : '#0050AA';
+}
+
+function sanitizeProfileId(raw: string): string {
+  const clean = raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  return clean || 'profile_main';
+}
+
+function sanitizeFavoriteGenres(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<number>();
+  const out: number[] = [];
+  for (const item of raw) {
+    const n = Math.round(Number(item));
+    if (Number.isFinite(n) && n > 0 && n < 1000000 && !seen.has(n)) {
+      seen.add(n);
+      out.push(n);
+      if (out.length >= 20) break;
+    }
+  }
+  return out;
+}
+
+export async function fetchFamilyProfilesFromFirestore(
+  uid: string
+): Promise<SyncableFamilyProfile[]> {
+  const path = `users/${uid}/profiles`;
+  let snap;
+  try {
+    snap = await getDocs(
+      query(collection(db, 'users', uid, 'profiles'), where('ownerId', '==', uid), limit(10))
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+
+  return snap.docs
+    .map((d): SyncableFamilyProfile => {
+      const data = d.data() as Record<string, unknown>;
+      const id = typeof data.id === 'string' && data.id ? data.id : d.id;
+      const isMain = id === 'profile_main' || Boolean(data.isMain);
+      const avatarUrl =
+        typeof data.avatarUrl === 'string' && data.avatarUrl.startsWith('https://')
+          ? data.avatarUrl.slice(0, 500)
+          : undefined;
+      return {
+        id,
+        name: clampStr(typeof data.name === 'string' ? data.name : '', 24) || (isMain ? 'Main' : 'Viewer'),
+        avatarColor: sanitizeProfileHexColor(typeof data.avatarColor === 'string' ? data.avatarColor : undefined),
+        avatarIcon: clampStr(typeof data.avatarIcon === 'string' ? data.avatarIcon : '', 24) || 'smile',
+        avatarUrl,
+        preferences: {
+          favoriteGenres: sanitizeFavoriteGenres(data.favoriteGenres),
+          autoplayNextEpisode:
+            typeof data.autoplayNextEpisode === 'boolean' ? data.autoplayNextEpisode : true,
+          defaultSubtitles:
+            clampStr(typeof data.defaultSubtitles === 'string' ? data.defaultSubtitles : '', 20) || 'off',
+        },
+        isMain,
+        createdAt:
+          typeof data.createdAtMs === 'number' && Number.isFinite(data.createdAtMs)
+            ? Math.round(data.createdAtMs)
+            : Date.now(),
+      };
+    })
+    .sort((a, b) => {
+      if (a.isMain && !b.isMain) return -1;
+      if (!a.isMain && b.isMain) return 1;
+      return a.createdAt - b.createdAt;
+    });
+}
+
+export async function saveFamilyProfileToFirestore(
+  uid: string,
+  profile: SyncableFamilyProfile
+): Promise<void> {
+  const safeId = sanitizeProfileId(profile.id);
+  const path = `users/${uid}/profiles/${safeId}`;
+  const isMain = safeId === 'profile_main';
+  const createdAtMs =
+    typeof profile.createdAt === 'number' && Number.isFinite(profile.createdAt) && profile.createdAt >= 0
+      ? Math.min(4102444800000, Math.round(profile.createdAt))
+      : Date.now();
+  // Never store base64 data: URLs in Firestore (rules require https:// or '')
+  const cloudAvatarUrl =
+    typeof profile.avatarUrl === 'string' && profile.avatarUrl.startsWith('https://')
+      ? profile.avatarUrl.slice(0, 500)
+      : '';
+
+  try {
+    await setDoc(doc(db, 'users', uid, 'profiles', safeId), {
+      id: safeId,
+      ownerId: uid,
+      name: clampStr(profile.name, 24) || (isMain ? 'Main' : 'Viewer'),
+      avatarColor: sanitizeProfileHexColor(profile.avatarColor),
+      avatarIcon: clampStr(profile.avatarIcon, 24) || 'smile',
+      avatarUrl: cloudAvatarUrl,
+      favoriteGenres: sanitizeFavoriteGenres(profile.preferences?.favoriteGenres),
+      autoplayNextEpisode:
+        typeof profile.preferences?.autoplayNextEpisode === 'boolean'
+          ? profile.preferences.autoplayNextEpisode
+          : true,
+      defaultSubtitles: clampStr(profile.preferences?.defaultSubtitles, 20) || 'off',
+      isMain,
+      createdAtMs,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteFamilyProfileFromFirestore(
+  uid: string,
+  profileId: string
+): Promise<void> {
+  const safeId = sanitizeProfileId(profileId);
+  if (safeId === 'profile_main') return;
+  const path = `users/${uid}/profiles/${safeId}`;
+  try {
+    await deleteDoc(doc(db, 'users', uid, 'profiles', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+

@@ -159,7 +159,16 @@ async function apiGet<T>(url: string, ttlMs = 3 * 60 * 1000): Promise<T> {
     throw new Error('Catalog service returned an invalid response. Please try again.');
   }
 
-  clientCache.set(url, { data: payload, expiresAt: Date.now() + ttlMs });
+  const shouldCache =
+    ttlMs > 0 &&
+    !(
+      url.includes('/discover/') &&
+      Array.isArray((payload as { results?: unknown[] }).results) &&
+      (payload as { results: unknown[] }).results.length === 0
+    );
+  if (shouldCache) {
+    clientCache.set(url, { data: payload, expiresAt: Date.now() + ttlMs });
+  }
   return payload as T;
 }
 
@@ -183,30 +192,49 @@ export async function getTmdbHomeBundle(): Promise<TmdbHomeBundle> {
 export const TRUE_CRIME_GENRE_ID = 99080;
 export const HARRY_POTTER_GENRE_ID = 99081;
 export const ANIME_GENRE_ID = 99082;
+export const HORROR_GENRE_ID = 27;
+export const THRILLER_GENRE_ID = 53;
 
-export function injectCustomGenres(genres: TmdbGenre[]): TmdbGenre[] {
+function insertGenreSorted(list: TmdbGenre[], genre: TmdbGenre): void {
+  if (list.some((g) => g.id === genre.id || g.name.toLowerCase() === genre.name.toLowerCase())) {
+    return;
+  }
+  const idx = list.findIndex((g) => g.name.localeCompare(genre.name) > 0);
+  if (idx >= 0) {
+    list.splice(idx, 0, genre);
+  } else {
+    list.push(genre);
+  }
+}
+
+export function injectCustomGenres(genres: TmdbGenre[], mediaType: MediaKind = 'movie'): TmdbGenre[] {
   const next = [...genres];
   if (!next.some((g) => g.id === ANIME_GENRE_ID || g.name.toLowerCase() === 'anime')) {
     const animIdx = next.findIndex((g) => g.id === 16 || g.name.toLowerCase() === 'animation');
     const insertAt = animIdx >= 0 ? animIdx + 1 : next.length;
     next.splice(insertAt, 0, { id: ANIME_GENRE_ID, name: 'Anime' });
   }
-  if (!next.some((g) => g.id === TRUE_CRIME_GENRE_ID || g.name.toLowerCase() === 'true crime')) {
-    const crimeIdx = next.findIndex((g) => g.id === 80 || g.name.toLowerCase() === 'crime');
-    const insertAt = crimeIdx >= 0 ? crimeIdx + 1 : next.length;
-    next.splice(insertAt, 0, { id: TRUE_CRIME_GENRE_ID, name: 'True Crime' });
-  }
-  if (!next.some((g) => g.id === HARRY_POTTER_GENRE_ID || g.name.toLowerCase() === 'harry potter')) {
-    const fantasyIdx = next.findIndex((g) => g.id === 14 || g.name.toLowerCase() === 'fantasy');
-    const insertAt = fantasyIdx >= 0 ? fantasyIdx + 1 : 0;
-    next.splice(insertAt, 0, { id: HARRY_POTTER_GENRE_ID, name: 'Harry Potter' });
+  if (mediaType === 'movie') {
+    if (!next.some((g) => g.id === TRUE_CRIME_GENRE_ID || g.name.toLowerCase() === 'true crime')) {
+      const crimeIdx = next.findIndex((g) => g.id === 80 || g.name.toLowerCase() === 'crime');
+      const insertAt = crimeIdx >= 0 ? crimeIdx + 1 : next.length;
+      next.splice(insertAt, 0, { id: TRUE_CRIME_GENRE_ID, name: 'True Crime' });
+    }
+    if (!next.some((g) => g.id === HARRY_POTTER_GENRE_ID || g.name.toLowerCase() === 'harry potter')) {
+      const fantasyIdx = next.findIndex((g) => g.id === 14 || g.name.toLowerCase() === 'fantasy');
+      const insertAt = fantasyIdx >= 0 ? fantasyIdx + 1 : 0;
+      next.splice(insertAt, 0, { id: HARRY_POTTER_GENRE_ID, name: 'Harry Potter' });
+    }
+  } else {
+    insertGenreSorted(next, { id: HORROR_GENRE_ID, name: 'Horror' });
+    insertGenreSorted(next, { id: THRILLER_GENRE_ID, name: 'Thriller' });
   }
   return next;
 }
 
 export async function getGenres(mediaType: MediaKind): Promise<TmdbGenre[]> {
   const res = await apiGet<{ genres: TmdbGenre[] }>(`/api/tmdb/genres/${mediaType}`, 30 * 60 * 1000);
-  return injectCustomGenres(res.genres || []);
+  return injectCustomGenres(res.genres || [], mediaType);
 }
 
 export interface DiscoverCatalogOptions {
@@ -394,6 +422,24 @@ export async function discoverCatalog(
   const response = await apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(
     `/api/tmdb/discover/${mediaType}?${params.toString()}`
   );
+  if (
+    mediaType === 'tv' &&
+    (!Array.isArray(response.results) || response.results.length === 0) &&
+    options.genreIds &&
+    (options.genreIds.includes(HORROR_GENRE_ID) || options.genreIds.includes(THRILLER_GENRE_ID))
+  ) {
+    const wantsHorror = options.genreIds.includes(HORROR_GENRE_ID);
+    const fallbackParams = new URLSearchParams(params);
+    fallbackParams.set('with_genres', wantsHorror ? '9648,10765' : '80,9648');
+    const genreFallback = await apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(
+      `/api/tmdb/discover/tv?${fallbackParams.toString()}`
+    ).catch(() => null);
+    if (genreFallback && Array.isArray(genreFallback.results) && genreFallback.results.length > 0) {
+      return genreFallback;
+    }
+    const queryTerm = wantsHorror ? 'horror' : 'thriller';
+    return searchTvShows(queryTerm, options.page || 1);
+  }
   if (isNonAnimeAnimation && Array.isArray(response.results)) {
     return {
       ...response,
