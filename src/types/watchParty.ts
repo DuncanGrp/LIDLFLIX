@@ -5,6 +5,9 @@ export interface WatchPartyMember {
   displayName: string;
   isHost: boolean;
   joinedAtMs: number;
+  avatarUrl?: string;
+  verified?: boolean;
+  day1Blessed?: boolean;
 }
 
 export interface WatchPartyChatMessage {
@@ -15,6 +18,9 @@ export interface WatchPartyChatMessage {
   text: string;
   system?: boolean;
   sentAtMs: number;
+  avatarUrl?: string;
+  verified?: boolean;
+  day1Blessed?: boolean;
 }
 
 export interface WatchPartyRoomState {
@@ -24,6 +30,7 @@ export interface WatchPartyRoomState {
   season: number;
   episode: number;
   title: string;
+  posterPath?: string | null;
   isPlaying: boolean;
   playbackSeconds: number;
   updatedAtMs: number;
@@ -48,6 +55,7 @@ export interface WatchPartyPlaybackEvent {
   season: number;
   episode: number;
   title: string;
+  posterPath?: string | null;
 }
 
 export interface WatchPartyReactionEvent {

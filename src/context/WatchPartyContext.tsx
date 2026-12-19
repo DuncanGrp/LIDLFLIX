@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { useAccount } from './AccountContext';
 import type {
   WatchPartyChatMessage,
   WatchPartyMediaType,
@@ -18,7 +19,6 @@ import type {
   WatchPartyTypingEvent,
 } from '../types/watchParty';
 
-const LS_PARTY_NAME = 'lidlflix_party_name_v1';
 const STATIC_BACKEND_FALLBACK = 'https://lidlflix.onrender.com';
 
 function resolvePartyHttpBase(): string {
@@ -48,6 +48,13 @@ function resolvePartyWsUrl(): string {
   return `${protocol}//${window.location.host}/ws/watch-party`;
 }
 
+function sanitizeWsAvatarUrl(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!/^https?:\/\//i.test(trimmed) || trimmed.length > 320) return undefined;
+  return trimmed;
+}
+
 export type PartyConnectionStatus =
   | 'disconnected'
   | 'connecting'
@@ -55,12 +62,12 @@ export type PartyConnectionStatus =
   | 'reconnecting';
 
 export interface CreatePartyInput {
-  displayName: string;
   mediaType: WatchPartyMediaType;
   tmdbId: number;
   season?: number;
   episode?: number;
   title: string;
+  posterPath?: string | null;
   playbackSeconds?: number;
   isPlaying?: boolean;
 }
@@ -74,6 +81,7 @@ export interface HostSyncPayload {
   season?: number;
   episode?: number;
   title?: string;
+  posterPath?: string | null;
 }
 
 interface WatchPartyContextValue {
@@ -82,7 +90,7 @@ interface WatchPartyContextValue {
   isHost: boolean;
   connectionStatus: PartyConnectionStatus;
   partyError: string | null;
-  savedDisplayName: string;
+  accountDisplayName: string;
   playbackSignal: { seq: number; event: WatchPartyPlaybackEvent } | null;
   reactions: WatchPartyReactionEvent[];
   typingDisplayNames: string[];
@@ -92,7 +100,7 @@ interface WatchPartyContextValue {
   closeJoinModal: () => void;
   clearPartyError: () => void;
   createRoom: (input: CreatePartyInput) => Promise<WatchPartyRoomState>;
-  joinRoom: (code: string, displayName: string) => Promise<WatchPartyRoomState>;
+  joinRoom: (code: string) => Promise<WatchPartyRoomState>;
   leaveRoom: () => void;
   sendChat: (text: string) => void;
   sendReaction: (emoji: string) => void;
@@ -103,30 +111,33 @@ interface WatchPartyContextValue {
 
 const WatchPartyContext = createContext<WatchPartyContextValue | null>(null);
 
-function readSavedName(): string {
-  try {
-    return (localStorage.getItem(LS_PARTY_NAME) || '').trim().slice(0, 24);
-  } catch {
-    return '';
-  }
-}
-
-function writeSavedName(name: string): void {
-  try {
-    localStorage.setItem(LS_PARTY_NAME, name.trim().slice(0, 24));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
 export function WatchPartyProvider({ children }: { children: React.ReactNode }) {
+  const { user, openAuthModal } = useAccount();
+
+  const accountDisplayName = useMemo(
+    () => (user?.displayName || user?.username || '').trim().slice(0, 24),
+    [user?.displayName, user?.username]
+  );
+
+  const accountIdentityRef = useRef({
+    displayName: accountDisplayName,
+    avatarUrl: sanitizeWsAvatarUrl(user?.photoUrl),
+    verified: Boolean(user?.verified),
+    day1Blessed: Boolean(user?.day1Blessed),
+  });
+  accountIdentityRef.current = {
+    displayName: accountDisplayName,
+    avatarUrl: sanitizeWsAvatarUrl(user?.photoUrl),
+    verified: Boolean(user?.verified),
+    day1Blessed: Boolean(user?.day1Blessed),
+  };
+
   const [room, setRoom] = useState<WatchPartyRoomState | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [isHost, setIsHost] = useState(false);
   const [connectionStatus, setConnectionStatus] =
     useState<PartyConnectionStatus>('disconnected');
   const [partyError, setPartyError] = useState<string | null>(null);
-  const [savedDisplayName, setSavedDisplayName] = useState<string>(() => readSavedName());
   const [playbackSignal, setPlaybackSignal] = useState<{
     seq: number;
     event: WatchPartyPlaybackEvent;
@@ -183,11 +194,15 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
         reconnectAttemptRef.current = 0;
         setConnectionStatus('connected');
         setPartyError(null);
+        const identity = accountIdentityRef.current;
         ws.send(
           JSON.stringify({
             type: 'party:join',
             code,
-            displayName,
+            displayName: identity.displayName || displayName,
+            avatarUrl: identity.avatarUrl,
+            verified: identity.verified,
+            day1Blessed: identity.day1Blessed,
             hostSecret: hostSecret || hostSecretRef.current || undefined,
             memberId: existingMemberId || activeSessionRef.current?.memberId || undefined,
           })
@@ -224,6 +239,7 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
                 season: msg.room.season,
                 episode: msg.room.episode,
                 title: msg.room.title,
+                posterPath: msg.room.posterPath,
               },
             });
           }
@@ -266,6 +282,7 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
             season: msg.season,
             episode: msg.episode,
             title: msg.title,
+            posterPath: msg.posterPath,
           };
           setPlaybackSignal({ seq: playbackSeqRef.current, event: nextEvent });
           setRoom((prev) =>
@@ -280,6 +297,7 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
                   season: msg.season,
                   episode: msg.episode,
                   title: msg.title,
+                  posterPath: msg.posterPath ?? prev.posterPath,
                 }
               : prev
           );
@@ -358,6 +376,36 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     };
   }, [closeSocketOnly]);
 
+  const leaveRoom = useCallback(() => {
+    manualCloseRef.current = true;
+    const ws = wsRef.current;
+    const session = activeSessionRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN && session) {
+      try {
+        ws.send(JSON.stringify({ type: 'party:leave', code: session.code }));
+      } catch {
+        // Ignore send errors on leave
+      }
+    }
+    activeSessionRef.current = null;
+    hostSecretRef.current = '';
+    closeSocketOnly();
+    setRoom(null);
+    setMemberId(null);
+    setIsHost(false);
+    setPlaybackSignal(null);
+    setReactions([]);
+    setTypingMap({});
+    setConnectionStatus('disconnected');
+  }, [closeSocketOnly]);
+
+  // Leave active room if the user signs out
+  useEffect(() => {
+    if (!user && activeSessionRef.current) {
+      leaveRoom();
+    }
+  }, [leaveRoom, user]);
+
   const openJoinModal = useCallback((code = '') => {
     setPrefillCode(code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10));
     setPartyError(null);
@@ -373,9 +421,12 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
 
   const createRoom = useCallback(
     async (input: CreatePartyInput): Promise<WatchPartyRoomState> => {
-      const cleanName = input.displayName.trim().slice(0, 24) || 'Host';
-      writeSavedName(cleanName);
-      setSavedDisplayName(cleanName);
+      if (!user || !accountDisplayName) {
+        openAuthModal('login');
+        throw new Error('Sign in with your account to host a Watch Party.');
+      }
+
+      const cleanName = accountDisplayName;
       setPartyError(null);
 
       const base = resolvePartyHttpBase();
@@ -406,22 +457,27 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
       };
       setRoom(payload.room);
       setIsHost(true);
+      setIsJoinModalOpen(false);
+      setPrefillCode('');
       connectSocket(payload.code, cleanName, payload.hostSecret, null);
       return payload.room;
     },
-    [connectSocket]
+    [accountDisplayName, connectSocket, openAuthModal, user]
   );
 
   const joinRoom = useCallback(
-    async (rawCode: string, rawDisplayName: string): Promise<WatchPartyRoomState> => {
+    async (rawCode: string): Promise<WatchPartyRoomState> => {
+      if (!user || !accountDisplayName) {
+        openAuthModal('login');
+        throw new Error('Sign in with your account to join a Watch Party.');
+      }
+
       const cleanCode = rawCode.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
-      const cleanName = rawDisplayName.trim().slice(0, 24) || 'Guest';
+      const cleanName = accountDisplayName;
       if (cleanCode.length < 4) {
         throw new Error('Please enter a valid Watch Together room code.');
       }
 
-      writeSavedName(cleanName);
-      setSavedDisplayName(cleanName);
       setPartyError(null);
 
       const base = resolvePartyHttpBase();
@@ -451,7 +507,7 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
       connectSocket(payload.room.code, cleanName, undefined, null);
       return payload.room;
     },
-    [connectSocket]
+    [accountDisplayName, connectSocket, openAuthModal, user]
   );
 
   useEffect(() => {
@@ -481,29 +537,6 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     () => Object.values(typingMap).map((t) => t.displayName),
     [typingMap]
   );
-
-  const leaveRoom = useCallback(() => {
-    manualCloseRef.current = true;
-    const ws = wsRef.current;
-    const session = activeSessionRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN && session) {
-      try {
-        ws.send(JSON.stringify({ type: 'party:leave', code: session.code }));
-      } catch {
-        // Ignore send errors on leave
-      }
-    }
-    activeSessionRef.current = null;
-    hostSecretRef.current = '';
-    closeSocketOnly();
-    setRoom(null);
-    setMemberId(null);
-    setIsHost(false);
-    setPlaybackSignal(null);
-    setReactions([]);
-    setTypingMap({});
-    setConnectionStatus('disconnected');
-  }, [closeSocketOnly]);
 
   const sendChat = useCallback((text: string) => {
     const clean = text.trim().slice(0, 400);
@@ -599,7 +632,7 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     isHost,
     connectionStatus,
     partyError,
-    savedDisplayName,
+    accountDisplayName,
     playbackSignal,
     reactions,
     typingDisplayNames,

@@ -26,6 +26,7 @@ interface InternalRoom {
   season: number;
   episode: number;
   title: string;
+  posterPath: string | null;
   isPlaying: boolean;
   playbackSeconds: number;
   updatedAtMs: number;
@@ -63,6 +64,23 @@ function sanitizeTitle(raw: unknown): string {
 function sanitizeChatText(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   return raw.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 400);
+}
+
+function sanitizePosterPath(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (/^\/[a-zA-Z0-9_.-]{1,100}$/.test(trimmed)) return trimmed;
+  if (/^https:\/\/image\.tmdb\.org\/t\/p\/[a-zA-Z0-9_]+\/[a-zA-Z0-9_.-]{1,100}$/.test(trimmed)) {
+    return trimmed;
+  }
+  return null;
+}
+
+function sanitizeRemoteAvatarUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!/^https?:\/\//i.test(trimmed) || trimmed.length > 320) return undefined;
+  return trimmed;
 }
 
 function normalizeRoomCode(raw: unknown): string {
@@ -116,6 +134,9 @@ function serializeRoom(room: InternalRoom): WatchPartyRoomState {
       displayName: m.displayName,
       isHost: m.id === room.hostMemberId,
       joinedAtMs: m.joinedAtMs,
+      ...(m.avatarUrl ? { avatarUrl: m.avatarUrl } : {}),
+      ...(m.verified ? { verified: true } : {}),
+      ...(m.day1Blessed ? { day1Blessed: true } : {}),
     }));
 
   return {
@@ -125,6 +146,7 @@ function serializeRoom(room: InternalRoom): WatchPartyRoomState {
     season: room.season,
     episode: room.episode,
     title: room.title,
+    posterPath: room.posterPath,
     isPlaying: room.isPlaying,
     playbackSeconds: getEffectivePlaybackSeconds(room),
     updatedAtMs: Date.now(),
@@ -315,6 +337,7 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
     const season = mediaType === 'tv' ? clampPositiveInt(body.season, 1, 200, 1) : 1;
     const episode = mediaType === 'tv' ? clampPositiveInt(body.episode, 1, 2000, 1) : 1;
     const title = sanitizeTitle(body.title);
+    const posterPath = sanitizePosterPath(body.posterPath);
     const playbackSeconds = clampFinite(body.playbackSeconds, 0, 86400, 0);
     const isPlaying = Boolean(body.isPlaying);
 
@@ -330,6 +353,7 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
       season,
       episode,
       title,
+      posterPath,
       isPlaying,
       playbackSeconds,
       updatedAtMs: now,
@@ -510,11 +534,18 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
           }
         }
 
+        const avatarUrl = sanitizeRemoteAvatarUrl(msg.avatarUrl);
+        const verified = Boolean(msg.verified);
+        const day1Blessed = Boolean(msg.day1Blessed);
+
         room.members.set(memberId, {
           id: memberId,
           displayName,
           isHost: memberId === room.hostMemberId,
           joinedAtMs,
+          ...(avatarUrl ? { avatarUrl } : {}),
+          ...(verified ? { verified: true } : {}),
+          ...(day1Blessed ? { day1Blessed: true } : {}),
           socket: ws,
         });
 
@@ -577,6 +608,9 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
           isHost: member.id === room.hostMemberId,
           text,
           sentAtMs: now,
+          ...(member.avatarUrl ? { avatarUrl: member.avatarUrl } : {}),
+          ...(member.verified ? { verified: true } : {}),
+          ...(member.day1Blessed ? { day1Blessed: true } : {}),
         };
 
         room.chatHistory.push(chatMsg);
@@ -645,6 +679,12 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
 
         const now = Date.now();
         if (action === 'change-media') {
+          const prevTitle = room.title;
+          const prevType = room.mediaType;
+          const prevId = room.tmdbId;
+          const prevSeason = room.season;
+          const prevEpisode = room.episode;
+
           const nextType: WatchPartyMediaType = msg.mediaType === 'tv' ? 'tv' : 'movie';
           const nextId = clampPositiveInt(msg.tmdbId, 1, 999999999, room.tmdbId);
           room.mediaType = nextType;
@@ -654,10 +694,32 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
           if (typeof msg.title === 'string') {
             room.title = sanitizeTitle(msg.title);
           }
+          if ('posterPath' in msg) {
+            room.posterPath = sanitizePosterPath(msg.posterPath);
+          }
           room.playbackSeconds = clampFinite(msg.playbackSeconds, 0, 86400, 0);
           room.isPlaying = typeof msg.isPlaying === 'boolean' ? msg.isPlaying : true;
           room.updatedAtMs = now;
           room.lastActivityAtMs = now;
+
+          const mediaChanged =
+            prevType !== room.mediaType ||
+            prevId !== room.tmdbId ||
+            (room.mediaType === 'tv' && (prevSeason !== room.season || prevEpisode !== room.episode));
+          if (mediaChanged) {
+            const label =
+              room.mediaType === 'tv'
+                ? `${room.title} (S${String(room.season).padStart(2, '0')}E${String(room.episode).padStart(2, '0')})`
+                : room.title;
+            if (prevTitle !== room.title || prevId !== room.tmdbId || prevType !== room.mediaType) {
+              appendSystemMessage(room, `Host switched to ${label}.`);
+            } else if (room.mediaType === 'tv') {
+              appendSystemMessage(
+                room,
+                `Host switched to S${String(room.season).padStart(2, '0')}E${String(room.episode).padStart(2, '0')}.`
+              );
+            }
+          }
 
           broadcastRoom(room, { type: 'party:state', room: serializeRoom(room) });
           return;

@@ -17,6 +17,7 @@ import { ReportStreamModal } from '../components/ReportStreamModal';
 import { ServerSelector } from '../components/ServerSelector';
 import { StreamingAvailabilityBadges } from '../components/StreamingAvailabilityBadges';
 import { WatchTogetherPanel } from '../components/WatchTogetherPanel';
+import type { WatchPartyTitleSelection } from '../components/WatchPartyTitleFinder';
 import { useLibrary } from '../context/LibraryContext';
 import { usePresence } from '../context/PresenceContext';
 import { useProfile } from '../context/ProfileContext';
@@ -528,6 +529,7 @@ export function WatchPage({
           season: targetSeason,
           episode: targetEpisode,
           title: activeTitleRef.current,
+          posterPath: posterPathRef.current,
           playbackSeconds: 0,
           isPlaying: true,
         });
@@ -769,6 +771,7 @@ export function WatchPage({
   const nextEpisodeTargetRef = useRef(nextEpisodeTarget);
   const persistProgressRef = useRef(persistProgress);
   const activeTitleRef = useRef(activeTitle);
+  const posterPathRef = useRef<string | null>(posterPath);
   const roomRef = useRef(room);
   const isHostRef = useRef(isHost);
   const emitHostSyncRef = useRef(emitHostSync);
@@ -807,6 +810,10 @@ export function WatchPage({
   }, [activeTitle]);
 
   useEffect(() => {
+    posterPathRef.current = posterPath;
+  }, [posterPath]);
+
+  useEffect(() => {
     roomRef.current = room;
   }, [room]);
 
@@ -818,27 +825,46 @@ export function WatchPage({
     emitHostSyncRef.current = emitHostSync;
   }, [emitHostSync]);
 
+  const roomCode = room?.code || '';
+  const roomMediaType = room?.mediaType;
+  const roomTmdbId = room?.tmdbId;
+  const roomSeason = room?.season;
+  const roomEpisode = room?.episode;
+  const roomIsPlaying = room?.isPlaying ?? false;
+
   // If guest in a Watch Together room, automatically follow host's active movie or TV episode
   useEffect(() => {
-    if (!room || isHost) return;
-    const targetSeason = room.mediaType === 'tv' ? room.season : undefined;
-    const targetEpisode = room.mediaType === 'tv' ? room.episode : undefined;
+    if (!roomCode || isHost || !roomMediaType || !roomTmdbId) return;
+    const targetSeason = roomMediaType === 'tv' ? roomSeason : undefined;
+    const targetEpisode = roomMediaType === 'tv' ? roomEpisode : undefined;
     const mismatch =
-      room.mediaType !== mediaType ||
-      room.tmdbId !== tmdbId ||
-      (room.mediaType === 'tv' && (room.season !== season || room.episode !== episode));
+      roomMediaType !== mediaType ||
+      roomTmdbId !== tmdbId ||
+      (roomMediaType === 'tv' && (roomSeason !== season || roomEpisode !== episode));
     if (mismatch) {
-      onChangeWatchTarget(room.mediaType, room.tmdbId, targetSeason, targetEpisode, true);
+      onChangeWatchTarget(roomMediaType, roomTmdbId, targetSeason, targetEpisode, true);
     }
-  }, [episode, isHost, mediaType, onChangeWatchTarget, room, season, tmdbId]);
+  }, [
+    episode,
+    isHost,
+    mediaType,
+    onChangeWatchTarget,
+    roomCode,
+    roomEpisode,
+    roomMediaType,
+    roomSeason,
+    roomTmdbId,
+    season,
+    tmdbId,
+  ]);
 
   // If host switches titles while hosting, sync the room to the new title
   useEffect(() => {
-    if (!room || !isHost || !activeDetails) return;
+    if (!roomCode || !isHost || !activeDetails || !roomMediaType || !roomTmdbId) return;
     const mismatch =
-      room.mediaType !== mediaType ||
-      room.tmdbId !== tmdbId ||
-      (mediaType === 'tv' && (room.season !== season || room.episode !== episode));
+      roomMediaType !== mediaType ||
+      roomTmdbId !== tmdbId ||
+      (mediaType === 'tv' && (roomSeason !== season || roomEpisode !== episode));
     if (mismatch) {
       emitHostSync({
         action: 'change-media',
@@ -847,11 +873,27 @@ export function WatchPage({
         season: mediaType === 'tv' ? season : 1,
         episode: mediaType === 'tv' ? episode : 1,
         title: activeTitle,
+        posterPath,
         playbackSeconds: 0,
         isPlaying: true,
       });
     }
-  }, [activeDetails, activeTitle, emitHostSync, episode, isHost, mediaType, room, season, tmdbId]);
+  }, [
+    activeDetails,
+    activeTitle,
+    emitHostSync,
+    episode,
+    isHost,
+    mediaType,
+    posterPath,
+    roomCode,
+    roomEpisode,
+    roomMediaType,
+    roomSeason,
+    roomTmdbId,
+    season,
+    tmdbId,
+  ]);
 
   // Apply incoming host playback updates to guest player iframe
   const applyRemoteStateToIframe = useCallback(
@@ -871,63 +913,102 @@ export function WatchPage({
     [hasOverlayControls]
   );
 
-  const lastSyncedRoomCodeRef = useRef<string | null>(null);
+  // Sync guest on room entry, media switch, or player ready — never on chat/member updates
+  const lastSyncedTargetKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!room || isHost) {
-      lastSyncedRoomCodeRef.current = room?.code || null;
+    const activeRoom = roomRef.current;
+    if (!roomCode || !activeRoom || isHost) {
+      lastSyncedTargetKeyRef.current = null;
       return;
     }
-    if (
-      room.mediaType === mediaType &&
-      room.tmdbId === tmdbId &&
-      (room.mediaType === 'movie' || (room.season === season && room.episode === episode))
-    ) {
-      lastSyncedRoomCodeRef.current = room.code;
-      const elapsed = room.isPlaying ? Math.max(0, (Date.now() - room.updatedAtMs) / 1000) : 0;
-      applyRemoteStateToIframe(room.isPlaying, room.playbackSeconds + elapsed, true);
-    }
-  }, [applyRemoteStateToIframe, episode, isHost, mediaType, room, season, tmdbId]);
+    const matchesCurrentTarget =
+      activeRoom.mediaType === mediaType &&
+      activeRoom.tmdbId === tmdbId &&
+      (activeRoom.mediaType === 'movie' ||
+        (activeRoom.season === season && activeRoom.episode === episode));
+    if (!matchesCurrentTarget) return;
 
-  // Sync on ready as soon as playerReady flips
-  useEffect(() => {
-    if (!playerReady || !room || isHost) return;
-    const elapsed = room.isPlaying ? Math.max(0, (Date.now() - room.updatedAtMs) / 1000) : 0;
-    const target = Math.max(0, room.playbackSeconds + elapsed);
-    applyRemoteStateToIframe(room.isPlaying, target, true);
-  }, [applyRemoteStateToIframe, isHost, playerReady, room]);
+    const targetKey = `${roomCode}_${mediaType}_${tmdbId}_${season}_${episode}_${playerReady ? 'ready' : 'init'}`;
+    if (lastSyncedTargetKeyRef.current === targetKey) return;
+    lastSyncedTargetKeyRef.current = targetKey;
+
+    const elapsed = activeRoom.isPlaying
+      ? Math.max(0, (Date.now() - activeRoom.updatedAtMs) / 1000)
+      : 0;
+    applyRemoteStateToIframe(activeRoom.isPlaying, activeRoom.playbackSeconds + elapsed, true);
+  }, [
+    applyRemoteStateToIframe,
+    episode,
+    isHost,
+    mediaType,
+    playerReady,
+    roomCode,
+    roomEpisode,
+    roomMediaType,
+    roomSeason,
+    roomTmdbId,
+    season,
+    tmdbId,
+  ]);
 
   // Prompt guest if browser autoplay is blocked
   useEffect(() => {
-    if (!room || isHost) {
+    if (!roomCode || isHost) {
       setGuestNeedsGesture(false);
       return;
     }
-    if (!room.isPlaying || isPlaying) {
+    if (!roomIsPlaying || isPlaying) {
       setGuestNeedsGesture(false);
       return;
     }
 
     const timer = window.setTimeout(() => {
-      if (room && !isHost && room.isPlaying && !isPlayingRef.current) {
+      const activeRoom = roomRef.current;
+      if (activeRoom && !isHostRef.current && activeRoom.isPlaying && !isPlayingRef.current) {
         setGuestNeedsGesture(true);
       }
     }, 1800);
 
     return () => window.clearTimeout(timer);
-  }, [isHost, isPlaying, playerReady, room]);
+  }, [isHost, isPlaying, playerReady, roomCode, roomIsPlaying]);
 
   const handleGuestTapToPlay = useCallback(() => {
     setGuestNeedsGesture(false);
-    if (!room || !hasOverlayControls) return;
-    const elapsed = room.isPlaying ? Math.max(0, (Date.now() - room.updatedAtMs) / 1000) : 0;
-    const liveTarget = Math.max(0, Math.floor(room.playbackSeconds + elapsed));
+    const activeRoom = roomRef.current;
+    if (!activeRoom || !hasOverlayControls) return;
+    const elapsed = activeRoom.isPlaying
+      ? Math.max(0, (Date.now() - activeRoom.updatedAtMs) / 1000)
+      : 0;
+    const liveTarget = Math.max(0, Math.floor(activeRoom.playbackSeconds + elapsed));
     currentTimeRef.current = liveTarget;
     setCurrentTime(liveTarget);
     setPlayerReady(true);
     setIsPlaying(true);
     sendCineSrcCommand(iframeRef.current, 'seek', [liveTarget]);
     sendCineSrcCommand(iframeRef.current, 'play');
-  }, [hasOverlayControls, room]);
+  }, [hasOverlayControls]);
+
+  const handleWatchPartySwitchMedia = useCallback(
+    (selection: WatchPartyTitleSelection) => {
+      if (!roomCode || !isHost) return;
+      const nextSeason = selection.mediaType === 'tv' ? 1 : undefined;
+      const nextEpisode = selection.mediaType === 'tv' ? 1 : undefined;
+      emitHostSync({
+        action: 'change-media',
+        mediaType: selection.mediaType,
+        tmdbId: selection.tmdbId,
+        season: nextSeason ?? 1,
+        episode: nextEpisode ?? 1,
+        title: selection.title,
+        posterPath: selection.posterPath,
+        playbackSeconds: 0,
+        isPlaying: true,
+      });
+      setShowMobileSheet(false);
+      onChangeWatchTarget(selection.mediaType, selection.tmdbId, nextSeason, nextEpisode);
+    },
+    [emitHostSync, isHost, onChangeWatchTarget, roomCode]
+  );
 
   useEffect(() => {
     if (!playbackSignal || isHost) return;
@@ -962,7 +1043,7 @@ export function WatchPage({
 
   // Periodic host heartbeat so guests stay aligned even after buffering
   useEffect(() => {
-    if (!room || !isHost) return;
+    if (!roomCode || !isHost) return;
     const interval = window.setInterval(() => {
       if (isPlayingRef.current) {
         emitHostSyncRef.current({
@@ -973,7 +1054,7 @@ export function WatchPage({
       }
     }, 6000);
     return () => window.clearInterval(interval);
-  }, [isHost, room]);
+  }, [isHost, roomCode]);
 
   // Official CineSRC postMessage Event Listener (origin verified)
   useEffect(() => {
@@ -1998,9 +2079,11 @@ export function WatchPage({
               season={displayEpisodeMeta.season}
               episode={displayEpisodeMeta.episode}
               title={activeTitle}
+              posterPath={posterPath}
               currentTimeSeconds={currentTime}
               isPlaying={isPlaying}
               onResyncGuest={handleResyncGuest}
+              onSwitchMedia={handleWatchPartySwitchMedia}
               onJoinedRoom={(joined) => {
                 setShowPartySetup(false);
                 onChangeWatchTarget(
@@ -2043,9 +2126,11 @@ export function WatchPage({
               season={displayEpisodeMeta.season}
               episode={displayEpisodeMeta.episode}
               title={activeTitle}
+              posterPath={posterPath}
               currentTimeSeconds={currentTime}
               isPlaying={isPlaying}
               onResyncGuest={handleResyncGuest}
+              onSwitchMedia={handleWatchPartySwitchMedia}
               onJoinedRoom={(joined) => {
                 setShowMobileSheet(false);
                 setShowPartySetup(false);

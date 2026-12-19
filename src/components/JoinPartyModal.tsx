@@ -1,19 +1,30 @@
 import React, { useEffect, useState } from 'react';
-import { Crown, Users, X } from 'lucide-react';
+import { Crown, Film, LogIn, Tv, UserPlus, Users, X } from 'lucide-react';
+import { Day1Badge } from './Day1Badge';
+import { VerifiedBadge } from './VerifiedBadge';
+import {
+  WatchPartyTitleFinder,
+  type WatchPartyTitleSelection,
+} from './WatchPartyTitleFinder';
 import { useAccount } from '../context/AccountContext';
 import { useWatchParty } from '../context/WatchPartyContext';
+import { getTmdbPosterUrl } from '../services/tmdb';
 import type { WatchPartyRoomState } from '../types/watchParty';
 
 interface JoinPartyModalProps {
   onJoinedRoom: (room: WatchPartyRoomState) => void;
 }
 
+function getInitial(name: string): string {
+  return (name.trim()[0] || '?').toUpperCase();
+}
+
 export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
-  const { user } = useAccount();
+  const { user, openAuthModal } = useAccount();
   const {
     isJoinModalOpen,
     prefillCode,
-    savedDisplayName,
+    accountDisplayName,
     closeJoinModal,
     joinRoom,
     createRoom,
@@ -21,7 +32,7 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
 
   const [mode, setMode] = useState<'host' | 'join'>(() => (prefillCode ? 'join' : 'host'));
   const [codeInput, setCodeInput] = useState('');
-  const [nameInput, setNameInput] = useState(savedDisplayName || user?.displayName || '');
+  const [selectedTitle, setSelectedTitle] = useState<WatchPartyTitleSelection | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -30,10 +41,12 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
     if (prefillCode) {
       setMode('join');
       setCodeInput(prefillCode);
+    } else {
+      setMode('host');
+      setCodeInput('');
     }
-    setNameInput(savedDisplayName || user?.displayName || '');
     setErrorMsg('');
-  }, [isJoinModalOpen, prefillCode, savedDisplayName, user?.displayName]);
+  }, [isJoinModalOpen, prefillCode]);
 
   useEffect(() => {
     if (!isJoinModalOpen) return;
@@ -48,11 +61,17 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
 
   if (!isJoinModalOpen) return null;
 
+  const isSignedIn = Boolean(user && accountDisplayName);
+
   const handleHostSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanName = nameInput.trim();
-    if (!cleanName) {
-      setErrorMsg('Enter your display name to start hosting.');
+    if (!isSignedIn) {
+      closeJoinModal();
+      openAuthModal('login');
+      return;
+    }
+    if (!selectedTitle) {
+      setErrorMsg('Search and select a movie or TV show to start hosting.');
       return;
     }
 
@@ -60,10 +79,12 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
     setErrorMsg('');
     try {
       const room = await createRoom({
-        displayName: cleanName,
-        mediaType: 'movie',
-        tmdbId: 652, // The General default party feature
-        title: 'LIDL FLIX Watch Party',
+        mediaType: selectedTitle.mediaType,
+        tmdbId: selectedTitle.tmdbId,
+        season: 1,
+        episode: 1,
+        title: selectedTitle.title,
+        posterPath: selectedTitle.posterPath,
         playbackSeconds: 0,
         isPlaying: true,
       });
@@ -79,22 +100,21 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
 
   const handleJoinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanCode = codeInput.toUpperCase().replace(/[^A-Z0-9]/g, '').trim();
-    const cleanName = nameInput.trim();
-
-    if (cleanCode.length < 4) {
-      setErrorMsg('Enter the Watch Together room code from your friend.');
+    if (!isSignedIn) {
+      closeJoinModal();
+      openAuthModal('login');
       return;
     }
-    if (!cleanName) {
-      setErrorMsg('Enter a display name so friends know who joined.');
+    const cleanCode = codeInput.toUpperCase().replace(/[^A-Z0-9]/g, '').trim();
+    if (cleanCode.length < 4) {
+      setErrorMsg('Enter the Watch Together room code from your friend.');
       return;
     }
 
     setSubmitting(true);
     setErrorMsg('');
     try {
-      const joinedRoom = await joinRoom(cleanCode, cleanName);
+      const joinedRoom = await joinRoom(cleanCode);
       onJoinedRoom(joinedRoom);
     } catch (err) {
       setErrorMsg(
@@ -105,6 +125,10 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
     }
   };
 
+  const selectedPosterUrl = selectedTitle
+    ? getTmdbPosterUrl(selectedTitle.posterPath, 'w185')
+    : '';
+
   return (
     <div
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
@@ -114,16 +138,19 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
       onClick={() => !submitting && closeJoinModal()}
     >
       <div
-        className="w-full max-w-md glass-elevated rounded-3xl p-6 sm:p-7 space-y-6 shadow-2xl"
+        className={`w-full ${
+          isSignedIn && mode === 'host' ? 'max-w-lg' : 'max-w-md'
+        } glass-elevated rounded-3xl p-6 sm:p-7 space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#FFF000]">
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-[#FFF000]">
               <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Watch Together</span>
             </div>
-            <h2 id="watch-together-title" className="font-display text-2xl font-bold text-white">
+            <h2 id="watch-together-title" className="font-display text-2xl font-bold text-white [text-wrap:balance]">
               Watch Party Hub
             </h2>
           </div>
@@ -132,143 +159,261 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
             type="button"
             disabled={submitting}
             onClick={closeJoinModal}
-            className="w-8 h-8 rounded-xl glass-control text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer"
-            aria-label="Close modal"
+            className="w-9 h-9 rounded-xl glass-control text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+            aria-label="Close Watch Party Hub"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Mode Selector Tabs */}
-        <div className="grid grid-cols-2 gap-1 p-1 glass-control rounded-xl">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('host');
-              setErrorMsg('');
-            }}
-            className={`py-2 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
-              mode === 'host' ? 'glass-gold text-[#07090F]' : 'text-[#CBD5E1] hover:text-white'
-            }`}
-          >
-            <Crown className="w-3.5 h-3.5" />
-            <span>Host Party</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('join');
-              setErrorMsg('');
-            }}
-            className={`py-2 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
-              mode === 'join' ? 'glass-gold text-[#07090F]' : 'text-[#CBD5E1] hover:text-white'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span>Join Party</span>
-          </button>
-        </div>
-
-        {mode === 'host' ? (
-          <form onSubmit={handleHostSubmit} className="space-y-4">
-            <p className="text-xs text-[#94A3B8] leading-relaxed">
-              Start a new Watch Together room, get a shareable code, and control playback in sync with friends.
-            </p>
-
-            <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#CBD5E1]">Your Display Name</span>
-              <input
-                type="text"
-                autoFocus
-                maxLength={24}
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                placeholder="e.g. Alex"
-                className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
-              />
-            </label>
-
-            {errorMsg && (
-              <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
-                {errorMsg}
+        {/* Account Sign-In Gate if logged out */}
+        {!isSignedIn ? (
+          <div className="space-y-5 pt-1">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-2.5">
+              <p className="font-display text-base font-bold text-white">
+                Sign in to use Watch Party
               </p>
+              <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+                Watch Party uses your account name automatically so friends always know who is hosting or chatting in the room.
+              </p>
+            </div>
+
+            {prefillCode && (
+              <div className="flex items-center justify-between text-xs text-[#94A3B8] border-y border-white/10 py-2.5 px-1">
+                <span>Invite room code</span>
+                <span className="font-mono font-bold tracking-[0.2em] text-[#FFF000] tabular-nums">
+                  {prefillCode}
+                </span>
+              </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
               <button
                 type="button"
-                disabled={submitting}
                 onClick={closeJoinModal}
-                className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer"
+                className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer whitespace-nowrap"
               >
                 Cancel
               </button>
               <button
-                type="submit"
-                disabled={submitting}
-                className="px-5 py-2.5 rounded-xl glass-gold text-xs font-bold cursor-pointer disabled:opacity-60 inline-flex items-center gap-2"
+                type="button"
+                onClick={() => {
+                  closeJoinModal();
+                  openAuthModal('register');
+                }}
+                className="px-4 py-2.5 rounded-xl glass-cobalt text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <Crown className="w-3.5 h-3.5" />
-                <span>{submitting ? 'Creating Room...' : 'Start Hosting'}</span>
+                <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Create Account</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  closeJoinModal();
+                  openAuthModal('login');
+                }}
+                className="px-5 py-2.5 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Sign In</span>
               </button>
             </div>
-          </form>
+          </div>
         ) : (
-          <form onSubmit={handleJoinSubmit} className="space-y-4">
-            <p className="text-xs text-[#94A3B8] leading-relaxed">
-              Enter the Watch Together room code shared by your friend to jump straight into their party.
-            </p>
+          <>
+            {/* Signed-in Account Identity Strip */}
+            <div className="flex items-center justify-between gap-3 py-2.5 px-3.5 rounded-2xl border border-white/10 bg-white/[0.03]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                {user?.photoUrl ? (
+                  <img
+                    src={user.photoUrl}
+                    alt={accountDisplayName}
+                    referrerPolicy="no-referrer"
+                    className="w-8 h-8 rounded-full object-cover border border-white/20 shrink-0"
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0050AA] to-[#003377] flex items-center justify-center text-xs font-bold text-white border border-white/20 shrink-0">
+                    {getInitial(accountDisplayName)}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs sm:text-sm font-semibold text-white truncate">
+                      {accountDisplayName}
+                    </span>
+                    {user?.verified && <VerifiedBadge size="sm" />}
+                    {user?.day1Blessed && <Day1Badge size="sm" />}
+                  </div>
+                  <p className="text-[11px] text-[#94A3B8]">
+                    Using your account name
+                  </p>
+                </div>
+              </div>
+            </div>
 
-            <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#CBD5E1]">Room Code</span>
-              <input
-                type="text"
-                autoFocus
-                maxLength={10}
-                value={codeInput}
-                onChange={(e) => setCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-                placeholder="e.g. K7M9P2"
-                className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#0050AA] focus:outline-none font-mono text-lg tracking-[0.2em] uppercase text-[#FFF000] placeholder:text-[#64748B] placeholder:tracking-normal placeholder:text-sm"
-              />
-            </label>
-
-            <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#CBD5E1]">Your Display Name</span>
-              <input
-                type="text"
-                maxLength={24}
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                placeholder="e.g. Sam"
-                className="w-full px-4 py-2.5 rounded-xl glass-control focus:!border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
-              />
-            </label>
-
-            {errorMsg && (
-              <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
-                {errorMsg}
-              </p>
-            )}
-
-            <div className="flex items-center justify-end gap-3 pt-2">
+            {/* Mode Selector Tabs */}
+            <div className="grid grid-cols-2 gap-1 p-1 glass-control rounded-xl">
               <button
                 type="button"
-                disabled={submitting}
-                onClick={closeJoinModal}
-                className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer"
+                onClick={() => {
+                  setMode('host');
+                  setErrorMsg('');
+                }}
+                className={`py-2 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
+                  mode === 'host' ? 'glass-gold text-[#07090F]' : 'text-[#CBD5E1] hover:text-white'
+                }`}
               >
-                Cancel
+                <Crown className="w-3.5 h-3.5 shrink-0" />
+                <span>Host Party</span>
               </button>
               <button
-                type="submit"
-                disabled={submitting}
-                className="px-5 py-2.5 rounded-xl glass-gold text-xs font-bold cursor-pointer disabled:opacity-60 inline-flex items-center gap-2"
+                type="button"
+                onClick={() => {
+                  setMode('join');
+                  setErrorMsg('');
+                }}
+                className={`py-2 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
+                  mode === 'join' ? 'glass-gold text-[#07090F]' : 'text-[#CBD5E1] hover:text-white'
+                }`}
               >
-                <Users className="w-3.5 h-3.5" />
-                <span>{submitting ? 'Joining Room...' : 'Join Watch Party'}</span>
+                <Users className="w-3.5 h-3.5 shrink-0" />
+                <span>Join Party</span>
               </button>
             </div>
-          </form>
+
+            {mode === 'host' ? (
+              <form onSubmit={handleHostSubmit} className="space-y-4">
+                <WatchPartyTitleFinder
+                  selectedTitle={selectedTitle}
+                  onSelectTitle={(sel) => {
+                    setSelectedTitle(sel);
+                    setErrorMsg('');
+                  }}
+                  autoFocus
+                />
+
+                {/* Selected Feature Preview Bar */}
+                {selectedTitle ? (
+                  <div className="flex items-center gap-3 p-3 rounded-2xl border border-[#FFF000]/45 bg-[#FFF000]/[0.06]">
+                    <div className="w-10 h-14 rounded-lg overflow-hidden bg-white/5 border border-white/10 shrink-0 flex items-center justify-center">
+                      {selectedPosterUrl ? (
+                        <img
+                          src={selectedPosterUrl}
+                          alt={selectedTitle.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : selectedTitle.mediaType === 'tv' ? (
+                        <Tv className="w-4 h-4 text-[#94A3B8]" aria-hidden="true" />
+                      ) : (
+                        <Film className="w-4 h-4 text-[#94A3B8]" aria-hidden="true" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-medium text-[#FFF000]">
+                        Ready to stream together
+                      </p>
+                      <p className="text-sm font-bold text-white truncate">
+                        {selectedTitle.title}
+                      </p>
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#CBD5E1] tabular-nums">
+                        <span>
+                          {selectedTitle.mediaType === 'tv' ? 'TV Show · S01E01' : 'Movie'}
+                        </span>
+                        {selectedTitle.releaseYear && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{selectedTitle.releaseYear}</span>
+                          </>
+                        )}
+                        {selectedTitle.voteAverage > 0 && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>★ {selectedTitle.voteAverage.toFixed(1)}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#94A3B8] text-center py-1">
+                    Pick any movie or TV show above to open your synced room.
+                  </p>
+                )}
+
+                {errorMsg && (
+                  <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
+                    {errorMsg}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-end gap-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={closeJoinModal}
+                    className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer whitespace-nowrap"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting || !selectedTitle}
+                    className="px-5 py-2.5 rounded-xl glass-gold text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <Crown className="w-3.5 h-3.5 shrink-0" />
+                    <span>{submitting ? 'Creating Room...' : 'Start Watch Party'}</span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleJoinSubmit} className="space-y-4">
+                <p className="text-xs text-[#94A3B8] leading-relaxed">
+                  Enter the Watch Together room code shared by your friend to jump straight into their party.
+                </p>
+
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold text-[#CBD5E1]">Room Code</span>
+                  <input
+                    type="text"
+                    autoFocus
+                    maxLength={10}
+                    value={codeInput}
+                    onChange={(e) =>
+                      setCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+                    }
+                    placeholder="e.g. K7M9P2"
+                    className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#0050AA] focus:outline-none font-mono text-lg tracking-[0.2em] uppercase text-[#FFF000] placeholder:text-[#64748B] placeholder:tracking-normal placeholder:text-sm tabular-nums"
+                  />
+                </label>
+
+                {errorMsg && (
+                  <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
+                    {errorMsg}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-end gap-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={closeJoinModal}
+                    className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer whitespace-nowrap"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="px-5 py-2.5 rounded-xl glass-gold text-xs font-bold cursor-pointer disabled:opacity-60 inline-flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <Users className="w-3.5 h-3.5 shrink-0" />
+                    <span>{submitting ? 'Joining Room...' : 'Join Watch Party'}</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </>
         )}
       </div>
     </div>
