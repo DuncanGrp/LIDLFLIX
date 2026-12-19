@@ -139,6 +139,8 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
   const [personalizeSaved, setPersonalizeSaved] = useState(false);
   const [savingPersonalize, setSavingPersonalize] = useState(false);
   const [savingTheme, setSavingTheme] = useState(false);
+  const [themeError, setThemeError] = useState('');
+  const [themeSaved, setThemeSaved] = useState(false);
 
   const [favoriteGenres, setFavoriteGenres] = useState<number[]>([]);
   const [autoplayNextEpisode, setAutoplayNextEpisode] = useState(true);
@@ -191,6 +193,13 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     setPasswordError('');
     setPasswordSaved(false);
   }, [isAccountModalOpen, user, activeProfile]);
+
+  useEffect(() => {
+    if (!isAccountModalOpen) {
+      setThemeError('');
+      setThemeSaved(false);
+    }
+  }, [isAccountModalOpen]);
 
   useEffect(() => {
     if (!isAccountModalOpen) return;
@@ -296,20 +305,33 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
   // Toggle Private Day 1 Theme Preference (blessed users only)
   const handleSelectTheme = async (nextTheme: AccountThemeId) => {
     if (!user.day1Blessed || savingTheme) return;
+    if (!user.emailVerified) {
+      setThemeError('Verify your email first to sync your theme across devices.');
+      return;
+    }
     if ((user.activeTheme || 'default') === nextTheme) return;
-    setPersonalizeError('');
+    setThemeError('');
+    setThemeSaved(false);
     setSavingTheme(true);
     try {
       await updateThemePreference(nextTheme);
+      setThemeSaved(true);
       showToast(
         nextTheme === 'day1'
-          ? 'Day 1 Celestial theme activated.'
-          : 'Switched back to Classic theme.'
+          ? 'Day 1 Celestial theme activated and synced to your account.'
+          : 'Switched back to Classic theme and synced to your account.'
       );
     } catch (err) {
-      setPersonalizeError(
-        err instanceof Error ? err.message : 'Unable to switch theme right now.'
-      );
+      let message = 'Unable to save theme right now. Please try again.';
+      if (err instanceof Error && err.message) {
+        try {
+          const parsed = JSON.parse(err.message) as { error?: string };
+          message = parsed.error || err.message;
+        } catch {
+          message = err.message;
+        }
+      }
+      setThemeError(message);
     } finally {
       setSavingTheme(false);
     }
@@ -944,13 +966,13 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 </div>
 
                 <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                  Your account has been blessed with our private Day 1 theme. Switch between Classic and Celestial Gold anytime.
+                  Your account has been blessed with our private Day 1 theme. Switch between Classic and Celestial Gold anytime — your choice syncs automatically across every laptop and phone.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
                     type="button"
-                    disabled={savingTheme}
+                    disabled={savingTheme || !user.emailVerified}
                     onClick={() => void handleSelectTheme('default')}
                     className={`p-3 rounded-xl text-left border transition-all cursor-pointer disabled:opacity-60 space-y-2 ${
                       (user.activeTheme || 'default') === 'default'
@@ -974,7 +996,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
 
                   <button
                     type="button"
-                    disabled={savingTheme}
+                    disabled={savingTheme || !user.emailVerified}
                     onClick={() => void handleSelectTheme('day1')}
                     className={`p-3 rounded-xl text-left border transition-all cursor-pointer disabled:opacity-60 space-y-2 ${
                       user.activeTheme === 'day1'
@@ -1001,6 +1023,24 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                     </div>
                   </button>
                 </div>
+
+                {!user.emailVerified && (
+                  <p className="text-xs text-[#FDE68A]">
+                    Verify your email to save and sync your theme across devices.
+                  </p>
+                )}
+                {themeError && (
+                  <p className="flex items-center gap-1.5 text-xs text-red-300" role="alert">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{themeError}</span>
+                  </p>
+                )}
+                {themeSaved && !themeError && (
+                  <p className="flex items-center gap-1.5 text-xs text-emerald-300">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Synced to your account across all devices.</span>
+                  </p>
+                )}
               </div>
             )}
 

@@ -902,7 +902,7 @@ function LidlflixRouterShell() {
           <div className="rounded-2xl glass-elevated !border-[#F6D365]/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
             <span className="inline-flex items-center gap-2 text-[#F6D365] font-semibold">
               <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Admin Preview: Day 1 Celestial theme is active privately in your browser.</span>
+              <span>Admin Preview (this browser only). To sync Day 1 across devices, bless your account in Admin Users and enable it in Account → Style.</span>
             </span>
             <div className="flex items-center gap-2">
               <button

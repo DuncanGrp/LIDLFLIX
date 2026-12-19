@@ -1160,7 +1160,7 @@ export function AdminPage({
                     ? 'glass-gold text-[#07090F]'
                     : 'glass-control text-[#F6D365] hover:!border-[#F6D365]/60'
                 }`}
-                title="Privately test the Day 1 Celestial Gold theme in your browser"
+                title="Preview Day 1 Celestial Gold in this browser tab only (bless an account to sync across devices)"
               >
                 {adminDay1Preview ? (
                   <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />

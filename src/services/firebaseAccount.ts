@@ -16,6 +16,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   limit,
   query,
@@ -389,9 +390,56 @@ export async function ensureAccountUserProfiles(
     photoUrl: sanitizePhotoUrl(firebaseUser.photoURL) || undefined,
     verified: false,
     suspended: false,
+    day1Blessed: false,
+    activeTheme: 'default',
+    day1BlessingSeen: false,
     emailVerified: true,
     createdAtMs: Date.now(),
     updatedAtMs: Date.now(),
+  };
+}
+
+export async function fetchAccountProfileFromServer(uid: string): Promise<{
+  displayName?: string;
+  photoUrl?: string;
+  verified?: boolean;
+  suspended?: boolean;
+  day1Blessed: boolean;
+  activeTheme: AccountThemeId;
+  day1BlessingSeen: boolean;
+} | null> {
+  const current = auth.currentUser;
+  if (!current || current.uid !== uid || !current.emailVerified) {
+    return null;
+  }
+
+  let snap;
+  try {
+    snap = await getDocFromServer(doc(db, 'users', uid));
+  } catch {
+    snap = await getDoc(doc(db, 'users', uid));
+  }
+  if (!snap.exists()) return null;
+
+  const data = snap.data() as Record<string, unknown>;
+  const day1Blessed = Boolean(data.day1Blessed);
+  const activeTheme: AccountThemeId =
+    day1Blessed && data.activeTheme === 'day1' ? 'day1' : 'default';
+
+  return {
+    displayName:
+      typeof data.displayName === 'string' && data.displayName.trim()
+        ? sanitizeDisplayName(data.displayName, 'Viewer')
+        : undefined,
+    photoUrl:
+      typeof data.photoUrl === 'string'
+        ? sanitizeAvatarUrl(data.photoUrl) || ''
+        : undefined,
+    verified: typeof data.verified === 'boolean' ? data.verified : undefined,
+    suspended: typeof data.suspended === 'boolean' ? data.suspended : undefined,
+    day1Blessed,
+    activeTheme,
+    day1BlessingSeen: Boolean(data.day1BlessingSeen),
   };
 }
 

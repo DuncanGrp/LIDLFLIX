@@ -6,6 +6,7 @@ import {
   buildFallbackAccountUser,
   changeFirebaseUserPassword,
   ensureAccountUserProfiles,
+  fetchAccountProfileFromServer,
   loginWithEmail,
   loginWithGooglePopup,
   logoutFirebaseUser,
@@ -159,61 +160,104 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     const isVerified = Boolean(user?.emailVerified);
     if (!uid || !isVerified) return;
 
+    let active = true;
+    let lastServerSyncMs = 0;
+
+    const applyServerProfile = (
+      data: Partial<Record<string, unknown>>
+    ) => {
+      setUser((prev) => {
+        if (!prev || prev.uid !== uid) return prev;
+        const nextDisplayName =
+          typeof data.displayName === 'string' && data.displayName.trim()
+            ? sanitizeDisplayName(data.displayName, prev.displayName)
+            : prev.displayName;
+        const nextPhotoUrl =
+          typeof data.photoUrl === 'string'
+            ? sanitizeAvatarUrl(data.photoUrl) || undefined
+            : prev.photoUrl;
+        const nextVerified =
+          typeof data.verified === 'boolean' ? data.verified : prev.verified;
+        const nextSuspended =
+          typeof data.suspended === 'boolean' ? data.suspended : prev.suspended;
+        const nextDay1Blessed = Boolean(data.day1Blessed);
+        const nextActiveTheme: AccountThemeId =
+          nextDay1Blessed && data.activeTheme === 'day1' ? 'day1' : 'default';
+        const nextBlessingSeen = Boolean(data.day1BlessingSeen);
+
+        if (
+          nextDisplayName === prev.displayName &&
+          nextPhotoUrl === prev.photoUrl &&
+          nextVerified === prev.verified &&
+          nextSuspended === prev.suspended &&
+          nextDay1Blessed === Boolean(prev.day1Blessed) &&
+          nextActiveTheme === (prev.activeTheme || 'default') &&
+          nextBlessingSeen === Boolean(prev.day1BlessingSeen)
+        ) {
+          return prev;
+        }
+
+        return {
+          ...prev,
+          displayName: nextDisplayName,
+          photoUrl: nextPhotoUrl,
+          verified: nextVerified,
+          suspended: nextSuspended,
+          day1Blessed: nextDay1Blessed,
+          activeTheme: nextActiveTheme,
+          day1BlessingSeen: nextBlessingSeen,
+          updatedAtMs: Date.now(),
+        };
+      });
+    };
+
+    const syncFromServer = async (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastServerSyncMs < 5000) return;
+      lastServerSyncMs = now;
+      try {
+        const remote = await fetchAccountProfileFromServer(uid);
+        if (!active || !remote) return;
+        applyServerProfile(remote);
+      } catch {
+        // Non-fatal: keep current state while offline or reconnecting
+      }
+    };
+
     const unsubscribe = onSnapshot(
       doc(db, 'users', uid),
       (snap) => {
         if (!snap.exists()) return;
-        const data = snap.data() as Record<string, unknown>;
-        setUser((prev) => {
-          if (!prev || prev.uid !== uid) return prev;
-          const nextDisplayName =
-            typeof data.displayName === 'string' && data.displayName.trim()
-              ? sanitizeDisplayName(data.displayName, prev.displayName)
-              : prev.displayName;
-          const nextPhotoUrl =
-            typeof data.photoUrl === 'string'
-              ? sanitizeAvatarUrl(data.photoUrl) || undefined
-              : prev.photoUrl;
-          const nextVerified =
-            typeof data.verified === 'boolean' ? data.verified : prev.verified;
-          const nextSuspended =
-            typeof data.suspended === 'boolean' ? data.suspended : prev.suspended;
-          const nextDay1Blessed = Boolean(data.day1Blessed);
-          const nextActiveTheme: AccountThemeId =
-            nextDay1Blessed && data.activeTheme === 'day1' ? 'day1' : 'default';
-          const nextBlessingSeen = Boolean(data.day1BlessingSeen);
-
-          if (
-            nextDisplayName === prev.displayName &&
-            nextPhotoUrl === prev.photoUrl &&
-            nextVerified === prev.verified &&
-            nextSuspended === prev.suspended &&
-            nextDay1Blessed === Boolean(prev.day1Blessed) &&
-            nextActiveTheme === (prev.activeTheme || 'default') &&
-            nextBlessingSeen === Boolean(prev.day1BlessingSeen)
-          ) {
-            return prev;
-          }
-
-          return {
-            ...prev,
-            displayName: nextDisplayName,
-            photoUrl: nextPhotoUrl,
-            verified: nextVerified,
-            suspended: nextSuspended,
-            day1Blessed: nextDay1Blessed,
-            activeTheme: nextActiveTheme,
-            day1BlessingSeen: nextBlessingSeen,
-            updatedAtMs: Date.now(),
-          };
-        });
+        applyServerProfile(snap.data() as Record<string, unknown>);
       },
       () => {
         // Non-fatal: keep cached session profile if listener encounters a transient error
       }
     );
 
-    return () => unsubscribe();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void syncFromServer(false);
+      }
+    };
+    const onOnline = () => {
+      void syncFromServer(true);
+    };
+    const onFocus = () => {
+      void syncFromServer(false);
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      active = false;
+      unsubscribe();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [user?.emailVerified, user?.uid]);
 
   useEffect(() => {
