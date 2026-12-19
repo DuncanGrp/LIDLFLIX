@@ -53,7 +53,7 @@ import type {
   UserAccessPass,
 } from '../types/admin';
 import { buildBackupOverrideId } from '../types/admin';
-import { ensureAccountUserProfiles, mapFirebaseAuthError } from './firebaseAccount';
+import { ensureAccountUserProfiles, mapFirebaseAuthError, sanitizeAvatarUrl } from './firebaseAccount';
 import { resolveApiBase } from './tmdb';
 
 function toMillis(val: unknown, fallback = Date.now()): number {
@@ -431,6 +431,7 @@ export async function fetchAdminUsersFromFirestore(): Promise<AdminUserSummary[]
         displayName: clampStr(data.displayName, 40) || 'Viewer',
         verified: Boolean(data.verified),
         suspended: Boolean(data.suspended),
+        day1Blessed: Boolean(data.day1Blessed),
         watchlistCount: clampInt(data.watchlistCount, 0, 5000, 0),
         historyCount: clampInt(data.historyCount, 0, 5000, 0),
         createdAtMs: toMillis(data.createdAt),
@@ -442,13 +443,19 @@ export async function fetchAdminUsersFromFirestore(): Promise<AdminUserSummary[]
 
 export async function updateAdminUserInFirestore(
   uid: string,
-  input: { displayName?: string; verified?: boolean; suspended?: boolean }
+  input: {
+    displayName?: string;
+    verified?: boolean;
+    suspended?: boolean;
+    day1Blessed?: boolean;
+  }
 ): Promise<{
   id: string;
   username: string;
   displayName: string;
   verified: boolean;
   suspended: boolean;
+  day1Blessed: boolean;
 }> {
   const userRef = doc(db, 'users', uid);
   const publicRef = doc(db, 'publicProfiles', uid);
@@ -475,8 +482,16 @@ export async function updateAdminUserInFirestore(
     input.verified !== undefined ? Boolean(input.verified) : Boolean(currentData.verified);
   const nextSuspended =
     input.suspended !== undefined ? Boolean(input.suspended) : Boolean(currentData.suspended);
-  const rawPhoto = clampStr(currentData.photoUrl, 500);
-  const safePhotoUrl = rawPhoto.startsWith('https://') ? rawPhoto : '';
+  const nextDay1Blessed =
+    input.day1Blessed !== undefined
+      ? Boolean(input.day1Blessed)
+      : Boolean(currentData.day1Blessed);
+  const nextActiveTheme =
+    nextDay1Blessed && currentData.activeTheme === 'day1' ? 'day1' : 'default';
+  const nextBlessingSeen = Boolean(currentData.day1BlessingSeen);
+  const safePhotoUrl = sanitizeAvatarUrl(
+    typeof currentData.photoUrl === 'string' ? currentData.photoUrl : ''
+  );
   const safeWatchlistCount = clampInt(currentData.watchlistCount, 0, 5000, 0);
   const safeHistoryCount = clampInt(currentData.historyCount, 0, 5000, 0);
   const hasCreatedTimestamp =
@@ -493,6 +508,9 @@ export async function updateAdminUserInFirestore(
     photoUrl: safePhotoUrl,
     verified: nextVerified,
     suspended: nextSuspended,
+    day1Blessed: nextDay1Blessed,
+    activeTheme: nextActiveTheme,
+    day1BlessingSeen: nextBlessingSeen,
     watchlistCount: safeWatchlistCount,
     historyCount: safeHistoryCount,
     createdAt: hasCreatedTimestamp ? currentData.createdAt : serverTimestamp(),
@@ -504,6 +522,7 @@ export async function updateAdminUserInFirestore(
     displayName: nextDisplayName,
     verified: nextVerified,
     suspended: nextSuspended,
+    day1Blessed: nextDay1Blessed,
     updatedAt: serverTimestamp(),
   });
 
@@ -519,6 +538,7 @@ export async function updateAdminUserInFirestore(
     displayName: nextDisplayName,
     verified: nextVerified,
     suspended: nextSuspended,
+    day1Blessed: nextDay1Blessed,
   };
 }
 

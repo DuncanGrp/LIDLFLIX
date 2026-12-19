@@ -28,7 +28,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
-import type { AccountLibrarySnapshot, AccountUser } from '../types/account';
+import type { AccountLibrarySnapshot, AccountThemeId, AccountUser } from '../types/account';
 import type { HistoryRecord, WatchlistRecord } from '../types/tmdb';
 
 const PENDING_PROFILE_PREFIX = 'lidlflix_pending_profile_v1_';
@@ -244,6 +244,10 @@ export async function ensureAccountUserProfiles(
     const displayName = sanitizeDisplayName(String(data.displayName || fallbackDisplayName), username);
     const verified = Boolean(data.verified);
     const suspended = Boolean(data.suspended);
+    const day1Blessed = Boolean(data.day1Blessed);
+    const activeTheme: AccountThemeId =
+      day1Blessed && data.activeTheme === 'day1' ? 'day1' : 'default';
+    const day1BlessingSeen = Boolean(data.day1BlessingSeen);
     const watchlistCount = clampInt(Number(data.watchlistCount), 0, 5000, 0);
     const historyCount = clampInt(Number(data.historyCount), 0, 5000, 0);
     const photoUrl = sanitizePhotoUrl(typeof data.photoUrl === 'string' ? data.photoUrl : firebaseUser.photoURL);
@@ -254,7 +258,13 @@ export async function ensureAccountUserProfiles(
       typeof (data.createdAt as Timestamp).toMillis === 'function';
 
     const dataKeys = Object.keys(data);
-    const allowedUserKeys = [...REQUIRED_USER_KEYS, 'suspended'];
+    const allowedUserKeys = [
+      ...REQUIRED_USER_KEYS,
+      'suspended',
+      'day1Blessed',
+      'activeTheme',
+      'day1BlessingSeen',
+    ];
     const isNormalizedUserDoc =
       dataKeys.every((k) => allowedUserKeys.includes(k)) &&
       REQUIRED_USER_KEYS.every((k) => k in data) &&
@@ -270,6 +280,9 @@ export async function ensureAccountUserProfiles(
         (data.photoUrl.length <= 120_000 && AVATAR_DATA_URL_REGEX.test(data.photoUrl))) &&
       typeof data.verified === 'boolean' &&
       (!('suspended' in data) || typeof data.suspended === 'boolean') &&
+      (!('day1Blessed' in data) || typeof data.day1Blessed === 'boolean') &&
+      (!('activeTheme' in data) || data.activeTheme === 'default' || data.activeTheme === 'day1') &&
+      (!('day1BlessingSeen' in data) || typeof data.day1BlessingSeen === 'boolean') &&
       typeof data.watchlistCount === 'number' &&
       Number.isInteger(data.watchlistCount) &&
       typeof data.historyCount === 'number' &&
@@ -285,6 +298,9 @@ export async function ensureAccountUserProfiles(
           photoUrl,
           verified,
           suspended,
+          day1Blessed,
+          activeTheme,
+          day1BlessingSeen,
           watchlistCount,
           historyCount,
           createdAt: hasCreatedTimestamp ? data.createdAt : serverTimestamp(),
@@ -303,6 +319,7 @@ export async function ensureAccountUserProfiles(
           displayName,
           verified,
           suspended,
+          day1Blessed,
           updatedAt: serverTimestamp(),
         });
       } catch (error) {
@@ -320,6 +337,9 @@ export async function ensureAccountUserProfiles(
       photoUrl: photoUrl || undefined,
       verified,
       suspended,
+      day1Blessed,
+      activeTheme,
+      day1BlessingSeen,
       emailVerified: true,
       createdAtMs: toMillis(data.createdAt),
       updatedAtMs: toMillis(data.updatedAt),
@@ -335,6 +355,9 @@ export async function ensureAccountUserProfiles(
     photoUrl: sanitizePhotoUrl(firebaseUser.photoURL),
     verified: false,
     suspended: false,
+    day1Blessed: false,
+    activeTheme: 'default',
+    day1BlessingSeen: false,
     watchlistCount: 0,
     historyCount: 0,
     createdAt: serverTimestamp(),
@@ -346,6 +369,7 @@ export async function ensureAccountUserProfiles(
     displayName: fallbackDisplayName,
     verified: false,
     suspended: false,
+    day1Blessed: false,
     updatedAt: serverTimestamp(),
   });
 
@@ -511,6 +535,56 @@ export async function updateFirebasePhotoUrl(
   }
 
   return clean;
+}
+
+export async function updateFirebaseThemePreference(
+  uid: string,
+  activeTheme: AccountThemeId,
+  options?: { markSeen?: boolean }
+): Promise<{ activeTheme: AccountThemeId; day1BlessingSeen?: boolean }> {
+  const current = auth.currentUser;
+  if (!current || current.uid !== uid) {
+    throw new Error('Please sign in first.');
+  }
+  if (!current.emailVerified) {
+    throw new Error('Please verify your email before updating theme preferences.');
+  }
+
+  const nextTheme: AccountThemeId = activeTheme === 'day1' ? 'day1' : 'default';
+  const payload: Record<string, unknown> = {
+    activeTheme: nextTheme,
+    updatedAt: serverTimestamp(),
+  };
+  if (options?.markSeen) {
+    payload.day1BlessingSeen = true;
+  }
+
+  try {
+    await updateDoc(doc(db, 'users', uid), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
+  }
+
+  return {
+    activeTheme: nextTheme,
+    day1BlessingSeen: options?.markSeen ? true : undefined,
+  };
+}
+
+export async function markFirebaseDay1BlessingSeen(uid: string): Promise<void> {
+  const current = auth.currentUser;
+  if (!current || current.uid !== uid || !current.emailVerified) {
+    return;
+  }
+
+  try {
+    await updateDoc(doc(db, 'users', uid), {
+      day1BlessingSeen: true,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
+  }
 }
 
 export async function changeFirebaseUserPassword(

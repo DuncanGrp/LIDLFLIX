@@ -32,6 +32,16 @@
         "suspended": {
           "type": "boolean"
         },
+        "day1Blessed": {
+          "type": "boolean"
+        },
+        "activeTheme": {
+          "type": "string",
+          "enum": ["default", "day1"]
+        },
+        "day1BlessingSeen": {
+          "type": "boolean"
+        },
         "watchlistCount": {
           "type": "number"
         },
@@ -85,6 +95,9 @@
           "type": "boolean"
         },
         "suspended": {
+          "type": "boolean"
+        },
+        "day1Blessed": {
           "type": "boolean"
         },
         "updatedAt": {

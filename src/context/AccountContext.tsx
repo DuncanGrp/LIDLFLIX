@@ -10,6 +10,7 @@ import {
   loginWithGooglePopup,
   logoutFirebaseUser,
   mapFirebaseAuthError,
+  markFirebaseDay1BlessingSeen,
   registerWithEmail,
   reloadCurrentUserAndEnsureProfiles,
   requestPasswordReset,
@@ -18,13 +19,14 @@ import {
   sanitizeDisplayName,
   updateFirebaseDisplayName,
   updateFirebasePhotoUrl,
+  updateFirebaseThemePreference,
 } from '../services/firebaseAccount';
 import {
   isUserAccessPassActive,
   mapUserAccessPassDoc,
   redeemAccessKeyForCurrentUser,
 } from '../services/firebaseAdmin';
-import type { AccountUser } from '../types/account';
+import type { AccountThemeId, AccountUser } from '../types/account';
 import type { UserAccessPass } from '../types/admin';
 
 export type AuthModalMode = 'login' | 'register';
@@ -61,6 +63,8 @@ interface AccountContextValue {
   checkEmailVerification: () => Promise<boolean>;
   updateDisplayName: (displayName: string) => Promise<AccountUser>;
   updatePhotoUrl: (photoUrl: string) => Promise<AccountUser>;
+  updateThemePreference: (theme: AccountThemeId, options?: { markSeen?: boolean }) => Promise<void>;
+  markDay1BlessingSeen: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
@@ -174,12 +178,19 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
             typeof data.verified === 'boolean' ? data.verified : prev.verified;
           const nextSuspended =
             typeof data.suspended === 'boolean' ? data.suspended : prev.suspended;
+          const nextDay1Blessed = Boolean(data.day1Blessed);
+          const nextActiveTheme: AccountThemeId =
+            nextDay1Blessed && data.activeTheme === 'day1' ? 'day1' : 'default';
+          const nextBlessingSeen = Boolean(data.day1BlessingSeen);
 
           if (
             nextDisplayName === prev.displayName &&
             nextPhotoUrl === prev.photoUrl &&
             nextVerified === prev.verified &&
-            nextSuspended === prev.suspended
+            nextSuspended === prev.suspended &&
+            nextDay1Blessed === Boolean(prev.day1Blessed) &&
+            nextActiveTheme === (prev.activeTheme || 'default') &&
+            nextBlessingSeen === Boolean(prev.day1BlessingSeen)
           ) {
             return prev;
           }
@@ -190,6 +201,9 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
             photoUrl: nextPhotoUrl,
             verified: nextVerified,
             suspended: nextSuspended,
+            day1Blessed: nextDay1Blessed,
+            activeTheme: nextActiveTheme,
+            day1BlessingSeen: nextBlessingSeen,
             updatedAtMs: Date.now(),
           };
         });
@@ -369,6 +383,43 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     [user]
   );
 
+  const updateThemePreference = useCallback(
+    async (theme: AccountThemeId, options?: { markSeen?: boolean }) => {
+      if (!user) {
+        throw new Error('Please sign in first.');
+      }
+      if (!user.day1Blessed && theme === 'day1') {
+        throw new Error('Day 1 theme is reserved for blessed accounts.');
+      }
+      const res = await updateFirebaseThemePreference(user.uid, theme, options);
+      setUser((prev) =>
+        prev && prev.uid === user.uid
+          ? {
+              ...prev,
+              activeTheme: res.activeTheme,
+              day1BlessingSeen: res.day1BlessingSeen ?? prev.day1BlessingSeen,
+              updatedAtMs: Date.now(),
+            }
+          : prev
+      );
+    },
+    [user]
+  );
+
+  const markDay1BlessingSeen = useCallback(async () => {
+    if (!user) return;
+    setUser((prev) =>
+      prev && prev.uid === user.uid
+        ? { ...prev, day1BlessingSeen: true, updatedAtMs: Date.now() }
+        : prev
+    );
+    try {
+      await markFirebaseDay1BlessingSeen(user.uid);
+    } catch {
+      // Non-fatal
+    }
+  }, [user]);
+
   const changePassword = useCallback(
     async (currentPassword: string, newPassword: string) => {
       if (!user) {
@@ -445,6 +496,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         checkEmailVerification,
         updateDisplayName,
         updatePhotoUrl,
+        updateThemePreference,
+        markDay1BlessingSeen,
         changePassword,
         logout,
         refreshSession,

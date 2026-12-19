@@ -8,6 +8,8 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Eye,
+  EyeOff,
   Film,
   Inbox,
   KeyRound,
@@ -30,6 +32,7 @@ import {
   Users,
   Wrench,
 } from 'lucide-react';
+import { Day1Badge } from '../components/Day1Badge';
 import { VerifiedBadge } from '../components/VerifiedBadge';
 import { AdminAuthGate } from '../components/admin/AdminAuthGate';
 import { AdminBackupPlayerTab } from '../components/admin/AdminBackupPlayerTab';
@@ -114,7 +117,7 @@ type AdminTab =
   | 'catalog'
   | 'users';
 type InboxFilter = 'all' | 'pending' | 'added';
-type UserFilter = 'all' | 'verified' | 'suspended';
+type UserFilter = 'all' | 'verified' | 'day1' | 'suspended';
 type AddMode = 'search' | 'custom';
 
 const CUSTOM_GENRE_OPTIONS = [
@@ -161,6 +164,8 @@ export function AdminPage({
 }: AdminPageProps) {
   const {
     isAdminAuthenticated,
+    adminDay1Preview,
+    toggleAdminDay1Preview,
     clearAdminSession,
     customCatalog,
     refreshCustomCatalog,
@@ -229,8 +234,10 @@ export function AdminPage({
   const [editDisplayName, setEditDisplayName] = useState('');
   const [editVerified, setEditVerified] = useState(false);
   const [editSuspended, setEditSuspended] = useState(false);
+  const [editDay1Blessed, setEditDay1Blessed] = useState(false);
   const [savingUserEdit, setSavingUserEdit] = useState(false);
   const [togglingSuspendId, setTogglingSuspendId] = useState<string | null>(null);
+  const [togglingDay1Id, setTogglingDay1Id] = useState<string | null>(null);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
 
   const handleAuthError = useCallback((err: unknown) => {
@@ -570,6 +577,7 @@ export function AdminPage({
     setEditDisplayName(u.displayName);
     setEditVerified(Boolean(u.verified));
     setEditSuspended(Boolean(u.suspended));
+    setEditDay1Blessed(Boolean(u.day1Blessed));
     setConfirmDeleteUserId(null);
     setActionError('');
   };
@@ -586,7 +594,12 @@ export function AdminPage({
     setSavingUserEdit(true);
     setActionError('');
     try {
-      const payload: { displayName?: string; verified?: boolean; suspended?: boolean } = {};
+      const payload: {
+        displayName?: string;
+        verified?: boolean;
+        suspended?: boolean;
+        day1Blessed?: boolean;
+      } = {};
       if (cleanName !== userItem.displayName) {
         payload.displayName = cleanName;
       }
@@ -596,10 +609,14 @@ export function AdminPage({
       if (editSuspended !== Boolean(userItem.suspended)) {
         payload.suspended = editSuspended;
       }
+      if (editDay1Blessed !== Boolean(userItem.day1Blessed)) {
+        payload.day1Blessed = editDay1Blessed;
+      }
       if (
         payload.displayName === undefined &&
         payload.verified === undefined &&
-        payload.suspended === undefined
+        payload.suspended === undefined &&
+        payload.day1Blessed === undefined
       ) {
         setEditingUserId(null);
         setSavingUserEdit(false);
@@ -615,6 +632,7 @@ export function AdminPage({
                 displayName: updated.displayName,
                 verified: Boolean(updated.verified),
                 suspended: Boolean(updated.suspended),
+                day1Blessed: Boolean(updated.day1Blessed),
                 updatedAtMs: Date.now(),
               }
             : u
@@ -626,6 +644,36 @@ export function AdminPage({
       handleAuthError(err);
     } finally {
       setSavingUserEdit(false);
+    }
+  };
+
+  const handleQuickToggleDay1 = async (userItem: AdminUserSummary) => {
+    const nextBlessed = !userItem.day1Blessed;
+    setTogglingDay1Id(userItem.id);
+    setActionError('');
+    try {
+      const updated = await updateAdminUserInFirestore(userItem.id, {
+        day1Blessed: nextBlessed,
+      });
+      setUsersList((prev) =>
+        prev.map((u) =>
+          u.id === userItem.id
+            ? { ...u, day1Blessed: updated.day1Blessed, updatedAtMs: Date.now() }
+            : u
+        )
+      );
+      if (editingUserId === userItem.id) {
+        setEditDay1Blessed(updated.day1Blessed);
+      }
+      setActionBanner(
+        updated.day1Blessed
+          ? `Blessed @${userItem.username} with the private Day 1 theme & emblem.`
+          : `Removed Day 1 blessing from @${userItem.username}.`
+      );
+    } catch (err) {
+      handleAuthError(err);
+    } finally {
+      setTogglingDay1Id(null);
     }
   };
 
@@ -876,6 +924,11 @@ export function AdminPage({
     [usersList]
   );
 
+  const day1UsersCount = useMemo(
+    () => usersList.filter((u) => u.day1Blessed).length,
+    [usersList]
+  );
+
   const displayedTotalUsers = totalRegisteredUsers ?? usersList.length;
 
   const filteredFeedback = useMemo(() => {
@@ -887,6 +940,7 @@ export function AdminPage({
     const q = userSearchQuery.trim().toLowerCase();
     return usersList.filter((u) => {
       if (userFilter === 'verified' && !u.verified) return false;
+      if (userFilter === 'day1' && !u.day1Blessed) return false;
       if (userFilter === 'suspended' && !u.suspended) return false;
       if (!q) return true;
       return (
@@ -1036,6 +1090,26 @@ export function AdminPage({
         <div className="space-y-2 border-t border-white/10 pt-4">
           <button
             type="button"
+            onClick={toggleAdminDay1Preview}
+            className={`w-full px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+              adminDay1Preview
+                ? 'glass-gold text-[#07090F]'
+                : 'glass-control text-[#F6D365] hover:!border-[#F6D365]/60'
+            }`}
+          >
+            <span className="inline-flex items-center gap-2 min-w-0">
+              {adminDay1Preview ? (
+                <EyeOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span className="truncate">
+                {adminDay1Preview ? 'Exit Day 1 Preview' : 'Preview Day 1 Theme'}
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
             onClick={() => onOpenKeysConsole()}
             className="w-full px-3.5 py-2 rounded-xl glass-gold text-xs font-bold text-[#07090F] inline-flex items-center gap-2 cursor-pointer"
           >
@@ -1078,6 +1152,24 @@ export function AdminPage({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={toggleAdminDay1Preview}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                  adminDay1Preview
+                    ? 'glass-gold text-[#07090F]'
+                    : 'glass-control text-[#F6D365] hover:!border-[#F6D365]/60'
+                }`}
+                title="Privately test the Day 1 Celestial Gold theme in your browser"
+              >
+                {adminDay1Preview ? (
+                  <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>{adminDay1Preview ? 'Day 1 Preview: ON' : 'Preview Day 1'}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => onOpenKeysConsole()}
@@ -2188,11 +2280,12 @@ export function AdminPage({
                     />
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {(
                       [
                         { id: 'all', label: `All (${usersList.length})` },
                         { id: 'verified', label: `Verified (${verifiedUsersCount})` },
+                        { id: 'day1', label: `Day 1 (${day1UsersCount})` },
                         { id: 'suspended', label: `Suspended (${suspendedUsersCount})` },
                       ] as const
                     ).map((tab) => (
@@ -2214,7 +2307,7 @@ export function AdminPage({
 
                 <p className="text-xs font-mono text-[#94A3B8] tabular-nums">
                   Total Registered: <span className="text-white font-bold">{displayedTotalUsers}</span> · Showing{' '}
-                  {filteredUsers.length}
+                  {filteredUsers.length} · Day 1 Blessed: <span className="text-[#F6D365] font-bold">{day1UsersCount}</span>
                 </p>
               </div>
 
@@ -2241,6 +2334,7 @@ export function AdminPage({
                     const isEditing = editingUserId === userItem.id;
                     const confirmingDelete = confirmDeleteUserId === userItem.id;
                     const togglingSuspend = togglingSuspendId === userItem.id;
+                    const togglingDay1 = togglingDay1Id === userItem.id;
 
                     return (
                       <div key={userItem.id} className="p-5 space-y-4">
@@ -2251,6 +2345,7 @@ export function AdminPage({
                                 {userItem.displayName}
                               </span>
                               {userItem.verified && <VerifiedBadge />}
+                              {userItem.day1Blessed && <Day1Badge size="sm" showLabel />}
                               <span className="font-mono text-xs text-[#FFF000]">
                                 @{userItem.username}
                               </span>
@@ -2267,6 +2362,31 @@ export function AdminPage({
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              disabled={togglingDay1}
+                              onClick={() => void handleQuickToggleDay1(userItem)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 ${
+                                userItem.day1Blessed
+                                  ? 'glass-cobalt border-[#F6D365]/60 text-[#FDE68A]'
+                                  : 'glass-control text-[#F6D365] hover:!border-[#F6D365]/60'
+                              }`}
+                              title={
+                                userItem.day1Blessed
+                                  ? 'Revoke private Day 1 blessing from this account'
+                                  : 'Bless this account with private Day 1 Celestial theme'
+                              }
+                            >
+                              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>
+                                {togglingDay1
+                                  ? 'Saving...'
+                                  : userItem.day1Blessed
+                                    ? 'Day 1 Blessed'
+                                    : 'Bless Day 1'}
+                              </span>
+                            </button>
+
                             <button
                               type="button"
                               onClick={() => onOpenKeysConsole(userItem.id)}
@@ -2390,6 +2510,19 @@ export function AdminPage({
                                   <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white">
                                     <span>Verified account</span>
                                     <VerifiedBadge size="sm" />
+                                  </span>
+                                </label>
+
+                                <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                                  <input
+                                    type="checkbox"
+                                    checked={editDay1Blessed}
+                                    onChange={(e) => setEditDay1Blessed(e.target.checked)}
+                                    className="w-4 h-4 accent-[#F6D365] rounded cursor-pointer"
+                                  />
+                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#F6D365]">
+                                    <span>Day 1 Blessed Theme</span>
+                                    <Day1Badge size="sm" />
                                   </span>
                                 </label>
 

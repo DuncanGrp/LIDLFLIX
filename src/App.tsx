@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Ban, Coffee, ExternalLink, Megaphone, ShieldCheck, Wrench, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Ban,
+  Coffee,
+  ExternalLink,
+  Megaphone,
+  ShieldCheck,
+  Sparkles,
+  Wrench,
+  X,
+} from 'lucide-react';
 import { AccessKeyGate } from './components/AccessKeyGate';
 import { AccountModal } from './components/AccountModal';
 import { AuthModal } from './components/AuthModal';
+import { Day1BlessingModal } from './components/Day1BlessingModal';
 import { DonateModal } from './components/DonateModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { JoinPartyModal } from './components/JoinPartyModal';
@@ -240,9 +251,22 @@ function routeToHash(route: AppRoute): string {
 }
 
 function LidlflixRouterShell() {
-  const { user, authChecking, hasActiveAccessKey, logout } = useAccount();
-  const { toastMessage, dismissToast, getHistoryEntry } = useLibrary();
-  const { getCustomItemByNumericId, isAdminAuthenticated, adminAuthChecking } = useAdmin();
+  const {
+    user,
+    authChecking,
+    hasActiveAccessKey,
+    logout,
+    updateThemePreference,
+    markDay1BlessingSeen,
+  } = useAccount();
+  const { toastMessage, showToast, dismissToast, getHistoryEntry } = useLibrary();
+  const {
+    getCustomItemByNumericId,
+    isAdminAuthenticated,
+    adminAuthChecking,
+    adminDay1Preview,
+    setAdminDay1Preview,
+  } = useAdmin();
   const { siteConfig, siteConfigLoaded } = useSiteConfig();
   const { setCurrentView } = usePresence();
   const { room, openJoinModal } = useWatchParty();
@@ -390,12 +414,53 @@ function LidlflixRouterShell() {
     </div>
   ) : null;
 
+  const isDay1ThemeActive = Boolean(
+    (user?.emailVerified && user?.day1Blessed && user?.activeTheme === 'day1') ||
+      (isAdminAuthenticated && adminDay1Preview)
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDay1ThemeActive) {
+      root.classList.add('theme-day1');
+    } else {
+      root.classList.remove('theme-day1');
+    }
+    return () => {
+      root.classList.remove('theme-day1');
+    };
+  }, [isDay1ThemeActive]);
+
+  const showDay1BlessingModal = Boolean(
+    user?.emailVerified &&
+      user?.day1Blessed &&
+      !user?.day1BlessingSeen &&
+      !user?.suspended &&
+      route.view !== 'admin' &&
+      route.view !== 'keys' &&
+      route.view !== 'watch' &&
+      route.view !== 'watch-custom' &&
+      !(siteConfig.maintenanceMode && !isAdminAuthenticated) &&
+      !((siteConfig.requireAccessKey ?? true) && !isAdminAuthenticated && !hasActiveAccessKey)
+  );
+
   const globalModals = (
     <>
       <JoinPartyModal onJoinedRoom={handleJoinedPartyRoom} />
       <AuthModal />
       <AccountModal onOpenMyList={() => navigate({ view: 'mylist' })} />
       <DonateModal isOpen={isDonateOpen} onClose={() => setIsDonateOpen(false)} />
+      <Day1BlessingModal
+        isOpen={showDay1BlessingModal}
+        displayName={user?.displayName || user?.username || 'Founder'}
+        onActivate={async () => {
+          await updateThemePreference('day1', { markSeen: true });
+          showToast('Day 1 Celestial theme activated.');
+        }}
+        onKeepClassic={async () => {
+          await markDay1BlessingSeen();
+        }}
+      />
       {toastEl}
     </>
   );
@@ -828,6 +893,33 @@ function LidlflixRouterShell() {
             >
               Manage in Admin
             </button>
+          </div>
+        </div>
+      )}
+
+      {isAdminAuthenticated && adminDay1Preview && (
+        <div className="relative z-20 max-w-[1440px] w-full mx-auto px-5 sm:px-6 lg:px-10 pt-3">
+          <div className="rounded-2xl glass-elevated !border-[#F6D365]/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="inline-flex items-center gap-2 text-[#F6D365] font-semibold">
+              <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Admin Preview: Day 1 Celestial theme is active privately in your browser.</span>
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigate({ view: 'admin' })}
+                className="px-3 py-1 rounded-lg glass-control text-white font-semibold cursor-pointer whitespace-nowrap"
+              >
+                Admin Users
+              </button>
+              <button
+                type="button"
+                onClick={() => setAdminDay1Preview(false)}
+                className="px-3 py-1 rounded-lg glass-gold text-xs font-bold cursor-pointer whitespace-nowrap"
+              >
+                Exit Preview
+              </button>
+            </div>
           </div>
         </div>
       )}

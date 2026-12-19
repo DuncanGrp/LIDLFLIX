@@ -13,9 +13,11 @@ import {
   User,
   Users,
 } from 'lucide-react';
+import { Day1Badge } from './Day1Badge';
 import { ProfileAvatar } from './ProfileAvatar';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
+import { useAdmin } from '../context/AdminContext';
 import { useMessages } from '../context/MessagesContext';
 import { useProfile } from '../context/ProfileContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
@@ -47,10 +49,14 @@ export function Navbar({
   onOpenProfiles,
 }: NavbarProps) {
   const { user, openAuthModal, openAccountModal } = useAccount();
+  const { adminDay1Preview } = useAdmin();
   const { unreadCount } = useMessages();
   const { room, openJoinModal } = useWatchParty();
   const { profiles, activeProfile, setActiveProfile } = useProfile();
   const { siteConfig } = useSiteConfig();
+  const isDay1ThemeActive = Boolean(
+    (user?.emailVerified && user?.day1Blessed && user?.activeTheme === 'day1') || adminDay1Preview
+  );
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const activeMobileTabRef = useRef<HTMLButtonElement | null>(null);
@@ -161,7 +167,11 @@ export function Navbar({
               className="px-2 sm:px-2.5 py-1.5 rounded-lg sm:rounded-xl glass-control hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
               aria-label={`Family profile: ${activeProfile.name}`}
             >
-              <ProfileAvatar profile={activeProfile} size="xs" />
+              <ProfileAvatar
+                profile={activeProfile}
+                size="xs"
+                className={isDay1ThemeActive ? 'day1-avatar-halo' : ''}
+              />
               <span className="max-w-[70px] sm:max-w-[100px] truncate">{activeProfile.name}</span>
               <ChevronDown
                 className={`w-3.5 h-3.5 text-[#94A3B8] transition-transform ${
@@ -252,6 +262,7 @@ export function Navbar({
               <User className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline max-w-[100px] truncate">{user.displayName}</span>
               {user.verified && <VerifiedBadge size="sm" />}
+              {user.day1Blessed && <Day1Badge size="sm" />}
               {unreadCount > 0 && (
                 <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#E60A14] text-white text-[10px] font-bold font-mono inline-flex items-center justify-center leading-none tabular-nums">
                   {unreadCount > 9 ? '9+' : unreadCount}

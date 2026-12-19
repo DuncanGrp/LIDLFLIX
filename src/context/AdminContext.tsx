@@ -47,6 +47,9 @@ interface AdminContextValue {
   adminUser: User | null;
   adminAuthChecking: boolean;
   isAdminAuthenticated: boolean;
+  adminDay1Preview: boolean;
+  setAdminDay1Preview: (enabled: boolean) => void;
+  toggleAdminDay1Preview: () => void;
   clearAdminSession: () => Promise<void>;
   refreshAdminStatus: () => Promise<boolean>;
   customCatalog: AdminCatalogItem[];
@@ -57,11 +60,52 @@ interface AdminContextValue {
 }
 
 const AdminContext = createContext<AdminContextValue | null>(null);
+const ADMIN_PREVIEW_KEY = 'lidlflix_admin_day1_preview';
+
+function readInitialAdminPreview(): boolean {
+  try {
+    return window.sessionStorage.getItem(ADMIN_PREVIEW_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [adminUser, setAdminUser] = useState<User | null>(null);
   const [adminAuthChecking, setAdminAuthChecking] = useState(true);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+  const [adminDay1Preview, setAdminDay1PreviewState] = useState<boolean>(() =>
+    readInitialAdminPreview()
+  );
+
+  const setAdminDay1Preview = useCallback((enabled: boolean) => {
+    setAdminDay1PreviewState(enabled);
+    try {
+      if (enabled) {
+        window.sessionStorage.setItem(ADMIN_PREVIEW_KEY, '1');
+      } else {
+        window.sessionStorage.removeItem(ADMIN_PREVIEW_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const toggleAdminDay1Preview = useCallback(() => {
+    setAdminDay1PreviewState((prev) => {
+      const next = !prev;
+      try {
+        if (next) {
+          window.sessionStorage.setItem(ADMIN_PREVIEW_KEY, '1');
+        } else {
+          window.sessionStorage.removeItem(ADMIN_PREVIEW_KEY);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const [customCatalog, setCustomCatalog] = useState<AdminCatalogItem[]>([]);
   const [customCatalogLoaded, setCustomCatalogLoaded] = useState(false);
@@ -121,7 +165,8 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     }
     setAdminUser(null);
     setIsAdminAuthenticated(false);
-  }, []);
+    setAdminDay1Preview(false);
+  }, [setAdminDay1Preview]);
 
   const getCustomItemById = useCallback(
     (customId: string) => customCatalog.find((c) => c.id === customId),
@@ -142,6 +187,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         adminUser,
         adminAuthChecking,
         isAdminAuthenticated,
+        adminDay1Preview: isAdminAuthenticated && adminDay1Preview,
+        setAdminDay1Preview,
+        toggleAdminDay1Preview,
         clearAdminSession,
         refreshAdminStatus,
         customCatalog,

@@ -110,7 +110,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'uid', 'username', 'displayName', 'photoUrl',
-          'verified', 'suspended', 'watchlistCount', 'historyCount', 'createdAt', 'updatedAt'
+          'verified', 'suspended', 'day1Blessed', 'activeTheme', 'day1BlessingSeen',
+          'watchlistCount', 'historyCount', 'createdAt', 'updatedAt'
         ])
         && data.uid == userId
         && isValidUsername(data.username)
@@ -120,6 +121,9 @@ service cloud.firestore {
         && isValidAvatarOrEmpty(data.photoUrl)
         && data.verified is bool
         && (!('suspended' in data) || data.suspended is bool)
+        && (!('day1Blessed' in data) || data.day1Blessed is bool)
+        && (!('activeTheme' in data) || data.activeTheme in ['default', 'day1'])
+        && (!('day1BlessingSeen' in data) || data.day1BlessingSeen is bool)
         && data.watchlistCount is int
         && data.watchlistCount >= 0
         && data.watchlistCount <= 5000
@@ -132,7 +136,7 @@ service cloud.firestore {
 
     function isValidPublicProfile(data, userId) {
       return data.keys().hasAll(['uid', 'username', 'displayName', 'verified', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'username', 'displayName', 'verified', 'suspended', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'displayName', 'verified', 'suspended', 'day1Blessed', 'updatedAt'])
         && data.uid == userId
         && isValidUsername(data.username)
         && data.displayName is string
@@ -140,6 +144,7 @@ service cloud.firestore {
         && data.displayName.size() <= 40
         && data.verified is bool
         && (!('suspended' in data) || data.suspended is bool)
+        && (!('day1Blessed' in data) || data.day1Blessed is bool)
         && data.updatedAt == request.time;
     }
 
@@ -774,7 +779,8 @@ service cloud.firestore {
         && isOwner(userId)
         && isValidPublicProfile(incoming(), userId)
         && (incoming().verified == false || isAdmin())
-        && (!('suspended' in incoming()) || incoming().suspended == false || isAdmin());
+        && (!('suspended' in incoming()) || incoming().suspended == false || isAdmin())
+        && (!('day1Blessed' in incoming()) || incoming().day1Blessed == false || isAdmin());
       allow update: if isValidId(userId)
         && isValidPublicProfile(incoming(), userId)
         && (!('uid' in existing()) || incoming().uid == existing().uid)
@@ -785,7 +791,8 @@ service cloud.firestore {
             && isOwner(userId)
             && incoming().verified == (('verified' in existing() && existing().verified is bool) ? existing().verified : false)
             && (('suspended' in incoming() && incoming().suspended is bool) ? incoming().suspended : false) == (('suspended' in existing() && existing().suspended is bool) ? existing().suspended : false)
-            && incoming().diff(existing()).addedKeys().hasOnly(['uid', 'username', 'displayName', 'verified', 'suspended', 'updatedAt'])
+            && (('day1Blessed' in incoming() && incoming().day1Blessed is bool) ? incoming().day1Blessed : false) == (('day1Blessed' in existing() && existing().day1Blessed is bool) ? existing().day1Blessed : false)
+            && incoming().diff(existing()).addedKeys().hasOnly(['uid', 'username', 'displayName', 'verified', 'suspended', 'day1Blessed', 'updatedAt'])
             && incoming().diff(existing()).changedKeys().hasOnly(['uid', 'username', 'displayName', 'updatedAt'])
           )
         );
@@ -802,6 +809,9 @@ service cloud.firestore {
         && incoming().uid == request.auth.uid
         && incoming().verified == false
         && (!('suspended' in incoming()) || incoming().suspended == false)
+        && (!('day1Blessed' in incoming()) || incoming().day1Blessed == false || isAdmin())
+        && (!('activeTheme' in incoming()) || incoming().activeTheme == 'default' || isAdmin())
+        && (!('day1BlessingSeen' in incoming()) || incoming().day1BlessingSeen == false || isAdmin())
         && incoming().createdAt == request.time;
       allow update: if isValidId(userId)
         && isValidUserProfile(incoming(), userId)
@@ -814,12 +824,16 @@ service cloud.firestore {
             && isOwner(userId)
             && incoming().verified == (('verified' in existing() && existing().verified is bool) ? existing().verified : false)
             && (('suspended' in incoming() && incoming().suspended is bool) ? incoming().suspended : false) == (('suspended' in existing() && existing().suspended is bool) ? existing().suspended : false)
+            && (('day1Blessed' in incoming() && incoming().day1Blessed is bool) ? incoming().day1Blessed : false) == (('day1Blessed' in existing() && existing().day1Blessed is bool) ? existing().day1Blessed : false)
+            && (!('activeTheme' in incoming()) || incoming().activeTheme == 'default' || ('day1Blessed' in existing() && existing().day1Blessed == true))
             && incoming().diff(existing()).addedKeys().hasOnly([
               'uid', 'username', 'displayName', 'photoUrl',
-              'verified', 'suspended', 'watchlistCount', 'historyCount', 'createdAt', 'updatedAt'
+              'verified', 'suspended', 'day1Blessed', 'activeTheme', 'day1BlessingSeen',
+              'watchlistCount', 'historyCount', 'createdAt', 'updatedAt'
             ])
             && incoming().diff(existing()).changedKeys().hasOnly([
-              'username', 'displayName', 'photoUrl', 'watchlistCount', 'historyCount', 'updatedAt'
+              'username', 'displayName', 'photoUrl', 'activeTheme', 'day1BlessingSeen',
+              'watchlistCount', 'historyCount', 'updatedAt'
             ])
           )
         );

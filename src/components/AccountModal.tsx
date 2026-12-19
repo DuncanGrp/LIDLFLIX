@@ -21,6 +21,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { Day1Badge } from './Day1Badge';
 import { ProfileAvatar } from './ProfileAvatar';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
@@ -29,7 +30,7 @@ import { useLibrary } from '../context/LibraryContext';
 import { useMessages } from '../context/MessagesContext';
 import { useProfile } from '../context/ProfileContext';
 import { formatAccessDuration } from '../services/firebaseAdmin';
-import type { UserPreferences } from '../types/account';
+import type { AccountThemeId, UserPreferences } from '../types/account';
 import type { DirectMessageCategory } from '../types/admin';
 
 import { processAvatarFile } from '../utils/avatarUtils';
@@ -93,6 +94,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     redeemAccessKey,
     updateDisplayName,
     updatePhotoUrl,
+    updateThemePreference,
     changePassword,
     resendVerificationEmail,
     checkEmailVerification,
@@ -136,6 +138,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
   const [personalizeError, setPersonalizeError] = useState('');
   const [personalizeSaved, setPersonalizeSaved] = useState(false);
   const [savingPersonalize, setSavingPersonalize] = useState(false);
+  const [savingTheme, setSavingTheme] = useState(false);
 
   const [favoriteGenres, setFavoriteGenres] = useState<number[]>([]);
   const [autoplayNextEpisode, setAutoplayNextEpisode] = useState(true);
@@ -288,6 +291,28 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
       prev.includes(genreId) ? prev.filter((id) => id !== genreId) : [...prev, genreId]
     );
     setPersonalizeSaved(false);
+  };
+
+  // Toggle Private Day 1 Theme Preference (blessed users only)
+  const handleSelectTheme = async (nextTheme: AccountThemeId) => {
+    if (!user.day1Blessed || savingTheme) return;
+    if ((user.activeTheme || 'default') === nextTheme) return;
+    setPersonalizeError('');
+    setSavingTheme(true);
+    try {
+      await updateThemePreference(nextTheme);
+      showToast(
+        nextTheme === 'day1'
+          ? 'Day 1 Celestial theme activated.'
+          : 'Switched back to Classic theme.'
+      );
+    } catch (err) {
+      setPersonalizeError(
+        err instanceof Error ? err.message : 'Unable to switch theme right now.'
+      );
+    } finally {
+      setSavingTheme(false);
+    }
   };
 
   // Save Personalization Preferences
@@ -445,7 +470,11 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                   : undefined)
               }
               size="lg"
-              className="ring-2 ring-[#FFF000]/60 ring-offset-2 ring-offset-[#07090F]"
+              className={
+                user.day1Blessed
+                  ? 'day1-avatar-halo'
+                  : 'ring-2 ring-[#FFF000]/60 ring-offset-2 ring-offset-[#07090F]'
+              }
             />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 min-w-0">
@@ -456,6 +485,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                   {user.displayName}
                 </h2>
                 {user.verified && <VerifiedBadge />}
+                {user.day1Blessed && <Day1Badge size="md" showLabel />}
               </div>
               <p className="text-xs font-mono text-[#94A3B8] truncate">
                 @{user.username}
@@ -896,6 +926,84 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
         {/* ============================================================== */}
         {activeTab === 'personalize' && (
           <form onSubmit={handleSavePersonalization} className="space-y-6">
+            {/* Exclusive Day 1 Theme Switcher — strictly visible only to blessed accounts */}
+            {user.day1Blessed && (
+              <div className="space-y-3 rounded-2xl glass-control p-4 border border-[#F6D365]/30">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F6D365] uppercase tracking-wider font-mono">
+                    <Day1Badge size="sm" />
+                    <span>Day 1 Private Sanctuary Theme</span>
+                  </span>
+                  <span className="text-[11px] font-mono text-[#CBD5E1]">
+                    {savingTheme
+                      ? 'Saving...'
+                      : user.activeTheme === 'day1'
+                        ? 'Day 1 Active'
+                        : 'Classic Active'}
+                  </span>
+                </div>
+
+                <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                  Your account has been blessed with our private Day 1 theme. Switch between Classic and Celestial Gold anytime.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={savingTheme}
+                    onClick={() => void handleSelectTheme('default')}
+                    className={`p-3 rounded-xl text-left border transition-all cursor-pointer disabled:opacity-60 space-y-2 ${
+                      (user.activeTheme || 'default') === 'default'
+                        ? 'glass-cobalt border-[#FFF000]/70 text-white'
+                        : 'glass-control border-white/10 text-[#CBD5E1] hover:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-white">Classic Lidlflix</span>
+                      {(user.activeTheme || 'default') === 'default' && (
+                        <Check className="w-3.5 h-3.5 text-[#FFF000] shrink-0" />
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-4 h-4 rounded-md bg-[#05070E] border border-white/20" />
+                      <span className="w-4 h-4 rounded-md bg-[#0050AA]" />
+                      <span className="w-4 h-4 rounded-md bg-[#FFF000]" />
+                      <span className="text-[11px] text-[#94A3B8] ml-1">Midnight Cobalt</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={savingTheme}
+                    onClick={() => void handleSelectTheme('day1')}
+                    className={`p-3 rounded-xl text-left border transition-all cursor-pointer disabled:opacity-60 space-y-2 ${
+                      user.activeTheme === 'day1'
+                        ? 'border-[#F6D365] bg-[#1A140B] text-white shadow-[0_0_24px_-8px_rgba(246,201,69,0.5)]'
+                        : 'glass-control border-white/10 text-[#CBD5E1] hover:border-[#F6D365]/40 hover:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#F6D365]">Day 1 Celestial</span>
+                      {user.activeTheme === 'day1' && (
+                        <Check className="w-3.5 h-3.5 text-[#F6D365] shrink-0" />
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-4 h-4 rounded-md bg-[#050408] border border-[#F6D365]/45" />
+                      <span
+                        className="w-4 h-4 rounded-md"
+                        style={{
+                          background: 'linear-gradient(180deg, #fef08a 0%, #d99b26 100%)',
+                        }}
+                      />
+                      <span className="w-4 h-4 rounded-md bg-[#6C460E]" />
+                      <span className="text-[11px] text-[#C4B89B] ml-1">Celestial Obsidian</span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Custom Photo Uploader */}
             <div className="space-y-3 rounded-2xl glass-control p-4 border border-white/5">
               <div className="flex items-center justify-between">
