@@ -25,6 +25,7 @@ import {
   Search,
   Server,
   ShieldCheck,
+  Snowflake,
   Sparkles,
   Trash2,
   Tv,
@@ -117,7 +118,7 @@ type AdminTab =
   | 'catalog'
   | 'users';
 type InboxFilter = 'all' | 'pending' | 'added';
-type UserFilter = 'all' | 'verified' | 'day1' | 'suspended';
+type UserFilter = 'all' | 'verified' | 'day1' | 'winter' | 'suspended';
 type AddMode = 'search' | 'custom';
 
 const CUSTOM_GENRE_OPTIONS = [
@@ -235,9 +236,11 @@ export function AdminPage({
   const [editVerified, setEditVerified] = useState(false);
   const [editSuspended, setEditSuspended] = useState(false);
   const [editDay1Blessed, setEditDay1Blessed] = useState(false);
+  const [editWinterBlessed, setEditWinterBlessed] = useState(false);
   const [savingUserEdit, setSavingUserEdit] = useState(false);
   const [togglingSuspendId, setTogglingSuspendId] = useState<string | null>(null);
   const [togglingDay1Id, setTogglingDay1Id] = useState<string | null>(null);
+  const [togglingWinterId, setTogglingWinterId] = useState<string | null>(null);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
 
   const handleAuthError = useCallback((err: unknown) => {
@@ -578,6 +581,7 @@ export function AdminPage({
     setEditVerified(Boolean(u.verified));
     setEditSuspended(Boolean(u.suspended));
     setEditDay1Blessed(Boolean(u.day1Blessed));
+    setEditWinterBlessed(Boolean(u.winterBlessed));
     setConfirmDeleteUserId(null);
     setActionError('');
   };
@@ -599,6 +603,7 @@ export function AdminPage({
         verified?: boolean;
         suspended?: boolean;
         day1Blessed?: boolean;
+        winterBlessed?: boolean;
       } = {};
       if (cleanName !== userItem.displayName) {
         payload.displayName = cleanName;
@@ -612,11 +617,15 @@ export function AdminPage({
       if (editDay1Blessed !== Boolean(userItem.day1Blessed)) {
         payload.day1Blessed = editDay1Blessed;
       }
+      if (editWinterBlessed !== Boolean(userItem.winterBlessed)) {
+        payload.winterBlessed = editWinterBlessed;
+      }
       if (
         payload.displayName === undefined &&
         payload.verified === undefined &&
         payload.suspended === undefined &&
-        payload.day1Blessed === undefined
+        payload.day1Blessed === undefined &&
+        payload.winterBlessed === undefined
       ) {
         setEditingUserId(null);
         setSavingUserEdit(false);
@@ -633,6 +642,7 @@ export function AdminPage({
                 verified: Boolean(updated.verified),
                 suspended: Boolean(updated.suspended),
                 day1Blessed: Boolean(updated.day1Blessed),
+                winterBlessed: Boolean(updated.winterBlessed),
                 updatedAtMs: Date.now(),
               }
             : u
@@ -674,6 +684,36 @@ export function AdminPage({
       handleAuthError(err);
     } finally {
       setTogglingDay1Id(null);
+    }
+  };
+
+  const handleQuickToggleWinter = async (userItem: AdminUserSummary) => {
+    const nextBlessed = !userItem.winterBlessed;
+    setTogglingWinterId(userItem.id);
+    setActionError('');
+    try {
+      const updated = await updateAdminUserInFirestore(userItem.id, {
+        winterBlessed: nextBlessed,
+      });
+      setUsersList((prev) =>
+        prev.map((u) =>
+          u.id === userItem.id
+            ? { ...u, winterBlessed: updated.winterBlessed, updatedAtMs: Date.now() }
+            : u
+        )
+      );
+      if (editingUserId === userItem.id) {
+        setEditWinterBlessed(updated.winterBlessed);
+      }
+      setActionBanner(
+        updated.winterBlessed
+          ? `Enabled the private Winter theme for @${userItem.username}.`
+          : `Removed Winter theme access from @${userItem.username}.`
+      );
+    } catch (err) {
+      handleAuthError(err);
+    } finally {
+      setTogglingWinterId(null);
     }
   };
 
@@ -929,6 +969,11 @@ export function AdminPage({
     [usersList]
   );
 
+  const winterUsersCount = useMemo(
+    () => usersList.filter((u) => u.winterBlessed).length,
+    [usersList]
+  );
+
   const displayedTotalUsers = totalRegisteredUsers ?? usersList.length;
 
   const filteredFeedback = useMemo(() => {
@@ -941,6 +986,7 @@ export function AdminPage({
     return usersList.filter((u) => {
       if (userFilter === 'verified' && !u.verified) return false;
       if (userFilter === 'day1' && !u.day1Blessed) return false;
+      if (userFilter === 'winter' && !u.winterBlessed) return false;
       if (userFilter === 'suspended' && !u.suspended) return false;
       if (!q) return true;
       return (
@@ -2286,6 +2332,7 @@ export function AdminPage({
                         { id: 'all', label: `All (${usersList.length})` },
                         { id: 'verified', label: `Verified (${verifiedUsersCount})` },
                         { id: 'day1', label: `Day 1 (${day1UsersCount})` },
+                        { id: 'winter', label: `Winter (${winterUsersCount})` },
                         { id: 'suspended', label: `Suspended (${suspendedUsersCount})` },
                       ] as const
                     ).map((tab) => (
@@ -2307,7 +2354,7 @@ export function AdminPage({
 
                 <p className="text-xs font-mono text-[#94A3B8] tabular-nums">
                   Total Registered: <span className="text-white font-bold">{displayedTotalUsers}</span> · Showing{' '}
-                  {filteredUsers.length} · Day 1 Blessed: <span className="text-[#F6D365] font-bold">{day1UsersCount}</span>
+                  {filteredUsers.length} · Day 1 Blessed: <span className="text-[#F6D365] font-bold">{day1UsersCount}</span> · Winter: <span className="text-[#F9A8D4] font-bold">{winterUsersCount}</span>
                 </p>
               </div>
 
@@ -2335,6 +2382,7 @@ export function AdminPage({
                     const confirmingDelete = confirmDeleteUserId === userItem.id;
                     const togglingSuspend = togglingSuspendId === userItem.id;
                     const togglingDay1 = togglingDay1Id === userItem.id;
+                    const togglingWinter = togglingWinterId === userItem.id;
 
                     return (
                       <div key={userItem.id} className="p-5 space-y-4">
@@ -2346,6 +2394,12 @@ export function AdminPage({
                               </span>
                               {userItem.verified && <VerifiedBadge />}
                               {userItem.day1Blessed && <Day1Badge size="sm" showLabel />}
+                              {userItem.winterBlessed && (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[#FBCFE8]">
+                                  <Snowflake className="w-3 h-3 text-[#F9A8D4]" aria-hidden="true" />
+                                  <span>Winter</span>
+                                </span>
+                              )}
                               <span className="font-mono text-xs text-[#FFF000]">
                                 @{userItem.username}
                               </span>
@@ -2384,6 +2438,31 @@ export function AdminPage({
                                   : userItem.day1Blessed
                                     ? 'Day 1 Blessed'
                                     : 'Bless Day 1'}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={togglingWinter}
+                              onClick={() => void handleQuickToggleWinter(userItem)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 ${
+                                userItem.winterBlessed
+                                  ? 'border border-[#F9A8D4]/75 bg-[#2A1332] text-[#FBCFE8]'
+                                  : 'glass-control text-[#F9A8D4] hover:!border-[#F9A8D4]/60'
+                              }`}
+                              title={
+                                userItem.winterBlessed
+                                  ? 'Revoke private Winter theme from this account'
+                                  : 'Grant & enable the private Winter theme on this account'
+                              }
+                            >
+                              <Snowflake className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>
+                                {togglingWinter
+                                  ? 'Saving...'
+                                  : userItem.winterBlessed
+                                    ? 'Winter ON'
+                                    : 'Bless Winter'}
                               </span>
                             </button>
 
@@ -2523,6 +2602,19 @@ export function AdminPage({
                                   <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#F6D365]">
                                     <span>Day 1 Blessed Theme</span>
                                     <Day1Badge size="sm" />
+                                  </span>
+                                </label>
+
+                                <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                                  <input
+                                    type="checkbox"
+                                    checked={editWinterBlessed}
+                                    onChange={(e) => setEditWinterBlessed(e.target.checked)}
+                                    className="w-4 h-4 accent-[#F9A8D4] rounded cursor-pointer"
+                                  />
+                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#FBCFE8]">
+                                    <span>Winter Theme</span>
+                                    <Snowflake className="w-3.5 h-3.5 text-[#F9A8D4]" aria-hidden="true" />
                                   </span>
                                 </label>
 

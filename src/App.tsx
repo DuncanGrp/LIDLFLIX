@@ -19,6 +19,7 @@ import { DonateModal } from './components/DonateModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { JoinPartyModal } from './components/JoinPartyModal';
 import { Navbar, NavTab } from './components/Navbar';
+import { WinterThemeSnow } from './components/WinterThemeSnow';
 import { AccountProvider, useAccount } from './context/AccountContext';
 import { AdminProvider, useAdmin } from './context/AdminContext';
 import { MessagesProvider } from './context/MessagesContext';
@@ -419,6 +420,12 @@ function LidlflixRouterShell() {
     (user?.emailVerified && user?.day1Blessed && user?.activeTheme === 'day1') ||
       (isAdminAuthenticated && adminDay1Preview)
   );
+  const isWinterThemeActive = Boolean(
+    !isDay1ThemeActive &&
+      user?.emailVerified &&
+      user?.winterBlessed &&
+      user?.activeTheme === 'winter'
+  );
 
   useEffect(() => {
     const root = document.documentElement;
@@ -427,10 +434,16 @@ function LidlflixRouterShell() {
     } else {
       root.classList.remove('theme-day1');
     }
+    if (isWinterThemeActive) {
+      root.classList.add('theme-winter');
+    } else {
+      root.classList.remove('theme-winter');
+    }
     return () => {
       root.classList.remove('theme-day1');
+      root.classList.remove('theme-winter');
     };
-  }, [isDay1ThemeActive]);
+  }, [isDay1ThemeActive, isWinterThemeActive]);
 
   const showDay1BlessingModal = Boolean(
     user?.emailVerified &&
@@ -872,6 +885,9 @@ function LidlflixRouterShell() {
   return (
     <div className="min-h-screen relative text-[#F8FAFC] flex flex-col">
       <div className="apple-glass-backdrop" aria-hidden="true" />
+      {isWinterThemeActive &&
+        route.view !== 'watch' &&
+        route.view !== 'watch-custom' && <WinterThemeSnow />}
       <Navbar
         activeTab={activeNavTab}
         onNavigateTab={handleNavigateTab}

@@ -10,6 +10,7 @@ import {
   LogIn,
   Search,
   Shuffle,
+  Snowflake,
   Tv,
   User,
   Users,
@@ -57,6 +58,12 @@ export function Navbar({
   const { siteConfig } = useSiteConfig();
   const isDay1ThemeActive = Boolean(
     (user?.emailVerified && user?.day1Blessed && user?.activeTheme === 'day1') || adminDay1Preview
+  );
+  const isWinterThemeActive = Boolean(
+    !isDay1ThemeActive &&
+      user?.emailVerified &&
+      user?.winterBlessed &&
+      user?.activeTheme === 'winter'
   );
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -274,14 +281,20 @@ export function Navbar({
             <button
               type="button"
               onClick={() => openAccountModal(unreadCount > 0 ? 'messages' : 'profile')}
-              className="relative px-2.5 sm:px-3 py-2 rounded-lg glass-control hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className={`relative px-2.5 sm:px-3 py-2 rounded-lg glass-control hover:border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                isWinterThemeActive ? 'winter-avatar-halo hover:!border-[#FBCFE8]' : ''
+              }`}
               aria-label={
                 unreadCount > 0
                   ? `Account settings for ${user.displayName} (${unreadCount} unread message${unreadCount === 1 ? '' : 's'})`
                   : `Account settings for ${user.displayName}`
               }
             >
-              <User className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
+              {isWinterThemeActive ? (
+                <Snowflake className="w-3.5 h-3.5 text-[#F9A8D4] shrink-0" aria-hidden="true" />
+              ) : (
+                <User className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
+              )}
               <span className="hidden sm:inline max-w-[100px] truncate">{user.displayName}</span>
               {user.verified && <VerifiedBadge size="sm" />}
               {user.day1Blessed && <Day1Badge size="sm" />}

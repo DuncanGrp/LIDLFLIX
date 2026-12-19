@@ -118,7 +118,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'uid', 'username', 'displayName', 'photoUrl',
-          'verified', 'suspended', 'day1Blessed', 'activeTheme', 'day1BlessingSeen',
+          'verified', 'suspended', 'day1Blessed', 'winterBlessed', 'activeTheme', 'day1BlessingSeen',
           'watchlistCount', 'historyCount', 'createdAt', 'updatedAt'
         ])
         && data.uid == userId
@@ -130,7 +130,8 @@ service cloud.firestore {
         && data.verified is bool
         && (!('suspended' in data) || data.suspended is bool)
         && (!('day1Blessed' in data) || data.day1Blessed is bool)
-        && (!('activeTheme' in data) || data.activeTheme in ['default', 'day1'])
+        && (!('winterBlessed' in data) || data.winterBlessed is bool)
+        && (!('activeTheme' in data) || data.activeTheme in ['default', 'day1', 'winter'])
         && (!('day1BlessingSeen' in data) || data.day1BlessingSeen is bool)
         && data.watchlistCount is int
         && data.watchlistCount >= 0
@@ -822,6 +823,7 @@ service cloud.firestore {
         && incoming().verified == false
         && (!('suspended' in incoming()) || incoming().suspended == false)
         && (!('day1Blessed' in incoming()) || incoming().day1Blessed == false || isAdmin())
+        && (!('winterBlessed' in incoming()) || incoming().winterBlessed == false || isAdmin())
         && (!('activeTheme' in incoming()) || incoming().activeTheme == 'default' || isAdmin())
         && (!('day1BlessingSeen' in incoming()) || incoming().day1BlessingSeen == false || isAdmin())
         && incoming().createdAt == request.time;
@@ -837,10 +839,14 @@ service cloud.firestore {
             && incoming().verified == (('verified' in existing() && existing().verified is bool) ? existing().verified : false)
             && (('suspended' in incoming() && incoming().suspended is bool) ? incoming().suspended : false) == (('suspended' in existing() && existing().suspended is bool) ? existing().suspended : false)
             && (('day1Blessed' in incoming() && incoming().day1Blessed is bool) ? incoming().day1Blessed : false) == (('day1Blessed' in existing() && existing().day1Blessed is bool) ? existing().day1Blessed : false)
-            && (!('activeTheme' in incoming()) || incoming().activeTheme == 'default' || ('day1Blessed' in existing() && existing().day1Blessed == true))
+            && (('winterBlessed' in incoming() && incoming().winterBlessed is bool) ? incoming().winterBlessed : false) == (('winterBlessed' in existing() && existing().winterBlessed is bool) ? existing().winterBlessed : false)
+            && (!('activeTheme' in incoming())
+              || incoming().activeTheme == 'default'
+              || (incoming().activeTheme == 'day1' && 'day1Blessed' in existing() && existing().day1Blessed == true)
+              || (incoming().activeTheme == 'winter' && 'winterBlessed' in existing() && existing().winterBlessed == true))
             && incoming().diff(existing()).addedKeys().hasOnly([
               'uid', 'username', 'displayName', 'photoUrl',
-              'verified', 'suspended', 'day1Blessed', 'activeTheme', 'day1BlessingSeen',
+              'verified', 'suspended', 'day1Blessed', 'winterBlessed', 'activeTheme', 'day1BlessingSeen',
               'watchlistCount', 'historyCount', 'createdAt', 'updatedAt'
             ])
             && incoming().diff(existing()).changedKeys().hasOnly([

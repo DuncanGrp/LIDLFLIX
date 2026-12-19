@@ -246,8 +246,13 @@ export async function ensureAccountUserProfiles(
     const verified = Boolean(data.verified);
     const suspended = Boolean(data.suspended);
     const day1Blessed = Boolean(data.day1Blessed);
+    const winterBlessed = Boolean(data.winterBlessed);
     const activeTheme: AccountThemeId =
-      day1Blessed && data.activeTheme === 'day1' ? 'day1' : 'default';
+      winterBlessed && data.activeTheme === 'winter'
+        ? 'winter'
+        : day1Blessed && data.activeTheme === 'day1'
+          ? 'day1'
+          : 'default';
     const day1BlessingSeen = Boolean(data.day1BlessingSeen);
     const watchlistCount = clampInt(Number(data.watchlistCount), 0, 5000, 0);
     const historyCount = clampInt(Number(data.historyCount), 0, 5000, 0);
@@ -263,6 +268,7 @@ export async function ensureAccountUserProfiles(
       ...REQUIRED_USER_KEYS,
       'suspended',
       'day1Blessed',
+      'winterBlessed',
       'activeTheme',
       'day1BlessingSeen',
     ];
@@ -282,7 +288,11 @@ export async function ensureAccountUserProfiles(
       typeof data.verified === 'boolean' &&
       (!('suspended' in data) || typeof data.suspended === 'boolean') &&
       (!('day1Blessed' in data) || typeof data.day1Blessed === 'boolean') &&
-      (!('activeTheme' in data) || data.activeTheme === 'default' || data.activeTheme === 'day1') &&
+      (!('winterBlessed' in data) || typeof data.winterBlessed === 'boolean') &&
+      (!('activeTheme' in data) ||
+        data.activeTheme === 'default' ||
+        data.activeTheme === 'day1' ||
+        data.activeTheme === 'winter') &&
       (!('day1BlessingSeen' in data) || typeof data.day1BlessingSeen === 'boolean') &&
       typeof data.watchlistCount === 'number' &&
       Number.isInteger(data.watchlistCount) &&
@@ -300,6 +310,7 @@ export async function ensureAccountUserProfiles(
           verified,
           suspended,
           day1Blessed,
+          winterBlessed,
           activeTheme,
           day1BlessingSeen,
           watchlistCount,
@@ -339,6 +350,7 @@ export async function ensureAccountUserProfiles(
       verified,
       suspended,
       day1Blessed,
+      winterBlessed,
       activeTheme,
       day1BlessingSeen,
       emailVerified: true,
@@ -357,6 +369,7 @@ export async function ensureAccountUserProfiles(
     verified: false,
     suspended: false,
     day1Blessed: false,
+    winterBlessed: false,
     activeTheme: 'default',
     day1BlessingSeen: false,
     watchlistCount: 0,
@@ -391,6 +404,7 @@ export async function ensureAccountUserProfiles(
     verified: false,
     suspended: false,
     day1Blessed: false,
+    winterBlessed: false,
     activeTheme: 'default',
     day1BlessingSeen: false,
     emailVerified: true,
@@ -405,6 +419,7 @@ export async function fetchAccountProfileFromServer(uid: string): Promise<{
   verified?: boolean;
   suspended?: boolean;
   day1Blessed: boolean;
+  winterBlessed: boolean;
   activeTheme: AccountThemeId;
   day1BlessingSeen: boolean;
 } | null> {
@@ -423,8 +438,13 @@ export async function fetchAccountProfileFromServer(uid: string): Promise<{
 
   const data = snap.data() as Record<string, unknown>;
   const day1Blessed = Boolean(data.day1Blessed);
+  const winterBlessed = Boolean(data.winterBlessed);
   const activeTheme: AccountThemeId =
-    day1Blessed && data.activeTheme === 'day1' ? 'day1' : 'default';
+    winterBlessed && data.activeTheme === 'winter'
+      ? 'winter'
+      : day1Blessed && data.activeTheme === 'day1'
+        ? 'day1'
+        : 'default';
 
   return {
     displayName:
@@ -438,6 +458,7 @@ export async function fetchAccountProfileFromServer(uid: string): Promise<{
     verified: typeof data.verified === 'boolean' ? data.verified : undefined,
     suspended: typeof data.suspended === 'boolean' ? data.suspended : undefined,
     day1Blessed,
+    winterBlessed,
     activeTheme,
     day1BlessingSeen: Boolean(data.day1BlessingSeen),
   };
@@ -598,7 +619,8 @@ export async function updateFirebaseThemePreference(
     throw new Error('Please verify your email before updating theme preferences.');
   }
 
-  const nextTheme: AccountThemeId = activeTheme === 'day1' ? 'day1' : 'default';
+  const nextTheme: AccountThemeId =
+    activeTheme === 'day1' || activeTheme === 'winter' ? activeTheme : 'default';
   const payload: Record<string, unknown> = {
     activeTheme: nextTheme,
     updatedAt: serverTimestamp(),

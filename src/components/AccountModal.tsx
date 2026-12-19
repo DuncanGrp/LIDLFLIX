@@ -14,6 +14,7 @@ import {
   MessageSquare,
   RefreshCw,
   Sliders,
+  Snowflake,
   Sparkles,
   Subtitles,
   Trash2,
@@ -302,9 +303,12 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     setPersonalizeSaved(false);
   };
 
-  // Toggle Private Day 1 Theme Preference (blessed users only)
+  // Toggle Private Account Theme Preference (blessed themes only)
   const handleSelectTheme = async (nextTheme: AccountThemeId) => {
-    if (!user.day1Blessed || savingTheme) return;
+    if (savingTheme) return;
+    if (nextTheme === 'day1' && !user.day1Blessed) return;
+    if (nextTheme === 'winter' && !user.winterBlessed) return;
+    if (!user.day1Blessed && !user.winterBlessed) return;
     if (!user.emailVerified) {
       setThemeError('Verify your email first to sync your theme across devices.');
       return;
@@ -317,9 +321,11 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
       await updateThemePreference(nextTheme);
       setThemeSaved(true);
       showToast(
-        nextTheme === 'day1'
-          ? 'Day 1 Celestial theme activated and synced to your account.'
-          : 'Switched back to Classic theme and synced to your account.'
+        nextTheme === 'winter'
+          ? 'Winter theme activated and synced to your account.'
+          : nextTheme === 'day1'
+            ? 'Day 1 Celestial theme activated and synced to your account.'
+            : 'Switched back to Classic theme and synced to your account.'
       );
     } catch (err) {
       let message = 'Unable to save theme right now. Please try again.';
@@ -948,28 +954,62 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
         {/* ============================================================== */}
         {activeTab === 'personalize' && (
           <form onSubmit={handleSavePersonalization} className="space-y-6">
-            {/* Exclusive Day 1 Theme Switcher — strictly visible only to blessed accounts */}
-            {user.day1Blessed && (
-              <div className="space-y-3 rounded-2xl glass-control p-4 border border-[#F6D365]/30">
+            {/* Exclusive Blessed Theme Switcher — strictly visible only to accounts blessed by Admin */}
+            {(user.day1Blessed || user.winterBlessed) && (
+              <div
+                className={`space-y-3 rounded-2xl glass-control p-4 border ${
+                  user.winterBlessed && user.activeTheme === 'winter'
+                    ? 'border-[#F9A8D4]/45'
+                    : user.day1Blessed && user.activeTheme === 'day1'
+                      ? 'border-[#F6D365]/35'
+                      : 'border-white/10'
+                }`}
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F6D365] uppercase tracking-wider font-mono">
-                    <Day1Badge size="sm" />
-                    <span>Day 1 Private Sanctuary Theme</span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider font-mono ${
+                      user.winterBlessed && user.activeTheme === 'winter'
+                        ? 'text-[#FBCFE8]'
+                        : user.day1Blessed
+                          ? 'text-[#F6D365]'
+                          : 'text-[#FBCFE8]'
+                    }`}
+                  >
+                    {user.winterBlessed && user.activeTheme === 'winter' ? (
+                      <Snowflake className="w-3.5 h-3.5 text-[#F9A8D4]" aria-hidden="true" />
+                    ) : user.day1Blessed ? (
+                      <Day1Badge size="sm" />
+                    ) : (
+                      <Snowflake className="w-3.5 h-3.5 text-[#F9A8D4]" aria-hidden="true" />
+                    )}
+                    <span>
+                      {user.day1Blessed && user.winterBlessed
+                        ? 'Private Themes'
+                        : user.winterBlessed
+                          ? 'Winter Private Theme'
+                          : 'Day 1 Private Sanctuary Theme'}
+                    </span>
                   </span>
                   <span className="text-[11px] font-mono text-[#CBD5E1]">
                     {savingTheme
                       ? 'Saving...'
-                      : user.activeTheme === 'day1'
-                        ? 'Day 1 Active'
-                        : 'Classic Active'}
+                      : user.winterBlessed && user.activeTheme === 'winter'
+                        ? 'Winter Active'
+                        : user.day1Blessed && user.activeTheme === 'day1'
+                          ? 'Day 1 Active'
+                          : 'Classic Active'}
                   </span>
                 </div>
 
                 <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                  Your account has been blessed with our private Day 1 theme. Switch between Classic and Celestial Gold anytime — your choice syncs automatically across every laptop and phone.
+                  Your account has been granted exclusive theme access. Switch anytime — your choice syncs automatically across every laptop and phone.
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div
+                  className={`grid grid-cols-1 gap-2.5 ${
+                    user.day1Blessed && user.winterBlessed ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+                  }`}
+                >
                   <button
                     type="button"
                     disabled={savingTheme || !user.emailVerified}
@@ -990,38 +1030,74 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                       <span className="w-4 h-4 rounded-md bg-[#05070E] border border-white/20" />
                       <span className="w-4 h-4 rounded-md bg-[#0050AA]" />
                       <span className="w-4 h-4 rounded-md bg-[#FFF000]" />
-                      <span className="text-[11px] text-[#94A3B8] ml-1">Midnight Cobalt</span>
+                      <span className="text-[11px] text-[#94A3B8] ml-1">Cobalt</span>
                     </div>
                   </button>
 
-                  <button
-                    type="button"
-                    disabled={savingTheme || !user.emailVerified}
-                    onClick={() => void handleSelectTheme('day1')}
-                    className={`p-3 rounded-xl text-left border transition-all cursor-pointer disabled:opacity-60 space-y-2 ${
-                      user.activeTheme === 'day1'
-                        ? 'border-[#F6D365] bg-[#1A140B] text-white shadow-[0_0_24px_-8px_rgba(246,201,69,0.5)]'
-                        : 'glass-control border-white/10 text-[#CBD5E1] hover:border-[#F6D365]/40 hover:text-white'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#F6D365]">Day 1 Celestial</span>
-                      {user.activeTheme === 'day1' && (
-                        <Check className="w-3.5 h-3.5 text-[#F6D365] shrink-0" />
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-4 h-4 rounded-md bg-[#050408] border border-[#F6D365]/45" />
-                      <span
-                        className="w-4 h-4 rounded-md"
-                        style={{
-                          background: 'linear-gradient(180deg, #fef08a 0%, #d99b26 100%)',
-                        }}
-                      />
-                      <span className="w-4 h-4 rounded-md bg-[#6C460E]" />
-                      <span className="text-[11px] text-[#C4B89B] ml-1">Celestial Obsidian</span>
-                    </div>
-                  </button>
+                  {user.winterBlessed && (
+                    <button
+                      type="button"
+                      disabled={savingTheme || !user.emailVerified}
+                      onClick={() => void handleSelectTheme('winter')}
+                      className={`p-3 rounded-xl text-left border transition-all cursor-pointer disabled:opacity-60 space-y-2 ${
+                        user.activeTheme === 'winter'
+                          ? 'border-[#F9A8D4] bg-[#26122E] text-white shadow-[0_0_24px_-8px_rgba(249,168,212,0.58)]'
+                          : 'glass-control border-white/10 text-[#CBD5E1] hover:border-[#F9A8D4]/50 hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-[#FBCFE8]">
+                          <Snowflake className="w-3 h-3 text-[#F9A8D4]" aria-hidden="true" />
+                          <span>Winter</span>
+                        </span>
+                        {user.activeTheme === 'winter' && (
+                          <Check className="w-3.5 h-3.5 text-[#F9A8D4] shrink-0" />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-4 h-4 rounded-md bg-[#0E0816] border border-[#F9A8D4]/50" />
+                        <span
+                          className="w-4 h-4 rounded-md"
+                          style={{
+                            background: 'linear-gradient(135deg, #fce7f3 0%, #f472b6 100%)',
+                          }}
+                        />
+                        <span className="w-4 h-4 rounded-md bg-[#BAE6FD]" />
+                        <span className="text-[11px] text-[#F5D0FE] ml-1">Rose Pearl</span>
+                      </div>
+                    </button>
+                  )}
+
+                  {user.day1Blessed && (
+                    <button
+                      type="button"
+                      disabled={savingTheme || !user.emailVerified}
+                      onClick={() => void handleSelectTheme('day1')}
+                      className={`p-3 rounded-xl text-left border transition-all cursor-pointer disabled:opacity-60 space-y-2 ${
+                        user.activeTheme === 'day1'
+                          ? 'border-[#F6D365] bg-[#1A140B] text-white shadow-[0_0_24px_-8px_rgba(246,201,69,0.5)]'
+                          : 'glass-control border-white/10 text-[#CBD5E1] hover:border-[#F6D365]/40 hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#F6D365]">Day 1</span>
+                        {user.activeTheme === 'day1' && (
+                          <Check className="w-3.5 h-3.5 text-[#F6D365] shrink-0" />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-4 h-4 rounded-md bg-[#050408] border border-[#F6D365]/45" />
+                        <span
+                          className="w-4 h-4 rounded-md"
+                          style={{
+                            background: 'linear-gradient(180deg, #fef08a 0%, #d99b26 100%)',
+                          }}
+                        />
+                        <span className="w-4 h-4 rounded-md bg-[#6C460E]" />
+                        <span className="text-[11px] text-[#C4B89B] ml-1">Obsidian</span>
+                      </div>
+                    </button>
+                  )}
                 </div>
 
                 {!user.emailVerified && (

@@ -453,6 +453,7 @@ export async function fetchAdminUsersFromFirestore(): Promise<AdminUserSummary[]
         verified: Boolean(data.verified),
         suspended: Boolean(data.suspended),
         day1Blessed: Boolean(data.day1Blessed),
+        winterBlessed: Boolean(data.winterBlessed),
         watchlistCount: clampInt(data.watchlistCount, 0, 5000, 0),
         historyCount: clampInt(data.historyCount, 0, 5000, 0),
         createdAtMs: toMillis(data.createdAt),
@@ -469,6 +470,7 @@ export async function updateAdminUserInFirestore(
     verified?: boolean;
     suspended?: boolean;
     day1Blessed?: boolean;
+    winterBlessed?: boolean;
   }
 ): Promise<{
   id: string;
@@ -477,6 +479,7 @@ export async function updateAdminUserInFirestore(
   verified: boolean;
   suspended: boolean;
   day1Blessed: boolean;
+  winterBlessed: boolean;
 }> {
   const userRef = doc(db, 'users', uid);
   const publicRef = doc(db, 'publicProfiles', uid);
@@ -507,8 +510,17 @@ export async function updateAdminUserInFirestore(
     input.day1Blessed !== undefined
       ? Boolean(input.day1Blessed)
       : Boolean(currentData.day1Blessed);
+  const prevWinterBlessed = Boolean(currentData.winterBlessed);
+  const nextWinterBlessed =
+    input.winterBlessed !== undefined ? Boolean(input.winterBlessed) : prevWinterBlessed;
   const nextActiveTheme =
-    nextDay1Blessed && currentData.activeTheme === 'day1' ? 'day1' : 'default';
+    input.winterBlessed === true && !prevWinterBlessed
+      ? 'winter'
+      : nextWinterBlessed && currentData.activeTheme === 'winter'
+        ? 'winter'
+        : nextDay1Blessed && currentData.activeTheme === 'day1'
+          ? 'day1'
+          : 'default';
   const nextBlessingSeen = Boolean(currentData.day1BlessingSeen);
   const safePhotoUrl = sanitizeAvatarUrl(
     typeof currentData.photoUrl === 'string' ? currentData.photoUrl : ''
@@ -530,6 +542,7 @@ export async function updateAdminUserInFirestore(
     verified: nextVerified,
     suspended: nextSuspended,
     day1Blessed: nextDay1Blessed,
+    winterBlessed: nextWinterBlessed,
     activeTheme: nextActiveTheme,
     day1BlessingSeen: nextBlessingSeen,
     watchlistCount: safeWatchlistCount,
@@ -560,6 +573,7 @@ export async function updateAdminUserInFirestore(
     verified: nextVerified,
     suspended: nextSuspended,
     day1Blessed: nextDay1Blessed,
+    winterBlessed: nextWinterBlessed,
   };
 }
 

@@ -181,8 +181,13 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         const nextSuspended =
           typeof data.suspended === 'boolean' ? data.suspended : prev.suspended;
         const nextDay1Blessed = Boolean(data.day1Blessed);
+        const nextWinterBlessed = Boolean(data.winterBlessed);
         const nextActiveTheme: AccountThemeId =
-          nextDay1Blessed && data.activeTheme === 'day1' ? 'day1' : 'default';
+          nextWinterBlessed && data.activeTheme === 'winter'
+            ? 'winter'
+            : nextDay1Blessed && data.activeTheme === 'day1'
+              ? 'day1'
+              : 'default';
         const nextBlessingSeen = Boolean(data.day1BlessingSeen);
 
         if (
@@ -191,6 +196,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
           nextVerified === prev.verified &&
           nextSuspended === prev.suspended &&
           nextDay1Blessed === Boolean(prev.day1Blessed) &&
+          nextWinterBlessed === Boolean(prev.winterBlessed) &&
           nextActiveTheme === (prev.activeTheme || 'default') &&
           nextBlessingSeen === Boolean(prev.day1BlessingSeen)
         ) {
@@ -204,6 +210,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
           verified: nextVerified,
           suspended: nextSuspended,
           day1Blessed: nextDay1Blessed,
+          winterBlessed: nextWinterBlessed,
           activeTheme: nextActiveTheme,
           day1BlessingSeen: nextBlessingSeen,
           updatedAtMs: Date.now(),
@@ -434,6 +441,9 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       }
       if (!user.day1Blessed && theme === 'day1') {
         throw new Error('Day 1 theme is reserved for blessed accounts.');
+      }
+      if (!user.winterBlessed && theme === 'winter') {
+        throw new Error('Winter theme is reserved for accounts blessed by Admin.');
       }
       const res = await updateFirebaseThemePreference(user.uid, theme, options);
       setUser((prev) =>

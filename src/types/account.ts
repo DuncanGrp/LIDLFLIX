@@ -6,7 +6,7 @@ export interface UserPreferences {
   defaultSubtitles: string;
 }
 
-export type AccountThemeId = 'default' | 'day1';
+export type AccountThemeId = 'default' | 'day1' | 'winter';
 
 export interface AccountUser {
   id: string;
@@ -19,6 +19,7 @@ export interface AccountUser {
   verified: boolean;
   suspended?: boolean;
   day1Blessed?: boolean;
+  winterBlessed?: boolean;
   activeTheme?: AccountThemeId;
   day1BlessingSeen?: boolean;
   emailVerified: boolean;

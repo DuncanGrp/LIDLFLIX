@@ -46,6 +46,7 @@ export interface AdminUserSummary {
   verified: boolean;
   suspended: boolean;
   day1Blessed?: boolean;
+  winterBlessed?: boolean;
   watchlistCount: number;
   historyCount: number;
   createdAtMs: number;

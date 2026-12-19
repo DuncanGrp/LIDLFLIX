@@ -35,9 +35,12 @@
         "day1Blessed": {
           "type": "boolean"
         },
+        "winterBlessed": {
+          "type": "boolean"
+        },
         "activeTheme": {
           "type": "string",
-          "enum": ["default", "day1"]
+          "enum": ["default", "day1", "winter"]
         },
         "day1BlessingSeen": {
           "type": "boolean"
