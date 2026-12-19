@@ -162,7 +162,8 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     setRedeemKeySuccess('');
 
     // Personalization initialization
-    const currentAvatar = activeProfile?.avatarUrl || user.photoUrl || '';
+    const isMainActive = !activeProfile || activeProfile.isMain || activeProfile.id === 'profile_main';
+    const currentAvatar = activeProfile?.avatarUrl || (isMainActive ? user.photoUrl : '') || '';
     setAvatarUrlDraft(currentAvatar);
     setUrlInput(currentAvatar.startsWith('https://') ? currentAvatar : '');
 
@@ -303,27 +304,21 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
         defaultSubtitles,
       };
 
-      // 1. Update ProfileContext (immediate local & active profile reflection)
+      // 1. Update ProfileContext (immediate local + Firestore family profile sync)
       if (activeProfile) {
         updateProfile(activeProfile.id, {
-          avatarUrl: avatarUrlDraft || undefined,
+          avatarUrl: avatarUrlDraft,
           preferences: updatedPrefs,
         });
       }
 
-      // 2. Only sync to Firestore photoUrl when editing the main account profile
+      // 2. Sync to Firestore account photoUrl when editing the main account profile
       const isEditingMain = !activeProfile || activeProfile.isMain || activeProfile.id === 'profile_main';
-      if (isEditingMain && avatarUrlDraft.startsWith('https://')) {
+      if (isEditingMain) {
         try {
           await updatePhotoUrl(avatarUrlDraft);
         } catch {
-          // Local save remains successful
-        }
-      } else if (isEditingMain && !avatarUrlDraft) {
-        try {
-          await updatePhotoUrl('');
-        } catch {
-          // Ignore
+          // Profile document sync continues independently
         }
       }
 
@@ -442,7 +437,13 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
           <div className="flex items-center gap-3.5 min-w-0">
             <ProfileAvatar
               profile={activeProfile}
-              avatarUrl={avatarUrlDraft || activeProfile?.avatarUrl || user.photoUrl}
+              avatarUrl={
+                avatarUrlDraft ||
+                activeProfile?.avatarUrl ||
+                (!activeProfile || activeProfile.isMain || activeProfile.id === 'profile_main'
+                  ? user.photoUrl
+                  : undefined)
+              }
               size="lg"
               className="ring-2 ring-[#FFF000]/60 ring-offset-2 ring-offset-[#07090F]"
             />

@@ -14,6 +14,8 @@ import {
   reloadCurrentUserAndEnsureProfiles,
   requestPasswordReset,
   resendVerificationForCurrentUser,
+  sanitizeAvatarUrl,
+  sanitizeDisplayName,
   updateFirebaseDisplayName,
   updateFirebasePhotoUrl,
 } from '../services/firebaseAccount';
@@ -142,6 +144,58 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       },
       () => {
         setAccessChecking(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [user?.emailVerified, user?.uid]);
+
+  useEffect(() => {
+    const uid = user?.uid;
+    const isVerified = Boolean(user?.emailVerified);
+    if (!uid || !isVerified) return;
+
+    const unsubscribe = onSnapshot(
+      doc(db, 'users', uid),
+      (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data() as Record<string, unknown>;
+        setUser((prev) => {
+          if (!prev || prev.uid !== uid) return prev;
+          const nextDisplayName =
+            typeof data.displayName === 'string' && data.displayName.trim()
+              ? sanitizeDisplayName(data.displayName, prev.displayName)
+              : prev.displayName;
+          const nextPhotoUrl =
+            typeof data.photoUrl === 'string'
+              ? sanitizeAvatarUrl(data.photoUrl) || undefined
+              : prev.photoUrl;
+          const nextVerified =
+            typeof data.verified === 'boolean' ? data.verified : prev.verified;
+          const nextSuspended =
+            typeof data.suspended === 'boolean' ? data.suspended : prev.suspended;
+
+          if (
+            nextDisplayName === prev.displayName &&
+            nextPhotoUrl === prev.photoUrl &&
+            nextVerified === prev.verified &&
+            nextSuspended === prev.suspended
+          ) {
+            return prev;
+          }
+
+          return {
+            ...prev,
+            displayName: nextDisplayName,
+            photoUrl: nextPhotoUrl,
+            verified: nextVerified,
+            suspended: nextSuspended,
+            updatedAtMs: Date.now(),
+          };
+        });
+      },
+      () => {
+        // Non-fatal: keep cached session profile if listener encounters a transient error
       }
     );
 

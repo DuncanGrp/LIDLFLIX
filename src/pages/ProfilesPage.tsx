@@ -19,6 +19,7 @@ import {
   PROFILE_ICONS,
   useProfile,
 } from '../context/ProfileContext';
+import { useAccount } from '../context/AccountContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { isValidImageUrl, processAvatarFile } from '../utils/avatarUtils';
 
@@ -28,6 +29,7 @@ interface ProfilesPageProps {
 }
 
 export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageProps) {
+  const { user, updatePhotoUrl } = useAccount();
   const { profiles, activeProfile, canAddProfile, setActiveProfile, addProfile, updateProfile, deleteProfile } =
     useProfile();
   const { siteConfig } = useSiteConfig();
@@ -122,11 +124,8 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
     }
 
     if (isCreating) {
-      const created = addProfile(trimmed, formColor, formIcon);
+      const created = addProfile(trimmed, formColor, formIcon, cleanAvatarUrl || undefined);
       if (created) {
-        if (cleanAvatarUrl) {
-          updateProfile(created.id, { avatarUrl: cleanAvatarUrl });
-        }
         handleCloseModal();
       } else {
         setFormError(`Maximum limit of ${MAX_FAMILY_PROFILES} family profiles reached.`);
@@ -136,8 +135,11 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
         name: trimmed,
         avatarColor: formColor,
         avatarIcon: formIcon,
-        avatarUrl: cleanAvatarUrl || undefined,
+        avatarUrl: cleanAvatarUrl || '',
       });
+      if ((editingProfile.isMain || editingProfile.id === 'profile_main') && user?.emailVerified) {
+        void updatePhotoUrl(cleanAvatarUrl).catch(() => undefined);
+      }
       handleCloseModal();
     }
   };

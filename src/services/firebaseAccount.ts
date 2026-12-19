@@ -112,9 +112,22 @@ function clampInt(val: number | undefined, min: number, max: number, fallback = 
   return Math.round(clampNum(val, min, max, fallback));
 }
 
+const AVATAR_DATA_URL_REGEX = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+
+export function sanitizeAvatarUrl(url: string | null | undefined): string {
+  const trimmed = (url || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('https://')) {
+    return trimmed.slice(0, 500);
+  }
+  if (trimmed.length <= 120_000 && AVATAR_DATA_URL_REGEX.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
+}
+
 function sanitizePhotoUrl(url: string | null | undefined): string {
-  const trimmed = clampStr(url, 500);
-  return trimmed.startsWith('https://') ? trimmed : '';
+  return sanitizeAvatarUrl(url);
 }
 
 export function mapFirebaseAuthError(err: unknown): string {
@@ -252,8 +265,9 @@ export async function ensureAccountUserProfiles(
       data.displayName.length >= 1 &&
       data.displayName.length <= 40 &&
       typeof data.photoUrl === 'string' &&
-      data.photoUrl.length <= 500 &&
-      (data.photoUrl === '' || data.photoUrl.startsWith('https://')) &&
+      (data.photoUrl === '' ||
+        (data.photoUrl.length <= 500 && data.photoUrl.startsWith('https://')) ||
+        (data.photoUrl.length <= 120_000 && AVATAR_DATA_URL_REGEX.test(data.photoUrl))) &&
       typeof data.verified === 'boolean' &&
       (!('suspended' in data) || typeof data.suspended === 'boolean') &&
       typeof data.watchlistCount === 'number' &&
@@ -476,11 +490,13 @@ export async function updateFirebasePhotoUrl(
     throw new Error('Please sign in first.');
   }
 
-  const clean = sanitizePhotoUrl(photoUrl);
-  try {
-    await updateProfile(current, { photoURL: clean || null });
-  } catch {
-    // Continue to Firestore update
+  const clean = sanitizeAvatarUrl(photoUrl);
+  if (clean === '' || clean.startsWith('https://')) {
+    try {
+      await updateProfile(current, { photoURL: clean || null });
+    } catch {
+      // Continue to Firestore update
+    }
   }
 
   if (current.emailVerified) {
@@ -830,6 +846,34 @@ function sanitizeFavoriteGenres(raw: unknown): number[] {
   return out;
 }
 
+export function mapFamilyProfileDoc(
+  docId: string,
+  data: Record<string, unknown>
+): SyncableFamilyProfile {
+  const id = typeof data.id === 'string' && data.id ? data.id : docId;
+  const isMain = id === 'profile_main' || Boolean(data.isMain);
+  const avatarUrl = sanitizeAvatarUrl(typeof data.avatarUrl === 'string' ? data.avatarUrl : '') || undefined;
+  return {
+    id,
+    name: clampStr(typeof data.name === 'string' ? data.name : '', 24) || (isMain ? 'Main' : 'Viewer'),
+    avatarColor: sanitizeProfileHexColor(typeof data.avatarColor === 'string' ? data.avatarColor : undefined),
+    avatarIcon: clampStr(typeof data.avatarIcon === 'string' ? data.avatarIcon : '', 24) || 'smile',
+    avatarUrl,
+    preferences: {
+      favoriteGenres: sanitizeFavoriteGenres(data.favoriteGenres),
+      autoplayNextEpisode:
+        typeof data.autoplayNextEpisode === 'boolean' ? data.autoplayNextEpisode : true,
+      defaultSubtitles:
+        clampStr(typeof data.defaultSubtitles === 'string' ? data.defaultSubtitles : '', 20) || 'off',
+    },
+    isMain,
+    createdAt:
+      typeof data.createdAtMs === 'number' && Number.isFinite(data.createdAtMs)
+        ? Math.round(data.createdAtMs)
+        : Date.now(),
+  };
+}
+
 export async function fetchFamilyProfilesFromFirestore(
   uid: string
 ): Promise<SyncableFamilyProfile[]> {
@@ -844,34 +888,7 @@ export async function fetchFamilyProfilesFromFirestore(
   }
 
   return snap.docs
-    .map((d): SyncableFamilyProfile => {
-      const data = d.data() as Record<string, unknown>;
-      const id = typeof data.id === 'string' && data.id ? data.id : d.id;
-      const isMain = id === 'profile_main' || Boolean(data.isMain);
-      const avatarUrl =
-        typeof data.avatarUrl === 'string' && data.avatarUrl.startsWith('https://')
-          ? data.avatarUrl.slice(0, 500)
-          : undefined;
-      return {
-        id,
-        name: clampStr(typeof data.name === 'string' ? data.name : '', 24) || (isMain ? 'Main' : 'Viewer'),
-        avatarColor: sanitizeProfileHexColor(typeof data.avatarColor === 'string' ? data.avatarColor : undefined),
-        avatarIcon: clampStr(typeof data.avatarIcon === 'string' ? data.avatarIcon : '', 24) || 'smile',
-        avatarUrl,
-        preferences: {
-          favoriteGenres: sanitizeFavoriteGenres(data.favoriteGenres),
-          autoplayNextEpisode:
-            typeof data.autoplayNextEpisode === 'boolean' ? data.autoplayNextEpisode : true,
-          defaultSubtitles:
-            clampStr(typeof data.defaultSubtitles === 'string' ? data.defaultSubtitles : '', 20) || 'off',
-        },
-        isMain,
-        createdAt:
-          typeof data.createdAtMs === 'number' && Number.isFinite(data.createdAtMs)
-            ? Math.round(data.createdAtMs)
-            : Date.now(),
-      };
-    })
+    .map((d) => mapFamilyProfileDoc(d.id, d.data() as Record<string, unknown>))
     .sort((a, b) => {
       if (a.isMain && !b.isMain) return -1;
       if (!a.isMain && b.isMain) return 1;
@@ -890,11 +907,7 @@ export async function saveFamilyProfileToFirestore(
     typeof profile.createdAt === 'number' && Number.isFinite(profile.createdAt) && profile.createdAt >= 0
       ? Math.min(4102444800000, Math.round(profile.createdAt))
       : Date.now();
-  // Never store base64 data: URLs in Firestore (rules require https:// or '')
-  const cloudAvatarUrl =
-    typeof profile.avatarUrl === 'string' && profile.avatarUrl.startsWith('https://')
-      ? profile.avatarUrl.slice(0, 500)
-      : '';
+  const cloudAvatarUrl = sanitizeAvatarUrl(profile.avatarUrl);
 
   try {
     await setDoc(doc(db, 'users', uid, 'profiles', safeId), {

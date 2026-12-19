@@ -24,7 +24,7 @@
         },
         "photoUrl": {
           "type": "string",
-          "maxLength": 500
+          "maxLength": 120000
         },
         "verified": {
           "type": "boolean"
@@ -768,7 +768,7 @@
         "name": { "type": "string", "minLength": 1, "maxLength": 24 },
         "avatarColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
         "avatarIcon": { "type": "string", "minLength": 1, "maxLength": 24 },
-        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "avatarUrl": { "type": "string", "maxLength": 120000 },
         "favoriteGenres": { "type": "array", "maxItems": 20, "items": { "type": "number" } },
         "autoplayNextEpisode": { "type": "boolean" },
         "defaultSubtitles": { "type": "string", "maxLength": 20 },
