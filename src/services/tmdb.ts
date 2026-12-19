@@ -272,6 +272,7 @@ export interface DiscoverCatalogOptions {
   genreIds?: number[];
   sortBy?: string;
   page?: number;
+  pageSize?: number;
   minRating?: number;
   minVotes?: number;
   yearFrom?: number;
@@ -345,42 +346,95 @@ export async function discoverByGenre(
   mediaType: MediaKind,
   genreId?: number | null,
   sortBy = 'popularity.desc',
-  page = 1
+  page = 1,
+  pageSize = 20
 ): Promise<TmdbPaginatedResponse<TmdbMediaSummary>> {
   return discoverCatalog(mediaType, {
     genreIds: genreId ? [genreId] : undefined,
     sortBy,
     page,
+    pageSize,
   });
 }
 
-export async function discoverCatalog(
-  mediaType: MediaKind,
-  options: DiscoverCatalogOptions = {}
-): Promise<TmdbPaginatedResponse<TmdbMediaSummary>> {
-  if (mediaType === 'movie' && options.genreIds && options.genreIds.includes(HARRY_POTTER_GENRE_ID)) {
-    const hpIds = [671, 672, 673, 674, 675, 767, 12444, 12445];
-    const results = await Promise.all(
-      hpIds.map(async (id) => {
-        try {
-          return await apiGet<TmdbMediaSummary>(`/api/tmdb/movie/${id}`);
-        } catch {
-          return null;
-        }
-      })
-    );
-    const valid = results.filter((r): r is TmdbMediaSummary => r !== null);
-    return {
-      page: 1,
-      results: valid,
-      total_pages: 1,
-      total_results: valid.length,
-    };
+async function batchPaginatedResponse<T extends { id: number }>(
+  fetchUpstreamPage: (upstreamPage: number) => Promise<TmdbPaginatedResponse<T>>,
+  uiPage: number,
+  pageSize: number
+): Promise<TmdbPaginatedResponse<T>> {
+  const safeUiPage = Math.max(1, uiPage || 1);
+  if (pageSize <= 20) {
+    return fetchUpstreamPage(safeUiPage);
   }
 
+  const upstreamSize = 20;
+  const startIdx = (safeUiPage - 1) * pageSize;
+  const endIdx = startIdx + pageSize;
+  const firstUpstreamPage = Math.min(500, Math.floor(startIdx / upstreamSize) + 1);
+  const lastUpstreamPage = Math.min(500, Math.floor((endIdx - 1) / upstreamSize) + 1);
+  const offsetInFirst = startIdx % upstreamSize;
+
+  const firstRes = await fetchUpstreamPage(firstUpstreamPage);
+  const maxUpstreamPages = Math.min(500, Math.max(1, firstRes.total_pages || 1));
+
+  const seenIds = new Set<number>();
+  const collected: T[] = [];
+  const appendItems = (items: T[] = [], startSlice = 0) => {
+    for (const item of items.slice(startSlice)) {
+      if (seenIds.has(item.id)) continue;
+      seenIds.add(item.id);
+      collected.push(item);
+      if (collected.length >= pageSize) break;
+    }
+  };
+
+  appendItems(firstRes.results, offsetInFirst);
+
+  if (collected.length < pageSize && lastUpstreamPage > firstUpstreamPage && lastUpstreamPage <= maxUpstreamPages) {
+    const pagesToFetch: number[] = [];
+    for (let p = firstUpstreamPage + 1; p <= lastUpstreamPage; p += 1) {
+      pagesToFetch.push(p);
+    }
+    const extraResults = await Promise.all(
+      pagesToFetch.map((p) => fetchUpstreamPage(p).catch(() => null))
+    );
+    for (const pageData of extraResults) {
+      if (pageData) appendItems(pageData.results, 0);
+      if (collected.length >= pageSize) break;
+    }
+  }
+
+  // Backfill one more upstream page if server-side filters removed items
+  const nextBackfillPage = lastUpstreamPage + 1;
+  if (collected.length < pageSize && nextBackfillPage <= maxUpstreamPages) {
+    const backfill = await fetchUpstreamPage(nextBackfillPage).catch(() => null);
+    if (backfill) {
+      appendItems(backfill.results, 0);
+    }
+  }
+
+  const maxReachable = Math.min(
+    firstRes.total_results || maxUpstreamPages * upstreamSize,
+    maxUpstreamPages * upstreamSize
+  );
+  const totalPages = Math.max(1, Math.ceil(maxReachable / pageSize));
+
+  return {
+    page: safeUiPage,
+    results: collected.slice(0, pageSize),
+    total_pages: totalPages,
+    total_results: firstRes.total_results || collected.length,
+  };
+}
+
+async function fetchDiscoverUpstreamPage(
+  mediaType: MediaKind,
+  options: DiscoverCatalogOptions,
+  upstreamPage: number
+): Promise<TmdbPaginatedResponse<TmdbMediaSummary>> {
   const params = new URLSearchParams({
     sort_by: options.sortBy || 'popularity.desc',
-    page: String(options.page || 1),
+    page: String(upstreamPage),
   });
   let isAnime = false;
   let isNonAnimeAnimation = false;
@@ -469,7 +523,7 @@ export async function discoverCatalog(
       return genreFallback;
     }
     const queryTerm = wantsHorror ? 'horror' : 'thriller';
-    return searchTvShows(queryTerm, options.page || 1);
+    return searchTvShows(queryTerm, upstreamPage);
   }
   if (isNonAnimeAnimation && Array.isArray(response.results)) {
     return {
@@ -480,25 +534,72 @@ export async function discoverCatalog(
   return response;
 }
 
+export async function discoverCatalog(
+  mediaType: MediaKind,
+  options: DiscoverCatalogOptions = {}
+): Promise<TmdbPaginatedResponse<TmdbMediaSummary>> {
+  if (mediaType === 'movie' && options.genreIds && options.genreIds.includes(HARRY_POTTER_GENRE_ID)) {
+    const hpIds = [671, 672, 673, 674, 675, 767, 12444, 12445];
+    const results = await Promise.all(
+      hpIds.map(async (id) => {
+        try {
+          return await apiGet<TmdbMediaSummary>(`/api/tmdb/movie/${id}`);
+        } catch {
+          return null;
+        }
+      })
+    );
+    const valid = results.filter((r): r is TmdbMediaSummary => r !== null);
+    return {
+      page: 1,
+      results: valid,
+      total_pages: 1,
+      total_results: valid.length,
+    };
+  }
+
+  const pageSize = options.pageSize ?? 20;
+  const uiPage = options.page || 1;
+  return batchPaginatedResponse(
+    (upstreamPage) => fetchDiscoverUpstreamPage(mediaType, options, upstreamPage),
+    uiPage,
+    pageSize
+  );
+}
+
 export async function searchMovies(
   query: string,
-  page = 1
+  page = 1,
+  pageSize = 20
 ): Promise<TmdbPaginatedResponse<TmdbMediaSummary>> {
-  const params = new URLSearchParams({ query, page: String(page) });
-  return apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(
-    `/api/tmdb/search/movie?${params.toString()}`,
-    60 * 1000
+  return batchPaginatedResponse(
+    (upstreamPage) => {
+      const params = new URLSearchParams({ query, page: String(upstreamPage) });
+      return apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(
+        `/api/tmdb/search/movie?${params.toString()}`,
+        60 * 1000
+      );
+    },
+    page,
+    pageSize
   );
 }
 
 export async function searchTvShows(
   query: string,
-  page = 1
+  page = 1,
+  pageSize = 20
 ): Promise<TmdbPaginatedResponse<TmdbMediaSummary>> {
-  const params = new URLSearchParams({ query, page: String(page) });
-  return apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(
-    `/api/tmdb/search/tv?${params.toString()}`,
-    60 * 1000
+  return batchPaginatedResponse(
+    (upstreamPage) => {
+      const params = new URLSearchParams({ query, page: String(upstreamPage) });
+      return apiGet<TmdbPaginatedResponse<TmdbMediaSummary>>(
+        `/api/tmdb/search/tv?${params.toString()}`,
+        60 * 1000
+      );
+    },
+    page,
+    pageSize
   );
 }
 

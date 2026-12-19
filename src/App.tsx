@@ -904,6 +904,7 @@ function LidlflixRouterShell() {
             tmdbId={route.tmdbId}
             onBack={handleBack}
             onWatchMovie={(id) => handleWatch('movie', id)}
+            onWatch={(kind, id) => handleWatch(kind, id)}
             onSelectDetails={handleSelectDetails}
             onBrowseGenre={(kind, genreId) =>
               navigate(kind === 'tv' ? { view: 'tv', genreId } : { view: 'movies', genreId })
@@ -916,6 +917,7 @@ function LidlflixRouterShell() {
             tmdbId={route.tmdbId}
             onBack={handleBack}
             onWatchEpisode={(id, s, e) => handleWatch('tv', id, s, e)}
+            onWatch={(kind, id) => handleWatch(kind, id)}
             onSelectDetails={handleSelectDetails}
             onBrowseGenre={(kind, genreId) =>
               navigate(kind === 'tv' ? { view: 'tv', genreId } : { view: 'movies', genreId })

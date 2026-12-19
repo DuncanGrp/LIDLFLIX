@@ -114,7 +114,7 @@ export function ExplorePage({
     setLoading(true);
     setErrorMsg('');
 
-    discoverByGenre(kind, selectedGenreId || null, sortBy, browsePage)
+    discoverByGenre(kind, selectedGenreId || null, sortBy, browsePage, 30)
       .then((res) => {
         if (!cancelled) {
           setBrowseItems(res.results || []);
@@ -151,8 +151,8 @@ export function ExplorePage({
     setSelectedPerson(null);
 
     Promise.all([
-      searchMovies(debouncedQuery, 1),
-      searchTvShows(debouncedQuery, 1),
+      searchMovies(debouncedQuery, 1, 30),
+      searchTvShows(debouncedQuery, 1, 30),
       searchPeople(debouncedQuery, 1),
     ])
       .then(([movies, tv, people]) => {
@@ -591,7 +591,7 @@ export function ExplorePage({
 
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
-          {Array.from({ length: 12 }).map((_, idx) => (
+          {Array.from({ length: 30 }).map((_, idx) => (
             <div key={idx} className="aspect-[2/3] rounded-2xl glass-surface animate-pulse" />
           ))}
         </div>

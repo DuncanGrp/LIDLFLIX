@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Bookmark, Check, Play, Tv, User as UserIcon } from 'lucide-react';
+import { ActorDetailsModal } from '../components/ActorDetailsModal';
 import { MediaCarousel } from '../components/MediaCarousel';
 import { StreamingAvailabilityBadges } from '../components/StreamingAvailabilityBadges';
 import { useLibrary } from '../context/LibraryContext';
@@ -14,12 +15,13 @@ import {
   getTvDetails,
   getTvSeasonDetails,
 } from '../services/tmdb';
-import { MediaKind, TmdbSeasonDetails, TmdbTvDetails } from '../types/tmdb';
+import { MediaKind, TmdbCastMember, TmdbSeasonDetails, TmdbTvDetails } from '../types/tmdb';
 
 interface TvDetailsPageProps {
   tmdbId: number;
   onBack: () => void;
   onWatchEpisode: (tmdbId: number, season: number, episode: number) => void;
+  onWatch?: (mediaType: MediaKind, tmdbId: number) => void;
   onSelectDetails: (mediaType: MediaKind, tmdbId: number) => void;
   onBrowseGenre: (mediaType: MediaKind, genreId: number) => void;
 }
@@ -28,6 +30,7 @@ export function TvDetailsPage({
   tmdbId,
   onBack,
   onWatchEpisode,
+  onWatch,
   onSelectDetails,
   onBrowseGenre,
 }: TvDetailsPageProps) {
@@ -38,6 +41,7 @@ export function TvDetailsPage({
   const [loading, setLoading] = useState(true);
   const [seasonLoading, setSeasonLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [selectedActor, setSelectedActor] = useState<TmdbCastMember | null>(null);
 
   const history = getHistoryEntry('tv', tmdbId);
 
@@ -45,6 +49,7 @@ export function TvDetailsPage({
     let cancelled = false;
     setLoading(true);
     setErrorMsg('');
+    setSelectedActor(null);
 
     getTvDetails(tmdbId)
       .then((data) => {
@@ -394,24 +399,30 @@ export function TvDetailsPage({
 
         {cast.length > 0 && (
           <section className="space-y-4">
-            <h2 className="font-display text-xl font-bold text-white border-b border-white/10 pb-3">
-              Series Cast
-            </h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/10 pb-3">
+              <h2 className="font-display text-xl font-bold text-white">Series Cast</h2>
+              <span className="text-xs text-[#94A3B8]">
+                Click an actor to see their bio &amp; best films or shows
+              </span>
+            </div>
             <div className="flex gap-4 overflow-x-auto pb-2">
               {cast.map((member) => {
                 const photo = getTmdbProfileUrl(member.profile_path, 'w185');
                 return (
-                  <div
+                  <button
                     key={member.id}
-                    className="w-32 shrink-0 glass-surface-interactive rounded-xl overflow-hidden"
+                    type="button"
+                    onClick={() => setSelectedActor(member)}
+                    className="w-32 shrink-0 glass-surface-interactive rounded-xl overflow-hidden text-left cursor-pointer group hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF000]"
+                    aria-label={`View ${member.name}'s profile and best films and shows`}
                   >
-                    <div className="aspect-[3/4] bg-black/30">
+                    <div className="aspect-[3/4] bg-black/30 overflow-hidden">
                       {photo ? (
                         <img
                           src={photo}
                           alt={member.name}
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
@@ -420,10 +431,12 @@ export function TvDetailsPage({
                       )}
                     </div>
                     <div className="p-2.5 space-y-0.5">
-                      <p className="text-xs font-semibold text-white truncate">{member.name}</p>
+                      <p className="text-xs font-semibold text-white group-hover:text-[#FFF000] transition-colors truncate">
+                        {member.name}
+                      </p>
                       <p className="text-[11px] text-[#94A3B8] truncate">{member.character}</p>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -438,6 +451,21 @@ export function TvDetailsPage({
           onQuickWatch={(_, id) => onWatchEpisode(id, 1, 1)}
         />
       </div>
+
+      {/* Actor Profile Modal */}
+      <ActorDetailsModal
+        actor={selectedActor}
+        excludeMediaKey={`tv_${tv.id}`}
+        onClose={() => setSelectedActor(null)}
+        onSelectDetails={onSelectDetails}
+        onWatch={
+          onWatch ??
+          ((kind, id) => {
+            if (kind === 'tv') onWatchEpisode(id, 1, 1);
+            else onSelectDetails(kind, id);
+          })
+        }
+      />
     </div>
   );
 }

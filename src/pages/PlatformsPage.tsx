@@ -195,6 +195,7 @@ export function PlatformsPage({
               : 35,
       dateLte: isNewestSort ? todayIso : undefined,
       page,
+      pageSize: 30,
     })
       .then((res) => {
         if (!cancelled) {
@@ -554,7 +555,7 @@ export function PlatformsPage({
       {/* Catalog Grid */}
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
-          {Array.from({ length: 12 }).map((_, idx) => (
+          {Array.from({ length: 30 }).map((_, idx) => (
             <div key={idx} className="aspect-[2/3] rounded-2xl glass-surface animate-pulse" />
           ))}
         </div>
