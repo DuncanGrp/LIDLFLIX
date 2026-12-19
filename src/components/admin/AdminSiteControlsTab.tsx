@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertOctagon,
+  Film,
   Megaphone,
   Save,
   ShieldAlert,
@@ -9,6 +10,11 @@ import {
   Wrench,
 } from 'lucide-react';
 import type { AnnouncementTone, SiteConfig } from '../../types/admin';
+import {
+  DEFAULT_INTRO_SKIP_SECONDS,
+  DEFAULT_INTRO_VIDEO_URL,
+  isValidIntroVideoUrl,
+} from '../../utils/introVideo';
 
 interface AdminSiteControlsTabProps {
   siteConfig: SiteConfig;
@@ -58,6 +64,16 @@ export function AdminSiteControlsTab({
   const [holidayThemeEnabled, setHolidayThemeEnabled] = useState(
     siteConfig.holidayThemeEnabled
   );
+  const [introEnabled, setIntroEnabled] = useState(
+    siteConfig.introEnabled === undefined ? true : Boolean(siteConfig.introEnabled)
+  );
+  const [introVideoUrl, setIntroVideoUrl] = useState(
+    siteConfig.introVideoUrl || DEFAULT_INTRO_VIDEO_URL
+  );
+  const [introSkipAfterSeconds, setIntroSkipAfterSeconds] = useState(
+    String(siteConfig.introSkipAfterSeconds ?? DEFAULT_INTRO_SKIP_SECONDS)
+  );
+  const [introUrlError, setIntroUrlError] = useState('');
 
   const [saving, setSaving] = useState(false);
 
@@ -75,10 +91,33 @@ export function AdminSiteControlsTab({
     setMaintenanceStartsAt(toLocalDatetimeInput(siteConfig.maintenanceStartsAtMs));
     setMaintenanceEndsAt(toLocalDatetimeInput(siteConfig.maintenanceEndsAtMs));
     setHolidayThemeEnabled(siteConfig.holidayThemeEnabled);
+    setIntroEnabled(
+      siteConfig.introEnabled === undefined ? true : Boolean(siteConfig.introEnabled)
+    );
+    setIntroVideoUrl(siteConfig.introVideoUrl || DEFAULT_INTRO_VIDEO_URL);
+    setIntroSkipAfterSeconds(
+      String(siteConfig.introSkipAfterSeconds ?? DEFAULT_INTRO_SKIP_SECONDS)
+    );
   }, [siteConfig]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedIntroUrl = introVideoUrl.trim();
+    if (trimmedIntroUrl && !isValidIntroVideoUrl(trimmedIntroUrl)) {
+      setIntroUrlError('Enter an https:// MP4 URL or a local /assets/...mp4 path.');
+      return;
+    }
+    if (introEnabled && !trimmedIntroUrl) {
+      setIntroUrlError('Enter an MP4 video URL or local path before enabling the intro.');
+      return;
+    }
+    setIntroUrlError('');
+
+    const parsedSkip = Number(introSkipAfterSeconds);
+    const safeSkip = Number.isFinite(parsedSkip)
+      ? Math.max(0, Math.min(60, Math.round(parsedSkip)))
+      : DEFAULT_INTRO_SKIP_SECONDS;
+
     setSaving(true);
     try {
       const nextVersion = reshowToDismissed
@@ -102,6 +141,9 @@ export function AdminSiteControlsTab({
         holidayThemeEnabled,
         requireAccessKey: siteConfig.requireAccessKey,
         accessGateMessage: siteConfig.accessGateMessage,
+        introEnabled,
+        introVideoUrl: trimmedIntroUrl,
+        introSkipAfterSeconds: safeSkip,
       });
     } finally {
       setSaving(false);
@@ -304,6 +346,129 @@ export function AdminSiteControlsTab({
             </span>
           </label>
         </div>
+      </div>
+
+      {/* Pre-Roll MP4 Intro Video */}
+      <div className="glass-surface rounded-2xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="flex items-start gap-3">
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                introEnabled ? 'glass-cobalt' : 'glass-control'
+              }`}
+            >
+              <Film
+                className={`w-5 h-5 ${introEnabled ? 'text-[#FFF000]' : 'text-[#94A3B8]'}`}
+                aria-hidden="true"
+              />
+            </div>
+            <div>
+              <h2 className="font-display text-xl font-bold text-white">
+                Pre-Roll Intro Video (MP4)
+              </h2>
+              <p className="text-xs text-[#94A3B8] mt-0.5">
+                Play a short MP4 bumper before every movie and TV episode starts.
+              </p>
+            </div>
+          </div>
+
+          <label
+            className={`inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2 rounded-xl border shrink-0 ${
+              introEnabled
+                ? 'bg-[#0050AA]/25 border-[#FFF000]/45 text-white'
+                : 'glass-control text-[#CBD5E1]'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={introEnabled}
+              onChange={(e) => {
+                setIntroEnabled(e.target.checked);
+                if (introUrlError) setIntroUrlError('');
+              }}
+              className="w-4 h-4 accent-[#FFF000] cursor-pointer"
+            />
+            <span className="text-xs font-bold">
+              {introEnabled ? 'Intro Video ON' : 'Intro Video OFF'}
+            </span>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div className="space-y-1.5 md:col-span-9">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="intro-video-url" className="text-xs font-semibold text-[#CBD5E1]">
+                MP4 Video URL or Bundled Asset Path
+              </label>
+              {introVideoUrl.trim() !== DEFAULT_INTRO_VIDEO_URL && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIntroVideoUrl(DEFAULT_INTRO_VIDEO_URL);
+                    setIntroEnabled(true);
+                    if (introUrlError) setIntroUrlError('');
+                  }}
+                  className="text-[11px] font-semibold text-[#FFF000] hover:underline cursor-pointer"
+                >
+                  Use Lidlflix Intro
+                </button>
+              )}
+            </div>
+            <input
+              id="intro-video-url"
+              type="text"
+              maxLength={500}
+              value={introVideoUrl}
+              onChange={(e) => {
+                setIntroVideoUrl(e.target.value);
+                if (introUrlError) setIntroUrlError('');
+              }}
+              placeholder={DEFAULT_INTRO_VIDEO_URL}
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+            />
+          </div>
+
+          <label className="block space-y-1.5 md:col-span-3">
+            <span className="text-xs font-semibold text-[#CBD5E1]">
+              Skip After (seconds)
+            </span>
+            <input
+              type="number"
+              min={0}
+              max={60}
+              value={introSkipAfterSeconds}
+              onChange={(e) => setIntroSkipAfterSeconds(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white tabular-nums"
+            />
+          </label>
+        </div>
+
+        {introUrlError && (
+          <p className="text-xs font-medium text-[#FCA5A5]">{introUrlError}</p>
+        )}
+
+        <p className="text-[11px] text-[#94A3B8]">
+          Supports your built-in Lidlflix intro MP4 or any direct <span className="text-white font-mono">https://</span> MP4 link. Set Skip After to <span className="text-white font-mono">0</span> for instant skipping. If the browser blocks sound autoplay, viewers see a muted intro with an Unmute button. Broken links auto-skip so playback is never blocked.
+        </p>
+
+        {isValidIntroVideoUrl(introVideoUrl) && (
+          <div className="space-y-2">
+            <p className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
+              Intro Preview
+            </p>
+            <div className="max-w-md aspect-video rounded-xl overflow-hidden bg-black border border-white/15">
+              <video
+                key={introVideoUrl.trim()}
+                src={introVideoUrl.trim()}
+                controls
+                muted
+                playsInline
+                preload="metadata"
+                className="w-full h-full object-contain bg-black"
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Website Maintenance Mode */}

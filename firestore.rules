@@ -42,6 +42,14 @@ service cloud.firestore {
       return url is string && url.size() <= maxLen && (url == '' || url.matches('^https://.*'));
     }
 
+    function isValidIntroVideoOrEmpty(url, maxLen) {
+      return url is string && url.size() <= maxLen && (
+        url == '' ||
+        url.matches('^https://.*') ||
+        (url.matches('^/assets/[a-zA-Z0-9_\\-./]+\\.mp4$') && !url.matches('.*\\.\\..*'))
+      );
+    }
+
     function isValidAvatarOrEmpty(url) {
       return url is string && (
         url == '' ||
@@ -327,7 +335,8 @@ service cloud.firestore {
           'announcementTone', 'announcementCtaLabel', 'announcementCtaUrl', 'announcementVersion',
           'maintenanceMode', 'maintenanceTitle', 'maintenanceMessage', 'maintenanceEta',
           'maintenanceStartsAtMs', 'maintenanceEndsAtMs', 'holidayThemeEnabled',
-          'requireAccessKey', 'accessGateMessage', 'updatedAt'
+          'requireAccessKey', 'accessGateMessage',
+          'introEnabled', 'introVideoUrl', 'introSkipAfterSeconds', 'updatedAt'
         ])
         && data.id == 'global'
         && data.announcementEnabled is bool
@@ -353,6 +362,9 @@ service cloud.firestore {
         && (!('holidayThemeEnabled' in data) || data.holidayThemeEnabled is bool)
         && (!('requireAccessKey' in data) || data.requireAccessKey is bool)
         && (!('accessGateMessage' in data) || (data.accessGateMessage is string && data.accessGateMessage.size() <= 300))
+        && (!('introEnabled' in data) || data.introEnabled is bool)
+        && (!('introVideoUrl' in data) || isValidIntroVideoOrEmpty(data.introVideoUrl, 500))
+        && (!('introSkipAfterSeconds' in data) || (data.introSkipAfterSeconds is int && data.introSkipAfterSeconds >= 0 && data.introSkipAfterSeconds <= 60))
         && data.updatedAt == request.time;
     }
 

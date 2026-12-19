@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Film, Flag, Tv } from 'lucide-react';
 import { CommentsSection } from '../components/CommentsSection';
 import { LidlflixPlayerControls, PlayerTrackOption } from '../components/LidlflixPlayerControls';
+import { PreRollIntroPlayer } from '../components/PreRollIntroPlayer';
 import { ReportStreamModal } from '../components/ReportStreamModal';
 import { useAdmin } from '../context/AdminContext';
 import { usePresence } from '../context/PresenceContext';
+import { useSiteConfig } from '../context/SiteConfigContext';
 import { recordMediaWatchInFirestore } from '../services/firebaseAdmin';
 import { getTmdbBackdropUrl, getTmdbPosterUrl } from '../services/tmdb';
+import { sanitizeIntroVideoUrlOrEmpty } from '../utils/introVideo';
 
 interface CustomWatchPageProps {
   customId: string;
@@ -49,6 +52,7 @@ function convertSrtToVtt(raw: string): string {
 export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   const { customCatalogLoaded, getCustomItemById } = useAdmin();
   const { setWatchingActivity } = usePresence();
+  const { siteConfig } = useSiteConfig();
   const item = getCustomItemById(customId);
 
   const playerContainerRef = useRef<HTMLDivElement>(null);
@@ -90,6 +94,27 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
       return false;
     }
   }, [safeStreamUrl]);
+
+  const [completedPreRollKey, setCompletedPreRollKey] = useState('');
+
+  const safePreRollUrl = useMemo(
+    () =>
+      siteConfig.introEnabled
+        ? sanitizeIntroVideoUrlOrEmpty(siteConfig.introVideoUrl, 500)
+        : '',
+    [siteConfig.introEnabled, siteConfig.introVideoUrl]
+  );
+  const preRollKey = `custom_${customId}`;
+  const showPreRoll = Boolean(safePreRollUrl && completedPreRollKey !== preRollKey);
+
+  const handlePreRollComplete = useCallback(() => {
+    setCompletedPreRollKey(preRollKey);
+    if (isDirectVideo) {
+      window.setTimeout(() => {
+        void videoRef.current?.play().catch(() => undefined);
+      }, 0);
+    }
+  }, [isDirectVideo, preRollKey]);
 
   useEffect(() => {
     setIsPlaying(false);
@@ -289,7 +314,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   }, []);
 
   useEffect(() => {
-    if (!isDirectVideo) return;
+    if (!isDirectVideo || showPreRoll) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -328,6 +353,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
     handleToggleMute,
     handleTogglePlayPause,
     isDirectVideo,
+    showPreRoll,
   ]);
 
   if (!customCatalogLoaded) {
@@ -388,6 +414,14 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
         ref={playerContainerRef}
         className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]"
       >
+        {showPreRoll && (
+          <PreRollIntroPlayer
+            key={preRollKey}
+            src={safePreRollUrl}
+            skipAfterSeconds={siteConfig.introSkipAfterSeconds ?? 5}
+            onComplete={handlePreRollComplete}
+          />
+        )}
         {isDirectVideo ? (
           <>
             <video
@@ -443,7 +477,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
                   <span>Report Stream</span>
                 </button>
               </div>
-            ) : (
+            ) : !showPreRoll ? (
               <LidlflixPlayerControls
                 title={item.title}
                 subtitle={item.year || undefined}
@@ -489,9 +523,9 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
                 }}
                 onDismissSkipSegment={() => setIntroDismissed(true)}
               />
-            )}
+            ) : null}
           </>
-        ) : (
+        ) : !showPreRoll ? (
           <iframe
             src={safeStreamUrl}
             title={`LIDLFLIX Player — ${item.title}`}
@@ -500,7 +534,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
           />
-        )}
+        ) : null}
       </div>
 
       <section className="glass-surface rounded-2xl p-6 space-y-3">

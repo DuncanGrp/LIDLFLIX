@@ -72,6 +72,9 @@ export interface SiteConfig {
   holidayThemeEnabled: boolean;
   requireAccessKey?: boolean;
   accessGateMessage?: string;
+  introEnabled?: boolean;
+  introVideoUrl?: string;
+  introSkipAfterSeconds?: number;
   updatedAtMs: number;
 }
 

@@ -55,6 +55,11 @@ import type {
 import { buildBackupOverrideId } from '../types/admin';
 import { ensureAccountUserProfiles, mapFirebaseAuthError, sanitizeAvatarUrl } from './firebaseAccount';
 import { resolveApiBase } from './tmdb';
+import {
+  DEFAULT_INTRO_SKIP_SECONDS,
+  DEFAULT_INTRO_VIDEO_URL,
+  sanitizeIntroVideoUrlOrEmpty,
+} from '../utils/introVideo';
 
 function toMillis(val: unknown, fallback = Date.now()): number {
   if (typeof val === 'number' && Number.isFinite(val)) return val;
@@ -113,6 +118,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   holidayThemeEnabled: true,
   requireAccessKey: true,
   accessGateMessage: '',
+  introEnabled: true,
+  introVideoUrl: DEFAULT_INTRO_VIDEO_URL,
+  introSkipAfterSeconds: DEFAULT_INTRO_SKIP_SECONDS,
   updatedAtMs: 0,
 };
 
@@ -122,6 +130,16 @@ export function mapSiteConfigDoc(data: Record<string, unknown> | undefined): Sit
     data.announcementTone === 'gold' || data.announcementTone === 'alert'
       ? data.announcementTone
       : 'info';
+  const rawSkip = Number(data.introSkipAfterSeconds);
+  const introSkipAfterSeconds = Number.isFinite(rawSkip)
+    ? Math.max(0, Math.min(60, Math.round(rawSkip)))
+    : DEFAULT_INTRO_SKIP_SECONDS;
+  const savedIntroUrl = sanitizeIntroVideoUrlOrEmpty(data.introVideoUrl, 500);
+  const introVideoUrl = savedIntroUrl || DEFAULT_INTRO_VIDEO_URL;
+  const introEnabled =
+    data.introEnabled === undefined || (data.introEnabled === false && !savedIntroUrl)
+      ? true
+      : Boolean(data.introEnabled);
   return {
     id: 'global',
     announcementEnabled: Boolean(data.announcementEnabled),
@@ -142,6 +160,9 @@ export function mapSiteConfigDoc(data: Record<string, unknown> | undefined): Sit
     holidayThemeEnabled: data.holidayThemeEnabled === undefined ? true : Boolean(data.holidayThemeEnabled),
     requireAccessKey: data.requireAccessKey === undefined ? true : Boolean(data.requireAccessKey),
     accessGateMessage: clampStr(data.accessGateMessage, 300),
+    introEnabled,
+    introVideoUrl,
+    introSkipAfterSeconds,
     updatedAtMs: toMillis(data.updatedAt, 0),
   };
 }
@@ -618,6 +639,11 @@ export async function saveSiteConfigInFirestore(
     requireAccessKey:
       input.requireAccessKey === undefined ? true : Boolean(input.requireAccessKey),
     accessGateMessage: clampStr(input.accessGateMessage, 300),
+    introEnabled: Boolean(input.introEnabled),
+    introVideoUrl: sanitizeIntroVideoUrlOrEmpty(input.introVideoUrl, 500),
+    introSkipAfterSeconds: Number.isFinite(Number(input.introSkipAfterSeconds))
+      ? Math.max(0, Math.min(60, Math.round(Number(input.introSkipAfterSeconds))))
+      : DEFAULT_INTRO_SKIP_SECONDS,
     updatedAt: serverTimestamp(),
   };
 

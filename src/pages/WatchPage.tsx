@@ -13,6 +13,7 @@ import {
 import { CommentsSection } from '../components/CommentsSection';
 import { LidlflixPlayerControls, PlayerTrackOption } from '../components/LidlflixPlayerControls';
 import { MediaCarousel } from '../components/MediaCarousel';
+import { PreRollIntroPlayer } from '../components/PreRollIntroPlayer';
 import { QualityBadge } from '../components/QualityBadge';
 import { ReportStreamModal } from '../components/ReportStreamModal';
 import { ServerSelector } from '../components/ServerSelector';
@@ -61,6 +62,7 @@ import {
   readPreferredCineSrcServer,
   writePreferredCineSrcServer,
 } from '../utils/streamingServers';
+import { sanitizeIntroVideoUrlOrEmpty } from '../utils/introVideo';
 
 interface WatchPageProps {
   mediaType: MediaKind;
@@ -157,7 +159,7 @@ export function WatchPage({
   const { isInWatchlist, toggleWatchlist, getHistoryEntry, saveWatchProgress } = useLibrary();
   const { setWatchingActivity } = usePresence();
   const { activeProfile } = useProfile();
-  const { isBackupPlayerEnabled } = useSiteConfig();
+  const { siteConfig, isBackupPlayerEnabled } = useSiteConfig();
   const { room, isHost, playbackSignal, emitHostSync, reactions, sendReaction } =
     useWatchParty();
 
@@ -198,6 +200,18 @@ export function WatchPage({
     readPreferredCineSrcServer()
   );
   const [activeCineSrcSourceId, setActiveCineSrcSourceId] = useState<string | null>(null);
+  const safePreRollUrl = useMemo(
+    () =>
+      siteConfig.introEnabled
+        ? sanitizeIntroVideoUrlOrEmpty(siteConfig.introVideoUrl, 500)
+        : '',
+    [siteConfig.introEnabled, siteConfig.introVideoUrl]
+  );
+  const preRollKey = `${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${
+    iframeTarget.mediaType === 'tv' ? `${iframeTarget.season}_${iframeTarget.episode}` : 'm'
+  }`;
+  const [completedPreRollKey, setCompletedPreRollKey] = useState<string>('');
+  const showPreRoll = Boolean(safePreRollUrl && completedPreRollKey !== preRollKey);
   const isUsingBackupPlayer = isBackupPlayerEnabled(
     iframeTarget.mediaType,
     iframeTarget.tmdbId,
@@ -597,10 +611,10 @@ export function WatchPage({
 
   // Safety timeout so loading overlay clears smoothly if upstream embed suppresses ready event
   useEffect(() => {
-    if (playerReady) return;
+    if (playerReady || showPreRoll) return;
     const t = window.setTimeout(() => setPlayerReady(true), 4500);
     return () => window.clearTimeout(t);
-  }, [iframeSrc, playerReady]);
+  }, [iframeSrc, playerReady, showPreRoll]);
 
   const activeDetails = mediaType === 'tv' ? tv : movie;
   const activeTitle = activeDetails ? getMediaTitle(activeDetails) : `Title #${tmdbId}`;
@@ -1754,7 +1768,16 @@ export function WatchPage({
             ref={playerContainerRef}
             className="group relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]"
           >
-            {!playerReady && !playerError && (
+            {showPreRoll && (
+              <PreRollIntroPlayer
+                key={preRollKey}
+                src={safePreRollUrl}
+                skipAfterSeconds={siteConfig.introSkipAfterSeconds ?? 5}
+                onComplete={() => setCompletedPreRollKey(preRollKey)}
+              />
+            )}
+
+            {!showPreRoll && !playerReady && !playerError && (
               <div className="absolute inset-0 z-20 bg-[#05070E]/85 backdrop-blur-md flex flex-col items-center justify-center gap-3 pointer-events-none">
                 <div className="w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
                 <p className="text-xs font-mono text-[#CBD5E1]">
@@ -1809,7 +1832,7 @@ export function WatchPage({
               </div>
             )}
 
-            {iframeSrc ? (
+            {!showPreRoll && iframeSrc ? (
               <iframe
                 key={`${isUsingBackupPlayer ? 'backup' : selectedCineSrcServer}_${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
                 ref={iframeRef}
@@ -1828,7 +1851,7 @@ export function WatchPage({
             ) : null}
 
             {/* Non-blocking matching title bar on hover when native player controls are directly interactive */}
-            {isUsingBackupPlayer && !playerError && (
+            {!showPreRoll && isUsingBackupPlayer && !playerError && (
               <div className="absolute inset-x-0 top-0 z-10 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-gradient-to-b from-black/75 via-black/35 to-transparent px-4 pt-3 pb-8">
                 <div className="flex flex-col gap-0.5 max-w-[80%]">
                   <span className="font-display text-sm sm:text-base font-bold text-white truncate drop-shadow">
@@ -1845,7 +1868,7 @@ export function WatchPage({
               </div>
             )}
 
-            {hasOverlayControls && (
+            {!showPreRoll && hasOverlayControls && (
               <LidlflixPlayerControls
                 title={activeTitle}
                 subtitle={
