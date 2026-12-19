@@ -492,4 +492,36 @@ html.theme-day1 select optgroup {
     0 0 18px -2px rgba(245, 196, 81, 0.45);
 }
 
+/* Subtle diagonal glass sheen glint for interactive media cards */
+.card-sheen {
+  position: relative;
+}
 
+.card-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 28%,
+    rgba(255, 255, 255, 0.14) 48%,
+    transparent 68%
+  );
+  transform: translateX(-115%);
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 2;
+}
+
+.group:hover .card-sheen::after {
+  transform: translateX(115%);
+}
+
+html.theme-day1 .card-sheen::after {
+  background: linear-gradient(
+    115deg,
+    transparent 28%,
+    rgba(253, 230, 138, 0.2) 48%,
+    transparent 68%
+  );
+}

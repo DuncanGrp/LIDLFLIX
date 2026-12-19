@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { ArrowLeft, Search, User as UserIcon, X } from 'lucide-react';
 import { TmdbMediaCard } from '../components/TmdbMediaCard';
 import { adminItemToSummary, useAdmin } from '../context/AdminContext';
 import { useLibrary } from '../context/LibraryContext';
+import { useProfile } from '../context/ProfileContext';
 import {
   discoverByGenre,
   getGenres,
@@ -45,7 +47,8 @@ export function ExplorePage({
   onSelectDetails,
   onWatch,
 }: ExplorePageProps) {
-  const { watchlist } = useLibrary();
+  const { watchlist, isCloudSynced } = useLibrary();
+  const { activeProfile } = useProfile();
   const { customCatalog } = useAdmin();
 
   const normalizedInitialPage = Math.max(1, Math.min(500, initialPage || 1));
@@ -261,9 +264,13 @@ export function ExplorePage({
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-6">
         <div className="border-b border-white/10 pb-4 flex items-baseline justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl font-bold text-white">My List</h1>
+            <h1 className="font-display text-3xl font-bold text-white">
+              {activeProfile.name}&#39;s My List
+            </h1>
             <p className="text-sm text-[#94A3B8] mt-1">
-              Your saved movies and TV series on this device.
+              {isCloudSynced
+                ? `Saved movies and TV series for ${activeProfile.name}, synced live across your devices.`
+                : 'Your saved movies and TV series on this device. Sign in to sync across devices.'}
             </p>
           </div>
           <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
@@ -273,20 +280,32 @@ export function ExplorePage({
 
         {asSummaries.length === 0 ? (
           <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
-            <p className="font-display text-lg font-semibold text-white">Your My List is empty</p>
+            <p className="font-display text-lg font-semibold text-white">
+              {activeProfile.name}&#39;s My List is empty
+            </p>
             <p className="text-sm text-[#94A3B8]">
               Use the bookmark icon on any movie or TV show to save it for later.
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
-            {asSummaries.map((item) => (
-              <TmdbMediaCard
+            {asSummaries.map((item, idx) => (
+              <motion.div
                 key={`${item.media_type}_${item.id}`}
-                item={item}
-                onSelectDetails={onSelectDetails}
-                onQuickWatch={onWatch}
-              />
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.28,
+                  delay: Math.min(idx * 0.03, 0.24),
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+              >
+                <TmdbMediaCard
+                  item={item}
+                  onSelectDetails={onSelectDetails}
+                  onQuickWatch={onWatch}
+                />
+              </motion.div>
             ))}
           </div>
         )}

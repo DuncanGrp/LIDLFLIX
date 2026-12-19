@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { MotionConfig, motion } from 'motion/react';
 import {
   AlertTriangle,
   Ban,
@@ -927,6 +928,12 @@ function LidlflixRouterShell() {
       {announcementBannerEl}
 
       <main className="flex-1 relative z-10">
+        <motion.div
+          key={route.view}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+        >
         {(route.view === 'browse' || (route.view === 'profiles' && !user)) && (
           <HomePage
             onSelectDetails={handleSelectDetails}
@@ -1034,6 +1041,7 @@ function LidlflixRouterShell() {
         {route.view === 'watch-custom' && (
           <CustomWatchPage customId={route.customId} onBack={handleBack} />
         )}
+        </motion.div>
       </main>
 
       <footer className="relative z-10 glass-bar border-t border-white/15 py-8 px-5 sm:px-6 lg:px-10">
@@ -1111,24 +1119,26 @@ function LidlflixRouterShell() {
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <AdminProvider>
-        <SiteConfigProvider>
-          <AccountProvider>
-            <MessagesProvider>
-              <PresenceProvider>
-                <ProfileProvider>
-                  <LibraryProvider>
-                    <WatchPartyProvider>
-                      <LidlflixRouterShell />
-                    </WatchPartyProvider>
-                  </LibraryProvider>
-                </ProfileProvider>
-              </PresenceProvider>
-            </MessagesProvider>
-          </AccountProvider>
-        </SiteConfigProvider>
-      </AdminProvider>
-    </ErrorBoundary>
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary>
+        <AdminProvider>
+          <SiteConfigProvider>
+            <AccountProvider>
+              <MessagesProvider>
+                <PresenceProvider>
+                  <ProfileProvider>
+                    <LibraryProvider>
+                      <WatchPartyProvider>
+                        <LidlflixRouterShell />
+                      </WatchPartyProvider>
+                    </LibraryProvider>
+                  </ProfileProvider>
+                </PresenceProvider>
+              </MessagesProvider>
+            </AccountProvider>
+          </SiteConfigProvider>
+        </AdminProvider>
+      </ErrorBoundary>
+    </MotionConfig>
   );
 }

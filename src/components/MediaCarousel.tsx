@@ -1,4 +1,5 @@
 import { type ReactNode, useRef } from 'react';
+import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { MediaKind, TmdbMediaSummary } from '../types/tmdb';
 import { TmdbMediaCard } from './TmdbMediaCard';
@@ -38,7 +39,13 @@ export function MediaCarousel({
   };
 
   return (
-    <section className="space-y-4">
+    <motion.section
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+      className="space-y-4"
+    >
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-3">
         <div>
           <h2 className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
@@ -61,7 +68,7 @@ export function MediaCarousel({
           <button
             type="button"
             onClick={() => scrollByAmount(-1)}
-            className="w-8 h-8 rounded-lg glass-control hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-lg glass-control hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
             aria-label={`Scroll ${title} left`}
           >
             <ChevronLeft className="w-4 h-4" />
@@ -69,7 +76,7 @@ export function MediaCarousel({
           <button
             type="button"
             onClick={() => scrollByAmount(1)}
-            className="w-8 h-8 rounded-lg glass-control hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-lg glass-control hover:border-[#FFF000] text-white flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
             aria-label={`Scroll ${title} right`}
           >
             <ChevronRight className="w-4 h-4" />
@@ -79,7 +86,7 @@ export function MediaCarousel({
 
       <div
         ref={scrollerRef}
-        className="flex gap-4 sm:gap-5 overflow-x-auto pb-2 scroll-smooth snap-x"
+        className="flex gap-4 sm:gap-5 overflow-x-auto pt-1.5 pb-2 scroll-smooth snap-x"
       >
         {items.map((item) => (
           <div
@@ -95,6 +102,6 @@ export function MediaCarousel({
           </div>
         ))}
       </div>
-    </section>
+    </motion.section>
   );
 }

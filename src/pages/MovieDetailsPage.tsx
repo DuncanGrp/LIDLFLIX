@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Bookmark, Check, Film, Play, User as UserIcon, X } from 'lucide-react';
 import { ActorDetailsModal } from '../components/ActorDetailsModal';
 import { MediaCarousel } from '../components/MediaCarousel';
+import { QualityBadge } from '../components/QualityBadge';
 import { StreamingAvailabilityBadges } from '../components/StreamingAvailabilityBadges';
 import { useLibrary } from '../context/LibraryContext';
+import { useMediaQuality } from '../hooks/useMediaQuality';
 import {
   getBestTrailer,
   getMediaTitle,
@@ -47,6 +49,9 @@ export function MovieDetailsPage({
   const [errorMsg, setErrorMsg] = useState('');
   const [trailerOpen, setTrailerOpen] = useState(false);
   const [selectedActor, setSelectedActor] = useState<TmdbCastMember | null>(null);
+  const quality = useMediaQuality('movie', tmdbId, movie?.release_date, {
+    movieDetails: movie,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -143,7 +148,12 @@ export function MovieDetailsPage({
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
             {/* Movie Poster */}
             <div className="md:col-span-4 lg:col-span-3">
-              <div className="aspect-[2/3] rounded-2xl overflow-hidden glass-surface max-w-[280px]">
+              <div className="relative aspect-[2/3] rounded-2xl overflow-hidden glass-surface max-w-[280px]">
+                {quality && (
+                  <div className="absolute top-3 left-3 z-10 pointer-events-none">
+                    <QualityBadge quality={quality} variant="overlay" />
+                  </div>
+                )}
                 {posterUrl ? (
                   <img
                     src={posterUrl}
@@ -178,6 +188,12 @@ export function MovieDetailsPage({
                     <>
                       <span aria-hidden="true">·</span>
                       <span>{runtimeStr}</span>
+                    </>
+                  )}
+                  {quality && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <QualityBadge quality={quality} variant="inline" />
                     </>
                   )}
                 </div>

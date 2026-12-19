@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ChevronRight, Play, Search, X } from 'lucide-react';
 import { PERSONALIZATION_GENRES } from '../components/AccountModal';
 import { FeaturedHero } from '../components/FeaturedHero';
@@ -392,8 +393,8 @@ export function HomePage({
                   </p>
                 </div>
               </div>
-              <span className="px-3 py-1 rounded-full glass-gold text-xs font-bold font-mono">
-                SEASON&apos;S GREETINGS
+              <span className="text-xs font-semibold font-mono tracking-wider uppercase text-[#FFF000]">
+                Season&apos;s Greetings
               </span>
             </div>
           </div>
@@ -468,7 +469,7 @@ export function HomePage({
           {history.length === 0 ? (
             <div className="rounded-2xl glass-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <p className="text-sm text-[#CBD5E1]">
-                Start watching any movie or TV episode and your CineSRC playback timestamp will save here automatically.
+                Start watching any movie or TV episode and your progress will save here automatically and sync across your devices.
               </p>
               {trendingMovies[0] && (
                 <button
@@ -482,6 +483,7 @@ export function HomePage({
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <AnimatePresence initial={false}>
               {history.slice(0, 8).map((entry) => {
                 const poster = getTmdbPosterUrl(entry.posterPath, 'w185');
                 const pct =
@@ -494,8 +496,14 @@ export function HomePage({
                     : 0;
 
                 return (
-                  <div
+                  <motion.div
+                    layout
                     key={entry.mediaId}
+                    initial={{ opacity: 0, scale: 0.96, y: 10 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.94 }}
+                    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                    whileHover={{ y: -2 }}
                     className="glass-surface-interactive rounded-2xl p-3 flex items-center gap-3"
                   >
                     <button
@@ -574,9 +582,10 @@ export function HomePage({
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
+              </AnimatePresence>
             </div>
           )}
         </section>
@@ -603,26 +612,36 @@ export function HomePage({
           </div>
 
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-3">
-            {STREAMING_PLATFORMS.map((platform) => {
+            {STREAMING_PLATFORMS.map((platform, idx) => {
               const matchedLogoPath = platform.tmdbProviderIds
                 .split('|')
                 .map((id) => providerLogos[Number(id)])
                 .find(Boolean);
               return (
-                <button
+                <motion.button
                   key={platform.id}
                   type="button"
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{
+                    duration: 0.28,
+                    delay: Math.min(idx * 0.04, 0.24),
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.96 }}
                   onClick={() => onOpenPlatform(platform.id)}
                   aria-label={`Browse ${platform.name}`}
                   title={platform.name}
-                  className="group glass-surface-interactive hover:border-[#FFF000] rounded-2xl p-4 hover:-translate-y-0.5 cursor-pointer flex items-center justify-center"
+                  className="group glass-surface-interactive hover:border-[#FFF000] rounded-2xl p-4 cursor-pointer flex items-center justify-center"
                 >
                   <PlatformLogo
                     platform={platform}
                     logoPath={matchedLogoPath}
                     size="tile"
                   />
-                </button>
+                </motion.button>
               );
             })}
           </div>

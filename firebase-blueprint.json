@@ -1078,6 +1078,14 @@
       "schema": { "$ref": "FamilyProfile" },
       "description": "Cross-device synced family profiles and playback personalization preferences."
     },
+    "/users/{userId}/profiles/{profileId}/watchlist/{mediaId}": {
+      "schema": { "$ref": "WatchlistItem" },
+      "description": "Per-family-profile My List bookmarks synced across devices."
+    },
+    "/users/{userId}/profiles/{profileId}/history/{mediaId}": {
+      "schema": { "$ref": "HistoryItem" },
+      "description": "Per-family-profile Continue Watching progress synced across devices."
+    },
     "/maintenanceSignups/{signupId}": {
       "schema": { "$ref": "MaintenanceSignup" },
       "description": "Back-online email notification signups collected during site maintenance."

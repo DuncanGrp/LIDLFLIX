@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import { motion } from 'motion/react';
 import { Bookmark, Check, Film, Play, Tv } from 'lucide-react';
 import { useLibrary } from '../context/LibraryContext';
+import { useMediaQuality } from '../hooks/useMediaQuality';
+import { QualityBadge } from './QualityBadge';
 import {
   getMediaTitle,
   getMediaYear,
@@ -12,6 +15,7 @@ import { MediaKind, TmdbMediaSummary } from '../types/tmdb';
 interface TmdbMediaCardProps {
   item: TmdbMediaSummary;
   mediaKindOverride?: MediaKind;
+  qualityOverride?: 'HD' | 'CAM';
   onSelectDetails: (mediaType: MediaKind, tmdbId: number) => void;
   onQuickWatch: (mediaType: MediaKind, tmdbId: number) => void;
 }
@@ -19,6 +23,7 @@ interface TmdbMediaCardProps {
 export function TmdbMediaCard({
   item,
   mediaKindOverride,
+  qualityOverride,
   onSelectDetails,
   onQuickWatch,
 }: TmdbMediaCardProps) {
@@ -32,6 +37,11 @@ export function TmdbMediaCard({
   const rating = item.vote_average > 0 ? item.vote_average.toFixed(1) : 'NR';
   const saved = isInWatchlist(kind, item.id);
   const history = getHistoryEntry(kind, item.id);
+  const releaseDate = kind === 'tv' ? item.first_air_date : item.release_date;
+  const quality = useMediaQuality(kind, item.id, releaseDate, {
+    isCustom: Boolean(item.customId),
+    override: qualityOverride,
+  });
 
   const progressPct =
     history && history.durationSeconds > 0
@@ -39,8 +49,12 @@ export function TmdbMediaCard({
       : 0;
 
   return (
-    <article className="group flex flex-col gap-2.5 w-full">
-      <div className="relative aspect-[2/3] rounded-2xl overflow-hidden glass-surface-interactive group-hover:-translate-y-1">
+    <motion.article
+      whileHover={{ y: -4 }}
+      transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+      className="group flex flex-col gap-2.5 w-full"
+    >
+      <div className="relative aspect-[2/3] rounded-2xl overflow-hidden glass-surface-interactive card-sheen">
         <button
           type="button"
           onClick={() => onSelectDetails(kind, item.id)}
@@ -54,7 +68,7 @@ export function TmdbMediaCard({
               loading="lazy"
               referrerPolicy="no-referrer"
               onError={() => setImgFailed(true)}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
             />
           ) : (
             <div className="w-full h-full p-4 flex flex-col justify-between bg-gradient-to-br from-[#0050AA]/30 via-[#0F1420] to-[#07090F]">
@@ -74,16 +88,24 @@ export function TmdbMediaCard({
           )}
 
           <div
-            className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent opacity-70 group-hover:opacity-95 transition-opacity pointer-events-none"
+            className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent opacity-65 group-hover:opacity-95 transition-opacity duration-300 pointer-events-none"
             aria-hidden="true"
           />
         </button>
 
+        {/* HD / CAM Quality Indicator */}
+        {quality && (
+          <div className="absolute top-2 left-2 z-10 pointer-events-none">
+            <QualityBadge quality={quality} variant="overlay" />
+          </div>
+        )}
+
         {/* Quick Play & Watchlist Controls */}
         {!item.customId && item.id > 0 && (
-          <div className="absolute top-2 right-2 flex items-center gap-1.5">
-            <button
+          <div className="absolute top-2 right-2 z-10 flex items-center gap-1.5">
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.84 }}
               onClick={(e) => {
                 e.stopPropagation();
                 void toggleWatchlist({
@@ -96,7 +118,7 @@ export function TmdbMediaCard({
                   voteAverage: item.vote_average || 0,
                 });
               }}
-              className={`w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer ${
+              className={`w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer transition-colors ${
                 saved
                   ? 'glass-gold'
                   : 'glass-control text-white hover:border-[#FFF000]'
@@ -104,8 +126,16 @@ export function TmdbMediaCard({
               title={saved ? 'Remove from My List' : 'Add to My List'}
               aria-label={saved ? `Remove ${title} from My List` : `Add ${title} to My List`}
             >
-              {saved ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
-            </button>
+              <motion.span
+                key={saved ? 'saved' : 'unsaved'}
+                initial={{ scale: 0.65, opacity: 0.5 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+                className="inline-flex"
+              >
+                {saved ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
+              </motion.span>
+            </motion.button>
           </div>
         )}
 
@@ -115,7 +145,7 @@ export function TmdbMediaCard({
             e.stopPropagation();
             onQuickWatch(kind, item.id);
           }}
-          className="absolute bottom-3 left-3 px-3 py-1.5 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+          className="absolute bottom-3 left-3 z-10 px-3 py-1.5 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 focus:translate-y-0 focus:opacity-100 transition-all duration-200 ease-out cursor-pointer"
           aria-label={`Watch ${title}`}
         >
           <Play className="w-3 h-3 fill-current" aria-hidden="true" />
@@ -124,7 +154,7 @@ export function TmdbMediaCard({
 
         {/* Playback progress bar if in history */}
         {progressPct > 0 && (
-          <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20 pointer-events-none">
+          <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-white/20 pointer-events-none">
             <div className="h-full bg-[#E60A14]" style={{ width: `${progressPct}%` }} />
           </div>
         )}
@@ -143,6 +173,6 @@ export function TmdbMediaCard({
           {year || 'TBA'} · {rating} · {kind === 'tv' ? 'TV' : 'Movie'}
         </p>
       </div>
-    </article>
+    </motion.article>
   );
 }

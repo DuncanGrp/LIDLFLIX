@@ -652,7 +652,30 @@ export async function logoutFirebaseUser(): Promise<void> {
   await signOut(auth);
 }
 
-function mapWatchlistDoc(id: string, data: Record<string, unknown>): WatchlistRecord {
+export function isMainProfileId(profileId?: string | null): boolean {
+  return !profileId || profileId === 'profile_main';
+}
+
+export function resolveLibraryCollectionSegments(
+  uid: string,
+  profileId: string | null | undefined,
+  kind: 'watchlist' | 'history'
+): [string, ...string[]] {
+  if (isMainProfileId(profileId)) {
+    return ['users', uid, kind];
+  }
+  return ['users', uid, 'profiles', sanitizeProfileId(profileId || ''), kind];
+}
+
+export function resolveLibraryCollectionPath(
+  uid: string,
+  profileId: string | null | undefined,
+  kind: 'watchlist' | 'history'
+): string {
+  return resolveLibraryCollectionSegments(uid, profileId, kind).join('/');
+}
+
+export function mapWatchlistDoc(id: string, data: Record<string, unknown>): WatchlistRecord {
   return {
     mediaId: String(data.mediaId || id),
     tmdbId: clampInt(Number(data.tmdbId), 1, 999999999, 1),
@@ -666,7 +689,7 @@ function mapWatchlistDoc(id: string, data: Record<string, unknown>): WatchlistRe
   };
 }
 
-function mapHistoryDoc(id: string, data: Record<string, unknown>): HistoryRecord {
+export function mapHistoryDoc(id: string, data: Record<string, unknown>): HistoryRecord {
   return {
     mediaId: String(data.mediaId || id),
     tmdbId: clampInt(Number(data.tmdbId), 1, 999999999, 1),
@@ -686,14 +709,19 @@ function mapHistoryDoc(id: string, data: Record<string, unknown>): HistoryRecord
   };
 }
 
-export async function fetchLibraryFromFirestore(uid: string): Promise<AccountLibrarySnapshot> {
-  const watchlistPath = `users/${uid}/watchlist`;
-  const historyPath = `users/${uid}/history`;
+export async function fetchLibraryFromFirestore(
+  uid: string,
+  profileId?: string | null
+): Promise<AccountLibrarySnapshot> {
+  const watchSegs = resolveLibraryCollectionSegments(uid, profileId, 'watchlist');
+  const histSegs = resolveLibraryCollectionSegments(uid, profileId, 'history');
+  const watchlistPath = watchSegs.join('/');
+  const historyPath = histSegs.join('/');
 
   let watchSnap;
   try {
     watchSnap = await getDocs(
-      query(collection(db, 'users', uid, 'watchlist'), where('ownerId', '==', uid), limit(500))
+      query(collection(db, ...watchSegs), where('ownerId', '==', uid), limit(500))
     );
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, watchlistPath);
@@ -702,7 +730,7 @@ export async function fetchLibraryFromFirestore(uid: string): Promise<AccountLib
   let histSnap;
   try {
     histSnap = await getDocs(
-      query(collection(db, 'users', uid, 'history'), where('ownerId', '==', uid), limit(500))
+      query(collection(db, ...histSegs), where('ownerId', '==', uid), limit(500))
     );
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, historyPath);
@@ -746,9 +774,13 @@ async function updateProfileCounts(
 export async function mergeLibraryToFirestore(
   uid: string,
   guestWatchlist: WatchlistRecord[],
-  guestHistory: HistoryRecord[]
+  guestHistory: HistoryRecord[],
+  profileId?: string | null
 ): Promise<AccountLibrarySnapshot> {
-  const existing = await fetchLibraryFromFirestore(uid);
+  const isMain = isMainProfileId(profileId);
+  const watchSegs = resolveLibraryCollectionSegments(uid, profileId, 'watchlist');
+  const histSegs = resolveLibraryCollectionSegments(uid, profileId, 'history');
+  const existing = await fetchLibraryFromFirestore(uid, profileId);
   const existingWatchIds = new Set(existing.watchlist.map((w) => w.mediaId));
   const existingHistIds = new Set(existing.history.map((h) => h.mediaId));
 
@@ -765,7 +797,7 @@ export async function mergeLibraryToFirestore(
     let countInBatch = 0;
 
     for (const item of newWatchlistItems.slice(0, 200)) {
-      batch.set(doc(db, 'users', uid, 'watchlist', item.mediaId), {
+      batch.set(doc(db, ...watchSegs, item.mediaId), {
         mediaId: item.mediaId,
         ownerId: uid,
         tmdbId: clampInt(item.tmdbId, 1, 999999999, 1),
@@ -781,7 +813,7 @@ export async function mergeLibraryToFirestore(
     }
 
     for (const item of newHistoryItems.slice(0, 200)) {
-      batch.set(doc(db, 'users', uid, 'history', item.mediaId), {
+      batch.set(doc(db, ...histSegs, item.mediaId), {
         mediaId: item.mediaId,
         ownerId: uid,
         tmdbId: clampInt(item.tmdbId, 1, 999999999, 1),
@@ -803,11 +835,12 @@ export async function mergeLibraryToFirestore(
     }
 
     if (countInBatch > 0) {
+      const writePath = isMain ? `users/${uid}` : `users/${uid}/profiles/${sanitizeProfileId(profileId || '')}`;
       ops.push(async () => {
         try {
           await batch.commit();
         } catch (error) {
-          handleFirestoreError(error, OperationType.WRITE, `users/${uid}`);
+          handleFirestoreError(error, OperationType.WRITE, writePath);
         }
       });
     }
@@ -825,7 +858,7 @@ export async function mergeLibraryToFirestore(
   );
 
   const mergedNewCount = newWatchlistItems.length + newHistoryItems.length;
-  if (mergedNewCount > 0) {
+  if (mergedNewCount > 0 && isMain) {
     await updateProfileCounts(uid, {
       watchlistCount: mergedWatchlist.length,
       historyCount: mergedHistory.length,
@@ -843,11 +876,13 @@ export async function mergeLibraryToFirestore(
 export async function putWatchlistItemInFirestore(
   uid: string,
   item: WatchlistRecord,
-  nextCount: number
+  nextCount: number,
+  profileId?: string | null
 ): Promise<void> {
-  const path = `users/${uid}/watchlist/${item.mediaId}`;
+  const segs = resolveLibraryCollectionSegments(uid, profileId, 'watchlist');
+  const path = `${segs.join('/')}/${item.mediaId}`;
   try {
-    await setDoc(doc(db, 'users', uid, 'watchlist', item.mediaId), {
+    await setDoc(doc(db, ...segs, item.mediaId), {
       mediaId: item.mediaId,
       ownerId: uid,
       tmdbId: clampInt(item.tmdbId, 1, 999999999, 1),
@@ -862,31 +897,39 @@ export async function putWatchlistItemInFirestore(
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
-  await updateProfileCounts(uid, { watchlistCount: nextCount });
+  if (isMainProfileId(profileId)) {
+    await updateProfileCounts(uid, { watchlistCount: nextCount });
+  }
 }
 
 export async function deleteWatchlistItemInFirestore(
   uid: string,
   mediaId: string,
-  nextCount: number
+  nextCount: number,
+  profileId?: string | null
 ): Promise<void> {
-  const path = `users/${uid}/watchlist/${mediaId}`;
+  const segs = resolveLibraryCollectionSegments(uid, profileId, 'watchlist');
+  const path = `${segs.join('/')}/${mediaId}`;
   try {
-    await deleteDoc(doc(db, 'users', uid, 'watchlist', mediaId));
+    await deleteDoc(doc(db, ...segs, mediaId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
-  await updateProfileCounts(uid, { watchlistCount: nextCount });
+  if (isMainProfileId(profileId)) {
+    await updateProfileCounts(uid, { watchlistCount: nextCount });
+  }
 }
 
 export async function putHistoryItemInFirestore(
   uid: string,
   item: HistoryRecord,
-  nextCount: number
+  nextCount: number,
+  profileId?: string | null
 ): Promise<void> {
-  const path = `users/${uid}/history/${item.mediaId}`;
+  const segs = resolveLibraryCollectionSegments(uid, profileId, 'history');
+  const path = `${segs.join('/')}/${item.mediaId}`;
   try {
-    await setDoc(doc(db, 'users', uid, 'history', item.mediaId), {
+    await setDoc(doc(db, ...segs, item.mediaId), {
       mediaId: item.mediaId,
       ownerId: uid,
       tmdbId: clampInt(item.tmdbId, 1, 999999999, 1),
@@ -907,21 +950,27 @@ export async function putHistoryItemInFirestore(
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
-  await updateProfileCounts(uid, { historyCount: nextCount });
+  if (isMainProfileId(profileId)) {
+    await updateProfileCounts(uid, { historyCount: nextCount });
+  }
 }
 
 export async function deleteHistoryItemInFirestore(
   uid: string,
   mediaId: string,
-  nextCount: number
+  nextCount: number,
+  profileId?: string | null
 ): Promise<void> {
-  const path = `users/${uid}/history/${mediaId}`;
+  const segs = resolveLibraryCollectionSegments(uid, profileId, 'history');
+  const path = `${segs.join('/')}/${mediaId}`;
   try {
-    await deleteDoc(doc(db, 'users', uid, 'history', mediaId));
+    await deleteDoc(doc(db, ...segs, mediaId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
-  await updateProfileCounts(uid, { historyCount: nextCount });
+  if (isMainProfileId(profileId)) {
+    await updateProfileCounts(uid, { historyCount: nextCount });
+  }
 }
 
 // ==========================================
@@ -1062,7 +1111,15 @@ export async function deleteFamilyProfileFromFirestore(
   if (safeId === 'profile_main') return;
   const path = `users/${uid}/profiles/${safeId}`;
   try {
-    await deleteDoc(doc(db, 'users', uid, 'profiles', safeId));
+    const [watchSnap, histSnap] = await Promise.all([
+      getDocs(query(collection(db, 'users', uid, 'profiles', safeId, 'watchlist'), where('ownerId', '==', uid), limit(200))),
+      getDocs(query(collection(db, 'users', uid, 'profiles', safeId, 'history'), where('ownerId', '==', uid), limit(200))),
+    ]);
+    const batch = writeBatch(db);
+    watchSnap.docs.forEach((d) => batch.delete(d.ref));
+    histSnap.docs.forEach((d) => batch.delete(d.ref));
+    batch.delete(doc(db, 'users', uid, 'profiles', safeId));
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

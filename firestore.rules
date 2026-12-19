@@ -888,6 +888,36 @@ service cloud.firestore {
           && isValidId(profileId)
           && profileId != 'profile_main'
           && ((isVerified() && isOwner(userId)) || isAdmin());
+
+        match /watchlist/{mediaId} {
+          allow get: if isValidId(userId) && isValidId(profileId) && isValidId(mediaId) && (isOwner(userId) || isAdmin());
+          allow list: if isValidId(userId) && isValidId(profileId) && ((isOwner(userId) && resource.data.ownerId == request.auth.uid) || isAdmin());
+          allow create: if isVerified() && isValidId(userId) && isValidId(profileId) && isValidId(mediaId) && isOwner(userId) && isValidWatchlistItem(incoming(), userId, mediaId);
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(profileId) && isValidId(mediaId) && ((isVerified() && isOwner(userId)) || isAdmin());
+        }
+
+        match /history/{mediaId} {
+          allow get: if isValidId(userId) && isValidId(profileId) && isValidId(mediaId) && (isOwner(userId) || isAdmin());
+          allow list: if isValidId(userId) && isValidId(profileId) && ((isOwner(userId) && resource.data.ownerId == request.auth.uid) || isAdmin());
+          allow create: if isVerified() && isValidId(userId) && isValidId(profileId) && isValidId(mediaId) && isOwner(userId) && isValidHistoryItem(incoming(), userId, mediaId);
+          allow update: if isVerified()
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidId(mediaId)
+            && isOwner(userId)
+            && isValidHistoryItem(incoming(), userId, mediaId)
+            && incoming().mediaId == existing().mediaId
+            && incoming().ownerId == existing().ownerId
+            && incoming().tmdbId == existing().tmdbId
+            && incoming().mediaType == existing().mediaType
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'posterPath', 'backdropPath', 'releaseYear', 'voteAverage',
+              'seasonNumber', 'episodeNumber', 'episodeTitle',
+              'progressSeconds', 'durationSeconds', 'completed', 'lastWatchedAt'
+            ]);
+          allow delete: if isValidId(userId) && isValidId(profileId) && isValidId(mediaId) && ((isVerified() && isOwner(userId)) || isAdmin());
+        }
       }
 
       match /messages/{messageId} {

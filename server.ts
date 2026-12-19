@@ -1049,6 +1049,183 @@ async function startServer() {
     })
   );
 
+  // Batch movie HD / CAM quality detection from TMDB release_dates (cached 12h)
+  type DetectedQuality = 'HD' | 'CAM' | null;
+  const QUALITY_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+  const movieQualityCache = new Map<number, { quality: DetectedQuality; expiresAt: number }>();
+  const inflightQualityLookups = new Map<number, Promise<DetectedQuality>>();
+
+  function hasStreamingProvider(watchProviders: unknown): boolean {
+    if (!watchProviders || typeof watchProviders !== 'object') return false;
+    const wp = watchProviders as {
+      results?: Record<
+        string,
+        {
+          flatrate?: unknown[];
+          free?: unknown[];
+          ads?: unknown[];
+          rent?: unknown[];
+          buy?: unknown[];
+        }
+      >;
+    };
+    const results = wp.results;
+    if (!results || typeof results !== 'object') return false;
+    for (const entry of Object.values(results)) {
+      if (!entry || typeof entry !== 'object') continue;
+      if (
+        (Array.isArray(entry.flatrate) && entry.flatrate.length > 0) ||
+        (Array.isArray(entry.free) && entry.free.length > 0) ||
+        (Array.isArray(entry.ads) && entry.ads.length > 0) ||
+        (Array.isArray(entry.rent) && entry.rent.length > 0) ||
+        (Array.isArray(entry.buy) && entry.buy.length > 0)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function evaluateMovieQualityFromTmdb(data: unknown): DetectedQuality {
+    if (!data || typeof data !== 'object') return null;
+    const movie = data as {
+      release_date?: string;
+      release_dates?: {
+        results?: Array<{
+          iso_3166_1?: string;
+          release_dates?: Array<{ type?: number; release_date?: string }>;
+        }>;
+      };
+      'watch/providers'?: unknown;
+    };
+
+    // Anything available on any streaming, free, ad-supported, rent, or buy platform is guaranteed HD
+    if (hasStreamingProvider(movie['watch/providers'])) {
+      return 'HD';
+    }
+
+    const nowMs = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const results = movie.release_dates?.results || [];
+    const preferred = new Set(['US', 'GB', 'CA', 'AU', 'DE', 'FR']);
+
+    let earliestDigitalMs = Infinity;
+    let earliestTheatricalMs = Infinity;
+    let hasAnyFuture = false;
+
+    const inspectEntries = (entries: typeof results) => {
+      for (const region of entries) {
+        for (const entry of region.release_dates || []) {
+          if (!entry.release_date) continue;
+          const ms = Date.parse(entry.release_date);
+          if (!Number.isFinite(ms)) continue;
+          if (ms > nowMs) {
+            hasAnyFuture = true;
+            continue;
+          }
+          // TMDB release types: 2 = Limited Theatrical, 3 = Theatrical, 4 = Digital, 5 = Physical
+          if (entry.type === 4 || entry.type === 5) {
+            if (ms < earliestDigitalMs) earliestDigitalMs = ms;
+          } else if (entry.type === 2 || entry.type === 3) {
+            if (ms < earliestTheatricalMs) earliestTheatricalMs = ms;
+          }
+        }
+      }
+    };
+
+    const preferredEntries = results.filter((r) => r.iso_3166_1 && preferred.has(r.iso_3166_1));
+    inspectEntries(preferredEntries.length > 0 ? preferredEntries : results);
+    // Also check global releases for digital availability if preferred regions didn't have one yet
+    if (!Number.isFinite(earliestDigitalMs) && preferredEntries.length > 0) {
+      inspectEntries(results);
+    }
+
+    if (Number.isFinite(earliestDigitalMs)) {
+      return 'HD';
+    }
+
+    if (Number.isFinite(earliestTheatricalMs)) {
+      const daysSinceTheater = (nowMs - earliestTheatricalMs) / dayMs;
+      return daysSinceTheater <= 120 ? 'CAM' : 'HD';
+    }
+
+    if (movie.release_date) {
+      const primaryMs = Date.parse(movie.release_date);
+      if (Number.isFinite(primaryMs)) {
+        if (primaryMs > nowMs) return null;
+        const daysSincePrimary = (nowMs - primaryMs) / dayMs;
+        return daysSincePrimary <= 90 ? 'CAM' : 'HD';
+      }
+    }
+
+    return hasAnyFuture ? null : 'HD';
+  }
+
+  async function lookupMovieQuality(id: number): Promise<DetectedQuality> {
+    const cached = movieQualityCache.get(id);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.quality;
+    }
+    const existing = inflightQualityLookups.get(id);
+    if (existing) return existing;
+
+    const task = fetchTmdb(
+      `/movie/${id}`,
+      { append_to_response: 'release_dates,watch/providers' },
+      QUALITY_CACHE_TTL_MS
+    )
+      .then((movieData) => {
+        const quality = evaluateMovieQualityFromTmdb(movieData);
+        movieQualityCache.set(id, {
+          quality,
+          expiresAt: Date.now() + QUALITY_CACHE_TTL_MS,
+        });
+        return quality;
+      })
+      .catch(() => null)
+      .finally(() => {
+        inflightQualityLookups.delete(id);
+      });
+
+    inflightQualityLookups.set(id, task);
+    return task;
+  }
+
+  app.get(
+    '/api/tmdb/qualities',
+    asyncRoute(async (req, res) => {
+      const rawMovies = typeof req.query.movies === 'string' ? req.query.movies : '';
+      const ids = Array.from(
+        new Set(
+          rawMovies
+            .split(',')
+            .map((part) => parsePositiveInt(part.trim()))
+            .filter((n): n is number => n !== null)
+        )
+      ).slice(0, 40);
+
+      const qualities: Record<string, DetectedQuality> = {};
+      if (ids.length === 0) {
+        res.json({ qualities });
+        return;
+      }
+
+      // Limit concurrent upstream TMDB requests to 6
+      const batchSize = 6;
+      for (let i = 0; i < ids.length; i += batchSize) {
+        const slice = ids.slice(i, i + batchSize);
+        const results = await Promise.all(
+          slice.map(async (id) => ({ id, quality: await lookupMovieQuality(id) }))
+        );
+        for (const r of results) {
+          qualities[String(r.id)] = r.quality;
+        }
+      }
+
+      res.json({ qualities });
+    })
+  );
+
   // Search (movie, tv, person, multi)
   app.get(
     '/api/tmdb/search/:searchType',

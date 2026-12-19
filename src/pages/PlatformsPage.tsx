@@ -584,6 +584,7 @@ export function PlatformsPage({
                 key={`${activePlatform.id}_${mediaType}_${item.id}`}
                 item={item}
                 mediaKindOverride={inferMediaKind(item, mediaType)}
+                qualityOverride="HD"
                 onSelectDetails={onSelectDetails}
                 onQuickWatch={onWatch}
               />

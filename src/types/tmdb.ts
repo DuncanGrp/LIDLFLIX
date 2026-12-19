@@ -97,6 +97,18 @@ export interface TmdbMovieDetails extends TmdbMediaSummary {
   release_dates?: {
     results: TmdbReleaseDateEntry[];
   };
+  'watch/providers'?: {
+    results?: Record<
+      string,
+      {
+        flatrate?: unknown[];
+        free?: unknown[];
+        ads?: unknown[];
+        rent?: unknown[];
+        buy?: unknown[];
+      }
+    >;
+  };
   recommendations?: TmdbPaginatedResponse<TmdbMediaSummary>;
   similar?: TmdbPaginatedResponse<TmdbMediaSummary>;
 }

@@ -1,11 +1,18 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { collection, limit, onSnapshot, query, where } from 'firebase/firestore';
+import { db } from '../firebase';
+import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import {
   deleteHistoryItemInFirestore,
   deleteWatchlistItemInFirestore,
   fetchLibraryFromFirestore,
+  isMainProfileId,
+  mapHistoryDoc,
+  mapWatchlistDoc,
   mergeLibraryToFirestore,
   putHistoryItemInFirestore,
   putWatchlistItemInFirestore,
+  resolveLibraryCollectionSegments,
 } from '../services/firebaseAccount';
 import { HistoryRecord, MediaKind, WatchlistRecord } from '../types/tmdb';
 import { useAccount } from './AccountContext';
@@ -13,6 +20,7 @@ import { getProfileHistoryKey, getProfileWatchlistKey, useProfile } from './Prof
 
 const LS_WATCHLIST = 'lidlflix_tmdb_watchlist_v2';
 const LS_HISTORY = 'lidlflix_tmdb_history_v2';
+const LS_MIGRATED_PREFIX = 'lidlflix_lib_migrated_v1_';
 
 export interface WatchlistInput {
   tmdbId: number;
@@ -47,6 +55,7 @@ interface LibraryContextValue {
   history: HistoryRecord[];
   historyMap: Map<string, HistoryRecord>;
   syncingLibrary: boolean;
+  isCloudSynced: boolean;
   toastMessage: string | null;
   showToast: (msg: string) => void;
   dismissToast: () => void;
@@ -81,11 +90,19 @@ function writeLocalJson<T>(key: string, value: T): void {
   }
 }
 
-function removeLocalKey(key: string): void {
+function hasMigratedProfile(uid: string, profileId: string): boolean {
   try {
-    localStorage.removeItem(key);
+    return localStorage.getItem(`${LS_MIGRATED_PREFIX}${uid}_${profileId}`) === '1';
   } catch {
-    // Ignore storage errors
+    return false;
+  }
+}
+
+function markProfileMigrated(uid: string, profileId: string): void {
+  try {
+    localStorage.setItem(`${LS_MIGRATED_PREFIX}${uid}_${profileId}`, '1');
+  } catch {
+    // Ignore storage quota errors
   }
 }
 
@@ -111,32 +128,34 @@ function clampInt(val: number | undefined, min: number, max: number, fallback = 
 export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const { user, authOrigin } = useAccount();
   const { activeProfile } = useProfile();
-  const canCloudSync = Boolean(user && user.emailVerified && activeProfile.isMain);
 
   const activeProfileId = activeProfile?.id || 'profile_main';
+  const isMainProfile = isMainProfileId(activeProfileId);
+  const canCloudSync = Boolean(user && user.emailVerified);
   const profileWatchlistKey = getProfileWatchlistKey(activeProfileId);
   const profileHistoryKey = getProfileHistoryKey(activeProfileId);
 
   const [watchlist, setWatchlist] = useState<WatchlistRecord[]>(() =>
     readLocalJson<WatchlistRecord[]>(
       profileWatchlistKey,
-      readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, [])
+      isMainProfile ? readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, []) : []
     )
   );
   const [history, setHistory] = useState<HistoryRecord[]>(() =>
     readLocalJson<HistoryRecord[]>(
       profileHistoryKey,
-      readLocalJson<HistoryRecord[]>(LS_HISTORY, [])
+      isMainProfile ? readLocalJson<HistoryRecord[]>(LS_HISTORY, []) : []
     )
   );
   const [syncingLibrary, setSyncingLibrary] = useState(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const lastHistorySaveRef = useRef<Map<string, number>>(new Map());
-  const syncedUserIdRef = useRef<string | null>(null);
+  const signedInUidRef = useRef<string | null>(null);
+  const greetedSignInUidRef = useRef<string | null>(null);
+  const migratedKeysRef = useRef<Set<string>>(new Set());
+  const activeSyncKeyRef = useRef<string>('');
   const activeStorageProfileRef = useRef<string>(activeProfileId);
-  const activeIsMainRef = useRef<boolean>(Boolean(activeProfile.isMain));
-  activeIsMainRef.current = Boolean(activeProfile.isMain);
 
   const showToast = useCallback((msg: string) => setToastMessage(msg), []);
   const dismissToast = useCallback(() => setToastMessage(null), []);
@@ -147,117 +166,213 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(t);
   }, [toastMessage]);
 
-  // Re-hydrate local state whenever the active profile changes
+  // Re-hydrate cached local state immediately when the active family profile changes
   useEffect(() => {
-    const loadedWatchlist = readLocalJson<WatchlistRecord[]>(profileWatchlistKey, []);
-    const loadedHistory = readLocalJson<HistoryRecord[]>(profileHistoryKey, []);
+    const loadedWatchlist = readLocalJson<WatchlistRecord[]>(
+      profileWatchlistKey,
+      isMainProfile ? readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, []) : []
+    );
+    const loadedHistory = readLocalJson<HistoryRecord[]>(
+      profileHistoryKey,
+      isMainProfile ? readLocalJson<HistoryRecord[]>(LS_HISTORY, []) : []
+    );
     activeStorageProfileRef.current = activeProfileId;
     setWatchlist(loadedWatchlist);
     setHistory(loadedHistory);
-  }, [activeProfileId, profileHistoryKey, profileWatchlistKey]);
+  }, [activeProfileId, isMainProfile, profileHistoryKey, profileWatchlistKey]);
 
   // Persist to profile-scoped storage keys (and mirror main profile to legacy keys)
   useEffect(() => {
     if (activeStorageProfileRef.current !== activeProfileId) return;
     writeLocalJson(profileWatchlistKey, watchlist);
-    if (activeProfile.isMain) {
+    if (isMainProfile) {
       writeLocalJson(LS_WATCHLIST, watchlist);
     }
-  }, [activeProfile.isMain, activeProfileId, profileWatchlistKey, watchlist]);
+  }, [activeProfileId, isMainProfile, profileWatchlistKey, watchlist]);
 
   useEffect(() => {
     if (activeStorageProfileRef.current !== activeProfileId) return;
     writeLocalJson(profileHistoryKey, history);
-    if (activeProfile.isMain) {
+    if (isMainProfile) {
       writeLocalJson(LS_HISTORY, history);
     }
-  }, [activeProfile.isMain, activeProfileId, profileHistoryKey, history]);
+  }, [activeProfileId, isMainProfile, profileHistoryKey, history]);
 
-  // Sync guest library on interactive verified sign-in, or load cloud library silently when session restores
+  // One-time safe merge + live Firestore onSnapshot sync for EVERY family profile
   useEffect(() => {
     if (!user) {
-      if (syncedUserIdRef.current !== null) {
-        syncedUserIdRef.current = null;
-        setWatchlist(readLocalJson<WatchlistRecord[]>(getProfileWatchlistKey('profile_main'), readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, [])));
-        setHistory(readLocalJson<HistoryRecord[]>(getProfileHistoryKey('profile_main'), readLocalJson<HistoryRecord[]>(LS_HISTORY, [])));
+      if (signedInUidRef.current !== null) {
+        signedInUidRef.current = null;
+        greetedSignInUidRef.current = null;
+        migratedKeysRef.current.clear();
+        activeSyncKeyRef.current = '';
+        activeStorageProfileRef.current = 'profile_main';
+        setWatchlist(
+          readLocalJson<WatchlistRecord[]>(
+            getProfileWatchlistKey('profile_main'),
+            readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, [])
+          )
+        );
+        setHistory(
+          readLocalJson<HistoryRecord[]>(
+            getProfileHistoryKey('profile_main'),
+            readLocalJson<HistoryRecord[]>(LS_HISTORY, [])
+          )
+        );
         showToast('Signed out.');
       }
+      setSyncingLibrary(false);
       return;
     }
 
     if (!user.emailVerified) {
+      setSyncingLibrary(false);
       return;
     }
 
-    if (syncedUserIdRef.current === user.uid) {
-      return;
-    }
+    const uid = user.uid;
+    const profileId = activeProfileId;
+    const profileIsMain = isMainProfileId(profileId);
+    const syncKey = `${uid}::${profileId}`;
+    signedInUidRef.current = uid;
+    activeSyncKeyRef.current = syncKey;
 
     let cancelled = false;
-    const activeUser = user;
-    const guestWatchlist = readLocalJson<WatchlistRecord[]>(
-      LS_WATCHLIST,
-      readLocalJson<WatchlistRecord[]>(getProfileWatchlistKey('profile_main'), [])
-    );
-    const guestHistory = readLocalJson<HistoryRecord[]>(
-      LS_HISTORY,
-      readLocalJson<HistoryRecord[]>(getProfileHistoryKey('profile_main'), [])
-    );
-    const hasGuestSaves = guestWatchlist.length > 0 || guestHistory.length > 0;
+    let unsubWatchlist: (() => void) | null = null;
+    let unsubHistory: (() => void) | null = null;
 
-    setSyncingLibrary(true);
+    const watchKey = getProfileWatchlistKey(profileId);
+    const histKey = getProfileHistoryKey(profileId);
+    const watchSegs = resolveLibraryCollectionSegments(uid, profileId, 'watchlist');
+    const histSegs = resolveLibraryCollectionSegments(uid, profileId, 'history');
+    const watchlistPath = watchSegs.join('/');
+    const historyPath = histSegs.join('/');
 
-    const syncPromise = hasGuestSaves
-      ? mergeLibraryToFirestore(activeUser.uid, guestWatchlist, guestHistory)
-      : fetchLibraryFromFirestore(activeUser.uid);
+    const attachListeners = () => {
+      if (cancelled || activeSyncKeyRef.current !== syncKey) return;
 
-    syncPromise
-      .then((snapshot) => {
-        if (cancelled) return;
-        syncedUserIdRef.current = activeUser.uid;
-        writeLocalJson(getProfileWatchlistKey('profile_main'), snapshot.watchlist);
-        writeLocalJson(getProfileHistoryKey('profile_main'), snapshot.history);
-        writeLocalJson(LS_WATCHLIST, snapshot.watchlist);
-        writeLocalJson(LS_HISTORY, snapshot.history);
-        if (activeIsMainRef.current) {
+      unsubWatchlist = onSnapshot(
+        query(collection(db, ...watchSegs), where('ownerId', '==', uid), limit(500)),
+        (snap) => {
+          if (cancelled || activeSyncKeyRef.current !== syncKey) return;
+          const items = snap.docs
+            .map((d) => mapWatchlistDoc(d.id, d.data() as Record<string, unknown>))
+            .sort((a, b) => b.addedAtMs - a.addedAtMs);
+          writeLocalJson(watchKey, items);
+          if (profileIsMain) {
+            writeLocalJson(LS_WATCHLIST, items);
+          }
+          setWatchlist(items);
+        },
+        (err) => {
+          try {
+            handleFirestoreError(err, OperationType.LIST, watchlistPath);
+          } catch {
+            // Non-fatal: continue using cached local library while offline
+          }
+        }
+      );
+
+      unsubHistory = onSnapshot(
+        query(collection(db, ...histSegs), where('ownerId', '==', uid), limit(500)),
+        (snap) => {
+          if (cancelled || activeSyncKeyRef.current !== syncKey) return;
+          const items = snap.docs
+            .map((d) => mapHistoryDoc(d.id, d.data() as Record<string, unknown>))
+            .sort((a, b) => b.lastWatchedAtMs - a.lastWatchedAtMs);
+          writeLocalJson(histKey, items);
+          if (profileIsMain) {
+            writeLocalJson(LS_HISTORY, items);
+          }
+          setHistory(items);
+        },
+        (err) => {
+          try {
+            handleFirestoreError(err, OperationType.LIST, historyPath);
+          } catch {
+            // Non-fatal: continue using cached local library while offline
+          }
+        }
+      );
+    };
+
+    const alreadyMigrated =
+      migratedKeysRef.current.has(syncKey) || hasMigratedProfile(uid, profileId);
+
+    if (alreadyMigrated) {
+      migratedKeysRef.current.add(syncKey);
+      setSyncingLibrary(false);
+      attachListeners();
+    } else {
+      const localWatchlist = readLocalJson<WatchlistRecord[]>(
+        watchKey,
+        profileIsMain ? readLocalJson<WatchlistRecord[]>(LS_WATCHLIST, []) : []
+      );
+      const localHistory = readLocalJson<HistoryRecord[]>(
+        histKey,
+        profileIsMain ? readLocalJson<HistoryRecord[]>(LS_HISTORY, []) : []
+      );
+      const hasLocalSaves = localWatchlist.length > 0 || localHistory.length > 0;
+
+      setSyncingLibrary(true);
+
+      const syncPromise = hasLocalSaves
+        ? mergeLibraryToFirestore(uid, localWatchlist, localHistory, profileId)
+        : fetchLibraryFromFirestore(uid, profileId);
+
+      syncPromise
+        .then((snapshot) => {
+          if (cancelled || activeSyncKeyRef.current !== syncKey) return;
+          migratedKeysRef.current.add(syncKey);
+          markProfileMigrated(uid, profileId);
+          writeLocalJson(watchKey, snapshot.watchlist);
+          writeLocalJson(histKey, snapshot.history);
+          if (profileIsMain) {
+            writeLocalJson(LS_WATCHLIST, snapshot.watchlist);
+            writeLocalJson(LS_HISTORY, snapshot.history);
+          }
           setWatchlist(snapshot.watchlist);
           setHistory(snapshot.history);
-        }
-        const mergedCount = snapshot.mergedNewCount || 0;
-        if (authOrigin === 'interactive') {
-          showToast(
-            mergedCount > 0
-              ? `Signed in as ${activeUser.displayName} — synced ${mergedCount} saved ${
-                  mergedCount === 1 ? 'item' : 'items'
-                } to your account.`
-              : `Signed in as ${activeUser.displayName}.`
-          );
-        } else if (mergedCount > 0) {
-          showToast(
-            `Synced ${mergedCount} saved ${mergedCount === 1 ? 'item' : 'items'} to your account.`
-          );
-        }
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        if (authOrigin === 'interactive') {
-          showToast(
-            err instanceof Error
-              ? 'Signed in, but could not sync your saved list right now.'
-              : 'Signed in, but could not load your saved list right now.'
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setSyncingLibrary(false);
-        }
-      });
+
+          const mergedCount = snapshot.mergedNewCount || 0;
+          if (authOrigin === 'interactive' && greetedSignInUidRef.current !== uid) {
+            greetedSignInUidRef.current = uid;
+            showToast(
+              mergedCount > 0
+                ? `Signed in as ${user.displayName} — synced ${mergedCount} saved ${
+                    mergedCount === 1 ? 'item' : 'items'
+                  } to your account.`
+                : `Signed in as ${user.displayName}.`
+            );
+          } else if (mergedCount > 0) {
+            showToast(
+              `Synced ${mergedCount} saved ${mergedCount === 1 ? 'item' : 'items'} for ${
+                activeProfile.name
+              }.`
+            );
+          }
+        })
+        .catch(() => {
+          if (cancelled || activeSyncKeyRef.current !== syncKey) return;
+          if (authOrigin === 'interactive' && greetedSignInUidRef.current !== uid) {
+            greetedSignInUidRef.current = uid;
+            showToast('Signed in, but could not sync your saved list right now.');
+          }
+        })
+        .finally(() => {
+          if (!cancelled && activeSyncKeyRef.current === syncKey) {
+            setSyncingLibrary(false);
+            attachListeners();
+          }
+        });
+    }
 
     return () => {
       cancelled = true;
+      unsubWatchlist?.();
+      unsubHistory?.();
     };
-  }, [authOrigin, showToast, user]);
+  }, [activeProfile.name, activeProfileId, authOrigin, showToast, user]);
 
   const watchlistIds = useMemo(() => new Set(watchlist.map((w) => w.mediaId)), [watchlist]);
   const historyMap = useMemo(() => {
@@ -281,6 +396,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       const mediaId = makeMediaKey(item.mediaType, item.tmdbId);
       const exists = watchlistIds.has(mediaId);
       const nextCount = exists ? Math.max(0, watchlist.length - 1) : watchlist.length + 1;
+      const targetProfileId = activeProfileId;
       const nextRecord: WatchlistRecord = {
         mediaId,
         tmdbId: clampInt(item.tmdbId, 1, 999999999, 1) || 1,
@@ -296,34 +412,40 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       setWatchlist((prev) =>
         exists ? prev.filter((w) => w.mediaId !== mediaId) : [nextRecord, ...prev]
       );
-      showToast(exists ? `Removed "${item.title}" from My List.` : `Added "${item.title}" to My List.`);
+      showToast(
+        exists
+          ? `Removed "${item.title}" from ${activeProfile.name}'s My List.`
+          : `Added "${item.title}" to ${activeProfile.name}'s My List.`
+      );
 
       if (canCloudSync && user) {
         try {
           if (exists) {
-            await deleteWatchlistItemInFirestore(user.uid, mediaId, nextCount);
+            await deleteWatchlistItemInFirestore(user.uid, mediaId, nextCount, targetProfileId);
           } else {
-            await putWatchlistItemInFirestore(user.uid, nextRecord, nextCount);
+            await putWatchlistItemInFirestore(user.uid, nextRecord, nextCount, targetProfileId);
           }
         } catch {
           showToast('Saved locally; cloud sync will retry shortly.');
         }
       }
     },
-    [canCloudSync, showToast, user, watchlist.length, watchlistIds]
+    [activeProfile.name, activeProfileId, canCloudSync, showToast, user, watchlist.length, watchlistIds]
   );
 
   const saveWatchProgress = useCallback(
     async (input: HistoryProgressInput) => {
       const mediaId = makeMediaKey(input.mediaType, input.tmdbId);
+      const targetProfileId = activeProfileId;
+      const throttleKey = `${targetProfileId}:${mediaId}`;
       const existing = historyMap.get(mediaId);
 
       const now = Date.now();
-      const lastWrite = lastHistorySaveRef.current.get(mediaId) || 0;
+      const lastWrite = lastHistorySaveRef.current.get(throttleKey) || 0;
       if (!input.immediate && existing && now - lastWrite < 5000) {
         return;
       }
-      lastHistorySaveRef.current.set(mediaId, now);
+      lastHistorySaveRef.current.set(throttleKey, now);
 
       const nextCount = existing ? history.length : history.length + 1;
 
@@ -346,35 +468,37 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       };
 
       queueMicrotask(() => {
+        if (activeStorageProfileRef.current !== targetProfileId) return;
         setHistory((prev) => [nextRecord, ...prev.filter((h) => h.mediaId !== mediaId)]);
       });
 
       if (canCloudSync && user) {
         try {
-          await putHistoryItemInFirestore(user.uid, nextRecord, nextCount);
+          await putHistoryItemInFirestore(user.uid, nextRecord, nextCount, targetProfileId);
         } catch {
           // Non-fatal background sync
         }
       }
     },
-    [canCloudSync, history.length, historyMap, user]
+    [activeProfileId, canCloudSync, history.length, historyMap, user]
   );
 
   const removeFromHistory = useCallback(
     async (mediaId: string) => {
+      const targetProfileId = activeProfileId;
       const nextCount = Math.max(0, history.filter((h) => h.mediaId !== mediaId).length);
       setHistory((prev) => prev.filter((h) => h.mediaId !== mediaId));
       showToast('Removed from Continue Watching.');
 
       if (canCloudSync && user) {
         try {
-          await deleteHistoryItemInFirestore(user.uid, mediaId, nextCount);
+          await deleteHistoryItemInFirestore(user.uid, mediaId, nextCount, targetProfileId);
         } catch {
           // Non-fatal
         }
       }
     },
-    [canCloudSync, history, showToast, user]
+    [activeProfileId, canCloudSync, history, showToast, user]
   );
 
   const value: LibraryContextValue = {
@@ -383,6 +507,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     history,
     historyMap,
     syncingLibrary,
+    isCloudSynced: canCloudSync,
     toastMessage,
     showToast,
     dismissToast,

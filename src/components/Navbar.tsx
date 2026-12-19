@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Bookmark,
   CalendarClock,
@@ -88,11 +89,18 @@ export function Navbar({
   }, [profileMenuOpen]);
 
   const linkClass = (tab: NavTab) =>
-    `whitespace-nowrap shrink-0 cursor-pointer py-1.5 text-sm font-medium border-b-2 transition-colors ${
-      activeTab === tab
-        ? 'text-white border-[#FFF000]'
-        : 'text-[#94A3B8] border-transparent hover:text-white hover:border-[#0050AA]'
+    `relative whitespace-nowrap shrink-0 cursor-pointer py-1.5 text-sm font-medium transition-colors ${
+      activeTab === tab ? 'text-white' : 'text-[#94A3B8] hover:text-white'
     }`;
+
+  const activeUnderline = (tab: NavTab) =>
+    activeTab === tab ? (
+      <motion.span
+        layoutId="nav-active-underline"
+        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+        className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[#FFF000]"
+      />
+    ) : null;
 
   return (
     <header className="sticky top-0 z-40 glass-bar border-b border-white/15">
@@ -125,24 +133,31 @@ export function Navbar({
         <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
           <button type="button" onClick={() => onNavigateTab('home')} className={linkClass('home')}>
             Home
+            {activeUnderline('home')}
           </button>
           <button type="button" onClick={() => onNavigateTab('platforms')} className={linkClass('platforms')}>
             Platforms
+            {activeUnderline('platforms')}
           </button>
           <button type="button" onClick={() => onNavigateTab('movies')} className={linkClass('movies')}>
             Movies
+            {activeUnderline('movies')}
           </button>
           <button type="button" onClick={() => onNavigateTab('tv')} className={linkClass('tv')}>
             TV Shows
+            {activeUnderline('tv')}
           </button>
           <button type="button" onClick={() => onNavigateTab('coming-soon')} className={linkClass('coming-soon')}>
             Coming Soon
+            {activeUnderline('coming-soon')}
           </button>
           <button type="button" onClick={() => onNavigateTab('surprise')} className={linkClass('surprise')}>
             Surprise Me
+            {activeUnderline('surprise')}
           </button>
           <button type="button" onClick={() => onNavigateTab('mylist')} className={linkClass('mylist')}>
             My List
+            {activeUnderline('mylist')}
           </button>
           <button
             type="button"
@@ -151,6 +166,7 @@ export function Navbar({
           >
             <Search className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Search</span>
+            {activeUnderline('search')}
           </button>
         </nav>
 
@@ -180,71 +196,77 @@ export function Navbar({
               />
             </button>
 
-            {profileMenuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 top-full mt-2 z-50 w-60 sm:w-64 rounded-2xl glass-elevated p-2 space-y-2 text-xs"
-              >
-                <div className="px-3 py-1.5 border-b border-white/10 text-[11px] text-[#94A3B8]">
-                  Watching as <span className="font-bold text-white">{activeProfile.name}</span>
-                </div>
+            <AnimatePresence>
+              {profileMenuOpen && (
+                <motion.div
+                  role="menu"
+                  initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute right-0 top-full mt-2 z-50 w-60 sm:w-64 rounded-2xl glass-elevated p-2 space-y-2 text-xs origin-top-right"
+                >
+                  <div className="px-3 py-1.5 border-b border-white/10 text-[11px] text-[#94A3B8]">
+                    Watching as <span className="font-bold text-white">{activeProfile.name}</span>
+                  </div>
 
-                <div className="space-y-0.5">
-                  {profiles.map((p) => {
-                    const isCurrent = p.id === activeProfile.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setActiveProfile(p.id);
-                          setProfileMenuOpen(false);
-                        }}
-                        className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
-                          isCurrent
-                            ? 'glass-cobalt text-white font-bold'
-                            : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <ProfileAvatar profile={p} size="xs" />
-                          <span className="truncate">{p.name}</span>
-                        </div>
-                        {isCurrent && (
-                          <span className="text-[10px] uppercase font-bold text-[#FFF000]">Active</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                  <div className="space-y-0.5">
+                    {profiles.map((p) => {
+                      const isCurrent = p.id === activeProfile.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setActiveProfile(p.id);
+                            setProfileMenuOpen(false);
+                          }}
+                          className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
+                            isCurrent
+                              ? 'glass-cobalt text-white font-bold'
+                              : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <ProfileAvatar profile={p} size="xs" />
+                            <span className="truncate">{p.name}</span>
+                          </div>
+                          {isCurrent && (
+                            <span className="text-[10px] uppercase font-bold text-[#FFF000]">Active</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                <div className="border-t border-white/10 pt-1 space-y-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileMenuOpen(false);
-                      onOpenProfiles?.();
-                    }}
-                    className="w-full px-2.5 py-2 rounded-xl text-left text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer transition-colors font-semibold"
-                  >
-                    <Users className="w-3.5 h-3.5 text-[#FFF000]" />
-                    <span>Switch / Manage Profiles</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileMenuOpen(false);
-                      onNavigateTab('mylist');
-                    }}
-                    className="w-full px-2.5 py-2 rounded-xl text-left text-[#CBD5E1] hover:bg-white/10 hover:text-white flex items-center gap-2 cursor-pointer transition-colors"
-                  >
-                    <Search className="w-3.5 h-3.5 text-[#94A3B8]" />
-                    <span>{activeProfile.name}&#39;s My List</span>
-                  </button>
-                </div>
-              </div>
-            )}
+                  <div className="border-t border-white/10 pt-1 space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        onOpenProfiles?.();
+                      }}
+                      className="w-full px-2.5 py-2 rounded-xl text-left text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer transition-colors font-semibold"
+                    >
+                      <Users className="w-3.5 h-3.5 text-[#FFF000]" />
+                      <span>Switch / Manage Profiles</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        onNavigateTab('mylist');
+                      }}
+                      className="w-full px-2.5 py-2 rounded-xl text-left text-[#CBD5E1] hover:bg-white/10 hover:text-white flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <Bookmark className="w-3.5 h-3.5 text-[#FFF000]" />
+                      <span>{activeProfile.name}&#39;s My List</span>
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
             </div>
           )}
 

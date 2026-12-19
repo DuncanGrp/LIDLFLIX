@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Camera,
   Check,
@@ -112,8 +113,8 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
       setFormError('Please enter a profile name.');
       return;
     }
-    if (trimmed.length > 20) {
-      setFormError('Profile name must be 20 characters or fewer.');
+    if (trimmed.length > 24) {
+      setFormError('Profile name must be 24 characters or fewer.');
       return;
     }
 
@@ -199,24 +200,38 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
 
       {/* Main Center Content: Who is Watching? */}
       <main className="relative z-10 max-w-4xl mx-auto px-4 py-8 sm:py-12 w-full flex flex-col items-center justify-center flex-1">
-        <div className="text-center space-y-2 mb-10 sm:mb-14">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+          className="text-center space-y-2 mb-10 sm:mb-14"
+        >
           <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
             Who&#39;s Watching?
           </h1>
           <p className="text-sm sm:text-base text-[#94A3B8] max-w-md mx-auto">
             {isManaging
               ? 'Select any profile to edit its name, icon, or color.'
-              : 'Choose your profile to keep your Continue Watching progress and My List separated.'}
+              : 'Every profile keeps its own Continue Watching progress and My List synced across devices.'}
           </p>
-        </div>
+        </motion.div>
 
         {/* Profiles Grid */}
         <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10 mb-12">
-          {profiles.map((profile) => {
+          {profiles.map((profile, idx) => {
             const isCurrent = profile.id === activeProfile.id;
             return (
-              <div
+              <motion.div
                 key={profile.id}
+                initial={{ opacity: 0, y: 16, scale: 0.94 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{
+                  duration: 0.32,
+                  delay: Math.min(idx * 0.055, 0.28),
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                whileHover={{ y: -4 }}
+                whileTap={{ scale: 0.96 }}
                 className="group flex flex-col items-center gap-3 cursor-pointer focus:outline-none"
                 onClick={() => handleProfileClick(profile)}
                 onKeyDown={(e) => {
@@ -237,7 +252,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                   <ProfileAvatar
                     profile={profile}
                     size="xl"
-                    className={`transition-all duration-200 transform group-hover:scale-105 group-hover:ring-4 group-hover:ring-[#FFF000] ${
+                    className={`transition-all duration-200 group-hover:ring-4 group-hover:ring-[#FFF000] ${
                       isCurrent && !isManaging
                         ? 'ring-4 ring-[#0050AA] shadow-2xl'
                         : 'ring-2 ring-white/10'
@@ -251,30 +266,39 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                     </div>
                   )}
 
-                  {/* Main profile star indicator */}
+                  {/* Main profile indicator */}
                   {profile.isMain && !isManaging && (
                     <span
                       title="Primary Family Account"
-                      className="absolute -top-1.5 -right-1.5 bg-[#FFF000] text-[#07090F] text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shadow-md"
+                      className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-[#07090F]/90 border border-[#FFF000]/70 text-[#FFF000] text-[9px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full shadow-md"
                     >
-                      MAIN
+                      Main
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 pt-0.5">
                   <span className="text-sm sm:text-base font-semibold text-[#CBD5E1] group-hover:text-white transition-colors max-w-[120px] truncate text-center">
                     {profile.name}
                   </span>
                   {isManaging && <Edit2 className="w-3.5 h-3.5 text-[#FFF000]" />}
                 </div>
-              </div>
+              </motion.div>
             );
           })}
 
           {/* Add Profile slot (if under 5 profiles) */}
           {canAddProfile && (
-            <div
+            <motion.div
+              initial={{ opacity: 0, y: 16, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{
+                duration: 0.32,
+                delay: Math.min(profiles.length * 0.055, 0.32),
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              whileHover={{ y: -4 }}
+              whileTap={{ scale: 0.96 }}
               className="group flex flex-col items-center gap-3 cursor-pointer focus:outline-none"
               onClick={openAddModal}
               onKeyDown={(e) => {
@@ -287,13 +311,13 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
               role="button"
               aria-label="Add new family profile"
             >
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl sm:rounded-3xl glass-control border-dashed border-white/30 group-hover:border-[#FFF000] flex flex-col items-center justify-center text-white/60 group-hover:text-[#FFF000] transition-all duration-200 transform group-hover:scale-105">
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl sm:rounded-3xl glass-control border-dashed border-white/30 group-hover:border-[#FFF000] flex flex-col items-center justify-center text-white/60 group-hover:text-[#FFF000] transition-colors duration-200">
                 <Plus className="w-10 h-10 stroke-[2]" />
               </div>
-              <span className="text-sm sm:text-base font-medium text-[#CBD5E1] group-hover:text-white transition-colors">
+              <span className="text-sm sm:text-base font-medium text-[#CBD5E1] group-hover:text-white transition-colors pt-0.5">
                 Add Profile
               </span>
-            </div>
+            </motion.div>
           )}
         </div>
 
@@ -315,17 +339,28 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
 
       {/* Footer Info */}
       <footer className="relative z-10 py-6 text-center text-xs text-[#64748B]">
-        <span>Up to 5 family profiles with personal watch progress &amp; My List.</span>
+        <span>Up to 5 family profiles with personal watch progress &amp; My List synced across devices.</span>
       </footer>
 
       {/* Add / Edit Profile Modal */}
+      <AnimatePresence>
       {(isCreating || editingProfile) && (
-        <div
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
           className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="glass-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full relative space-y-6">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 8 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="glass-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full relative space-y-6"
+          >
             <button
               type="button"
               onClick={handleCloseModal}
@@ -432,7 +467,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                     if (formError) setFormError('');
                   }}
                   placeholder="e.g. Mum, Dad, Kids, Alex"
-                  maxLength={20}
+                  maxLength={24}
                   className="w-full px-4 py-2.5 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-white text-sm"
                   autoFocus
                 />
@@ -544,9 +579,10 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                 </div>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

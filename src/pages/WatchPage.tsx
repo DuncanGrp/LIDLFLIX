@@ -13,12 +13,14 @@ import {
 import { CommentsSection } from '../components/CommentsSection';
 import { LidlflixPlayerControls, PlayerTrackOption } from '../components/LidlflixPlayerControls';
 import { MediaCarousel } from '../components/MediaCarousel';
+import { QualityBadge } from '../components/QualityBadge';
 import { ReportStreamModal } from '../components/ReportStreamModal';
 import { ServerSelector } from '../components/ServerSelector';
 import { StreamingAvailabilityBadges } from '../components/StreamingAvailabilityBadges';
 import { WatchTogetherPanel } from '../components/WatchTogetherPanel';
 import type { WatchPartyTitleSelection } from '../components/WatchPartyTitleFinder';
 import { useLibrary } from '../context/LibraryContext';
+import { useMediaQuality } from '../hooks/useMediaQuality';
 import { usePresence } from '../context/PresenceContext';
 import { useProfile } from '../context/ProfileContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
@@ -606,6 +608,12 @@ export function WatchPage({
   const posterPath = activeDetails?.poster_path ?? null;
   const backdropPath = activeDetails?.backdrop_path ?? null;
   const voteAverage = activeDetails?.vote_average ?? 0;
+  const activeQuality = useMediaQuality(
+    mediaType,
+    tmdbId,
+    mediaType === 'tv' ? tv?.first_air_date : movie?.release_date,
+    { movieDetails: mediaType === 'movie' ? movie : null }
+  );
 
   const episodes = seasonData?.episodes || [];
   const activeEpisodeObj: TmdbEpisode | undefined = useMemo(() => {
@@ -2179,6 +2187,12 @@ export function WatchPage({
                 <>
                   <span aria-hidden="true">·</span>
                   <span>{activeEpisodeObj.runtime}m</span>
+                </>
+              )}
+              {activeQuality && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <QualityBadge quality={activeQuality} variant="inline" />
                 </>
               )}
             </div>

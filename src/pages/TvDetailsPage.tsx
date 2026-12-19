@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Bookmark, Check, Play, Tv, User as UserIcon } from 'lucide-react';
 import { ActorDetailsModal } from '../components/ActorDetailsModal';
 import { MediaCarousel } from '../components/MediaCarousel';
+import { QualityBadge } from '../components/QualityBadge';
 import { StreamingAvailabilityBadges } from '../components/StreamingAvailabilityBadges';
 import { useLibrary } from '../context/LibraryContext';
+import { useMediaQuality } from '../hooks/useMediaQuality';
 import {
   getMediaTitle,
   getMediaYear,
@@ -44,6 +46,7 @@ export function TvDetailsPage({
   const [selectedActor, setSelectedActor] = useState<TmdbCastMember | null>(null);
 
   const history = getHistoryEntry('tv', tmdbId);
+  const quality = useMediaQuality('tv', tmdbId, tv?.first_air_date);
 
   useEffect(() => {
     let cancelled = false;
@@ -168,7 +171,12 @@ export function TvDetailsPage({
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
             <div className="md:col-span-4 lg:col-span-3">
-              <div className="aspect-[2/3] rounded-2xl overflow-hidden glass-surface max-w-[280px]">
+              <div className="relative aspect-[2/3] rounded-2xl overflow-hidden glass-surface max-w-[280px]">
+                {quality && (
+                  <div className="absolute top-3 left-3 z-10 pointer-events-none">
+                    <QualityBadge quality={quality} variant="overlay" />
+                  </div>
+                )}
                 {posterUrl ? (
                   <img
                     src={posterUrl}
@@ -204,6 +212,12 @@ export function TvDetailsPage({
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>{tv.number_of_episodes} Episodes</span>
+                  {quality && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <QualityBadge quality={quality} variant="inline" />
+                    </>
+                  )}
                 </div>
 
                 <h1 className="font-display text-3xl sm:text-5xl font-bold text-white tracking-tight [text-wrap:balance]">
