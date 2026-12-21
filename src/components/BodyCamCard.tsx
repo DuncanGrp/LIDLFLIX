@@ -99,6 +99,10 @@ export function BodyCamCard({
           {video.title}
         </h3>
         <p className="text-xs text-[#94A3B8] flex flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums">
+          <span className="font-mono text-[11px] text-[#CBD5E1]">
+            {video.region || 'US'}
+          </span>
+          <span aria-hidden="true">·</span>
           <span className="truncate max-w-[160px]">{video.agency}</span>
           <span aria-hidden="true">·</span>
           <span>{video.incidentType}</span>

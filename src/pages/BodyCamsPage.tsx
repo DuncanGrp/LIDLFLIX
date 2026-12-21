@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { BodyCamCard } from '../components/BodyCamCard';
 import { useBodyCams } from '../context/BodyCamsContext';
+import type { BodyCamRegion } from '../types/bodycam';
 
 interface BodyCamsPageProps {
   onSelectVideo: (videoId: string) => void;
@@ -18,9 +19,6 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
   const {
     videos,
     channels,
-    agencies,
-    cities,
-    incidentTypes,
     loading,
     refreshing,
     error,
@@ -30,6 +28,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
   } = useBodyCams();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedRegion, setSelectedRegion] = useState<'all' | BodyCamRegion>('all');
   const [selectedChannel, setSelectedChannel] = useState('all');
   const [selectedAgency, setSelectedAgency] = useState('all');
   const [selectedCity, setSelectedCity] = useState('all');
@@ -41,8 +40,69 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
     [channels]
   );
 
+  const regionCounts = useMemo(() => {
+    let us = 0;
+    let uk = 0;
+    for (const v of videos) {
+      if (v.region === 'UK') uk += 1;
+      else us += 1;
+    }
+    return { all: videos.length, US: us, UK: uk };
+  }, [videos]);
+
+  const regionVideos = useMemo(
+    () =>
+      selectedRegion === 'all'
+        ? videos
+        : videos.filter((v) => (v.region || 'US') === selectedRegion),
+    [videos, selectedRegion]
+  );
+
+  const visibleChannels = useMemo(
+    () =>
+      selectedRegion === 'all'
+        ? enabledChannels
+        : enabledChannels.filter((c) => (c.region || 'US') === selectedRegion),
+    [enabledChannels, selectedRegion]
+  );
+
+  const availableAgencies = useMemo(() => {
+    const set = new Set<string>();
+    for (const v of regionVideos) {
+      if (v.agency && v.agency !== 'Unspecified Agency') set.add(v.agency);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [regionVideos]);
+
+  const availableCities = useMemo(() => {
+    const set = new Set<string>();
+    for (const v of regionVideos) {
+      if (v.city && v.city !== 'United States' && v.city !== 'United Kingdom') {
+        set.add(v.city);
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [regionVideos]);
+
+  const availableIncidentTypes = useMemo(() => {
+    const set = new Set<string>();
+    for (const v of regionVideos) {
+      if (v.incidentType) set.add(v.incidentType);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [regionVideos]);
+
+  const handleRegionChange = (region: 'all' | BodyCamRegion) => {
+    setSelectedRegion(region);
+    setSelectedChannel('all');
+    setSelectedAgency('all');
+    setSelectedCity('all');
+    setSelectedIncidentType('all');
+  };
+
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
+    selectedRegion !== 'all' ||
     selectedChannel !== 'all' ||
     selectedAgency !== 'all' ||
     selectedCity !== 'all' ||
@@ -50,6 +110,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
 
   const clearFilters = () => {
     setSearchQuery('');
+    setSelectedRegion('all');
     setSelectedChannel('all');
     setSelectedAgency('all');
     setSelectedCity('all');
@@ -58,7 +119,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
 
   const filteredVideos = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = videos.filter((v) => {
+    const list = regionVideos.filter((v) => {
       if (selectedChannel !== 'all' && v.channelId !== selectedChannel) return false;
       if (selectedAgency !== 'all' && v.agency !== selectedAgency) return false;
       if (selectedCity !== 'all' && v.city !== selectedCity) return false;
@@ -66,7 +127,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
         return false;
       }
       if (q) {
-        const haystack = `${v.title} ${v.agency} ${v.city} ${v.incidentType} ${v.channelName} ${v.description}`.toLowerCase();
+        const haystack = `${v.title} ${v.agency} ${v.city} ${v.region || 'US'} ${v.incidentType} ${v.channelName} ${v.description}`.toLowerCase();
         if (!haystack.includes(q)) return false;
       }
       return true;
@@ -78,7 +139,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
         : a.publishedAtMs - b.publishedAtMs
     );
   }, [
-    videos,
+    regionVideos,
     searchQuery,
     selectedChannel,
     selectedAgency,
@@ -98,14 +159,14 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
       <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-5">
         <div className="space-y-1.5 max-w-2xl">
           <p className="text-xs font-mono text-[#FFF000] tracking-wide">
-            Public Law Enforcement Feeds
+            US &amp; UK Public Law Enforcement Feeds
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white flex items-center gap-3 [text-wrap:balance]">
             <ShieldAlert className="w-7 h-7 sm:w-8 sm:h-8 text-[#FFF000] shrink-0" aria-hidden="true" />
             <span>Police Body Cams</span>
           </h1>
           <p className="text-sm text-[#94A3B8] leading-relaxed">
-            Auto-updated from public YouTube body camera channels. Sensitive clips display a viewer discretion prompt before playback.
+            Auto-updated from US body camera channels and UK police shows including Police Interceptors, Traffic Cops, and Road Wars. Sensitive clips display a viewer discretion prompt before playback.
           </p>
         </div>
 
@@ -164,7 +225,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
             >
               <option value="all">All Agencies</option>
-              {agencies.map((agency) => (
+              {availableAgencies.map((agency) => (
                 <option key={agency} value={agency}>
                   {agency}
                 </option>
@@ -183,8 +244,8 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               onChange={(e) => setSelectedCity(e.target.value)}
               className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
             >
-              <option value="all">All Cities</option>
-              {cities.map((city) => (
+              <option value="all">All Locations</option>
+              {availableCities.map((city) => (
                 <option key={city} value={city}>
                   {city}
                 </option>
@@ -204,7 +265,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
             >
               <option value="all">All Incidents</option>
-              {incidentTypes.map((t) => (
+              {availableIncidentTypes.map((t) => (
                 <option key={t} value={t}>
                   {t}
                 </option>
@@ -229,8 +290,36 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
           </div>
         </div>
 
+        {/* Region Switcher */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/10">
+          {(
+            [
+              { id: 'all', label: 'All Regions', count: regionCounts.all },
+              { id: 'US', label: 'US Police', count: regionCounts.US },
+              { id: 'UK', label: 'UK Police', count: regionCounts.UK },
+            ] as const
+          ).map((tab) => {
+            const active = selectedRegion === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleRegionChange(tab.id)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums ${
+                  active
+                    ? 'glass-gold'
+                    : 'text-[#CBD5E1] hover:text-white bg-white/[0.04] hover:bg-white/[0.08]'
+                }`}
+              >
+                {tab.label}
+                {videos.length > 0 ? ` · ${tab.count}` : ''}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Channel Switcher & Summary Count */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button
               type="button"
@@ -241,9 +330,9 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
                   : 'text-[#94A3B8] hover:text-white bg-white/[0.04] hover:bg-white/[0.08]'
               }`}
             >
-              All Channels
+              {selectedRegion === 'all' ? 'All Channels' : `All ${selectedRegion} Channels`}
             </button>
-            {enabledChannels.map((ch) => (
+            {visibleChannels.map((ch) => (
               <button
                 key={ch.id}
                 type="button"

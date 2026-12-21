@@ -40,7 +40,7 @@ export function BodyCamCarousel({
             <span>Police Body Cams</span>
           </h2>
           <p className="text-xs sm:text-sm text-[#94A3B8]">
-            Recent footage pulled automatically from public YouTube body cam channels.
+            Recent US body cams and UK police shows including Police Interceptors, Traffic Cops, and Road Wars.
           </p>
         </div>
 

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import {
   DEFAULT_BODYCAM_CHANNELS,
+  resolveBodyCamChannelRegion,
   type BodyCamChannel,
   type BodyCamOverride,
   type BodyCamVideo,
@@ -104,10 +105,13 @@ export function BodyCamsProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const channels = useMemo<BodyCamChannel[]>(
-    () => (savedChannels.length > 0 ? savedChannels : [...DEFAULT_BODYCAM_CHANNELS]),
-    [savedChannels]
-  );
+  const channels = useMemo<BodyCamChannel[]>(() => {
+    const source = savedChannels.length > 0 ? savedChannels : [...DEFAULT_BODYCAM_CHANNELS];
+    return source.map((ch) => ({
+      ...ch,
+      region: resolveBodyCamChannelRegion(ch),
+    }));
+  }, [savedChannels]);
 
   const channelsKey = useMemo(
     () =>
@@ -154,7 +158,19 @@ export function BodyCamsProvider({ children }: { children: ReactNode }) {
   }, [channelsReady, channelsKey, loadFeed]);
 
   const allVideos = useMemo(
-    () => rawVideos.map((v) => applyOverride(v, overrides[v.videoId])),
+    () =>
+      rawVideos.map((v) => {
+        const merged = applyOverride(v, overrides[v.videoId]);
+        return {
+          ...merged,
+          region:
+            merged.region ||
+            resolveBodyCamChannelRegion({
+              id: merged.channelId,
+              name: merged.channelName,
+            }),
+        };
+      }),
     [rawVideos, overrides]
   );
 
@@ -171,7 +187,9 @@ export function BodyCamsProvider({ children }: { children: ReactNode }) {
   const cities = useMemo(() => {
     const set = new Set<string>();
     for (const v of videos) {
-      if (v.city && v.city !== 'United States') set.add(v.city);
+      if (v.city && v.city !== 'United States' && v.city !== 'United Kingdom') {
+        set.add(v.city);
+      }
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [videos]);

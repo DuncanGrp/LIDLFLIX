@@ -20,7 +20,9 @@ import {
 import {
   BODYCAM_INCIDENT_TYPES,
   DEFAULT_BODYCAM_CHANNELS,
+  DEFAULT_UK_BODYCAM_CHANNELS,
   YOUTUBE_CHANNEL_ID_REGEX,
+  resolveBodyCamChannelRegion,
   type BodyCamChannel,
   type BodyCamIncidentType,
   type BodyCamVideo,
@@ -73,6 +75,11 @@ export function AdminBodyCamsTab() {
     setActionError('');
   };
 
+  const missingBuiltInUkChannels = useMemo(() => {
+    const existingIds = new Set(channels.map((c) => c.id));
+    return DEFAULT_UK_BODYCAM_CHANNELS.filter((ch) => !existingIds.has(ch.id));
+  }, [channels]);
+
   const handleSeedDefaults = async () => {
     setBusyId('seed');
     setActionError('');
@@ -86,9 +93,36 @@ export function AdminBodyCamsTab() {
           defaultDiscretion: ch.defaultDiscretion,
         });
       }
-      showNotice('Saved the 4 default public YouTube channels so you can customize them.');
+      showNotice(
+        `Saved all ${DEFAULT_BODYCAM_CHANNELS.length} built-in US & UK channels so you can customize them.`
+      );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Could not save default channels.');
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const handleAddBuiltInUkChannels = async () => {
+    setBusyId('seed-uk');
+    setActionError('');
+    try {
+      for (const ch of missingBuiltInUkChannels) {
+        await saveBodyCamChannelInFirestore({
+          id: ch.id,
+          name: ch.name,
+          handle: ch.handle,
+          enabled: ch.enabled,
+          defaultDiscretion: ch.defaultDiscretion,
+        });
+      }
+      showNotice(
+        `Added ${missingBuiltInUkChannels.length} UK police show ${
+          missingBuiltInUkChannels.length === 1 ? 'channel' : 'channels'
+        } to your feed.`
+      );
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not add UK channels.');
     } finally {
       setBusyId('');
     }
@@ -320,19 +354,33 @@ export function AdminBodyCamsTab() {
             <p className="text-xs text-[#94A3B8]">
               {hasSavedChannels
                 ? 'Custom channel list stored in Firestore.'
-                : 'Currently using the 4 built-in public channels. Save or add one to customize.'}
+                : `Currently using the ${DEFAULT_BODYCAM_CHANNELS.length} built-in US & UK public channels. Save or add one to customize.`}
             </p>
           </div>
-          {!hasSavedChannels && (
-            <button
-              type="button"
-              disabled={busyId === 'seed'}
-              onClick={() => void handleSeedDefaults()}
-              className="px-3 py-1.5 rounded-xl glass-control text-xs font-semibold text-[#FFF000] cursor-pointer disabled:opacity-50"
-            >
-              Save Defaults to Edit
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {hasSavedChannels && missingBuiltInUkChannels.length > 0 && (
+              <button
+                type="button"
+                disabled={busyId === 'seed-uk'}
+                onClick={() => void handleAddBuiltInUkChannels()}
+                className="px-3 py-1.5 rounded-xl glass-gold text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {busyId === 'seed-uk'
+                  ? 'Adding UK Channels...'
+                  : `Add ${missingBuiltInUkChannels.length} UK Channels`}
+              </button>
+            )}
+            {!hasSavedChannels && (
+              <button
+                type="button"
+                disabled={busyId === 'seed'}
+                onClick={() => void handleSeedDefaults()}
+                className="px-3 py-1.5 rounded-xl glass-control text-xs font-semibold text-[#FFF000] cursor-pointer disabled:opacity-50"
+              >
+                Save Defaults to Edit
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -343,7 +391,12 @@ export function AdminBodyCamsTab() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-white truncate">{ch.name}</p>
+                  <p className="text-sm font-bold text-white truncate">
+                    {ch.name}{' '}
+                    <span className="font-mono text-[11px] font-medium text-[#94A3B8]">
+                      · {resolveBodyCamChannelRegion(ch)}
+                    </span>
+                  </p>
                   <p className="text-[11px] font-mono text-[#94A3B8] truncate">
                     {ch.handle || ch.id}
                   </p>
@@ -496,7 +549,7 @@ export function AdminBodyCamsTab() {
                           {video.title}
                         </p>
                         <p className="text-[11px] text-[#94A3B8] tabular-nums truncate">
-                          {video.channelName} · {video.agency} · {video.city} · {video.incidentType}
+                          {video.region || 'US'} · {video.channelName} · {video.agency} · {video.city} · {video.incidentType}
                           {video.hidden ? ' · Hidden' : ''}
                           {video.hasOverride ? ' · Custom' : ''}
                         </p>

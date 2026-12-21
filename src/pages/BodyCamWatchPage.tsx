@@ -67,17 +67,30 @@ export function BodyCamWatchPage({
 
   const relatedVideos = useMemo(() => {
     if (!video) return videos.filter((v) => v.videoId !== videoId).slice(0, 4);
-    const sameAgencyOrType = videos.filter(
+    const sameRegion = videos.filter(
       (v) =>
         v.videoId !== video.videoId &&
         !v.hidden &&
-        ((v.agency !== 'Unspecified Agency' && v.agency === video.agency) ||
-          v.incidentType === video.incidentType ||
-          v.channelId === video.channelId)
+        (v.region || 'US') === (video.region || 'US')
+    );
+    const sameAgencyOrType = sameRegion.filter(
+      (v) =>
+        (v.agency !== 'Unspecified Agency' && v.agency === video.agency) ||
+        v.incidentType === video.incidentType ||
+        v.channelId === video.channelId
     );
     const seen = new Set(sameAgencyOrType.map((v) => v.videoId));
-    const filler = videos.filter((v) => v.videoId !== video.videoId && !seen.has(v.videoId));
-    return [...sameAgencyOrType, ...filler].slice(0, 4);
+    const filler = [...sameRegion, ...videos].filter(
+      (v) => v.videoId !== video.videoId && !seen.has(v.videoId)
+    );
+    const uniqueFiller: typeof videos = [];
+    for (const v of filler) {
+      if (!seen.has(v.videoId)) {
+        seen.add(v.videoId);
+        uniqueFiller.push(v);
+      }
+    }
+    return [...sameAgencyOrType, ...uniqueFiller].slice(0, 4);
   }, [video, videos, videoId]);
 
   const embedUrl = useMemo(() => {
@@ -175,10 +188,12 @@ export function BodyCamWatchPage({
               </div>
 
               <p className="text-xs text-[#94A3B8] tabular-nums">
+                <span className="font-mono text-[#CBD5E1]">{video.region || 'US'}</span>
+                <span aria-hidden="true"> · </span>
                 <span>{video.agency}</span>
                 <span aria-hidden="true"> · </span>
                 <span>{video.incidentType}</span>
-                {video.city !== 'United States' && (
+                {video.city !== 'United States' && video.city !== 'United Kingdom' && (
                   <>
                     <span aria-hidden="true"> · </span>
                     <span>{video.city}</span>
@@ -237,6 +252,8 @@ export function BodyCamWatchPage({
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#94A3B8] tabular-nums">
                 <span className="text-[#FFF000] font-semibold">{video.channelName}</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono text-[#CBD5E1]">{video.region || 'US'}</span>
                 <span aria-hidden="true">·</span>
                 <span>{video.agency}</span>
                 <span aria-hidden="true">·</span>

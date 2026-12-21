@@ -3,9 +3,11 @@ import {
   DEFAULT_BODYCAM_CHANNELS,
   YOUTUBE_CHANNEL_ID_REGEX,
   YOUTUBE_VIDEO_ID_REGEX,
+  resolveBodyCamChannelRegion,
   type BodyCamChannel,
   type BodyCamFeedResponse,
   type BodyCamIncidentType,
+  type BodyCamRegion,
   type BodyCamVideo,
 } from '../src/types/bodycam.ts';
 
@@ -91,7 +93,117 @@ const KNOWN_AGENCIES: ReadonlyArray<{ pattern: RegExp; label: string }> = [
   { pattern: /\bAtlanta\s+(?:PD|Police)\b/i, label: 'Atlanta PD' },
   { pattern: /\bDetroit\s+(?:PD|Police)\b/i, label: 'Detroit PD' },
   { pattern: /\bIndianapolis\s+(?:Metro\s+)?Police\b|\bIMPD\b/i, label: 'IMPD' },
+  // UK Police Forces & Units
+  { pattern: /\bMetropolitan\s+Police\b|\bMet\s+Police\b|\bScotland\s+Yard\b/i, label: 'Met Police' },
+  { pattern: /\bGreater\s+Manchester\s+Police\b|\bGMP\b/i, label: 'Greater Manchester Police' },
+  { pattern: /\bWest\s+Midlands\s+Police\b/i, label: 'West Midlands Police' },
+  { pattern: /\bWest\s+Yorkshire\s+Police\b/i, label: 'West Yorkshire Police' },
+  { pattern: /\bSouth\s+Yorkshire\s+Police\b/i, label: 'South Yorkshire Police' },
+  { pattern: /\bNorth\s+Yorkshire\s+Police\b/i, label: 'North Yorkshire Police' },
+  { pattern: /\bYorkshire\s+Police\b/i, label: 'Yorkshire Police' },
+  { pattern: /\bEssex\s+Police\b|\bStanway\s+Police\b/i, label: 'Essex Police' },
+  { pattern: /\bNorthumbria\s+Police\b|\bNorthumbria\s+police\s+force\b/i, label: 'Northumbria Police' },
+  { pattern: /\bKent\s+Police\b/i, label: 'Kent Police' },
+  { pattern: /\bLancashire\s+(?:Police|Constabulary)\b/i, label: 'Lancashire Police' },
+  { pattern: /\bThames\s+Valley\s+Police\b/i, label: 'Thames Valley Police' },
+  { pattern: /\bHampshire\s+(?:Police|Constabulary)\b/i, label: 'Hampshire Police' },
+  { pattern: /\bSurrey\s+Police\b/i, label: 'Surrey Police' },
+  { pattern: /\bSussex\s+Police\b/i, label: 'Sussex Police' },
+  { pattern: /\bDurham\s+(?:Police|Constabulary)\b/i, label: 'Durham Constabulary' },
+  { pattern: /\bCleveland\s+Police\b/i, label: 'Cleveland Police' },
+  { pattern: /\bNottinghamshire\s+Police\b/i, label: 'Nottinghamshire Police' },
+  { pattern: /\bDerbyshire\s+(?:Police|Constabulary)\b/i, label: 'Derbyshire Police' },
+  { pattern: /\bStaffordshire\s+Police\b/i, label: 'Staffordshire Police' },
+  { pattern: /\bLeicestershire\s+Police\b/i, label: 'Leicestershire Police' },
+  { pattern: /\bMerseyside\s+Police\b/i, label: 'Merseyside Police' },
+  { pattern: /\bCheshire\s+(?:Police|Constabulary)\b/i, label: 'Cheshire Police' },
+  { pattern: /\bDevon\s*(?:&|and)\s*Cornwall\s+Police\b/i, label: 'Devon & Cornwall Police' },
+  { pattern: /\bAvon\s*(?:&|and)\s*Somerset\s+Police\b/i, label: 'Avon & Somerset Police' },
+  { pattern: /\bPolice\s+Scotland\b/i, label: 'Police Scotland' },
+  { pattern: /\bPSNI\b|\bPolice\s+Service\s+of\s+Northern\s+Ireland\b/i, label: 'PSNI' },
+  { pattern: /\bSouth\s+Wales\s+Police\b/i, label: 'South Wales Police' },
+  { pattern: /\bNorth\s+Wales\s+Police\b/i, label: 'North Wales Police' },
+  { pattern: /\bCumbria\s+(?:Police|Constabulary)\b/i, label: 'Cumbria Police' },
+  { pattern: /\bLincolnshire\s+Police\b/i, label: 'Lincolnshire Police' },
+  { pattern: /\bNorfolk\s+(?:Police|Constabulary)\b/i, label: 'Norfolk Police' },
+  { pattern: /\bSuffolk\s+(?:Police|Constabulary)\b/i, label: 'Suffolk Police' },
+  { pattern: /\bCambridgeshire\s+(?:Police|Constabulary)\b/i, label: 'Cambridgeshire Police' },
+  { pattern: /\bHertfordshire\s+(?:Police|Constabulary)\b/i, label: 'Hertfordshire Police' },
+  { pattern: /\bBedfordshire\s+Police\b/i, label: 'Bedfordshire Police' },
+  { pattern: /\bBritish\s+Transport\s+Police\b|\bBTP\b/i, label: 'British Transport Police' },
+  { pattern: /\bPolice\s+Interceptors\b/i, label: 'Police Interceptors (UK)' },
+  { pattern: /\bTraffic\s+Cops\b/i, label: 'Traffic Cops (UK)' },
+  { pattern: /\bMotorway\s+Cops\b/i, label: 'Motorway Cops (UK)' },
+  { pattern: /\bRoad\s+Wars\b/i, label: 'Road Wars (UK)' },
+  { pattern: /\bCar\s+Wars\b/i, label: 'Car Wars (UK)' },
+  { pattern: /\bStop\s+Search\s+Seize\b/i, label: 'Stop Search Seize (UK)' },
 ];
+
+const UK_LOCATIONS: ReadonlyArray<{ pattern: RegExp; label: string }> = [
+  { pattern: /\bLondon\b/i, label: 'London, UK' },
+  { pattern: /\bManchester\b/i, label: 'Manchester, UK' },
+  { pattern: /\bBirmingham\b/i, label: 'Birmingham, UK' },
+  { pattern: /\bLeeds\b/i, label: 'Leeds, UK' },
+  { pattern: /\bLiverpool\b|\bMerseyside\b/i, label: 'Liverpool, UK' },
+  { pattern: /\bSheffield\b/i, label: 'Sheffield, UK' },
+  { pattern: /\bBristol\b/i, label: 'Bristol, UK' },
+  { pattern: /\bNewcastle\b|\bNorthumbria\b/i, label: 'Northumbria, UK' },
+  { pattern: /\bNottingham(?:shire)?\b/i, label: 'Nottinghamshire, UK' },
+  { pattern: /\bDerby(?:shire)?\b/i, label: 'Derbyshire, UK' },
+  { pattern: /\bLeicester(?:shire)?\b/i, label: 'Leicestershire, UK' },
+  { pattern: /\bStafford(?:shire)?\b/i, label: 'Staffordshire, UK' },
+  { pattern: /\bGlasgow\b/i, label: 'Glasgow, UK' },
+  { pattern: /\bEdinburgh\b/i, label: 'Edinburgh, UK' },
+  { pattern: /\bScotland\b/i, label: 'Scotland, UK' },
+  { pattern: /\bCardiff\b/i, label: 'Cardiff, UK' },
+  { pattern: /\bWales\b/i, label: 'Wales, UK' },
+  { pattern: /\bBelfast\b|\bNorthern\s+Ireland\b/i, label: 'Northern Ireland, UK' },
+  { pattern: /\bEssex\b|\bStanway\b/i, label: 'Essex, UK' },
+  { pattern: /\bKent\b/i, label: 'Kent, UK' },
+  { pattern: /\bYorkshire\b/i, label: 'Yorkshire, UK' },
+  { pattern: /\bLancashire\b/i, label: 'Lancashire, UK' },
+  { pattern: /\bDurham\b/i, label: 'Durham, UK' },
+  { pattern: /\bCheshire\b/i, label: 'Cheshire, UK' },
+  { pattern: /\bSurrey\b/i, label: 'Surrey, UK' },
+  { pattern: /\bSussex\b/i, label: 'Sussex, UK' },
+  { pattern: /\bHampshire\b/i, label: 'Hampshire, UK' },
+  { pattern: /\bCumbria\b/i, label: 'Cumbria, UK' },
+  { pattern: /\bLincolnshire\b/i, label: 'Lincolnshire, UK' },
+  { pattern: /\bNorfolk\b/i, label: 'Norfolk, UK' },
+  { pattern: /\bSuffolk\b/i, label: 'Suffolk, UK' },
+  { pattern: /\bM25\b/i, label: 'M25 Motorway, UK' },
+  { pattern: /\bM1\b/i, label: 'M1 Motorway, UK' },
+  { pattern: /\bM4\b/i, label: 'M4 Motorway, UK' },
+  { pattern: /\bM6\b/i, label: 'M6 Motorway, UK' },
+  { pattern: /\bM56\b/i, label: 'M56 Motorway, UK' },
+  { pattern: /\bM62\b/i, label: 'M62 Motorway, UK' },
+];
+
+// Keep mixed-content UK archive channels strictly focused on police/road-policing shows
+const CHANNEL_ENTRY_FILTERS: Readonly<
+  Record<string, { include: RegExp; exclude?: RegExp }>
+> = {
+  // Blue Light - Emergency Response: keep Traffic Cops / police incidents, skip pure air ambulance medical clips
+  UCPxV0K6FofzdAO5yUEBe8Jg: {
+    include:
+      /\b(traffic\s+cops|police|cops?|pursuit|chase|arrest\w*|suspect|officer|constable|vehicle\s+search|ramming|bust|drink|drug|stolen|weapon|murder|knife|station|road\s+wars|interceptors)\b/i,
+    exclude: /\b(air\s+ambulance|yorkshire\s+air\s+999|horror\s+fall|factory\s+incident|loses\s+arm|races\s+to\s+baby)\b/i,
+  },
+  // REZI STUDIOS: keep Road Wars, Stop Search Seize, Crimewatch UK; drop bailiff & unrelated true-crime docs
+  UC6YvOY5Q4gaK4z9vBgFRDRQ: {
+    include:
+      /\b(road\s+wars|car\s+wars|stop\s+search\s+seize|police\s+interceptors|traffic\s+cops|crimewatch\s+uk|uk\s*police|police|chase|pursuit|dog\s+found)\b/i,
+    exclude: /\b(can'?t\s+pay|crimes\s+that\s+shook|crime\s+stories|murder\s+in\s+the\s+countryside)\b/i,
+  },
+  // British Crime Shows: keep Road Wars & Car Wars only (exclude prison docs & drama series)
+  UCMbAYTio2anP1p6qAwvmJvQ: {
+    include: /\b(road\s+wars|car\s+wars|police|cops|traffic\s+cops|motorway\s+cops|interceptors)\b/i,
+    exclude: /\b(looking\s+after\s+jo\s+jo|grendon\s+experiment)\b/i,
+  },
+};
+
+const UK_CONTENT_HINT =
+  /\b(uk\s+police|british\s+police|road\s+wars|car\s+wars|police\s+interceptors|traffic\s+cops|motorway\s+cops|stop\s+search\s+seize|crimewatch\s+uk|sky1|northumbria|essex\s+police|stanway\s+police|yorkshire\s+police|met\s+police|greater\s+manchester\s+police|police\s+scotland|psni|m25|m56|m62|constabulary|british\s+transport\s+police|blue\s+light)\b/i;
 
 const US_STATES_FULL: Readonly<Record<string, string>> = {
   alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA',
@@ -118,9 +230,9 @@ function inferAgency(text: string): string {
     }
   }
 
-  // Generic match: "<Name> Police Department" or "<Name> County Sheriff's Office"
+  // Generic match: "<Name> Police Department" or "<Name> County Sheriff's Office" or "<Name> Constabulary"
   const deptMatch = text.match(
-    /\b([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,2})\s+(Police Department|County Sheriff(?:'s Office)?|Sheriff's Office|State Patrol|State Police)\b/
+    /\b([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,2})\s+(Police Department|County Sheriff(?:'s Office)?|Sheriff's Office|State Patrol|State Police|Constabulary|Police Force)\b/
   );
   if (deptMatch) {
     const rawPrefix = deptMatch[1].trim();
@@ -130,18 +242,19 @@ function inferAgency(text: string): string {
       const suffix = deptMatch[2]
         .replace('Police Department', 'PD')
         .replace("County Sheriff's Office", 'County Sheriff')
-        .replace("Sheriff's Office", 'Sheriff');
+        .replace("Sheriff's Office", 'Sheriff')
+        .replace('Police Force', 'Police');
       return cleanWhitespace(`${rawPrefix} ${suffix}`).slice(0, 60);
     }
   }
 
   // Secondary match: "<City> Police" when followed by a verb/action (e.g., "Olympia Police responded")
   const cityPoliceMatch = text.match(
-    /\b([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)\s+Police\s+(?=were|was|responded|arrested|officers|released|investigated|conducted|pursued|located|arrived|department|dept|unit|deputies|says|said|report|spotted|stopped)\b/
+    /\b([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)\s+Police\s+(?=were|was|responded|arrested|officers|released|investigated|conducted|pursued|located|arrived|department|dept|unit|deputies|says|said|report|spotted|stopped|uncovers|find|chase)\b/
   );
   if (cityPoliceMatch) {
     const rawPrefix = cityPoliceMatch[1].trim();
-    const badWords = new Set(['The', 'Local', 'Former', 'Real', 'World', 'City', 'State', 'County', 'On', 'When', 'After', 'Inside', 'How', 'Why', 'A']);
+    const badWords = new Set(['The', 'Local', 'Former', 'Real', 'World', 'City', 'State', 'County', 'On', 'When', 'After', 'Inside', 'How', 'Why', 'A', 'UK']);
     const firstWord = rawPrefix.split(/\s+/)[0];
     if (!badWords.has(firstWord) && rawPrefix.length >= 3) {
       return `${rawPrefix} PD`.slice(0, 60);
@@ -149,6 +262,16 @@ function inferAgency(text: string): string {
   }
 
   return 'Unspecified Agency';
+}
+
+function inferRegion(
+  text: string,
+  channel: { id: string; name: string; region?: BodyCamRegion }
+): BodyCamRegion {
+  if (channel.region === 'UK') return 'UK';
+  if (resolveBodyCamChannelRegion(channel) === 'UK') return 'UK';
+  if (UK_CONTENT_HINT.test(text)) return 'UK';
+  return 'US';
 }
 
 function normalizeCityCandidate(raw: string): string {
@@ -166,7 +289,27 @@ function normalizeCityCandidate(raw: string): string {
   return result;
 }
 
-function inferCity(text: string): string {
+function inferCity(text: string, region: BodyCamRegion): string {
+  if (region === 'UK') {
+    for (const loc of UK_LOCATIONS) {
+      if (loc.pattern.test(text)) {
+        return loc.label;
+      }
+    }
+    const agency = inferAgency(text);
+    if (agency === 'Met Police') return 'London, UK';
+    if (agency === 'Greater Manchester Police') return 'Manchester, UK';
+    if (agency === 'West Midlands Police') return 'Birmingham, UK';
+    if (agency === 'Essex Police') return 'Essex, UK';
+    if (agency === 'Northumbria Police') return 'Northumbria, UK';
+    if (agency === 'Kent Police') return 'Kent, UK';
+    if (agency === 'Merseyside Police') return 'Liverpool, UK';
+    if (agency === 'Police Scotland') return 'Scotland, UK';
+    if (agency === 'PSNI') return 'Northern Ireland, UK';
+    if (agency.includes('Yorkshire')) return 'Yorkshire, UK';
+    return 'United Kingdom';
+  }
+
   // Match "City, ST"
   const abbrMatch = text.match(/\b([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,2}),\s*([A-Z]{2})\b/);
   if (abbrMatch && US_STATE_CODES.has(abbrMatch[2])) {
@@ -218,31 +361,31 @@ function inferCity(text: string): string {
 }
 
 function inferIncidentType(text: string): BodyCamIncidentType {
-  if (/\b(shoot\w*|shot|shots\s+fired|officer-?involved|ois|gunfire|gunshot|fatal\w*|kill\w*|murder\w*|stab\w*|knife|machete|armed\s+suspect|weapon|critical\s+incident|opened\s+fire|returns?\s+fire)\b/i.test(text)) {
+  if (/\b(shoot\w*|shot|shots\s+fired|officer-?involved|ois|gunfire|gunshot|fatal\w*|kill\w*|murder\w*|stab\w*|knife|machete|samurai\s+sword|armed\s+suspect|weapon|critical\s+incident|opened\s+fire|returns?\s+fire|deadly)\b/i.test(text)) {
     return 'Critical Incident';
   }
   if (/\b(standoff|barricad\w*|swat|hostage|negotiator)\b/i.test(text)) {
     return 'Standoff';
   }
-  if (/\b(chase\w*|pursuit|high-?speed|pit\s+maneuver|spike\s+strip|flee\w*|elud\w*)\b/i.test(text)) {
+  if (/\b(chase\w*|pursuit|high-?speed|pit\s+maneuver|tactical\s+ramming|spike\s+strip|stinger|flee\w*|elud\w*|dirt\s+bikes?|car\s+crash|crashes|collides|dead\s+end|cul-de-sac|motorway)\b/i.test(text)) {
     return 'Pursuit';
   }
-  if (/\b(dui|dwi|owi|drunk|intoxicat\w*|impaired|sobriety|breathalyzer|over\s+the\s+limit|legal\s+limit|smoking\s+weed)\b/i.test(text)) {
+  if (/\b(dui|dwi|owi|drunk|drink\s+driv\w*|drug\s+driv\w*|drug\s+wipe|intoxicat\w*|impaired|sobriety|breathalyzer|over\s+the\s+limit|legal\s+limit|smoking\s+weed)\b/i.test(text)) {
     return 'DUI';
   }
-  if (/\b(k-?9|k9|police\s+dog|canine|manhunt|foot\s+search)\b/i.test(text)) {
+  if (/\b(k-?9|k9|police\s+dog|dog\s+found|canine|manhunt|foot\s+search|stop\s+search)\b/i.test(text)) {
     return 'K-9 / Search';
   }
-  if (/\b(domestic|disturbance|boyfriend|girlfriend|husband|wife|argument|trespass\w*|stalker)\b/i.test(text)) {
+  if (/\b(domestic|disturbance|boyfriend|girlfriend|husband|wife|housemate|argument|trespass\w*|stalker)\b/i.test(text)) {
     return 'Domestic';
   }
   if (/\b(welfare\s+check|wellness\s+check|unresponsive|rescue\w*|missing|suicid\w*|mental\s+health)\b/i.test(text)) {
     return 'Welfare Check';
   }
-  if (/\b(traffic\s+stop|pulled\s+over|speeding|stolen\s+car|plate|suspended\s+license|pull\s+over|tag)\b/i.test(text)) {
+  if (/\b(traffic\s+stop|pulled\s+over|speeding|banned\s+driver|disqualified|uninsured|stolen\s+cars?|chop\s+shop|plate|suspended\s+license|pull\s+over|tag|vehicle\s+search)\b/i.test(text)) {
     return 'Traffic Stop';
   }
-  if (/\b(arrest\w*|busted|handcuff\w*|warrant|shoplift\w*|theft|burglar\w*|robber\w*|suspect|taser\w*|tased|detain\w*|charged)\b/i.test(text)) {
+  if (/\b(arrest\w*|busted|drug\s+bust|handcuff\w*|warrant|shoplift\w*|theft|burglar\w*|robber\w*|suspect|taser\w*|tased|detain\w*|charged|restrain)\b/i.test(text)) {
     return 'Arrest';
   }
   return 'Other';
@@ -256,7 +399,7 @@ function inferDiscretion(
 ): { discretionRequired: boolean; discretionReason: string } {
   const combined = `${title} ${description.slice(0, 600)}`;
   const highSeverity =
-    /\b(shoot\w*|shot|shots\s+fired|officer-?involved|ois|gunfire|gunshot|fatal\w*|kill\w*|murder\w*|death|dead|stab\w*|knife|machete|blood|graphic|violent|assault\w*|ambush\w*|bomb|suicid\w*|self-?harm|abuse|minor|child)\b/i;
+    /\b(shoot\w*|shot|shots\s+fired|officer-?involved|ois|gunfire|gunshot|fatal\w*|kill\w*|murder\w*|death|dead|deadly|stab\w*|knife|machete|samurai\s+sword|blood|graphic|violent|assault\w*|ambush\w*|bomb|suicid\w*|self-?harm|abuse|minor|child|horrific|horror\s+crash|unconscious)\b/i;
 
   if (highSeverity.test(title)) {
     return {
@@ -270,7 +413,7 @@ function inferDiscretion(
       discretionReason: `Flagged as a ${incidentType.toLowerCase()}. Viewer discretion is advised before playing.`,
     };
   }
-  if (/\b(graphic|disturbing|viewer\s+discretion|taser\w*|tased|altercation|crash\w*|collision|wrestl\w*|catches\s+fire)\b/i.test(combined)) {
+  if (/\b(graphic|disturbing|viewer\s+discretion|taser\w*|tased|altercation|crash\w*|collision|collides|wrestl\w*|catches\s+fire|spitting|ramming|restrain)\b/i.test(combined)) {
     return {
       discretionRequired: true,
       discretionReason: 'Contains tense physical confrontation, use of force, or emergency crash footage.',
@@ -290,11 +433,12 @@ function inferDiscretion(
 
 function parseAtomFeed(
   xml: string,
-  channel: { id: string; name: string; defaultDiscretion: boolean }
+  channel: { id: string; name: string; defaultDiscretion: boolean; region?: BodyCamRegion }
 ): BodyCamVideo[] {
   const videos: BodyCamVideo[] = [];
   const feedAuthorName =
     extractTagText(xml.split('<entry')[0] || '', 'name') || channel.name;
+  const entryFilter = CHANNEL_ENTRY_FILTERS[channel.id];
 
   const entryRegex = /<entry\b[^>]*>([\s\S]*?)<\/entry>/gi;
   let match: RegExpExecArray | null;
@@ -320,9 +464,24 @@ function parseAtomFeed(
       .slice(0, 2400);
 
     const parseSource = `${title} ${description.slice(0, 1400)}`;
+    if (entryFilter) {
+      if (entryFilter.exclude && entryFilter.exclude.test(title)) continue;
+      if (!entryFilter.include.test(parseSource)) continue;
+    }
+
+    const region = inferRegion(parseSource, channel);
     const agency = inferAgency(parseSource);
-    const city = inferCity(parseSource);
-    const incidentType = inferIncidentType(parseSource);
+    const city = inferCity(parseSource, region);
+    const titleIncidentType = inferIncidentType(title);
+    const cleanedDescForType = description
+      .slice(0, 900)
+      .split('\n')
+      .filter((line) => !/(playlist|subscribe|bit\.ly|check out our|shorts|watch more|follow us|https?:\/\/)/i.test(line))
+      .join(' ');
+    const incidentType =
+      titleIncidentType !== 'Other'
+        ? titleIncidentType
+        : inferIncidentType(cleanedDescForType);
     const { discretionRequired, discretionReason } = inferDiscretion(
       title,
       description,
@@ -337,6 +496,7 @@ function parseAtomFeed(
       videoId,
       channelId: channel.id,
       channelName: channel.name || feedAuthorName,
+      region,
       title,
       description,
       publishedAt: publishedAt || new Date(publishedAtMs).toISOString(),
@@ -358,6 +518,7 @@ async function fetchChannelRss(channel: {
   id: string;
   name: string;
   defaultDiscretion: boolean;
+  region?: BodyCamRegion;
 }): Promise<BodyCamVideo[]> {
   if (!YOUTUBE_CHANNEL_ID_REGEX.test(channel.id)) {
     throw new Error('Invalid channel ID');
@@ -391,6 +552,7 @@ function parseRequestedChannels(req: Request): Array<{
   id: string;
   name: string;
   defaultDiscretion: boolean;
+  region: BodyCamRegion;
 }> {
   const defaultMap = new Map<string, BodyCamChannel>();
   for (const ch of DEFAULT_BODYCAM_CHANNELS) {
@@ -406,6 +568,7 @@ function parseRequestedChannels(req: Request): Array<{
       id: c.id,
       name: c.name,
       defaultDiscretion: c.defaultDiscretion,
+      region: resolveBodyCamChannelRegion(c),
     }));
   }
 
@@ -431,10 +594,16 @@ function parseRequestedChannels(req: Request): Array<{
 
   return uniqueIds.map((id, idx) => {
     const known = defaultMap.get(id);
+    const name = namesList[idx] || known?.name || 'Body Cam Channel';
     return {
       id,
-      name: namesList[idx] || known?.name || 'Body Cam Channel',
+      name,
       defaultDiscretion: discretionSet.has(id) || Boolean(known?.defaultDiscretion && !rawDiscretion),
+      region: resolveBodyCamChannelRegion({
+        id,
+        name,
+        region: known?.region,
+      }),
     };
   });
 }
