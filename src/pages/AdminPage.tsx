@@ -24,6 +24,7 @@ import {
   RefreshCw,
   Search,
   Server,
+  ShieldAlert,
   ShieldCheck,
   Snowflake,
   Sparkles,
@@ -37,6 +38,7 @@ import { Day1Badge } from '../components/Day1Badge';
 import { VerifiedBadge } from '../components/VerifiedBadge';
 import { AdminAuthGate } from '../components/admin/AdminAuthGate';
 import { AdminBackupPlayerTab } from '../components/admin/AdminBackupPlayerTab';
+import { AdminBodyCamsTab } from '../components/admin/AdminBodyCamsTab';
 import { AdminChartsAnalyticsTab } from '../components/admin/AdminChartsAnalyticsTab';
 import { AdminFeaturedFilmsTab } from '../components/admin/AdminFeaturedFilmsTab';
 import { AdminLiveAnalyticsTab } from '../components/admin/AdminLiveAnalyticsTab';
@@ -111,6 +113,7 @@ type AdminTab =
   | 'reports'
   | 'backup'
   | 'featured'
+  | 'bodycams'
   | 'site'
   | 'maintenance'
   | 'inbox'
@@ -1067,6 +1070,7 @@ export function AdminPage({
       count: backupOverrides.filter((o) => o.enabled).length,
     },
     { id: 'featured', label: 'Featured Films', icon: Sparkles, count: featuredFilms.length },
+    { id: 'bodycams', label: 'Body Cams', icon: ShieldAlert },
     { id: 'site', label: 'Site & Alerts', icon: Megaphone },
     { id: 'maintenance', label: 'Maintenance', icon: Wrench },
     { id: 'inbox', label: 'Requests & Feedback', icon: Inbox, count: feedbackList.length },
@@ -1691,6 +1695,9 @@ export function AdminPage({
               onWatchCustom={onWatchCustom}
             />
           )}
+
+          {/* POLICE BODY CAMS TAB */}
+          {activeTab === 'bodycams' && <AdminBodyCamsTab />}
 
           {/* SITE CONTROLS (ANNOUNCEMENTS & ALERTS) TAB */}
           {activeTab === 'site' && (

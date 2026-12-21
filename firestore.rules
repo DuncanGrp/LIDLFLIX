@@ -1203,5 +1203,75 @@ service cloud.firestore {
         );
       allow delete: if isAdmin() && isValidId(userId);
     }
+
+    function isValidBodyCamChannelId(id) {
+      return id is string && id.matches('^UC[a-zA-Z0-9_\\-]{22}$');
+    }
+
+    function isValidYouTubeVideoId(id) {
+      return id is string && id.matches('^[a-zA-Z0-9_\\-]{11}$');
+    }
+
+    function isValidBodyCamChannel(data, channelId) {
+      return data.keys().hasAll(['id', 'name', 'handle', 'enabled', 'defaultDiscretion', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'handle', 'enabled', 'defaultDiscretion', 'updatedAt'])
+        && data.id == channelId
+        && isValidBodyCamChannelId(data.id)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.handle is string
+        && data.handle.size() <= 64
+        && data.enabled is bool
+        && data.defaultDiscretion is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBodyCamOverride(data, videoId) {
+      return data.keys().hasAll([
+          'videoId', 'discretionRequired', 'discretionReason',
+          'agency', 'city', 'incidentType', 'hidden', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'videoId', 'discretionRequired', 'discretionReason',
+          'agency', 'city', 'incidentType', 'hidden', 'updatedAt'
+        ])
+        && data.videoId == videoId
+        && isValidYouTubeVideoId(data.videoId)
+        && data.discretionRequired is bool
+        && data.discretionReason is string
+        && data.discretionReason.size() <= 160
+        && data.agency is string
+        && data.agency.size() <= 80
+        && data.city is string
+        && data.city.size() <= 80
+        && data.incidentType in [
+          '', 'Traffic Stop', 'Pursuit', 'Arrest', 'DUI',
+          'Welfare Check', 'Critical Incident', 'Domestic',
+          'Standoff', 'K-9 / Search', 'Other'
+        ]
+        && data.hidden is bool
+        && data.updatedAt is timestamp;
+    }
+
+    match /bodycamChannels/{channelId} {
+      allow get: if isValidBodyCamChannelId(channelId);
+      allow list: if resource.data.enabled in [true, false];
+      allow create, update: if isAdmin()
+        && isValidBodyCamChannelId(channelId)
+        && isValidBodyCamChannel(incoming(), channelId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidBodyCamChannelId(channelId);
+    }
+
+    match /bodycamOverrides/{videoId} {
+      allow get: if isValidYouTubeVideoId(videoId);
+      allow list: if resource.data.hidden in [true, false];
+      allow create, update: if isAdmin()
+        && isValidYouTubeVideoId(videoId)
+        && isValidBodyCamOverride(incoming(), videoId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidYouTubeVideoId(videoId);
+    }
   }
 }

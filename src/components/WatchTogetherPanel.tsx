@@ -282,9 +282,10 @@ export function WatchTogetherPanel({
     setChatDraft('');
   };
 
+  const isLiveConnected = Boolean(room && connectionStatus === 'connected');
   const containerClasses = isMobileSheet
-    ? 'glass-elevated rounded-t-3xl border-t border-x border-white/20 p-5 flex flex-col gap-4 max-h-[85vh] h-[600px] shadow-2xl'
-    : 'glass-surface rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 h-[560px] lg:h-[620px] shadow-xl';
+    ? `theater-dock-sheet ${isLiveConnected ? 'theater-dock-live ' : ''}rounded-t-3xl p-5 flex flex-col gap-4 max-h-[85vh] h-[600px]`
+    : `theater-dock-surface ${isLiveConnected ? 'theater-dock-live ' : ''}rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 h-[560px] lg:h-[620px]`;
 
   // Room Setup View when no Watch Together room is active
   if (!room) {

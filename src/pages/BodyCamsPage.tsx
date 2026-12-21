@@ -1,0 +1,367 @@
+import { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  ShieldAlert,
+  X,
+} from 'lucide-react';
+import { BodyCamCard } from '../components/BodyCamCard';
+import { useBodyCams } from '../context/BodyCamsContext';
+
+interface BodyCamsPageProps {
+  onSelectVideo: (videoId: string) => void;
+}
+
+export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
+  const {
+    videos,
+    channels,
+    agencies,
+    cities,
+    incidentTypes,
+    loading,
+    refreshing,
+    error,
+    failedChannels,
+    stale,
+    refreshFeed,
+  } = useBodyCams();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedChannel, setSelectedChannel] = useState('all');
+  const [selectedAgency, setSelectedAgency] = useState('all');
+  const [selectedCity, setSelectedCity] = useState('all');
+  const [selectedIncidentType, setSelectedIncidentType] = useState('all');
+  const [sortOrder, setSortOrder] = useState<'latest' | 'oldest'>('latest');
+
+  const enabledChannels = useMemo(
+    () => channels.filter((c) => c.enabled),
+    [channels]
+  );
+
+  const hasActiveFilters =
+    searchQuery.trim() !== '' ||
+    selectedChannel !== 'all' ||
+    selectedAgency !== 'all' ||
+    selectedCity !== 'all' ||
+    selectedIncidentType !== 'all';
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSelectedChannel('all');
+    setSelectedAgency('all');
+    setSelectedCity('all');
+    setSelectedIncidentType('all');
+  };
+
+  const filteredVideos = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = videos.filter((v) => {
+      if (selectedChannel !== 'all' && v.channelId !== selectedChannel) return false;
+      if (selectedAgency !== 'all' && v.agency !== selectedAgency) return false;
+      if (selectedCity !== 'all' && v.city !== selectedCity) return false;
+      if (selectedIncidentType !== 'all' && v.incidentType !== selectedIncidentType) {
+        return false;
+      }
+      if (q) {
+        const haystack = `${v.title} ${v.agency} ${v.city} ${v.incidentType} ${v.channelName} ${v.description}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+
+    return list.sort((a, b) =>
+      sortOrder === 'latest'
+        ? b.publishedAtMs - a.publishedAtMs
+        : a.publishedAtMs - b.publishedAtMs
+    );
+  }, [
+    videos,
+    searchQuery,
+    selectedChannel,
+    selectedAgency,
+    selectedCity,
+    selectedIncidentType,
+    sortOrder,
+  ]);
+
+  const warningCount = useMemo(
+    () => filteredVideos.filter((v) => v.discretionRequired).length,
+    [filteredVideos]
+  );
+
+  return (
+    <div className="space-y-6 pb-10">
+      {/* Header */}
+      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-5">
+        <div className="space-y-1.5 max-w-2xl">
+          <p className="text-xs font-mono text-[#FFF000] tracking-wide">
+            Public Law Enforcement Feeds
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white flex items-center gap-3 [text-wrap:balance]">
+            <ShieldAlert className="w-7 h-7 sm:w-8 sm:h-8 text-[#FFF000] shrink-0" aria-hidden="true" />
+            <span>Police Body Cams</span>
+          </h1>
+          <p className="text-sm text-[#94A3B8] leading-relaxed">
+            Auto-updated from public YouTube body camera channels. Sensitive clips display a viewer discretion prompt before playback.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void refreshFeed(true)}
+          disabled={loading || refreshing}
+          className="self-start sm:self-auto px-4 py-2 rounded-xl glass-control hover:!border-[#FFF000] text-xs font-semibold text-white inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+        >
+          <RefreshCw
+            className={`w-3.5 h-3.5 text-[#FFF000] ${refreshing ? 'animate-spin' : ''}`}
+            aria-hidden="true"
+          />
+          <span>{refreshing ? 'Refreshing...' : 'Refresh Feed'}</span>
+        </button>
+      </section>
+
+      {/* Filter Bar */}
+      <section className="glass-surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          {/* Search */}
+          <div className="md:col-span-4 relative">
+            <Search
+              className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search title, agency, or city..."
+              aria-label="Search body cam videos"
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="w-7 h-7 rounded-lg text-[#94A3B8] hover:text-white flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Agency Filter */}
+          <div className="md:col-span-2">
+            <label className="sr-only" htmlFor="bodycam-agency-filter">
+              Filter by Agency
+            </label>
+            <select
+              id="bodycam-agency-filter"
+              value={selectedAgency}
+              onChange={(e) => setSelectedAgency(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
+            >
+              <option value="all">All Agencies</option>
+              {agencies.map((agency) => (
+                <option key={agency} value={agency}>
+                  {agency}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* City Filter */}
+          <div className="md:col-span-2">
+            <label className="sr-only" htmlFor="bodycam-city-filter">
+              Filter by City
+            </label>
+            <select
+              id="bodycam-city-filter"
+              value={selectedCity}
+              onChange={(e) => setSelectedCity(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
+            >
+              <option value="all">All Cities</option>
+              {cities.map((city) => (
+                <option key={city} value={city}>
+                  {city}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Incident Type Filter */}
+          <div className="md:col-span-2">
+            <label className="sr-only" htmlFor="bodycam-incident-filter">
+              Filter by Incident Type
+            </label>
+            <select
+              id="bodycam-incident-filter"
+              value={selectedIncidentType}
+              onChange={(e) => setSelectedIncidentType(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
+            >
+              <option value="all">All Incidents</option>
+              {incidentTypes.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Sort */}
+          <div className="md:col-span-2">
+            <label className="sr-only" htmlFor="bodycam-sort">
+              Sort videos
+            </label>
+            <select
+              id="bodycam-sort"
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value as 'latest' | 'oldest')}
+              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
+            >
+              <option value="latest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Channel Switcher & Summary Count */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-white/10">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button
+              type="button"
+              onClick={() => setSelectedChannel('all')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                selectedChannel === 'all'
+                  ? 'glass-cobalt text-white'
+                  : 'text-[#94A3B8] hover:text-white bg-white/[0.04] hover:bg-white/[0.08]'
+              }`}
+            >
+              All Channels
+            </button>
+            {enabledChannels.map((ch) => (
+              <button
+                key={ch.id}
+                type="button"
+                onClick={() => setSelectedChannel(ch.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  selectedChannel === ch.id
+                    ? 'glass-cobalt text-white'
+                    : 'text-[#94A3B8] hover:text-white bg-white/[0.04] hover:bg-white/[0.08]'
+                }`}
+              >
+                {ch.name}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-3 text-xs text-[#94A3B8] tabular-nums">
+            <span>
+              <strong className="text-white font-semibold">{filteredVideos.length}</strong>{' '}
+              {filteredVideos.length === 1 ? 'video' : 'videos'}
+            </span>
+            {warningCount > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1 text-[#FDE68A]">
+                  <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                  <span>{warningCount} discretion flagged</span>
+                </span>
+              </>
+            )}
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="text-[#FFF000] hover:underline font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                <span>Clear Filters</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Feed warnings / errors */}
+      {(stale || failedChannels.length > 0) && !error && (
+        <div
+          role="status"
+          className="glass-control rounded-xl px-4 py-2.5 text-xs text-[#FDE68A] flex items-center gap-2"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>
+            {stale
+              ? 'Showing cached clips while YouTube feeds reconnect.'
+              : `${failedChannels.length} channel ${failedChannels.length === 1 ? 'feed' : 'feeds'} could not be reached just now; showing available clips.`}
+          </span>
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="glass-surface rounded-2xl p-6 text-center space-y-3 border-[#E60A14]/40"
+        >
+          <AlertTriangle className="w-6 h-6 text-[#FCA5A5] mx-auto" aria-hidden="true" />
+          <p className="text-sm text-white font-semibold">{error}</p>
+          <button
+            type="button"
+            onClick={() => void refreshFeed(true)}
+            className="px-4 py-2 rounded-xl glass-gold text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+          >
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Try Again</span>
+          </button>
+        </div>
+      )}
+
+      {/* Grid */}
+      {loading && videos.length === 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <div key={idx} className="space-y-2.5">
+              <div className="aspect-video w-full rounded-2xl bg-white/5 animate-pulse" />
+              <div className="h-4 w-5/6 rounded bg-white/5 animate-pulse" />
+              <div className="h-3 w-3/5 rounded bg-white/5 animate-pulse" />
+            </div>
+          ))}
+        </div>
+      ) : filteredVideos.length === 0 ? (
+        <div className="glass-surface rounded-2xl p-10 text-center space-y-3">
+          <ShieldAlert className="w-8 h-8 text-[#94A3B8] mx-auto" aria-hidden="true" />
+          <h2 className="font-display text-lg font-bold text-white">No matching videos</h2>
+          <p className="text-sm text-[#94A3B8] max-w-md mx-auto">
+            {hasActiveFilters
+              ? 'Try clearing one of your agency, city, or incident-type filters to see more footage.'
+              : 'No public body cam videos are currently available from the enabled channels.'}
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="px-4 py-2 rounded-xl glass-gold text-xs font-bold cursor-pointer"
+            >
+              Clear Filters
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          {filteredVideos.map((video, idx) => (
+            <BodyCamCard
+              key={video.videoId}
+              video={video}
+              index={idx}
+              onSelect={onSelectVideo}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

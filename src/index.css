@@ -772,3 +772,249 @@ html.theme-winter .card-sheen::after {
   }
 }
 
+/* ============================================================================
+   Watch Together Theater Dock — Frosted Glass & Ambient Glow
+   ============================================================================ */
+
+@keyframes theaterDockGlowPulse {
+  0%, 100% {
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.theater-dock-surface,
+.theater-dock-sheet,
+.theater-dock-bar {
+  position: relative;
+  isolation: isolate;
+}
+
+.theater-dock-surface > *,
+.theater-dock-sheet > *,
+.theater-dock-bar > * {
+  position: relative;
+  z-index: 1;
+}
+
+.theater-dock-surface {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(16, 26, 48, 0.64) 44%,
+    rgba(8, 13, 26, 0.78) 100%
+  );
+  backdrop-filter: blur(28px) saturate(195%);
+  -webkit-backdrop-filter: blur(28px) saturate(195%);
+  border: 1px solid rgba(147, 197, 253, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(56, 132, 255, 0.12),
+    0 24px 56px -18px rgba(0, 0, 0, 0.8),
+    0 0 42px -18px rgba(0, 80, 170, 0.42),
+    0 0 24px -18px rgba(255, 240, 0, 0.18);
+  transition:
+    border-color 280ms ease,
+    box-shadow 360ms ease;
+}
+
+.theater-dock-sheet {
+  background: linear-gradient(
+    165deg,
+    rgba(30, 44, 76, 0.82) 0%,
+    rgba(10, 15, 29, 0.92) 56%,
+    rgba(7, 10, 20, 0.96) 100%
+  );
+  backdrop-filter: blur(34px) saturate(210%);
+  -webkit-backdrop-filter: blur(34px) saturate(210%);
+  border-top: 1px solid rgba(147, 197, 253, 0.34);
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+  border-right: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 16px 36px -22px rgba(56, 132, 255, 0.34),
+    0 -18px 54px -14px rgba(0, 0, 0, 0.88),
+    0 -6px 36px -18px rgba(0, 80, 170, 0.46);
+}
+
+.theater-dock-bar {
+  background: linear-gradient(
+    155deg,
+    rgba(28, 42, 72, 0.78) 0%,
+    rgba(10, 16, 30, 0.88) 100%
+  );
+  backdrop-filter: blur(26px) saturate(195%);
+  -webkit-backdrop-filter: blur(26px) saturate(195%);
+  border: 1px solid rgba(147, 197, 253, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 16px 36px -14px rgba(0, 0, 0, 0.78),
+    0 0 28px -16px rgba(0, 80, 170, 0.42);
+}
+
+.theater-dock-surface::before,
+.theater-dock-sheet::before,
+.theater-dock-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(75% 42% at 50% 0%, rgba(96, 165, 250, 0.2) 0%, transparent 72%),
+    radial-gradient(45% 32% at 86% 6%, rgba(255, 240, 0, 0.08) 0%, transparent 70%);
+  opacity: 0.72;
+  transition: opacity 320ms ease;
+}
+
+.theater-dock-surface.theater-dock-live,
+.theater-dock-sheet.theater-dock-live {
+  border-color: rgba(147, 197, 253, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(56, 132, 255, 0.16),
+    0 26px 60px -18px rgba(0, 0, 0, 0.84),
+    0 0 48px -16px rgba(24, 114, 224, 0.52),
+    0 0 28px -18px rgba(255, 240, 0, 0.28);
+}
+
+.theater-dock-live::before {
+  animation: theaterDockGlowPulse 4.6s ease-in-out infinite;
+}
+
+/* Day 1 Theme overrides */
+html.theme-day1 .theater-dock-surface {
+  background: linear-gradient(
+    155deg,
+    rgba(253, 230, 138, 0.09) 0%,
+    rgba(24, 18, 12, 0.78) 46%,
+    rgba(9, 7, 5, 0.9) 100%
+  );
+  border-color: rgba(246, 211, 101, 0.3);
+  box-shadow:
+    inset 0 1px 0 rgba(254, 240, 138, 0.3),
+    inset 0 -1px 0 rgba(217, 155, 38, 0.14),
+    0 24px 56px -18px rgba(0, 0, 0, 0.88),
+    0 0 44px -18px rgba(246, 201, 69, 0.34);
+}
+
+html.theme-day1 .theater-dock-sheet {
+  background: linear-gradient(
+    165deg,
+    rgba(34, 25, 16, 0.88) 0%,
+    rgba(11, 8, 6, 0.96) 100%
+  );
+  border-top-color: rgba(253, 230, 138, 0.42);
+  border-left-color: rgba(246, 211, 101, 0.24);
+  border-right-color: rgba(246, 211, 101, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(254, 240, 138, 0.36),
+    inset 0 18px 38px -22px rgba(246, 201, 69, 0.28),
+    0 -18px 54px -14px rgba(0, 0, 0, 0.92),
+    0 -6px 38px -18px rgba(217, 155, 38, 0.42);
+}
+
+html.theme-day1 .theater-dock-bar {
+  background: linear-gradient(
+    155deg,
+    rgba(30, 22, 14, 0.84) 0%,
+    rgba(10, 8, 6, 0.92) 100%
+  );
+  border-color: rgba(246, 211, 101, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(254, 240, 138, 0.28),
+    0 16px 36px -14px rgba(0, 0, 0, 0.86),
+    0 0 28px -16px rgba(246, 201, 69, 0.36);
+}
+
+html.theme-day1 .theater-dock-surface::before,
+html.theme-day1 .theater-dock-sheet::before,
+html.theme-day1 .theater-dock-bar::before {
+  background:
+    radial-gradient(75% 42% at 50% 0%, rgba(253, 230, 138, 0.2) 0%, transparent 72%),
+    radial-gradient(48% 34% at 84% 8%, rgba(217, 155, 38, 0.14) 0%, transparent 70%);
+}
+
+html.theme-day1 .theater-dock-surface.theater-dock-live,
+html.theme-day1 .theater-dock-sheet.theater-dock-live {
+  border-color: rgba(253, 230, 138, 0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(254, 240, 138, 0.38),
+    inset 0 -1px 0 rgba(217, 155, 38, 0.18),
+    0 26px 60px -18px rgba(0, 0, 0, 0.9),
+    0 0 52px -16px rgba(246, 201, 69, 0.44);
+}
+
+/* Winter Theme overrides */
+html.theme-winter .theater-dock-surface {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 240, 246, 0.11) 0%,
+    rgba(36, 20, 49, 0.74) 46%,
+    rgba(16, 10, 26, 0.88) 100%
+  );
+  border-color: rgba(249, 168, 212, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 250, 0.32),
+    inset 0 -1px 0 rgba(186, 230, 253, 0.14),
+    0 24px 56px -18px rgba(14, 5, 22, 0.84),
+    0 0 46px -18px rgba(244, 114, 182, 0.36),
+    0 0 28px -20px rgba(186, 230, 253, 0.28);
+}
+
+html.theme-winter .theater-dock-sheet {
+  background: linear-gradient(
+    165deg,
+    rgba(46, 24, 62, 0.88) 0%,
+    rgba(18, 10, 28, 0.96) 100%
+  );
+  border-top-color: rgba(251, 207, 232, 0.46);
+  border-left-color: rgba(249, 168, 212, 0.28);
+  border-right-color: rgba(249, 168, 212, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 250, 0.38),
+    inset 0 18px 38px -22px rgba(249, 168, 212, 0.32),
+    0 -18px 54px -14px rgba(14, 5, 22, 0.9),
+    0 -6px 40px -18px rgba(244, 114, 182, 0.42);
+}
+
+html.theme-winter .theater-dock-bar {
+  background: linear-gradient(
+    155deg,
+    rgba(42, 22, 56, 0.82) 0%,
+    rgba(16, 10, 26, 0.9) 100%
+  );
+  border-color: rgba(249, 168, 212, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 250, 0.3),
+    0 16px 36px -14px rgba(14, 5, 22, 0.84),
+    0 0 30px -16px rgba(244, 114, 182, 0.38);
+}
+
+html.theme-winter .theater-dock-surface::before,
+html.theme-winter .theater-dock-sheet::before,
+html.theme-winter .theater-dock-bar::before {
+  background:
+    radial-gradient(75% 42% at 50% 0%, rgba(251, 207, 232, 0.24) 0%, transparent 72%),
+    radial-gradient(48% 34% at 86% 6%, rgba(186, 230, 253, 0.16) 0%, transparent 70%);
+}
+
+html.theme-winter .theater-dock-surface.theater-dock-live,
+html.theme-winter .theater-dock-sheet.theater-dock-live {
+  border-color: rgba(251, 207, 232, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 250, 0.4),
+    inset 0 -1px 0 rgba(186, 230, 253, 0.2),
+    0 26px 60px -18px rgba(14, 5, 22, 0.88),
+    0 0 54px -16px rgba(244, 114, 182, 0.46),
+    0 0 30px -18px rgba(186, 230, 253, 0.34);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theater-dock-live::before {
+    animation: none;
+  }
+}

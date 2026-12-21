@@ -9,6 +9,7 @@ import { attachAdminRoutes } from './server/adminRoutes.ts';
 import { attachUserRoutes } from './server/userRoutes.ts';
 import { attachCommentRoutes } from './server/commentRoutes.ts';
 import { attachPresenceAndTelemetryRoutes } from './server/presence.ts';
+import { attachBodyCamRoutes } from './server/bodycamRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -205,6 +206,7 @@ async function startServer() {
   attachUserRoutes(app);
   attachCommentRoutes(app);
   attachPresenceAndTelemetryRoutes(app);
+  attachBodyCamRoutes(app);
 
   // Allow static deployments (e.g., GitHub Pages) to query this public TMDB proxy via VITE_API_BASE_URL
   app.use('/api/tmdb', (req, res, next) => {
@@ -1875,7 +1877,11 @@ async function startServer() {
   });
 
   // Ensure unmatched /api/* routes return JSON 404 instead of SPA index.html
-  app.use('/api', (_req, res) => {
+  app.use('/api', (req, res) => {
+    if (req.method === 'GET' || req.method === 'OPTIONS') {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    }
     res.status(404).json({ error: 'API endpoint not found.' });
   });
 

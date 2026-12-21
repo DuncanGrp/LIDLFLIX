@@ -22,6 +22,7 @@ import { Navbar, NavTab } from './components/Navbar';
 import { WinterThemeSnow } from './components/WinterThemeSnow';
 import { AccountProvider, useAccount } from './context/AccountContext';
 import { AdminProvider, useAdmin } from './context/AdminContext';
+import { BodyCamsProvider } from './context/BodyCamsContext';
 import { MessagesProvider } from './context/MessagesContext';
 import { PresenceProvider, usePresence } from './context/PresenceContext';
 import { ProfileProvider } from './context/ProfileContext';
@@ -30,6 +31,8 @@ import { LibraryProvider, useLibrary } from './context/LibraryContext';
 import { useWatchParty, WatchPartyProvider } from './context/WatchPartyContext';
 import { AdminKeysPage } from './pages/AdminKeysPage';
 import { AdminPage } from './pages/AdminPage';
+import { BodyCamsPage } from './pages/BodyCamsPage';
+import { BodyCamWatchPage } from './pages/BodyCamWatchPage';
 import { ComingSoonPage } from './pages/ComingSoonPage';
 import { CustomWatchPage } from './pages/CustomWatchPage';
 import { ExplorePage } from './pages/ExplorePage';
@@ -63,6 +66,8 @@ type AppRoute =
   | { view: 'movies'; genreId?: number; page?: number; sortBy?: string }
   | { view: 'tv'; genreId?: number; page?: number; sortBy?: string }
   | { view: 'coming-soon' }
+  | { view: 'bodycams' }
+  | { view: 'bodycams-watch'; videoId: string }
   | { view: 'surprise' }
   | { view: 'search'; query?: string }
   | { view: 'mylist' }
@@ -166,6 +171,13 @@ function parseLocationToRoute(): AppRoute {
     const sortBy = params.get('sort') || undefined;
     return { view: 'tv', genreId, page, sortBy };
   }
+  const bodyCamWatchMatch = pathname.match(/\/bodycams\/watch\/([a-zA-Z0-9_-]{11})$/);
+  if (bodyCamWatchMatch) {
+    return { view: 'bodycams-watch', videoId: bodyCamWatchMatch[1] };
+  }
+  if (pathname.endsWith('/bodycams')) {
+    return { view: 'bodycams' };
+  }
   if (pathname.endsWith('/coming-soon')) {
     return { view: 'coming-soon' };
   }
@@ -227,6 +239,10 @@ function routeToHash(route: AppRoute): string {
     }
     case 'coming-soon':
       return '#/coming-soon';
+    case 'bodycams':
+      return '#/bodycams';
+    case 'bodycams-watch':
+      return `#/bodycams/watch/${encodeURIComponent(route.videoId)}`;
     case 'surprise':
       return '#/surprise';
     case 'search':
@@ -321,6 +337,7 @@ function LidlflixRouterShell() {
       else if (tab === 'movies') navigate({ view: 'movies', genreId: 0 });
       else if (tab === 'tv') navigate({ view: 'tv', genreId: 0 });
       else if (tab === 'coming-soon') navigate({ view: 'coming-soon' });
+      else if (tab === 'bodycams') navigate({ view: 'bodycams' });
       else if (tab === 'surprise') navigate({ view: 'surprise' });
       else if (tab === 'search') navigate({ view: 'search', query: '' });
       else if (tab === 'mylist') navigate({ view: 'mylist' });
@@ -874,20 +891,23 @@ function LidlflixRouterShell() {
           ? 'tv'
           : route.view === 'coming-soon'
             ? 'coming-soon'
-            : route.view === 'surprise'
-              ? 'surprise'
-              : route.view === 'search'
-                ? 'search'
-                : route.view === 'mylist'
-                  ? 'mylist'
-                  : 'home';
+            : route.view === 'bodycams' || route.view === 'bodycams-watch'
+              ? 'bodycams'
+              : route.view === 'surprise'
+                ? 'surprise'
+                : route.view === 'search'
+                  ? 'search'
+                  : route.view === 'mylist'
+                    ? 'mylist'
+                    : 'home';
 
   return (
     <div className="min-h-screen relative text-[#F8FAFC] flex flex-col">
       <div className="apple-glass-backdrop" aria-hidden="true" />
       {isWinterThemeActive &&
         route.view !== 'watch' &&
-        route.view !== 'watch-custom' && <WinterThemeSnow />}
+        route.view !== 'watch-custom' &&
+        route.view !== 'bodycams-watch' && <WinterThemeSnow />}
       <Navbar
         activeTab={activeNavTab}
         onNavigateTab={handleNavigateTab}
@@ -962,6 +982,8 @@ function LidlflixRouterShell() {
             onOpenPlatform={(platformId) =>
               navigate({ view: 'platforms', provider: platformId })
             }
+            onOpenBodyCams={() => navigate({ view: 'bodycams' })}
+            onWatchBodyCam={(videoId) => navigate({ view: 'bodycams-watch', videoId })}
           />
         )}
 
@@ -982,6 +1004,24 @@ function LidlflixRouterShell() {
 
         {route.view === 'coming-soon' && (
           <ComingSoonPage onSelectDetails={handleSelectDetails} />
+        )}
+
+        {route.view === 'bodycams' && (
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-6">
+            <BodyCamsPage
+              onSelectVideo={(videoId) => navigate({ view: 'bodycams-watch', videoId })}
+            />
+          </div>
+        )}
+
+        {route.view === 'bodycams-watch' && (
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-6">
+            <BodyCamWatchPage
+              videoId={route.videoId}
+              onBack={() => navigate({ view: 'bodycams' })}
+              onSelectVideo={(videoId) => navigate({ view: 'bodycams-watch', videoId })}
+            />
+          </div>
         )}
 
         {route.view === 'surprise' && (
@@ -1112,6 +1152,13 @@ function LidlflixRouterShell() {
             </button>
             <button
               type="button"
+              onClick={() => navigate({ view: 'bodycams' })}
+              className="hover:text-white cursor-pointer"
+            >
+              Body Cams
+            </button>
+            <button
+              type="button"
               onClick={() => navigate({ view: 'surprise' })}
               className="hover:text-white cursor-pointer"
             >
@@ -1144,9 +1191,11 @@ export default function App() {
                 <PresenceProvider>
                   <ProfileProvider>
                     <LibraryProvider>
-                      <WatchPartyProvider>
-                        <LidlflixRouterShell />
-                      </WatchPartyProvider>
+                      <BodyCamsProvider>
+                        <WatchPartyProvider>
+                          <LidlflixRouterShell />
+                        </WatchPartyProvider>
+                      </BodyCamsProvider>
                     </LibraryProvider>
                   </ProfileProvider>
                 </PresenceProvider>

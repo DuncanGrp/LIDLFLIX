@@ -2,11 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronRight, Play, Search, X } from 'lucide-react';
 import { PERSONALIZATION_GENRES } from '../components/AccountModal';
+import { BodyCamCarousel } from '../components/BodyCamCarousel';
 import { FeaturedHero } from '../components/FeaturedHero';
 import { MediaCarousel } from '../components/MediaCarousel';
 import { PlatformLogo } from '../components/PlatformLogo';
 import { Snowflakes } from '../components/Snowflakes';
 import { adminItemToSummary, useAdmin } from '../context/AdminContext';
+import { useBodyCams } from '../context/BodyCamsContext';
 import { useLibrary } from '../context/LibraryContext';
 import { useProfile } from '../context/ProfileContext';
 import { featuredFilmToSummary, useSiteConfig } from '../context/SiteConfigContext';
@@ -38,6 +40,8 @@ interface HomePageProps {
   onBrowseGenre: (mediaType: MediaKind, genreId: number) => void;
   onOpenSurprise: () => void;
   onOpenPlatform: (platformId?: string) => void;
+  onOpenBodyCams: () => void;
+  onWatchBodyCam: (videoId: string) => void;
 }
 
 export function HomePage({
@@ -47,11 +51,14 @@ export function HomePage({
   onBrowseGenre,
   onOpenSurprise,
   onOpenPlatform,
+  onOpenBodyCams,
+  onWatchBodyCam,
 }: HomePageProps) {
   const { history, watchlist, removeFromHistory } = useLibrary();
   const { activeProfile } = useProfile();
   const { customCatalog } = useAdmin();
   const { featuredFilms, siteConfig } = useSiteConfig();
+  const { videos: bodyCamVideos, loading: bodyCamsLoading } = useBodyCams();
 
   const favoriteGenres = useMemo(
     () => activeProfile?.preferences?.favoriteGenres ?? [],
@@ -734,6 +741,14 @@ export function HomePage({
           mediaKindOverride="movie"
           onSelectDetails={onSelectDetails}
           onQuickWatch={(kind, id) => onWatch(kind, id)}
+        />
+
+        {/* 6b. Police Body Cams (Auto-Pulled YouTube Feeds) */}
+        <BodyCamCarousel
+          videos={bodyCamVideos}
+          loading={bodyCamsLoading}
+          onSelectVideo={onWatchBodyCam}
+          onSeeAll={onOpenBodyCams}
         />
 
         {/* 7. Top Rated (with Movie/TV switch) */}

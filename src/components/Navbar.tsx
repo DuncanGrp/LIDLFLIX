@@ -9,6 +9,7 @@ import {
   Layers,
   LogIn,
   Search,
+  ShieldAlert,
   Shuffle,
   Snowflake,
   Tv,
@@ -31,6 +32,7 @@ export type NavTab =
   | 'movies'
   | 'tv'
   | 'coming-soon'
+  | 'bodycams'
   | 'surprise'
   | 'search'
   | 'mylist';
@@ -157,6 +159,10 @@ export function Navbar({
           <button type="button" onClick={() => onNavigateTab('coming-soon')} className={linkClass('coming-soon')}>
             Coming Soon
             {activeUnderline('coming-soon')}
+          </button>
+          <button type="button" onClick={() => onNavigateTab('bodycams')} className={linkClass('bodycams')}>
+            Body Cams
+            {activeUnderline('bodycams')}
           </button>
           <button type="button" onClick={() => onNavigateTab('surprise')} className={linkClass('surprise')}>
             Surprise Me
@@ -350,6 +356,7 @@ export function Navbar({
             { id: 'movies', label: 'Movies', icon: Clapperboard },
             { id: 'tv', label: 'TV Shows', icon: Tv },
             { id: 'coming-soon', label: 'Soon', icon: CalendarClock },
+            { id: 'bodycams', label: 'Body Cams', icon: ShieldAlert },
             { id: 'surprise', label: 'Surprise', icon: Shuffle },
             { id: 'mylist', label: 'My List', icon: Bookmark },
             { id: 'search', label: 'Search', icon: Search },

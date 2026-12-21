@@ -1033,6 +1033,96 @@
         "expiresAtMs",
         "updatedAt"
       ]
+    },
+    "BodyCamChannel": {
+      "title": "BodyCamChannel",
+      "description": "Curated public YouTube police body cam channel feed source managed by admins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^UC[a-zA-Z0-9_\\-]{22}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "handle": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "defaultDiscretion": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "handle", "enabled", "defaultDiscretion", "updatedAt"]
+    },
+    "BodyCamOverride": {
+      "title": "BodyCamOverride",
+      "description": "Admin override for an individual body cam video's viewer discretion gate, agency, city, incident type, or visibility.",
+      "type": "object",
+      "properties": {
+        "videoId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]{11}$"
+        },
+        "discretionRequired": {
+          "type": "boolean"
+        },
+        "discretionReason": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "agency": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "incidentType": {
+          "type": "string",
+          "enum": [
+            "",
+            "Traffic Stop",
+            "Pursuit",
+            "Arrest",
+            "DUI",
+            "Welfare Check",
+            "Critical Incident",
+            "Domestic",
+            "Standoff",
+            "K-9 / Search",
+            "Other"
+          ]
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "videoId",
+        "discretionRequired",
+        "discretionReason",
+        "agency",
+        "city",
+        "incidentType",
+        "hidden",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1123,6 +1213,14 @@
     "/admins/{userId}": {
       "schema": { "$ref": "AdminRoleMarker" },
       "description": "Admin role assignment markers."
+    },
+    "/bodycamChannels/{channelId}": {
+      "schema": { "$ref": "BodyCamChannel" },
+      "description": "Public YouTube police body cam channels auto-pulled by the server feed."
+    },
+    "/bodycamOverrides/{videoId}": {
+      "schema": { "$ref": "BodyCamOverride" },
+      "description": "Per-video admin overrides for viewer discretion warnings, agency, city, incident type, and visibility."
     }
   }
 }

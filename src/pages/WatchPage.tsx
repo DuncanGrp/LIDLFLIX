@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -160,7 +161,7 @@ export function WatchPage({
   const { setWatchingActivity } = usePresence();
   const { activeProfile } = useProfile();
   const { siteConfig, isBackupPlayerEnabled } = useSiteConfig();
-  const { room, isHost, playbackSignal, emitHostSync, reactions, sendReaction } =
+  const { room, isHost, connectionStatus, playbackSignal, emitHostSync, reactions, sendReaction } =
     useWatchParty();
 
   const playerContainerRef = useRef<HTMLDivElement>(null);
@@ -2059,51 +2060,68 @@ export function WatchPage({
           )}
 
           {/* Mobile Watch Together Action Bar */}
-          {room && (
-            <div className="lg:hidden rounded-2xl glass-elevated border border-white/20 p-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0 flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#FFF000] shrink-0 animate-pulse" />
-                <div className="min-w-0">
-                  <p className="font-mono text-xs font-bold text-white tracking-wider truncate">
-                    ROOM {room.code}
-                  </p>
-                  <p className="text-[11px] text-[#94A3B8] truncate">
-                    {room.members.length} {room.members.length === 1 ? 'viewer' : 'viewers'} ·{' '}
-                    {isHost ? 'Host' : 'Guest'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <div className="flex items-center gap-1">
-                  {(['❤️', '🔥', '😂', '🍿'] as const).map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      onClick={() => sendReaction(emoji)}
-                      className="w-8 h-8 rounded-xl glass-control flex items-center justify-center text-sm cursor-pointer hover:scale-110 active:scale-95 transition-transform"
-                      aria-label={`Send ${emoji} reaction`}
-                    >
-                      {emoji}
-                    </button>
-                  ))}
+          <AnimatePresence>
+            {room && (
+              <motion.div
+                key="watch-together-mobile-bar"
+                initial={{ opacity: 0, y: 18, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 12, scale: 0.985 }}
+                transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+                className={`lg:hidden rounded-2xl theater-dock-bar ${
+                  connectionStatus === 'connected' ? 'theater-dock-live' : ''
+                } p-3 flex flex-wrap items-center justify-between gap-3 will-change-transform`}
+              >
+                <div className="min-w-0 flex items-center gap-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#FFF000] shrink-0 animate-pulse" />
+                  <div className="min-w-0">
+                    <p className="font-mono text-xs font-bold text-white tracking-wider truncate">
+                      ROOM {room.code}
+                    </p>
+                    <p className="text-[11px] text-[#94A3B8] truncate">
+                      {room.members.length} {room.members.length === 1 ? 'viewer' : 'viewers'} ·{' '}
+                      {isHost ? 'Host' : 'Guest'}
+                    </p>
+                  </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowMobileSheet(true)}
-                  className="px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
-                >
-                  Chat &amp; Viewers
-                </button>
-              </div>
-            </div>
-          )}
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1">
+                    {(['❤️', '🔥', '😂', '🍿'] as const).map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => sendReaction(emoji)}
+                        className="w-8 h-8 rounded-xl glass-control flex items-center justify-center text-sm cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+                        aria-label={`Send ${emoji} reaction`}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileSheet(true)}
+                    className="px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
+                  >
+                    Chat &amp; Viewers
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Desktop Side-by-Side Theater Dock */}
         {(room || showPartySetup) && (
-          <div className="hidden lg:block lg:col-span-4 sticky top-20">
+          <motion.div
+            key={room ? `theater-dock-room-${room.code}` : 'theater-dock-setup'}
+            initial={{ opacity: 0, y: 28, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="hidden lg:block lg:col-span-4 sticky top-20 will-change-transform"
+          >
             <WatchTogetherPanel
               mediaType={mediaType}
               tmdbId={tmdbId}
@@ -2127,60 +2145,71 @@ export function WatchPage({
               }}
               onCloseSetup={() => setShowPartySetup(false)}
             />
-          </div>
+          </motion.div>
         )}
       </div>
 
       {/* Mobile Slide-Up Bottom Sheet Drawer */}
-      {(showMobileSheet || (showPartySetup && !room)) && (
-        <div
-          className="lg:hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex flex-col justify-end p-0"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => {
-            setShowMobileSheet(false);
-            setShowPartySetup(false);
-          }}
-        >
-          <div
-            className="w-full max-h-[85vh] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {(showMobileSheet || (showPartySetup && !room)) && (
+          <motion.div
+            key="watch-together-mobile-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.24, ease: 'easeOut' }}
+            className="lg:hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex flex-col justify-end p-0"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => {
+              setShowMobileSheet(false);
+              setShowPartySetup(false);
+            }}
           >
-            <WatchTogetherPanel
-              isMobileSheet
-              onCloseMobileSheet={() => {
-                setShowMobileSheet(false);
-                setShowPartySetup(false);
-              }}
-              mediaType={mediaType}
-              tmdbId={tmdbId}
-              season={displayEpisodeMeta.season}
-              episode={displayEpisodeMeta.episode}
-              title={activeTitle}
-              posterPath={posterPath}
-              currentTimeSeconds={currentTime}
-              isPlaying={isPlaying}
-              onResyncGuest={handleResyncGuest}
-              onSwitchMedia={handleWatchPartySwitchMedia}
-              onJoinedRoom={(joined) => {
-                setShowMobileSheet(false);
-                setShowPartySetup(false);
-                onChangeWatchTarget(
-                  joined.mediaType,
-                  joined.tmdbId,
-                  joined.mediaType === 'tv' ? joined.season : undefined,
-                  joined.mediaType === 'tv' ? joined.episode : undefined,
-                  true
-                );
-              }}
-              onCloseSetup={() => {
-                setShowMobileSheet(false);
-                setShowPartySetup(false);
-              }}
-            />
-          </div>
-        </div>
-      )}
+            <motion.div
+              initial={{ y: '100%', opacity: 0.7 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: '100%', opacity: 0.6 }}
+              transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full max-h-[85vh] flex flex-col will-change-transform"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <WatchTogetherPanel
+                isMobileSheet
+                onCloseMobileSheet={() => {
+                  setShowMobileSheet(false);
+                  setShowPartySetup(false);
+                }}
+                mediaType={mediaType}
+                tmdbId={tmdbId}
+                season={displayEpisodeMeta.season}
+                episode={displayEpisodeMeta.episode}
+                title={activeTitle}
+                posterPath={posterPath}
+                currentTimeSeconds={currentTime}
+                isPlaying={isPlaying}
+                onResyncGuest={handleResyncGuest}
+                onSwitchMedia={handleWatchPartySwitchMedia}
+                onJoinedRoom={(joined) => {
+                  setShowMobileSheet(false);
+                  setShowPartySetup(false);
+                  onChangeWatchTarget(
+                    joined.mediaType,
+                    joined.tmdbId,
+                    joined.mediaType === 'tv' ? joined.season : undefined,
+                    joined.mediaType === 'tv' ? joined.episode : undefined,
+                    true
+                  );
+                }}
+                onCloseSetup={() => {
+                  setShowMobileSheet(false);
+                  setShowPartySetup(false);
+                }}
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Movie or Episode Information Underneath */}
       <section className="glass-surface rounded-2xl p-6 space-y-3">
