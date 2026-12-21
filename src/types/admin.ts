@@ -143,8 +143,9 @@ export interface ActiveViewerSession {
 
 export interface ActiveWatchPartyRoomSummary {
   code: string;
-  mediaType: 'movie' | 'tv';
+  mediaType: 'movie' | 'tv' | 'bodycam';
   tmdbId: number;
+  videoId?: string;
   season: number;
   episode: number;
   title: string;

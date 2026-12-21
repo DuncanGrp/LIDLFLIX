@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -7,27 +8,56 @@ import {
   ExternalLink,
   Play,
   ShieldAlert,
+  Users,
 } from 'lucide-react';
 import { BodyCamCard, formatBodyCamDate } from '../components/BodyCamCard';
 import { PreRollIntroPlayer } from '../components/PreRollIntroPlayer';
+import { WatchTogetherPanel } from '../components/WatchTogetherPanel';
+import type { WatchPartyTitleSelection } from '../components/WatchPartyTitleFinder';
 import { useBodyCams } from '../context/BodyCamsContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
+import { useWatchParty } from '../context/WatchPartyContext';
 import { YOUTUBE_VIDEO_ID_REGEX } from '../types/bodycam';
+import type { MediaKind } from '../types/tmdb';
+import type { WatchPartyRoomState } from '../types/watchParty';
 import { sanitizeIntroVideoUrlOrEmpty } from '../utils/introVideo';
+import {
+  loadYouTubeIframeApi,
+  type YouTubePlayerInstance,
+} from '../utils/youtubeIframeApi';
 
 interface BodyCamWatchPageProps {
   videoId: string;
   onBack: () => void;
   onSelectVideo: (videoId: string) => void;
+  onSwitchToWatch: (
+    mediaType: MediaKind,
+    tmdbId: number,
+    season?: number,
+    episode?: number,
+    replaceUrl?: boolean
+  ) => void;
 }
+
+const QUICK_MOBILE_EMOJIS = ['❤️', '🔥', '😂', '🍿'] as const;
 
 export function BodyCamWatchPage({
   videoId,
   onBack,
   onSelectVideo,
+  onSwitchToWatch,
 }: BodyCamWatchPageProps) {
   const { videos, loading, getVideoById } = useBodyCams();
   const { siteConfig } = useSiteConfig();
+  const {
+    room,
+    isHost,
+    connectionStatus,
+    playbackSignal,
+    emitHostSync,
+    reactions,
+    sendReaction,
+  } = useWatchParty();
 
   const isValidVideoId = YOUTUBE_VIDEO_ID_REGEX.test(videoId);
   const video = getVideoById(videoId);
@@ -36,10 +66,47 @@ export function BodyCamWatchPage({
   const [completedPreRollKey, setCompletedPreRollKey] = useState<string>('');
   const [descExpanded, setDescExpanded] = useState(false);
 
+  const [showPartySetup, setShowPartySetup] = useState(false);
+  const [showMobileSheet, setShowMobileSheet] = useState(false);
+  const [playerReady, setPlayerReady] = useState(false);
+  const [usePlainIframeFallback, setUsePlainIframeFallback] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [needsGuestTap, setNeedsGuestTap] = useState(false);
+
+  const playerHostRef = useRef<HTMLDivElement>(null);
+  const ytPlayerRef = useRef<YouTubePlayerInstance | null>(null);
+  const isRemoteSyncRef = useRef(false);
+  const remoteGuardTimerRef = useRef<number | null>(null);
+  const lastHostPolledTimeRef = useRef(0);
+  const lastHeartbeatAtRef = useRef(0);
+  const isHostRef = useRef(isHost);
+  const roomRef = useRef(room);
+  const emitHostSyncRef = useRef(emitHostSync);
+  const lastProcessedSeqRef = useRef(0);
+
+  isHostRef.current = isHost;
+  roomRef.current = room;
+  emitHostSyncRef.current = emitHostSync;
+
   useEffect(() => {
     setDescExpanded(false);
+    setPlayerReady(false);
+    setUsePlainIframeFallback(false);
+    setCurrentTime(0);
+    setIsPlaying(false);
+    setNeedsGuestTap(false);
+    lastHostPolledTimeRef.current = 0;
+    lastProcessedSeqRef.current = 0;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [videoId]);
+
+  // Close setup drawer automatically once a room is joined/created
+  useEffect(() => {
+    if (room) {
+      setShowPartySetup(false);
+    }
+  }, [room]);
 
   const needsWarning = Boolean(
     video?.discretionRequired && acknowledgedVideoId !== videoId
@@ -47,10 +114,10 @@ export function BodyCamWatchPage({
 
   const safePreRollUrl = useMemo(
     () =>
-      siteConfig.introEnabled
+      siteConfig.introEnabled && !room
         ? sanitizeIntroVideoUrlOrEmpty(siteConfig.introVideoUrl, 500)
         : '',
-    [siteConfig.introEnabled, siteConfig.introVideoUrl]
+    [siteConfig.introEnabled, siteConfig.introVideoUrl, room]
   );
 
   const preRollKey = `bodycam_${videoId}`;
@@ -64,6 +131,407 @@ export function BodyCamWatchPage({
   const handlePreRollComplete = useCallback(() => {
     setCompletedPreRollKey(preRollKey);
   }, [preRollKey]);
+
+  const activeTitle = video?.title || 'Police Body Cam Video';
+  const activeThumb =
+    video?.thumbnailUrl ||
+    (isValidVideoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null);
+
+  const markRemoteSync = useCallback((durationMs = 900) => {
+    isRemoteSyncRef.current = true;
+    if (remoteGuardTimerRef.current !== null) {
+      window.clearTimeout(remoteGuardTimerRef.current);
+    }
+    remoteGuardTimerRef.current = window.setTimeout(() => {
+      isRemoteSyncRef.current = false;
+      remoteGuardTimerRef.current = null;
+    }, durationMs);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (remoteGuardTimerRef.current !== null) {
+        window.clearTimeout(remoteGuardTimerRef.current);
+      }
+    };
+  }, []);
+
+  const getSafePlayerTime = useCallback((): number => {
+    try {
+      const t = ytPlayerRef.current?.getCurrentTime?.();
+      return typeof t === 'number' && Number.isFinite(t) && t >= 0 ? t : 0;
+    } catch {
+      return 0;
+    }
+  }, []);
+
+  const applyRemoteTarget = useCallback(
+    (targetSeconds: number, shouldPlay: boolean, updatedAtMs: number) => {
+      const player = ytPlayerRef.current;
+      if (!player) return;
+
+      const elapsed = shouldPlay ? Math.max(0, (Date.now() - updatedAtMs) / 1000) : 0;
+      const desiredTime = Math.max(0, Math.min(86400, targetSeconds + elapsed));
+
+      markRemoteSync(1100);
+      try {
+        const localTime = player.getCurrentTime?.() ?? 0;
+        if (Math.abs(localTime - desiredTime) > 2.2) {
+          player.seekTo(desiredTime, true);
+          setCurrentTime(desiredTime);
+        }
+        if (shouldPlay) {
+          player.playVideo();
+          setIsPlaying(true);
+        } else {
+          player.pauseVideo();
+          setIsPlaying(false);
+          setNeedsGuestTap(false);
+        }
+      } catch {
+        // Ignore transient YouTube API readiness errors
+      }
+    },
+    [markRemoteSync]
+  );
+
+  // Follow host automatically when guest is in a Watch Together room
+  const roomCode = room?.code || '';
+  const roomMediaType = room?.mediaType;
+  const roomVideoId = room?.videoId;
+  const roomTmdbId = room?.tmdbId;
+  const roomSeason = room?.season;
+  const roomEpisode = room?.episode;
+
+  useEffect(() => {
+    if (!roomCode || isHost || !roomMediaType) return;
+    if (roomMediaType === 'bodycam') {
+      if (roomVideoId && roomVideoId !== videoId) {
+        onSelectVideo(roomVideoId);
+      }
+      return;
+    }
+    if (roomTmdbId && roomTmdbId > 0) {
+      onSwitchToWatch(
+        roomMediaType,
+        roomTmdbId,
+        roomMediaType === 'tv' ? roomSeason : undefined,
+        roomMediaType === 'tv' ? roomEpisode : undefined,
+        true
+      );
+    }
+  }, [
+    isHost,
+    onSelectVideo,
+    onSwitchToWatch,
+    roomCode,
+    roomEpisode,
+    roomMediaType,
+    roomSeason,
+    roomTmdbId,
+    roomVideoId,
+    videoId,
+  ]);
+
+  // Mount YouTube IFrame Player API when allowed (after discretion warning & pre-roll)
+  const shouldMountPlayer = isValidVideoId && !needsWarning && !showPreRoll && !usePlainIframeFallback;
+
+  useEffect(() => {
+    if (!shouldMountPlayer) return;
+    const mountEl = playerHostRef.current;
+    if (!mountEl) return;
+
+    let cancelled = false;
+    mountEl.innerHTML = '';
+    const innerTarget = document.createElement('div');
+    innerTarget.className = 'w-full h-full';
+    mountEl.appendChild(innerTarget);
+
+    const autoStart =
+      acknowledgedVideoId === videoId ||
+      completedPreRollKey === preRollKey ||
+      Boolean(roomRef.current?.isPlaying);
+
+    loadYouTubeIframeApi()
+      .then((YT) => {
+        if (cancelled) return;
+        const player = new YT.Player(innerTarget, {
+          videoId,
+          host: 'https://www.youtube-nocookie.com',
+          width: '100%',
+          height: '100%',
+          playerVars: {
+            rel: 0,
+            modestbranding: 1,
+            playsinline: 1,
+            enablejsapi: 1,
+            autoplay: autoStart ? 1 : 0,
+            origin: window.location.origin,
+          },
+          events: {
+            onReady: () => {
+              if (cancelled) return;
+              ytPlayerRef.current = player;
+              setPlayerReady(true);
+
+              const activeRoom = roomRef.current;
+              if (activeRoom && !isHostRef.current && activeRoom.mediaType === 'bodycam' && activeRoom.videoId === videoId) {
+                applyRemoteTarget(
+                  activeRoom.playbackSeconds,
+                  activeRoom.isPlaying,
+                  activeRoom.updatedAtMs
+                );
+                if (activeRoom.isPlaying) {
+                  // If browser blocks unmuted autoplay, show Tap to Play & Sync overlay
+                  window.setTimeout(() => {
+                    if (cancelled) return;
+                    try {
+                      const state = player.getPlayerState?.();
+                      if (state !== YT.PlayerState.PLAYING && state !== YT.PlayerState.BUFFERING) {
+                        setNeedsGuestTap(true);
+                      }
+                    } catch {
+                      // Ignore state query errors
+                    }
+                  }, 1200);
+                }
+              }
+            },
+            onStateChange: (event) => {
+              if (cancelled) return;
+              const nowTime = (() => {
+                try {
+                  return player.getCurrentTime?.() ?? 0;
+                } catch {
+                  return 0;
+                }
+              })();
+              setCurrentTime(nowTime);
+
+              if (event.data === YT.PlayerState.PLAYING) {
+                setIsPlaying(true);
+                setNeedsGuestTap(false);
+                if (
+                  isHostRef.current &&
+                  !isRemoteSyncRef.current &&
+                  roomRef.current?.mediaType === 'bodycam'
+                ) {
+                  lastHostPolledTimeRef.current = nowTime;
+                  lastHeartbeatAtRef.current = Date.now();
+                  emitHostSyncRef.current({
+                    action: 'play',
+                    isPlaying: true,
+                    playbackSeconds: nowTime,
+                  });
+                }
+              } else if (
+                event.data === YT.PlayerState.PAUSED ||
+                event.data === YT.PlayerState.ENDED
+              ) {
+                setIsPlaying(false);
+                if (
+                  isHostRef.current &&
+                  !isRemoteSyncRef.current &&
+                  roomRef.current?.mediaType === 'bodycam'
+                ) {
+                  lastHostPolledTimeRef.current = nowTime;
+                  emitHostSyncRef.current({
+                    action: 'pause',
+                    isPlaying: false,
+                    playbackSeconds: nowTime,
+                  });
+                }
+              }
+            },
+          },
+        });
+        ytPlayerRef.current = player;
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setUsePlainIframeFallback(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      setPlayerReady(false);
+      const existing = ytPlayerRef.current;
+      ytPlayerRef.current = null;
+      if (existing) {
+        try {
+          existing.destroy();
+        } catch {
+          // Ignore destroy errors
+        }
+      }
+      if (mountEl) {
+        mountEl.innerHTML = '';
+      }
+    };
+  }, [
+    acknowledgedVideoId,
+    applyRemoteTarget,
+    completedPreRollKey,
+    preRollKey,
+    shouldMountPlayer,
+    videoId,
+  ]);
+
+  // Host periodic seek detection + heartbeat
+  useEffect(() => {
+    if (!playerReady || !isHost || !room || room.mediaType !== 'bodycam' || room.videoId !== videoId) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      const player = ytPlayerRef.current;
+      if (!player || isRemoteSyncRef.current) return;
+      const t = getSafePlayerTime();
+      setCurrentTime(t);
+
+      let playingNow = false;
+      try {
+        playingNow = player.getPlayerState?.() === window.YT?.PlayerState.PLAYING;
+      } catch {
+        return;
+      }
+
+      const delta = Math.abs(t - lastHostPolledTimeRef.current);
+      const now = Date.now();
+      if (delta > 3.0) {
+        lastHostPolledTimeRef.current = t;
+        lastHeartbeatAtRef.current = now;
+        emitHostSyncRef.current({
+          action: 'seek',
+          isPlaying: playingNow,
+          playbackSeconds: t,
+        });
+      } else if (playingNow && now - lastHeartbeatAtRef.current >= 4000) {
+        lastHostPolledTimeRef.current = t;
+        lastHeartbeatAtRef.current = now;
+        emitHostSyncRef.current({
+          action: 'heartbeat',
+          isPlaying: true,
+          playbackSeconds: t,
+        });
+      } else {
+        lastHostPolledTimeRef.current = t;
+      }
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [getSafePlayerTime, isHost, playerReady, room, videoId]);
+
+  // Guest listens to incoming real-time playback events from host
+  useEffect(() => {
+    if (!playbackSignal || isHost || !playerReady) return;
+    if (playbackSignal.seq === lastProcessedSeqRef.current) return;
+    const ev = playbackSignal.event;
+    if (ev.mediaType !== 'bodycam' || ev.videoId !== videoId) return;
+
+    lastProcessedSeqRef.current = playbackSignal.seq;
+    applyRemoteTarget(ev.playbackSeconds, ev.isPlaying, ev.updatedAtMs);
+  }, [applyRemoteTarget, isHost, playbackSignal, playerReady, videoId]);
+
+  const handleResyncGuest = useCallback(() => {
+    const activeRoom = roomRef.current;
+    if (!activeRoom) return;
+    applyRemoteTarget(
+      activeRoom.playbackSeconds,
+      activeRoom.isPlaying,
+      activeRoom.updatedAtMs
+    );
+    setNeedsGuestTap(false);
+  }, [applyRemoteTarget]);
+
+  const handleGuestTapToPlay = useCallback(() => {
+    setNeedsGuestTap(false);
+    const activeRoom = roomRef.current;
+    if (activeRoom) {
+      applyRemoteTarget(
+        activeRoom.playbackSeconds,
+        true,
+        activeRoom.updatedAtMs
+      );
+    } else {
+      try {
+        ytPlayerRef.current?.playVideo();
+      } catch {
+        // Ignore play errors
+      }
+    }
+  }, [applyRemoteTarget]);
+
+  const handleSelectRelatedVideo = useCallback(
+    (nextVideoId: string) => {
+      const nextVid = getVideoById(nextVideoId);
+      if (room && isHost) {
+        emitHostSync({
+          action: 'change-media',
+          mediaType: 'bodycam',
+          videoId: nextVideoId,
+          tmdbId: 0,
+          title: nextVid?.title || 'Police Body Cam Video',
+          posterPath:
+            nextVid?.thumbnailUrl ||
+            `https://i.ytimg.com/vi/${nextVideoId}/hqdefault.jpg`,
+          playbackSeconds: 0,
+          isPlaying: true,
+        });
+      }
+      onSelectVideo(nextVideoId);
+    },
+    [emitHostSync, getVideoById, isHost, onSelectVideo, room]
+  );
+
+  const handleWatchPartySwitchMedia = useCallback(
+    (selection: WatchPartyTitleSelection) => {
+      if (room && isHost) {
+        emitHostSync({
+          action: 'change-media',
+          mediaType: selection.mediaType,
+          tmdbId: selection.tmdbId,
+          season: 1,
+          episode: 1,
+          title: selection.title,
+          posterPath: selection.posterPath,
+          playbackSeconds: 0,
+          isPlaying: true,
+        });
+      }
+      onSwitchToWatch(
+        selection.mediaType,
+        selection.tmdbId,
+        selection.mediaType === 'tv' ? 1 : undefined,
+        selection.mediaType === 'tv' ? 1 : undefined
+      );
+    },
+    [emitHostSync, isHost, onSwitchToWatch, room]
+  );
+
+  const handleJoinedRoom = useCallback(
+    (joined: WatchPartyRoomState) => {
+      setShowPartySetup(false);
+      setShowMobileSheet(false);
+      if (joined.mediaType === 'bodycam' && joined.videoId) {
+        if (joined.videoId !== videoId) {
+          onSelectVideo(joined.videoId);
+        }
+        return;
+      }
+      if (joined.mediaType !== 'bodycam' && joined.tmdbId > 0) {
+        onSwitchToWatch(
+          joined.mediaType,
+          joined.tmdbId,
+          joined.mediaType === 'tv' ? joined.season : undefined,
+          joined.mediaType === 'tv' ? joined.episode : undefined,
+          true
+        );
+      }
+    },
+    [onSelectVideo, onSwitchToWatch, videoId]
+  );
 
   const relatedVideos = useMemo(() => {
     if (!video) return videos.filter((v) => v.videoId !== videoId).slice(0, 4);
@@ -93,13 +561,16 @@ export function BodyCamWatchPage({
     return [...sameAgencyOrType, ...uniqueFiller].slice(0, 4);
   }, [video, videos, videoId]);
 
-  const embedUrl = useMemo(() => {
+  const fallbackEmbedUrl = useMemo(() => {
     if (!isValidVideoId) return '';
     const params = new URLSearchParams({
       rel: '0',
       modestbranding: '1',
       playsinline: '1',
-      autoplay: acknowledgedVideoId === videoId || completedPreRollKey === preRollKey ? '1' : '0',
+      autoplay:
+        acknowledgedVideoId === videoId || completedPreRollKey === preRollKey
+          ? '1'
+          : '0',
     });
     return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
   }, [isValidVideoId, videoId, acknowledgedVideoId, completedPreRollKey, preRollKey]);
@@ -128,6 +599,8 @@ export function BodyCamWatchPage({
     );
   }
 
+  const dockOpen = Boolean(room || showPartySetup);
+
   return (
     <div className="space-y-6 pb-10">
       {/* Top Action Strip */}
@@ -141,199 +614,436 @@ export function BodyCamWatchPage({
           <span>Back to Body Cams</span>
         </button>
 
-        {watchExternalUrl && (
-          <a
-            href={watchExternalUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-3.5 py-2 rounded-xl glass-control hover:!border-white/40 text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap"
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (room) {
+                setShowMobileSheet(true);
+              } else {
+                setShowPartySetup((prev) => !prev);
+              }
+            }}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
+              room
+                ? 'glass-cobalt text-white'
+                : showPartySetup
+                  ? 'glass-gold text-[#07090F] font-bold'
+                  : 'glass-control hover:!border-[#FFF000] text-white'
+            }`}
           >
-            <span>Open on YouTube</span>
-            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-          </a>
-        )}
-      </div>
-
-      {/* Theater Video Frame */}
-      <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]">
-        {needsWarning && video ? (
-          <div className="absolute inset-0 z-20 flex items-center justify-center p-5 sm:p-8">
-            {video.thumbnailUrl && (
-              <img
-                src={video.thumbnailUrl}
-                alt=""
-                aria-hidden="true"
-                referrerPolicy="no-referrer"
-                className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-40"
-              />
+            {room && (
+              <span className="w-2 h-2 rounded-full bg-[#FFF000] animate-pulse shrink-0" />
             )}
-            <div className="absolute inset-0 bg-[#05070E]/82 backdrop-blur-xl" aria-hidden="true" />
+            <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {room
+                ? `Room ${room.code} (${room.members.length})`
+                : 'Watch Together'}
+            </span>
+          </button>
 
-            <div className="relative z-10 max-w-lg w-full glass-elevated rounded-2xl p-6 sm:p-7 text-center space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#F59E0B]/15 border border-[#F59E0B]/40 flex items-center justify-center mx-auto">
-                <AlertTriangle className="w-6 h-6 text-[#FDE68A]" aria-hidden="true" />
-              </div>
-
-              <div className="space-y-1.5">
-                <p className="text-xs font-mono text-[#FDE68A] tracking-wide">
-                  Viewer Discretion Advised
-                </p>
-                <h2 className="font-display text-xl sm:text-2xl font-bold text-white [text-wrap:balance]">
-                  Sensitive Footage Notice
-                </h2>
-                <p className="text-sm text-[#CBD5E1] leading-relaxed">
-                  {video.discretionReason ||
-                    'This police body camera video may contain intense situations, strong language, or graphic law enforcement footage.'}
-                </p>
-              </div>
-
-              <p className="text-xs text-[#94A3B8] tabular-nums">
-                <span className="font-mono text-[#CBD5E1]">{video.region || 'US'}</span>
-                <span aria-hidden="true"> · </span>
-                <span>{video.agency}</span>
-                <span aria-hidden="true"> · </span>
-                <span>{video.incidentType}</span>
-                {video.city !== 'United States' && video.city !== 'United Kingdom' && (
-                  <>
-                    <span aria-hidden="true"> · </span>
-                    <span>{video.city}</span>
-                  </>
-                )}
-              </p>
-
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={onBack}
-                  className="px-4 py-2.5 rounded-xl glass-control text-xs sm:text-sm font-semibold text-white whitespace-nowrap cursor-pointer"
-                >
-                  Go Back
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAcknowledgedVideoId(videoId)}
-                  className="px-5 py-2.5 rounded-xl glass-gold text-xs sm:text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
-                >
-                  <Play className="w-4 h-4 fill-current" aria-hidden="true" />
-                  <span>Continue to Video</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : showPreRoll ? (
-          <PreRollIntroPlayer
-            key={preRollKey}
-            src={safePreRollUrl}
-            skipAfterSeconds={siteConfig.introSkipAfterSeconds ?? 5}
-            onComplete={handlePreRollComplete}
-          />
-        ) : (
-          <iframe
-            key={videoId}
-            src={embedUrl}
-            title={video?.title || 'Police Body Cam Video'}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-            className="w-full h-full border-0"
-          />
-        )}
+          {watchExternalUrl && (
+            <a
+              href={watchExternalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-2 rounded-xl glass-control hover:!border-white/40 text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <span>Open on YouTube</span>
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          )}
+        </div>
       </div>
 
-      {/* Metadata Panel */}
-      <section className="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
-        {loading && !video ? (
-          <div className="space-y-2.5">
-            <div className="h-6 w-2/3 rounded bg-white/5 animate-pulse" />
-            <div className="h-4 w-1/3 rounded bg-white/5 animate-pulse" />
-          </div>
-        ) : video ? (
-          <>
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#94A3B8] tabular-nums">
-                <span className="text-[#FFF000] font-semibold">{video.channelName}</span>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono text-[#CBD5E1]">{video.region || 'US'}</span>
-                <span aria-hidden="true">·</span>
-                <span>{video.agency}</span>
-                <span aria-hidden="true">·</span>
-                <span>{video.city}</span>
-                <span aria-hidden="true">·</span>
-                <span>{video.incidentType}</span>
-                {video.publishedAtMs > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono">{formatBodyCamDate(video.publishedAtMs)}</span>
-                  </>
+      {/* Main Theater Grid (Player + Optional Side-by-Side Watch Together Dock) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div
+          className={`${
+            dockOpen ? 'lg:col-span-8' : 'lg:col-span-12'
+          } space-y-4 min-w-0`}
+        >
+          {/* Theater Video Frame */}
+          <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]">
+            {needsWarning && video ? (
+              <div className="absolute inset-0 z-20 flex items-center justify-center p-5 sm:p-8">
+                {video.thumbnailUrl && (
+                  <img
+                    src={video.thumbnailUrl}
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-40"
+                  />
                 )}
-                {video.discretionRequired && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="inline-flex items-center gap-1 text-[#FDE68A]">
-                      <AlertTriangle className="w-3 h-3" aria-hidden="true" />
-                      <span>Viewer Discretion</span>
-                    </span>
-                  </>
-                )}
-              </div>
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-white leading-snug">
-                {video.title}
-              </h1>
-            </div>
+                <div
+                  className="absolute inset-0 bg-[#05070E]/82 backdrop-blur-xl"
+                  aria-hidden="true"
+                />
 
-            {video.description && (
-              <div className="space-y-2 border-t border-white/10 pt-3">
-                <p
-                  className={`text-sm text-[#CBD5E1] leading-relaxed whitespace-pre-line max-w-4xl ${
-                    descExpanded ? '' : 'line-clamp-3'
-                  }`}
-                >
-                  {video.description}
-                </p>
-                {video.description.length > 220 && (
-                  <button
-                    type="button"
-                    onClick={() => setDescExpanded((prev) => !prev)}
-                    className="text-xs font-semibold text-[#FFF000] hover:underline inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    {descExpanded ? (
+                <div className="relative z-10 max-w-lg w-full glass-elevated rounded-2xl p-6 sm:p-7 text-center space-y-4">
+                  <div className="w-12 h-12 rounded-2xl bg-[#F59E0B]/15 border border-[#F59E0B]/40 flex items-center justify-center mx-auto">
+                    <AlertTriangle className="w-6 h-6 text-[#FDE68A]" aria-hidden="true" />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-mono text-[#FDE68A] tracking-wide">
+                      Viewer Discretion Advised
+                    </p>
+                    <h2 className="font-display text-xl sm:text-2xl font-bold text-white [text-wrap:balance]">
+                      Sensitive Footage Notice
+                    </h2>
+                    <p className="text-sm text-[#CBD5E1] leading-relaxed">
+                      {video.discretionReason ||
+                        'This police body camera video may contain intense situations, strong language, or graphic law enforcement footage.'}
+                    </p>
+                  </div>
+
+                  <p className="text-xs text-[#94A3B8] tabular-nums">
+                    <span className="font-mono text-[#CBD5E1]">{video.region || 'US'}</span>
+                    <span aria-hidden="true"> · </span>
+                    <span>{video.agency}</span>
+                    <span aria-hidden="true"> · </span>
+                    <span>{video.incidentType}</span>
+                    {video.city !== 'United States' && video.city !== 'United Kingdom' && (
                       <>
-                        <span>Show Less</span>
-                        <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-                      </>
-                    ) : (
-                      <>
-                        <span>Read More</span>
-                        <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span aria-hidden="true"> · </span>
+                        <span>{video.city}</span>
                       </>
                     )}
-                  </button>
-                )}
+                  </p>
+
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={onBack}
+                      className="px-4 py-2.5 rounded-xl glass-control text-xs sm:text-sm font-semibold text-white whitespace-nowrap cursor-pointer"
+                    >
+                      Go Back
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAcknowledgedVideoId(videoId)}
+                      className="px-5 py-2.5 rounded-xl glass-gold text-xs sm:text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+                    >
+                      <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                      <span>Continue to Video</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : showPreRoll ? (
+              <PreRollIntroPlayer
+                key={preRollKey}
+                src={safePreRollUrl}
+                skipAfterSeconds={siteConfig.introSkipAfterSeconds ?? 5}
+                onComplete={handlePreRollComplete}
+              />
+            ) : usePlainIframeFallback ? (
+              <iframe
+                key={`fallback-${videoId}`}
+                src={fallbackEmbedUrl}
+                title={activeTitle}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                className="w-full h-full border-0"
+              />
+            ) : (
+              <div ref={playerHostRef} className="w-full h-full" />
+            )}
+
+            {/* Floating Watch Together Emoji Reactions */}
+            {room && reactions.length > 0 && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-16 top-4 overflow-hidden z-30"
+              >
+                {reactions.slice(-10).map((rx, idx) => (
+                  <motion.div
+                    key={rx.id}
+                    initial={{ opacity: 0, y: 24, scale: 0.7 }}
+                    animate={{ opacity: [0, 1, 1, 0], y: -150, scale: 1.15 }}
+                    transition={{ duration: 2.6, ease: 'easeOut' }}
+                    style={{ left: `${14 + ((idx * 17) % 72)}%` }}
+                    className="absolute bottom-2 flex flex-col items-center gap-0.5"
+                  >
+                    <span className="text-3xl drop-shadow-[0_4px_10px_rgba(0,0,0,0.85)]">
+                      {rx.emoji}
+                    </span>
+                    <span className="text-[10px] font-semibold text-white bg-black/60 px-1.5 py-0.5 rounded-full">
+                      {rx.displayName}
+                    </span>
+                  </motion.div>
+                ))}
               </div>
             )}
 
-            <p className="text-xs text-[#94A3B8] border-t border-white/10 pt-3">
-              Playback blocked by the video owner?{' '}
-              <a
-                href={watchExternalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#FFF000] hover:underline font-medium"
+            {/* Guest Autoplay Sync Prompt */}
+            {room && !isHost && needsGuestTap && !needsWarning && !showPreRoll && (
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={handleGuestTapToPlay}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') handleGuestTapToPlay();
+                }}
+                className="absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-3.5 cursor-pointer select-none"
               >
-                Watch directly on YouTube
-              </a>
-              .
-            </p>
-          </>
-        ) : (
-          <div className="space-y-2">
-            <h1 className="font-display text-xl font-bold text-white">Police Body Cam Video</h1>
-            <p className="text-xs text-[#94A3B8]">
-              This video isn&apos;t in the current feed snapshot, but playback is available directly from YouTube above.
-            </p>
+                <div className="w-16 h-16 rounded-full glass-gold flex items-center justify-center text-[#07090F] shadow-[0_0_30px_rgba(255,240,0,0.5)] transition-transform hover:scale-105 active:scale-95">
+                  <Play className="w-8 h-8 fill-current translate-x-0.5" />
+                </div>
+                <div className="space-y-1">
+                  <p className="font-display text-lg font-bold text-white">
+                    Tap to Play &amp; Sync
+                  </p>
+                  <p className="text-xs text-[#CBD5E1] max-w-xs leading-relaxed">
+                    Your host is streaming this clip live. Tap once to start playback in sync.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
+
+          {/* Mobile Watch Together Action Bar */}
+          <AnimatePresence>
+            {room && (
+              <motion.div
+                key="bodycam-watch-together-mobile-bar"
+                initial={{ opacity: 0, y: 18, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 12, scale: 0.985 }}
+                transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+                className={`lg:hidden rounded-2xl theater-dock-bar ${
+                  connectionStatus === 'connected' ? 'theater-dock-live' : ''
+                } p-3 flex flex-wrap items-center justify-between gap-3 will-change-transform`}
+              >
+                <div className="min-w-0 flex items-center gap-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#FFF000] shrink-0 animate-pulse" />
+                  <div className="min-w-0">
+                    <p className="font-mono text-xs font-bold text-white tracking-wider truncate">
+                      ROOM {room.code}
+                    </p>
+                    <p className="text-[11px] text-[#94A3B8] truncate">
+                      {room.members.length}{' '}
+                      {room.members.length === 1 ? 'viewer' : 'viewers'} ·{' '}
+                      {isHost ? 'Host' : 'Guest'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1">
+                    {QUICK_MOBILE_EMOJIS.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => sendReaction(emoji)}
+                        className="w-8 h-8 rounded-xl glass-control flex items-center justify-center text-sm cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+                        aria-label={`Send ${emoji} reaction`}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileSheet(true)}
+                    className="px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
+                  >
+                    Chat &amp; Viewers
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Metadata Panel */}
+          <section className="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
+            {loading && !video ? (
+              <div className="space-y-2.5">
+                <div className="h-6 w-2/3 rounded bg-white/5 animate-pulse" />
+                <div className="h-4 w-1/3 rounded bg-white/5 animate-pulse" />
+              </div>
+            ) : video ? (
+              <>
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#94A3B8] tabular-nums">
+                    <span className="text-[#FFF000] font-semibold">
+                      {video.channelName}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono text-[#CBD5E1]">
+                      {video.region || 'US'}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{video.agency}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{video.city}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{video.incidentType}</span>
+                    {video.publishedAtMs > 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono">
+                          {formatBodyCamDate(video.publishedAtMs)}
+                        </span>
+                      </>
+                    )}
+                    {video.discretionRequired && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 text-[#FDE68A]">
+                          <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                          <span>Viewer Discretion</span>
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <h1 className="font-display text-xl sm:text-2xl font-bold text-white leading-snug">
+                    {video.title}
+                  </h1>
+                </div>
+
+                {video.description && (
+                  <div className="space-y-2 border-t border-white/10 pt-3">
+                    <p
+                      className={`text-sm text-[#CBD5E1] leading-relaxed whitespace-pre-line max-w-4xl ${
+                        descExpanded ? '' : 'line-clamp-3'
+                      }`}
+                    >
+                      {video.description}
+                    </p>
+                    {video.description.length > 220 && (
+                      <button
+                        type="button"
+                        onClick={() => setDescExpanded((prev) => !prev)}
+                        className="text-xs font-semibold text-[#FFF000] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        {descExpanded ? (
+                          <>
+                            <span>Show Less</span>
+                            <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                          </>
+                        ) : (
+                          <>
+                            <span>Read More</span>
+                            <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <p className="text-xs text-[#94A3B8] border-t border-white/10 pt-3">
+                  Playback blocked by the video owner?{' '}
+                  <a
+                    href={watchExternalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#FFF000] hover:underline font-medium"
+                  >
+                    Watch directly on YouTube
+                  </a>
+                  .
+                </p>
+              </>
+            ) : (
+              <div className="space-y-2">
+                <h1 className="font-display text-xl font-bold text-white">
+                  Police Body Cam Video
+                </h1>
+                <p className="text-xs text-[#94A3B8]">
+                  This video isn&apos;t in the current feed snapshot, but playback is available directly from YouTube above.
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Desktop Side-by-Side Theater Dock */}
+        {dockOpen && (
+          <motion.div
+            key={room ? `bodycam-dock-room-${room.code}` : 'bodycam-dock-setup'}
+            initial={{ opacity: 0, y: 28, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="hidden lg:block lg:col-span-4 sticky top-20 will-change-transform"
+          >
+            <WatchTogetherPanel
+              mediaType="bodycam"
+              tmdbId={0}
+              videoId={videoId}
+              season={1}
+              episode={1}
+              title={activeTitle}
+              posterPath={activeThumb}
+              currentTimeSeconds={currentTime}
+              isPlaying={isPlaying}
+              onResyncGuest={handleResyncGuest}
+              onSwitchMedia={handleWatchPartySwitchMedia}
+              onJoinedRoom={handleJoinedRoom}
+              onCloseSetup={() => setShowPartySetup(false)}
+            />
+          </motion.div>
         )}
-      </section>
+      </div>
+
+      {/* Mobile Slide-Up Bottom Sheet Drawer */}
+      <AnimatePresence>
+        {(showMobileSheet || (showPartySetup && !room)) && (
+          <motion.div
+            key="bodycam-watch-together-mobile-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.24, ease: 'easeOut' }}
+            className="lg:hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex flex-col justify-end p-0"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => {
+              setShowMobileSheet(false);
+              setShowPartySetup(false);
+            }}
+          >
+            <motion.div
+              initial={{ y: '100%', opacity: 0.7 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: '100%', opacity: 0.6 }}
+              transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full max-h-[85vh] flex flex-col will-change-transform"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <WatchTogetherPanel
+                isMobileSheet
+                mediaType="bodycam"
+                tmdbId={0}
+                videoId={videoId}
+                season={1}
+                episode={1}
+                title={activeTitle}
+                posterPath={activeThumb}
+                currentTimeSeconds={currentTime}
+                isPlaying={isPlaying}
+                onResyncGuest={handleResyncGuest}
+                onSwitchMedia={handleWatchPartySwitchMedia}
+                onJoinedRoom={handleJoinedRoom}
+                onCloseMobileSheet={() => {
+                  setShowMobileSheet(false);
+                  setShowPartySetup(false);
+                }}
+                onCloseSetup={() => {
+                  setShowMobileSheet(false);
+                  setShowPartySetup(false);
+                }}
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Related Body Cams */}
       {relatedVideos.length > 0 && (
@@ -347,7 +1057,7 @@ export function BodyCamWatchPage({
                 key={rel.videoId}
                 video={rel}
                 index={idx}
-                onSelect={onSelectVideo}
+                onSelect={handleSelectRelatedVideo}
               />
             ))}
           </div>

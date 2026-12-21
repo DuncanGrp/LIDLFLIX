@@ -79,6 +79,7 @@ interface WatchPageProps {
     episode?: number,
     replaceUrl?: boolean
   ) => void;
+  onOpenBodyCam?: (videoId: string, replaceUrl?: boolean) => void;
 }
 
 const SUBTITLE_STORAGE_KEY = 'lidlflix_subtitle_lang';
@@ -156,6 +157,7 @@ export function WatchPage({
   onReturnToDetails,
   onSelectDetails,
   onChangeWatchTarget,
+  onOpenBodyCam,
 }: WatchPageProps) {
   const { isInWatchlist, toggleWatchlist, getHistoryEntry, saveWatchProgress } = useLibrary();
   const { setWatchingActivity } = usePresence();
@@ -851,13 +853,21 @@ export function WatchPage({
   const roomCode = room?.code || '';
   const roomMediaType = room?.mediaType;
   const roomTmdbId = room?.tmdbId;
+  const roomVideoId = room?.videoId;
   const roomSeason = room?.season;
   const roomEpisode = room?.episode;
   const roomIsPlaying = room?.isPlaying ?? false;
 
-  // If guest in a Watch Together room, automatically follow host's active movie or TV episode
+  // If guest in a Watch Together room, automatically follow host's active movie, TV episode, or body cam
   useEffect(() => {
-    if (!roomCode || isHost || !roomMediaType || !roomTmdbId) return;
+    if (!roomCode || isHost || !roomMediaType) return;
+    if (roomMediaType === 'bodycam') {
+      if (roomVideoId && onOpenBodyCam) {
+        onOpenBodyCam(roomVideoId, true);
+      }
+      return;
+    }
+    if (!roomTmdbId) return;
     const targetSeason = roomMediaType === 'tv' ? roomSeason : undefined;
     const targetEpisode = roomMediaType === 'tv' ? roomEpisode : undefined;
     const mismatch =
@@ -872,11 +882,13 @@ export function WatchPage({
     isHost,
     mediaType,
     onChangeWatchTarget,
+    onOpenBodyCam,
     roomCode,
     roomEpisode,
     roomMediaType,
     roomSeason,
     roomTmdbId,
+    roomVideoId,
     season,
     tmdbId,
   ]);
@@ -2135,6 +2147,11 @@ export function WatchPage({
               onSwitchMedia={handleWatchPartySwitchMedia}
               onJoinedRoom={(joined) => {
                 setShowPartySetup(false);
+                if (joined.mediaType === 'bodycam' && joined.videoId && onOpenBodyCam) {
+                  onOpenBodyCam(joined.videoId, true);
+                  return;
+                }
+                if (joined.mediaType === 'bodycam') return;
                 onChangeWatchTarget(
                   joined.mediaType,
                   joined.tmdbId,
@@ -2193,6 +2210,11 @@ export function WatchPage({
                 onJoinedRoom={(joined) => {
                   setShowMobileSheet(false);
                   setShowPartySetup(false);
+                  if (joined.mediaType === 'bodycam' && joined.videoId && onOpenBodyCam) {
+                    onOpenBodyCam(joined.videoId, true);
+                    return;
+                  }
+                  if (joined.mediaType === 'bodycam') return;
                   onChangeWatchTarget(
                     joined.mediaType,
                     joined.tmdbId,

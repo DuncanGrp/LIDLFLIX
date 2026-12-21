@@ -1,4 +1,4 @@
-export type WatchPartyMediaType = 'movie' | 'tv';
+export type WatchPartyMediaType = 'movie' | 'tv' | 'bodycam';
 
 export interface WatchPartyMember {
   id: string;
@@ -27,6 +27,7 @@ export interface WatchPartyRoomState {
   code: string;
   mediaType: WatchPartyMediaType;
   tmdbId: number;
+  videoId?: string;
   season: number;
   episode: number;
   title: string;
@@ -52,6 +53,7 @@ export interface WatchPartyPlaybackEvent {
   updatedAtMs: number;
   mediaType: WatchPartyMediaType;
   tmdbId: number;
+  videoId?: string;
   season: number;
   episode: number;
   title: string;

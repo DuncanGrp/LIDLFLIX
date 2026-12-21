@@ -23,6 +23,7 @@ interface InternalRoom {
   hostSecret: string;
   mediaType: WatchPartyMediaType;
   tmdbId: number;
+  videoId: string;
   season: number;
   episode: number;
   title: string;
@@ -66,11 +67,20 @@ function sanitizeChatText(raw: unknown): string {
   return raw.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 400);
 }
 
+function sanitizeYouTubeVideoId(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  return /^[a-zA-Z0-9_-]{11}$/.test(trimmed) ? trimmed : '';
+}
+
 function sanitizePosterPath(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (/^\/[a-zA-Z0-9_.-]{1,100}$/.test(trimmed)) return trimmed;
   if (/^https:\/\/image\.tmdb\.org\/t\/p\/[a-zA-Z0-9_]+\/[a-zA-Z0-9_.-]{1,100}$/.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^https:\/\/i\.ytimg\.com\/vi\/[a-zA-Z0-9_-]{11}\/(?:hqdefault|mqdefault|sddefault|maxresdefault)\.jpg$/.test(trimmed)) {
     return trimmed;
   }
   return null;
@@ -143,6 +153,7 @@ function serializeRoom(room: InternalRoom): WatchPartyRoomState {
     code: room.code,
     mediaType: room.mediaType,
     tmdbId: room.tmdbId,
+    ...(room.videoId ? { videoId: room.videoId } : {}),
     season: room.season,
     episode: room.episode,
     title: room.title,
@@ -251,6 +262,7 @@ export function getActiveWatchPartyRoomsSummary() {
       code: room.code,
       mediaType: room.mediaType,
       tmdbId: room.tmdbId,
+      ...(room.videoId ? { videoId: room.videoId } : {}),
       season: room.season,
       episode: room.episode,
       title: room.title,
@@ -327,9 +339,21 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
 
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const displayName = sanitizeName(body.displayName) || 'Host';
-    const mediaType: WatchPartyMediaType = body.mediaType === 'tv' ? 'tv' : 'movie';
-    const tmdbId = clampPositiveInt(body.tmdbId, 1, 999999999, 0);
-    if (!tmdbId) {
+    const mediaType: WatchPartyMediaType =
+      body.mediaType === 'tv'
+        ? 'tv'
+        : body.mediaType === 'bodycam'
+          ? 'bodycam'
+          : 'movie';
+    const videoId = mediaType === 'bodycam' ? sanitizeYouTubeVideoId(body.videoId) : '';
+    const tmdbId =
+      mediaType === 'bodycam' ? 0 : clampPositiveInt(body.tmdbId, 1, 999999999, 0);
+
+    if (mediaType === 'bodycam' && !videoId) {
+      res.status(400).json({ error: 'A valid body cam video ID is required to start Watch Together.' });
+      return;
+    }
+    if (mediaType !== 'bodycam' && !tmdbId) {
       res.status(400).json({ error: 'A valid title ID is required to start Watch Together.' });
       return;
     }
@@ -337,7 +361,9 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
     const season = mediaType === 'tv' ? clampPositiveInt(body.season, 1, 200, 1) : 1;
     const episode = mediaType === 'tv' ? clampPositiveInt(body.episode, 1, 2000, 1) : 1;
     const title = sanitizeTitle(body.title);
-    const posterPath = sanitizePosterPath(body.posterPath);
+    const posterPath =
+      sanitizePosterPath(body.posterPath) ||
+      (mediaType === 'bodycam' ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null);
     const playbackSeconds = clampFinite(body.playbackSeconds, 0, 86400, 0);
     const isPlaying = Boolean(body.isPlaying);
 
@@ -350,6 +376,7 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
       hostSecret,
       mediaType,
       tmdbId,
+      videoId,
       season,
       episode,
       title,
@@ -682,21 +709,53 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
           const prevTitle = room.title;
           const prevType = room.mediaType;
           const prevId = room.tmdbId;
+          const prevVideoId = room.videoId;
           const prevSeason = room.season;
           const prevEpisode = room.episode;
 
-          const nextType: WatchPartyMediaType = msg.mediaType === 'tv' ? 'tv' : 'movie';
-          const nextId = clampPositiveInt(msg.tmdbId, 1, 999999999, room.tmdbId);
-          room.mediaType = nextType;
-          room.tmdbId = nextId;
-          room.season = nextType === 'tv' ? clampPositiveInt(msg.season, 1, 200, 1) : 1;
-          room.episode = nextType === 'tv' ? clampPositiveInt(msg.episode, 1, 2000, 1) : 1;
-          if (typeof msg.title === 'string') {
-            room.title = sanitizeTitle(msg.title);
+          const nextType: WatchPartyMediaType =
+            msg.mediaType === 'tv'
+              ? 'tv'
+              : msg.mediaType === 'bodycam'
+                ? 'bodycam'
+                : 'movie';
+
+          if (nextType === 'bodycam') {
+            const nextVideoId = sanitizeYouTubeVideoId(msg.videoId);
+            if (!nextVideoId) {
+              sendJson(ws, { type: 'party:error', message: 'Invalid body cam video ID.' });
+              return;
+            }
+            room.mediaType = 'bodycam';
+            room.videoId = nextVideoId;
+            room.tmdbId = 0;
+            room.season = 1;
+            room.episode = 1;
+            if (typeof msg.title === 'string') {
+              room.title = sanitizeTitle(msg.title);
+            }
+            room.posterPath =
+              sanitizePosterPath(msg.posterPath) ||
+              `https://i.ytimg.com/vi/${nextVideoId}/hqdefault.jpg`;
+          } else {
+            const nextId = clampPositiveInt(msg.tmdbId, 1, 999999999, room.tmdbId);
+            if (!nextId) {
+              sendJson(ws, { type: 'party:error', message: 'Invalid title ID.' });
+              return;
+            }
+            room.mediaType = nextType;
+            room.videoId = '';
+            room.tmdbId = nextId;
+            room.season = nextType === 'tv' ? clampPositiveInt(msg.season, 1, 200, 1) : 1;
+            room.episode = nextType === 'tv' ? clampPositiveInt(msg.episode, 1, 2000, 1) : 1;
+            if (typeof msg.title === 'string') {
+              room.title = sanitizeTitle(msg.title);
+            }
+            if ('posterPath' in msg) {
+              room.posterPath = sanitizePosterPath(msg.posterPath);
+            }
           }
-          if ('posterPath' in msg) {
-            room.posterPath = sanitizePosterPath(msg.posterPath);
-          }
+
           room.playbackSeconds = clampFinite(msg.playbackSeconds, 0, 86400, 0);
           room.isPlaying = typeof msg.isPlaying === 'boolean' ? msg.isPlaying : true;
           room.updatedAtMs = now;
@@ -705,13 +764,19 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
           const mediaChanged =
             prevType !== room.mediaType ||
             prevId !== room.tmdbId ||
+            prevVideoId !== room.videoId ||
             (room.mediaType === 'tv' && (prevSeason !== room.season || prevEpisode !== room.episode));
           if (mediaChanged) {
             const label =
               room.mediaType === 'tv'
                 ? `${room.title} (S${String(room.season).padStart(2, '0')}E${String(room.episode).padStart(2, '0')})`
                 : room.title;
-            if (prevTitle !== room.title || prevId !== room.tmdbId || prevType !== room.mediaType) {
+            if (
+              prevTitle !== room.title ||
+              prevId !== room.tmdbId ||
+              prevVideoId !== room.videoId ||
+              prevType !== room.mediaType
+            ) {
               appendSystemMessage(room, `Host switched to ${label}.`);
             } else if (room.mediaType === 'tv') {
               appendSystemMessage(
@@ -739,7 +804,7 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
         room.updatedAtMs = now;
         room.lastActivityAtMs = now;
 
-          broadcastRoom(
+        broadcastRoom(
           room,
           {
             type: 'party:playback',
@@ -749,6 +814,7 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
             updatedAtMs: now,
             mediaType: room.mediaType,
             tmdbId: room.tmdbId,
+            ...(room.videoId ? { videoId: room.videoId } : {}),
             season: room.season,
             episode: room.episode,
             title: room.title,

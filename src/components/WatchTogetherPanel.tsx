@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Search,
   Send,
+  ShieldAlert,
   Tv,
   UserPlus,
   Users,
@@ -28,9 +29,16 @@ import { useWatchParty } from '../context/WatchPartyContext';
 import { getTmdbPosterUrl } from '../services/tmdb';
 import type { WatchPartyMediaType, WatchPartyRoomState } from '../types/watchParty';
 
+function resolvePartyThumbUrl(raw?: string | null): string {
+  if (!raw) return '';
+  if (raw.startsWith('https://i.ytimg.com/')) return raw;
+  return getTmdbPosterUrl(raw, 'w185');
+}
+
 interface WatchTogetherPanelProps {
   mediaType: WatchPartyMediaType;
   tmdbId: number;
+  videoId?: string;
   season: number;
   episode: number;
   title: string;
@@ -80,6 +88,7 @@ const QUICK_EMOJIS = ['❤️', '😂', '😮', '🔥', '👏', '🍿'] as const
 export function WatchTogetherPanel({
   mediaType,
   tmdbId,
+  videoId,
   season,
   episode,
   title,
@@ -131,7 +140,7 @@ export function WatchTogetherPanel({
   useEffect(() => {
     setCustomStartTitle(null);
     setShowSetupTitlePicker(false);
-  }, [mediaType, tmdbId]);
+  }, [mediaType, tmdbId, videoId]);
 
   useEffect(() => {
     if (!isHost) {
@@ -196,6 +205,7 @@ export function WatchTogetherPanel({
       : {
           mediaType,
           tmdbId,
+          ...(videoId ? { videoId } : {}),
           season,
           episode,
           title,
@@ -257,9 +267,11 @@ export function WatchTogetherPanel({
   const handleCopyInviteLink = async () => {
     if (!room) return;
     const targetHash =
-      room.mediaType === 'tv'
-        ? `#/watch/tv/${room.tmdbId}?s=${room.season}&e=${room.episode}&party=${room.code}`
-        : `#/watch/movie/${room.tmdbId}?party=${room.code}`;
+      room.mediaType === 'bodycam' && room.videoId
+        ? `#/bodycams/watch/${encodeURIComponent(room.videoId)}?party=${room.code}`
+        : room.mediaType === 'tv'
+          ? `#/watch/tv/${room.tmdbId}?s=${room.season}&e=${room.episode}&party=${room.code}`
+          : `#/watch/movie/${room.tmdbId}?party=${room.code}`;
     const url = `${window.location.origin}${window.location.pathname}${targetHash}`;
     try {
       await navigator.clipboard.writeText(url);
@@ -290,9 +302,8 @@ export function WatchTogetherPanel({
   // Room Setup View when no Watch Together room is active
   if (!room) {
     const previewTitle = customStartTitle ? customStartTitle.title : title;
-    const previewPoster = getTmdbPosterUrl(
-      customStartTitle ? customStartTitle.posterPath : posterPath,
-      'w185'
+    const previewPoster = resolvePartyThumbUrl(
+      customStartTitle ? customStartTitle.posterPath : posterPath
     );
     const previewMediaType = customStartTitle ? customStartTitle.mediaType : mediaType;
 
@@ -410,7 +421,11 @@ export function WatchTogetherPanel({
                 className="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto pr-0.5"
               >
                 <div className="flex items-center gap-3 p-2.5 rounded-xl border border-white/10 bg-white/[0.03] shrink-0">
-                  <div className="w-10 h-14 rounded-lg overflow-hidden bg-white/5 border border-white/10 shrink-0 flex items-center justify-center">
+                  <div
+                    className={`${
+                      previewMediaType === 'bodycam' ? 'w-16 h-10' : 'w-10 h-14'
+                    } rounded-lg overflow-hidden bg-white/5 border border-white/10 shrink-0 flex items-center justify-center`}
+                  >
                     {previewPoster ? (
                       <img
                         src={previewPoster}
@@ -418,6 +433,8 @@ export function WatchTogetherPanel({
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
+                    ) : previewMediaType === 'bodycam' ? (
+                      <ShieldAlert className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
                     ) : previewMediaType === 'tv' ? (
                       <Tv className="w-4 h-4 text-[#94A3B8]" aria-hidden="true" />
                     ) : (
@@ -432,11 +449,13 @@ export function WatchTogetherPanel({
                       {previewTitle}
                     </p>
                     <p className="text-[11px] text-[#CBD5E1] tabular-nums">
-                      {previewMediaType === 'tv'
-                        ? customStartTitle
-                          ? 'TV Show · S01E01'
-                          : `TV Show · S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
-                        : 'Movie'}
+                      {previewMediaType === 'bodycam'
+                        ? 'Body Cam · Live Sync'
+                        : previewMediaType === 'tv'
+                          ? customStartTitle
+                            ? 'TV Show · S01E01'
+                            : `TV Show · S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
+                          : 'Movie'}
                     </p>
                   </div>
                 </div>
@@ -524,7 +543,7 @@ export function WatchTogetherPanel({
     );
   }
 
-  const activePosterUrl = getTmdbPosterUrl(room.posterPath ?? posterPath, 'w185');
+  const activePosterUrl = resolvePartyThumbUrl(room.posterPath ?? posterPath);
 
   // Active Watch Together Room View
   return (
@@ -592,7 +611,11 @@ export function WatchTogetherPanel({
         {/* Now Watching Mini Strip + Host Title Switcher Trigger */}
         <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border border-white/10 bg-white/[0.03]">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-7 h-10 rounded-md overflow-hidden bg-white/5 border border-white/10 shrink-0 flex items-center justify-center">
+            <div
+              className={`${
+                room.mediaType === 'bodycam' ? 'w-12 h-8' : 'w-7 h-10'
+              } rounded-md overflow-hidden bg-white/5 border border-white/10 shrink-0 flex items-center justify-center`}
+            >
               {activePosterUrl ? (
                 <img
                   src={activePosterUrl}
@@ -600,6 +623,8 @@ export function WatchTogetherPanel({
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
+              ) : room.mediaType === 'bodycam' ? (
+                <ShieldAlert className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
               ) : room.mediaType === 'tv' ? (
                 <Tv className="w-3.5 h-3.5 text-[#94A3B8]" aria-hidden="true" />
               ) : (
@@ -609,9 +634,11 @@ export function WatchTogetherPanel({
             <div className="min-w-0">
               <p className="text-xs font-semibold text-white truncate">{room.title}</p>
               <p className="text-[11px] text-[#94A3B8] tabular-nums">
-                {room.mediaType === 'tv'
-                  ? `TV · S${String(room.season).padStart(2, '0')}E${String(room.episode).padStart(2, '0')}`
-                  : 'Movie'}
+                {room.mediaType === 'bodycam'
+                  ? 'Body Cam'
+                  : room.mediaType === 'tv'
+                    ? `TV · S${String(room.season).padStart(2, '0')}E${String(room.episode).padStart(2, '0')}`
+                    : 'Movie'}
               </p>
             </div>
           </div>
@@ -697,15 +724,19 @@ export function WatchTogetherPanel({
             compact
             autoFocus
             actionLabel="Play"
-            selectedTitle={{
-              mediaType: room.mediaType,
-              tmdbId: room.tmdbId,
-              title: room.title,
-              posterPath: room.posterPath ?? posterPath ?? null,
-              backdropPath: null,
-              releaseYear: '',
-              voteAverage: 0,
-            }}
+            selectedTitle={
+              room.mediaType === 'bodycam'
+                ? null
+                : {
+                    mediaType: room.mediaType,
+                    tmdbId: room.tmdbId,
+                    title: room.title,
+                    posterPath: room.posterPath ?? posterPath ?? null,
+                    backdropPath: null,
+                    releaseYear: '',
+                    voteAverage: 0,
+                  }
+            }
             onSelectTitle={(selection) => {
               onSwitchMedia(selection);
               setShowHostTitleSwitcher(false);

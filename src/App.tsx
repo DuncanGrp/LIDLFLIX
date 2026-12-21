@@ -67,7 +67,7 @@ type AppRoute =
   | { view: 'tv'; genreId?: number; page?: number; sortBy?: string }
   | { view: 'coming-soon' }
   | { view: 'bodycams' }
-  | { view: 'bodycams-watch'; videoId: string }
+  | { view: 'bodycams-watch'; videoId: string; partyCode?: string }
   | { view: 'surprise' }
   | { view: 'search'; query?: string }
   | { view: 'mylist' }
@@ -173,7 +173,12 @@ function parseLocationToRoute(): AppRoute {
   }
   const bodyCamWatchMatch = pathname.match(/\/bodycams\/watch\/([a-zA-Z0-9_-]{11})$/);
   if (bodyCamWatchMatch) {
-    return { view: 'bodycams-watch', videoId: bodyCamWatchMatch[1] };
+    const partyCode = (params.get('party') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return {
+      view: 'bodycams-watch',
+      videoId: bodyCamWatchMatch[1],
+      partyCode: partyCode || undefined,
+    };
   }
   if (pathname.endsWith('/bodycams')) {
     return { view: 'bodycams' };
@@ -392,15 +397,27 @@ function LidlflixRouterShell() {
     }
   }, [navigate]);
 
-  // Auto-prompt nickname modal when opening a shared Watch Together invite URL (?party=CODE)
+  // Auto-prompt sign-in/join modal when opening a shared Watch Together invite URL (?party=CODE)
   useEffect(() => {
-    if (route.view === 'watch' && route.partyCode && room?.code !== route.partyCode) {
+    if (
+      (route.view === 'watch' || route.view === 'bodycams-watch') &&
+      route.partyCode &&
+      room?.code !== route.partyCode
+    ) {
       openJoinModal(route.partyCode);
     }
   }, [openJoinModal, room?.code, route]);
 
   const handleJoinedPartyRoom = useCallback(
     (joinedRoom: WatchPartyRoomState) => {
+      if (joinedRoom.mediaType === 'bodycam' && joinedRoom.videoId) {
+        navigate({ view: 'bodycams-watch', videoId: joinedRoom.videoId }, false);
+        return;
+      }
+      if (joinedRoom.mediaType === 'bodycam') {
+        navigate({ view: 'bodycams' }, false);
+        return;
+      }
       navigate(
         {
           view: 'watch',
@@ -1020,6 +1037,7 @@ function LidlflixRouterShell() {
               videoId={route.videoId}
               onBack={() => navigate({ view: 'bodycams' })}
               onSelectVideo={(videoId) => navigate({ view: 'bodycams-watch', videoId })}
+              onSwitchToWatch={(kind, id, s, e, replace) => handleWatch(kind, id, s, e, replace)}
             />
           </div>
         )}
@@ -1090,6 +1108,9 @@ function LidlflixRouterShell() {
             onSelectDetails={handleSelectDetails}
             onChangeWatchTarget={(kind, id, s, e, replace) =>
               handleWatch(kind, id, s, e, replace)
+            }
+            onOpenBodyCam={(videoId, replace) =>
+              navigate({ view: 'bodycams-watch', videoId }, replace)
             }
           />
         )}

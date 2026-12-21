@@ -64,6 +64,7 @@ export type PartyConnectionStatus =
 export interface CreatePartyInput {
   mediaType: WatchPartyMediaType;
   tmdbId: number;
+  videoId?: string;
   season?: number;
   episode?: number;
   title: string;
@@ -78,6 +79,7 @@ export interface HostSyncPayload {
   playbackSeconds?: number;
   mediaType?: WatchPartyMediaType;
   tmdbId?: number;
+  videoId?: string;
   season?: number;
   episode?: number;
   title?: string;
@@ -236,6 +238,7 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
                 updatedAtMs: msg.room.updatedAtMs,
                 mediaType: msg.room.mediaType,
                 tmdbId: msg.room.tmdbId,
+                ...(msg.room.videoId ? { videoId: msg.room.videoId } : {}),
                 season: msg.room.season,
                 episode: msg.room.episode,
                 title: msg.room.title,
@@ -279,6 +282,7 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
             updatedAtMs: msg.updatedAtMs,
             mediaType: msg.mediaType,
             tmdbId: msg.tmdbId,
+            ...(msg.videoId ? { videoId: msg.videoId } : {}),
             season: msg.season,
             episode: msg.episode,
             title: msg.title,
@@ -294,6 +298,7 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
                   updatedAtMs: msg.updatedAtMs,
                   mediaType: msg.mediaType,
                   tmdbId: msg.tmdbId,
+                  videoId: msg.videoId ?? (msg.mediaType === 'bodycam' ? prev.videoId : undefined),
                   season: msg.season,
                   episode: msg.episode,
                   title: msg.title,

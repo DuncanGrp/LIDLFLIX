@@ -311,10 +311,15 @@ export function AdminLiveAnalyticsTab({
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
-                        {room.tmdbId > 0 && (
+                        {room.mediaType !== 'bodycam' && room.tmdbId > 0 && (
                           <button
                             type="button"
-                            onClick={() => onWatchCatalog(room.mediaType, room.tmdbId)}
+                            onClick={() =>
+                              onWatchCatalog(
+                                room.mediaType === 'tv' ? 'tv' : 'movie',
+                                room.tmdbId
+                              )
+                            }
                             className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-white cursor-pointer"
                           >
                             Watch
