@@ -1086,7 +1086,7 @@ export function AdminPage({
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 border-r border-white/10 glass-bar p-5 justify-between">
         <div className="space-y-6">
           <div className="space-y-3">
-            <div className="inline-flex items-center px-2.5 py-1 rounded bg-[#0050AA] border border-[#FFF000] font-display text-lg font-extrabold tracking-tight leading-none relative mt-3">
+            <div className="inline-flex items-center px-2.5 py-1 rounded bg-[#2563EB] border border-[#FFD100] font-display text-lg font-extrabold tracking-tight leading-none relative mt-3">
               {siteConfig.holidayThemeEnabled && (
                 <span
                   className="absolute -top-4 -left-3 text-lg select-none pointer-events-none z-20 transform -rotate-12"
@@ -1095,12 +1095,12 @@ export function AdminPage({
                   🎅
                 </span>
               )}
-              <span className="text-[#FFF000]">LIDL</span>
+              <span className="text-[#FFD100]">LIDL</span>
               <span className="text-white ml-0.5">FLIX</span>
-              <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-[#E60A14]" aria-hidden="true" />
+              <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-[#E61E2A]" aria-hidden="true" />
             </div>
             <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.16em] text-[#94A3B8]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
               <span>Admin Dashboard</span>
             </div>
           </div>
@@ -1122,12 +1122,12 @@ export function AdminPage({
                 >
                   <span className="inline-flex items-center gap-2.5 min-w-0">
                     <Icon
-                      className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#FFF000]' : 'text-[#94A3B8]'}`}
+                      className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#FFD100]' : 'text-[#94A3B8]'}`}
                     />
                     <span className="truncate">{item.label}</span>
                   </span>
                   {typeof item.count === 'number' && (
-                    <span className="text-xs font-mono tabular-nums text-[#FFF000]">
+                    <span className="text-xs font-mono tabular-nums text-[#FFD100]">
                       {item.count}
                     </span>
                   )}
@@ -1143,7 +1143,7 @@ export function AdminPage({
             onClick={toggleAdminDay1Preview}
             className={`w-full px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-between gap-2 cursor-pointer transition-colors ${
               adminDay1Preview
-                ? 'glass-gold text-[#07090F]'
+                ? 'glass-gold text-[#090B10]'
                 : 'glass-control text-[#F6D365] hover:!border-[#F6D365]/60'
             }`}
           >
@@ -1161,7 +1161,7 @@ export function AdminPage({
           <button
             type="button"
             onClick={() => onOpenKeysConsole()}
-            className="w-full px-3.5 py-2 rounded-xl glass-gold text-xs font-bold text-[#07090F] inline-flex items-center gap-2 cursor-pointer"
+            className="w-full px-3.5 py-2 rounded-xl glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-2 cursor-pointer"
           >
             <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Access Keys (#/keys)</span>
@@ -1177,7 +1177,7 @@ export function AdminPage({
           <button
             type="button"
             onClick={() => void clearAdminSession()}
-            className="w-full px-3.5 py-2 rounded-xl glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-2 cursor-pointer"
+            className="w-full px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-2 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Lock Admin</span>
@@ -1194,7 +1194,7 @@ export function AdminPage({
               <p className="text-xs font-mono text-[#94A3B8]">
                 LIDLFLIX <span aria-hidden="true">/</span> Admin Dashboard{' '}
                 <span aria-hidden="true">/</span>{' '}
-                <span className="text-[#FFF000]">{activeSectionLabel}</span>
+                <span className="text-[#FFD100]">{activeSectionLabel}</span>
               </p>
               <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
                 {activeSectionLabel}
@@ -1207,7 +1207,7 @@ export function AdminPage({
                 onClick={toggleAdminDay1Preview}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                   adminDay1Preview
-                    ? 'glass-gold text-[#07090F]'
+                    ? 'glass-gold text-[#090B10]'
                     : 'glass-control text-[#F6D365] hover:!border-[#F6D365]/60'
                 }`}
                 title="Preview Day 1 Celestial Gold in this browser tab only (bless an account to sync across devices)"
@@ -1223,7 +1223,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={() => onOpenKeysConsole()}
-                className="px-3.5 py-2 rounded-xl glass-gold text-xs font-bold text-[#07090F] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Keys Console</span>
@@ -1242,7 +1242,7 @@ export function AdminPage({
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                    <Copy className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                     <span>Copy Hidden Link</span>
                   </>
                 )}
@@ -1309,10 +1309,10 @@ export function AdminPage({
           {actionBanner && (
             <div
               role="status"
-              className="px-4 py-3 rounded-xl bg-[#0050AA]/25 border border-[#0050AA] text-sm text-white flex items-center justify-between gap-3"
+              className="px-4 py-3 rounded-xl bg-[#2563EB]/25 border border-[#2563EB] text-sm text-white flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#FFF000] shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[#FFD100] shrink-0" />
                 <span>{actionBanner}</span>
               </div>
               <button
@@ -1328,7 +1328,7 @@ export function AdminPage({
           {actionError && (
             <div
               role="alert"
-              className="px-4 py-3 rounded-xl bg-[#E60A14]/15 border border-[#E60A14]/40 text-sm text-[#FCA5A5] flex items-center justify-between gap-3"
+              className="px-4 py-3 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 text-sm text-[#FCA5A5] flex items-center justify-between gap-3"
             >
               <span>{actionError}</span>
               <button
@@ -1348,7 +1348,7 @@ export function AdminPage({
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="glass-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-xs font-mono uppercase tracking-wider text-[#FFF000]">
+                    <p className="text-xs font-mono uppercase tracking-wider text-[#FFD100]">
                       Site Controls Status
                     </p>
                     <p className="text-sm text-[#CBD5E1]">
@@ -1371,14 +1371,14 @@ export function AdminPage({
                     onClick={() => setActiveTab('site')}
                     className="px-4 py-2 rounded-xl glass-control text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
                   >
-                    <Wrench className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                    <Wrench className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                     <span>Site &amp; Alerts</span>
                   </button>
                 </div>
 
                 <div className="glass-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-xs font-mono uppercase tracking-wider text-[#FFF000]">
+                    <p className="text-xs font-mono uppercase tracking-wider text-[#FFD100]">
                       Website Access Keys
                     </p>
                     <p className="text-sm text-[#CBD5E1]">
@@ -1386,7 +1386,7 @@ export function AdminPage({
                       <span
                         className={`font-bold ${
                           (siteConfig.requireAccessKey ?? true)
-                            ? 'text-[#FFF000]'
+                            ? 'text-[#FFD100]'
                             : 'text-emerald-300'
                         }`}
                       >
@@ -1401,7 +1401,7 @@ export function AdminPage({
                   <button
                     type="button"
                     onClick={() => onOpenKeysConsole()}
-                    className="px-4 py-2 rounded-xl glass-gold text-[#07090F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
+                    className="px-4 py-2 rounded-xl glass-gold text-[#090B10] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
                   >
                     <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Open Keys Console</span>
@@ -1418,7 +1418,7 @@ export function AdminPage({
                 >
                   <div className="flex items-center justify-between text-xs text-[#94A3B8]">
                     <span>Total Registered Users</span>
-                    <Users className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                    <Users className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
                   </div>
                   <p className="font-display text-3xl font-extrabold text-white tabular-nums">
                     {displayedTotalUsers.toLocaleString()}
@@ -1452,7 +1452,7 @@ export function AdminPage({
                 >
                   <div className="flex items-center justify-between text-xs text-[#94A3B8]">
                     <span>Active Watch Together Rooms</span>
-                    <Tv className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                    <Tv className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
                   </div>
                   <p className="font-display text-3xl font-extrabold text-white tabular-nums">
                     {liveTelemetry?.activeRooms.length ?? 0}
@@ -1486,7 +1486,7 @@ export function AdminPage({
                 >
                   <div className="flex items-center justify-between text-xs text-[#94A3B8]">
                     <span>Homepage Featured Films</span>
-                    <Sparkles className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                    <Sparkles className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
                   </div>
                   <p className="font-display text-3xl font-extrabold text-white tabular-nums">
                     {featuredFilms.length}
@@ -1503,7 +1503,7 @@ export function AdminPage({
                 >
                   <div className="flex items-center justify-between text-xs text-[#94A3B8]">
                     <span>Pending Title Requests</span>
-                    <Inbox className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                    <Inbox className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
                   </div>
                   <p className="font-display text-3xl font-extrabold text-white tabular-nums">
                     {pendingCount}
@@ -1525,7 +1525,7 @@ export function AdminPage({
                     <button
                       type="button"
                       onClick={() => setActiveTab('analytics')}
-                      className="text-xs font-semibold text-[#FFF000] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#FFD100] hover:underline cursor-pointer"
                     >
                       Open Live &amp; Popular
                     </button>
@@ -1543,7 +1543,7 @@ export function AdminPage({
                           className="flex items-center justify-between gap-3 text-xs"
                         >
                           <span className="truncate text-white font-semibold">
-                            <span className="font-mono text-[#FFF000] mr-2">
+                            <span className="font-mono text-[#FFD100] mr-2">
                               Film #{idx + 1}
                             </span>
                             {m.title}
@@ -1582,7 +1582,7 @@ export function AdminPage({
                     <button
                       type="button"
                       onClick={() => setActiveTab('reports')}
-                      className="text-xs font-semibold text-[#FFF000] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#FFD100] hover:underline cursor-pointer"
                     >
                       View All Reports
                     </button>
@@ -1607,7 +1607,7 @@ export function AdminPage({
                           </div>
                           <span
                             className={`font-mono uppercase shrink-0 ${
-                              r.status === 'resolved' ? 'text-emerald-300' : 'text-[#FFF000]'
+                              r.status === 'resolved' ? 'text-emerald-300' : 'text-[#FFD100]'
                             }`}
                           >
                             {r.status}
@@ -1778,7 +1778,7 @@ export function AdminPage({
                           <div className="flex flex-wrap items-center gap-2 text-xs">
                             <span
                               className={`font-mono font-semibold uppercase ${
-                                isAdded ? 'text-emerald-300' : 'text-[#FFF000]'
+                                isAdded ? 'text-emerald-300' : 'text-[#FFD100]'
                               }`}
                             >
                               {isAdded ? 'Added' : 'Pending'}
@@ -1826,9 +1826,9 @@ export function AdminPage({
                                       : 'custom',
                               })
                             }
-                            className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFD100] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <MessageSquare className="w-3.5 h-3.5 text-[#FFF000]" />
+                            <MessageSquare className="w-3.5 h-3.5 text-[#FFD100]" />
                             <span>Send DM</span>
                           </button>
 
@@ -1850,7 +1850,7 @@ export function AdminPage({
                               <button
                                 type="button"
                                 onClick={() => void handleDeleteFeedback(entry.id)}
-                                className="px-3 py-1.5 rounded-lg bg-[#E60A14] text-white text-xs font-bold cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer"
                               >
                                 Confirm Delete
                               </button>
@@ -1866,7 +1866,7 @@ export function AdminPage({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteFeedbackId(entry.id)}
-                              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
                               aria-label={`Delete entry from ${entry.name}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1953,7 +1953,7 @@ export function AdminPage({
                           value={catalogSearchQuery}
                           onChange={(e) => setCatalogSearchQuery(e.target.value)}
                           placeholder="Search movie or TV show title..."
-                          className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                         />
                       </div>
 
@@ -1963,11 +1963,11 @@ export function AdminPage({
                           setCatalogSearchKind(e.target.value as 'both' | 'movie' | 'tv')
                         }
                         aria-label="Filter media type"
-                        className="px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white"
+                        className="px-3.5 py-2.5 rounded-xl glass-control bg-[#11141C] text-sm text-white"
                       >
-                        <option value="both" className="bg-[#0F1420] text-white">Movies &amp; TV</option>
-                        <option value="movie" className="bg-[#0F1420] text-white">Movies Only</option>
-                        <option value="tv" className="bg-[#0F1420] text-white">TV Shows Only</option>
+                        <option value="both" className="bg-[#11141C] text-white">Movies &amp; TV</option>
+                        <option value="movie" className="bg-[#11141C] text-white">Movies Only</option>
+                        <option value="tv" className="bg-[#11141C] text-white">TV Shows Only</option>
                       </select>
 
                       <button
@@ -2061,10 +2061,10 @@ export function AdminPage({
                         <select
                           value={customType}
                           onChange={(e) => setCustomType(e.target.value as AdminMediaType)}
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#11141C] text-sm text-white"
                         >
-                          <option value="movie" className="bg-[#0F1420] text-white">Movie</option>
-                          <option value="tv" className="bg-[#0F1420] text-white">TV Show</option>
+                          <option value="movie" className="bg-[#11141C] text-white">Movie</option>
+                          <option value="tv" className="bg-[#11141C] text-white">TV Show</option>
                         </select>
                       </label>
 
@@ -2075,7 +2075,7 @@ export function AdminPage({
                           value={customTitle}
                           onChange={(e) => setCustomTitle(e.target.value)}
                           placeholder="e.g. Indie Feature Film"
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                         />
                       </label>
 
@@ -2087,7 +2087,7 @@ export function AdminPage({
                           value={customYear}
                           onChange={(e) => setCustomYear(e.target.value)}
                           placeholder="2025"
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white font-mono"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white font-mono"
                         />
                       </label>
                     </div>
@@ -2098,10 +2098,10 @@ export function AdminPage({
                         <select
                           value={customGenre}
                           onChange={(e) => setCustomGenre(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#11141C] text-sm text-white"
                         >
                           {CUSTOM_GENRE_OPTIONS.map((g) => (
-                            <option key={g} value={g} className="bg-[#0F1420] text-white">
+                            <option key={g} value={g} className="bg-[#11141C] text-white">
                               {g}
                             </option>
                           ))}
@@ -2117,7 +2117,7 @@ export function AdminPage({
                           step={0.1}
                           value={customRating}
                           onChange={(e) => setCustomRating(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white font-mono"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white font-mono"
                         />
                       </label>
 
@@ -2130,7 +2130,7 @@ export function AdminPage({
                           value={customStreamUrl}
                           onChange={(e) => setCustomStreamUrl(e.target.value)}
                           placeholder="https://example.com/embed/video"
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                         />
                       </label>
                     </div>
@@ -2145,7 +2145,7 @@ export function AdminPage({
                           value={customPosterUrl}
                           onChange={(e) => setCustomPosterUrl(e.target.value)}
                           placeholder="https://example.com/poster.jpg"
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                         />
                       </label>
 
@@ -2158,7 +2158,7 @@ export function AdminPage({
                           value={customBackdropUrl}
                           onChange={(e) => setCustomBackdropUrl(e.target.value)}
                           placeholder="https://example.com/backdrop.jpg"
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                         />
                       </label>
                     </div>
@@ -2170,7 +2170,7 @@ export function AdminPage({
                         value={customOverview}
                         onChange={(e) => setCustomOverview(e.target.value)}
                         placeholder="Short description shown on the watch page..."
-                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                       />
                     </label>
 
@@ -2239,7 +2239,7 @@ export function AdminPage({
 
                           <div className="flex-1 min-w-0 space-y-1">
                             <p className="text-[11px] font-mono text-[#94A3B8] tabular-nums truncate">
-                              <span className="text-[#FFF000] uppercase">
+                              <span className="text-[#FFD100] uppercase">
                                 {item.source === 'custom' ? 'Custom' : 'Catalog'}
                               </span>{' '}
                               · {item.mediaType === 'tv' ? 'TV' : 'Movie'} · {item.year || 'TBA'} ·{' '}
@@ -2281,7 +2281,7 @@ export function AdminPage({
                                 <button
                                   type="button"
                                   onClick={() => void handleDeleteCatalogItem(item)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-[#E60A14] text-white text-xs font-bold cursor-pointer"
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer"
                                 >
                                   Remove
                                 </button>
@@ -2297,7 +2297,7 @@ export function AdminPage({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteCatalogId(item.id)}
-                                className="w-8 h-8 rounded-lg glass-control hover:!border-[#E60A14]/70 text-[#FCA5A5] flex items-center justify-center cursor-pointer"
+                                className="w-8 h-8 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] flex items-center justify-center cursor-pointer"
                                 title="Remove"
                                 aria-label={`Remove ${item.title}`}
                               >
@@ -2329,7 +2329,7 @@ export function AdminPage({
                       value={userSearchQuery}
                       onChange={(e) => setUserSearchQuery(e.target.value)}
                       placeholder="Search accounts by username or display name..."
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                     />
                   </div>
 
@@ -2407,7 +2407,7 @@ export function AdminPage({
                                   <span>Winter</span>
                                 </span>
                               )}
-                              <span className="font-mono text-xs text-[#FFF000]">
+                              <span className="font-mono text-xs text-[#FFD100]">
                                 @{userItem.username}
                               </span>
                               {userItem.suspended && (
@@ -2476,7 +2476,7 @@ export function AdminPage({
                             <button
                               type="button"
                               onClick={() => onOpenKeysConsole(userItem.id)}
-                              className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold text-[#07090F] inline-flex items-center gap-1.5 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>Add Key</span>
@@ -2492,10 +2492,10 @@ export function AdminPage({
                                   lockRecipient: true,
                                 })
                               }
-                              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFF000] text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFD100] text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <MessageSquare
-                                className="w-3.5 h-3.5 text-[#FFF000]"
+                                className="w-3.5 h-3.5 text-[#FFD100]"
                                 aria-hidden="true"
                               />
                               <span>Message</span>
@@ -2508,7 +2508,7 @@ export function AdminPage({
                               className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
                                 userItem.suspended
                                   ? 'glass-cobalt text-white'
-                                  : 'glass-control text-[#FCA5A5] hover:!border-[#E60A14]/60'
+                                  : 'glass-control text-[#FCA5A5] hover:!border-[#E61E2A]/60'
                               }`}
                             >
                               {userItem.suspended ? (
@@ -2531,7 +2531,7 @@ export function AdminPage({
                               }
                               className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
                             >
-                              <Pencil className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                              <Pencil className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                               <span>{isEditing ? 'Close Editor' : 'Manage'}</span>
                             </button>
 
@@ -2540,7 +2540,7 @@ export function AdminPage({
                                 <button
                                   type="button"
                                   onClick={() => void handleDeleteUser(userItem)}
-                                  className="px-3 py-1.5 rounded-lg bg-[#E60A14] text-white text-xs font-bold cursor-pointer"
+                                  className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer"
                                 >
                                   Confirm Delete
                                 </button>
@@ -2556,7 +2556,7 @@ export function AdminPage({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteUserId(userItem.id)}
-                                className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer"
                                 aria-label={`Delete account @${userItem.username}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2580,7 +2580,7 @@ export function AdminPage({
                                 maxLength={40}
                                 value={editDisplayName}
                                 onChange={(e) => setEditDisplayName(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFF000] focus:outline-none text-sm text-white"
+                                className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFD100] focus:outline-none text-sm text-white"
                               />
                             </label>
 
@@ -2630,7 +2630,7 @@ export function AdminPage({
                                     type="checkbox"
                                     checked={editSuspended}
                                     onChange={(e) => setEditSuspended(e.target.checked)}
-                                    className="w-4 h-4 accent-[#E60A14] rounded cursor-pointer"
+                                    className="w-4 h-4 accent-[#E61E2A] rounded cursor-pointer"
                                   />
                                   <span className="text-xs sm:text-sm font-semibold text-[#FCA5A5]">
                                     Suspend account

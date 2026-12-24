@@ -466,7 +466,7 @@ export function WatchPage({
     const embedOpts = {
       startTimeSeconds: initialSeekSeconds,
       preferredServerId: selectedCineSrcServer,
-      accentHex: '#FFF000',
+      accentHex: '#FFD100',
       subtitles: subtitleLang === 'off' ? 'off' : 'auto',
       subtitleLang,
       audioLang,
@@ -1989,7 +1989,7 @@ export function WatchPage({
           onClick={() => onReturnToDetails(mediaType, tmdbId)}
           className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
         >
-          <ArrowLeft className="w-4 h-4 text-[#FFF000]" />
+          <ArrowLeft className="w-4 h-4 text-[#FFD100]" />
           <span>Return to {mediaType === 'tv' ? 'Show' : 'Movie'} Details</span>
         </button>
 
@@ -1999,10 +1999,10 @@ export function WatchPage({
             onClick={() => setShowPartySetup((prev) => !prev)}
             className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
               room
-                ? 'glass-cobalt !border-[#FFF000]/80 text-white'
+                ? 'glass-cobalt !border-[#FFD100]/80 text-white'
                 : showPartySetup
                   ? 'glass-gold font-bold'
-                  : 'glass-control hover:!border-[#FFF000]/80 text-white'
+                  : 'glass-control hover:!border-[#FFD100]/80 text-white'
             }`}
           >
             <Users className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2067,7 +2067,7 @@ export function WatchPage({
 
             {!showPreRoll && !playerReady && !playerError && (
               <div className="absolute inset-0 z-20 bg-[#05070E]/85 backdrop-blur-md flex flex-col items-center justify-center gap-3 pointer-events-none">
-                <div className="w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+                <div className="w-10 h-10 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
                 <p className="text-xs font-mono text-[#CBD5E1]">
                   Loading video player...
                 </p>
@@ -2076,7 +2076,7 @@ export function WatchPage({
 
             {!showPreRoll && playerError && (
               <div className="absolute inset-0 z-30 bg-[#05070E]/88 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center gap-4">
-                <AlertTriangle className="w-10 h-10 text-[#E60A14]" />
+                <AlertTriangle className="w-10 h-10 text-[#E61E2A]" />
                 <div className="space-y-1 max-w-md">
                   <h2 className="font-display text-lg font-bold text-white">Playback Error</h2>
                   <p className="text-sm text-[#CBD5E1]">{playerError}</p>
@@ -2111,7 +2111,7 @@ export function WatchPage({
                   <button
                     type="button"
                     onClick={() => setShowReportModal(true)}
-                    className="px-4 py-2 rounded-xl glass-control hover:!border-[#E60A14]/70 text-[#FCA5A5] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                    className="px-4 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                   >
                     <Flag className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Report Stream</span>
@@ -2126,7 +2126,7 @@ export function WatchPage({
                 key={`${isUsingBackupPlayer ? 'backup' : selectedCineSrcServer}_${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
                 ref={iframeRef}
                 src={iframeSrc}
-                title={`Lidlflix Player — ${activeTitle}`}
+                title={`LIDLFLIX Player — ${activeTitle}`}
                 className={`w-full h-full border-0 ${
                   showPreRoll
                     ? 'pointer-events-none select-none'
@@ -2224,7 +2224,7 @@ export function WatchPage({
             {syncBanner && (
               <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none transition-all duration-300">
                 <div className="glass-elevated border border-white/25 rounded-2xl px-4 py-2 flex items-center gap-2.5 shadow-2xl backdrop-blur-xl">
-                  <span className="w-2 h-2 rounded-full bg-[#FFF000] animate-ping" />
+                  <span className="w-2 h-2 rounded-full bg-[#FFD100] animate-ping" />
                   <span className="text-xs font-semibold text-white tracking-wide">
                     {syncBanner.message}
                   </span>
@@ -2255,7 +2255,7 @@ export function WatchPage({
                 className="absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-3.5 cursor-pointer select-none"
                 onClick={handleGuestTapToPlay}
               >
-                <div className="w-16 h-16 rounded-full glass-gold flex items-center justify-center text-[#07090F] shadow-[0_0_30px_rgba(255,240,0,0.5)] transition-transform hover:scale-105 active:scale-95">
+                <div className="w-16 h-16 rounded-full glass-gold flex items-center justify-center text-[#090B10] shadow-[0_0_30px_rgba(242,184,102,0.5)] transition-transform hover:scale-105 active:scale-95">
                   <Play className="w-8 h-8 fill-current translate-x-0.5" />
                 </div>
                 <div className="space-y-1">
@@ -2345,7 +2345,7 @@ export function WatchPage({
                 <button
                   type="button"
                   onClick={() => setShowReportModal(true)}
-                  className="px-3 py-1.5 rounded-xl glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Flag className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Report Stream</span>
@@ -2368,7 +2368,7 @@ export function WatchPage({
                 } p-3 flex flex-wrap items-center justify-between gap-3 will-change-transform`}
               >
                 <div className="min-w-0 flex items-center gap-2.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#FFF000] shrink-0 animate-pulse" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#FFD100] shrink-0 animate-pulse" />
                   <div className="min-w-0">
                     <p className="font-mono text-xs font-bold text-white tracking-wider truncate">
                       ROOM {room.code}
@@ -2523,7 +2523,7 @@ export function WatchPage({
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#94A3B8] tabular-nums">
-              <span className="text-[#FFF000] font-semibold">
+              <span className="text-[#FFD100] font-semibold">
                 {mediaType === 'tv'
                   ? `S${String(displayEpisodeMeta.season).padStart(2, '0')}E${String(displayEpisodeMeta.episode).padStart(2, '0')}`
                   : 'Movie'}
@@ -2609,7 +2609,7 @@ export function WatchPage({
                     setReportSeasonOverride(selectedSeasonTab);
                     setShowReportModal(true);
                   }}
-                  className="px-3.5 py-1.5 rounded-xl glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  className="px-3.5 py-1.5 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 >
                   <Flag className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Report Season {selectedSeasonTab}</span>
@@ -2633,7 +2633,7 @@ export function WatchPage({
                   onClick={() => handleManualEpisodeChange(ep.season_number, ep.episode_number)}
                   className={`text-left rounded-2xl overflow-hidden transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                     isCurrent
-                      ? 'glass-cobalt !border-[#FFF000]/80'
+                      ? 'glass-cobalt !border-[#FFD100]/80'
                       : 'glass-surface-interactive'
                   }`}
                 >
@@ -2650,7 +2650,7 @@ export function WatchPage({
                   )}
                   <div className="p-3 space-y-1">
                     <div className="flex items-center justify-between text-xs font-mono text-[#94A3B8] tabular-nums">
-                      <span className={isCurrent ? 'text-[#FFF000] font-semibold' : ''}>
+                      <span className={isCurrent ? 'text-[#FFD100] font-semibold' : ''}>
                         S{String(ep.season_number).padStart(2, '0')}E
                         {String(ep.episode_number).padStart(2, '0')}
                       </span>

@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { ChevronRight, Play, Search, X } from 'lucide-react';
 import { PERSONALIZATION_GENRES } from '../components/AccountModal';
 import { BodyCamCarousel } from '../components/BodyCamCarousel';
 import { FeaturedHero } from '../components/FeaturedHero';
+import { FlickRail } from '../components/FlickRail';
 import { MediaCarousel } from '../components/MediaCarousel';
 import { PlatformLogo } from '../components/PlatformLogo';
 import { Snowflakes } from '../components/Snowflakes';
+import { TopTenCarousel } from '../components/TopTenCarousel';
 import { adminItemToSummary, useAdmin } from '../context/AdminContext';
 import { useBodyCams } from '../context/BodyCamsContext';
 import { useLibrary } from '../context/LibraryContext';
@@ -16,21 +17,34 @@ import {
   ANIME_GENRE_ID,
   discoverCatalog,
   getMovieDetails,
+  getTmdbBackdropUrl,
   getTmdbHomeBundle,
   getTmdbPosterUrl,
   getTvDetails,
   getWatchProviders,
+  inferMediaKind,
   injectCustomGenres,
 } from '../services/tmdb';
 import { MediaKind, TmdbHomeBundle, TmdbMediaSummary } from '../types/tmdb';
 import { readPreferredWatchRegion, STREAMING_PLATFORMS } from '../utils/streamingPlatforms';
 
+type FeedLens = 'all' | 'movie' | 'tv' | 'anime' | 'platforms' | 'bodycams';
+
+const FEED_LENS_OPTIONS: Array<{ id: FeedLens; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'movie', label: 'Movies' },
+  { id: 'tv', label: 'TV Shows' },
+  { id: 'anime', label: 'Anime' },
+  { id: 'platforms', label: 'Platforms' },
+  { id: 'bodycams', label: 'Body Cams' },
+];
+
 const MOVIE_TO_TV_GENRE_MAP: Record<number, number> = {
-  28: 10759, // Action -> Action & Adventure
-  12: 10759, // Adventure -> Action & Adventure
-  14: 10765, // Fantasy -> Sci-Fi & Fantasy
-  878: 10765, // Sci-Fi -> Sci-Fi & Fantasy
-  10749: 18, // Romance -> Drama
+  28: 10759,
+  12: 10759,
+  14: 10765,
+  878: 10765,
+  10749: 18,
 };
 
 interface HomePageProps {
@@ -80,6 +94,7 @@ export function HomePage({
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [quickQuery, setQuickQuery] = useState('');
+  const [feedLens, setFeedLens] = useState<FeedLens>('all');
   const [topRatedTab, setTopRatedTab] = useState<'all' | 'movie' | 'tv'>('all');
   const [personalizedRecs, setPersonalizedRecs] = useState<TmdbMediaSummary[]>([]);
   const [recSubtitle, setRecSubtitle] = useState<string>('');
@@ -125,7 +140,6 @@ export function HomePage({
     };
   }, []);
 
-  // Dynamically populate "Recommended For You" from favorite genres first, then history/watchlist/trending
   useEffect(() => {
     if (!bundle) return;
     let cancelled = false;
@@ -177,11 +191,7 @@ export function HomePage({
 
           if (merged.length > 0) {
             setPersonalizedRecs(merged);
-            setRecSubtitle(
-              genreNames.length > 0
-                ? `Tailored to your favorite genres: ${genreNames.join(', ')}`
-                : 'Tailored to your favorite genres'
-            );
+            setRecSubtitle(genreNames.length > 0 ? genreNames.join(' · ') : '');
             return;
           }
         } catch {
@@ -217,7 +227,7 @@ export function HomePage({
               ? details.recommendations.results
               : details.similar?.results || [];
             setPersonalizedRecs(recs.map((r) => ({ ...r, media_type: 'movie' })));
-            setRecSubtitle(history[0] || watchlist[0] ? `Based on ${seed.title}` : '');
+            setRecSubtitle(history[0] || watchlist[0] ? `Because you watched ${seed.title}` : '');
           }
         } else {
           const details = await getTvDetails(seed.id);
@@ -226,11 +236,11 @@ export function HomePage({
               ? details.recommendations.results
               : details.similar?.results || [];
             setPersonalizedRecs(recs.map((r) => ({ ...r, media_type: 'tv' })));
-            setRecSubtitle(history[0] || watchlist[0] ? `Based on ${seed.title}` : '');
+            setRecSubtitle(history[0] || watchlist[0] ? `Because you watched ${seed.title}` : '');
           }
         }
       } catch {
-        // Silently fall back to trending movies if recommendation lookup fails
+        // Silently fall back to trending movies
       }
     })();
 
@@ -256,6 +266,7 @@ export function HomePage({
 
   const topRatedItems = useMemo(() => {
     if (!bundle) return [];
+    const effectiveTab = feedLens === 'movie' ? 'movie' : feedLens === 'tv' ? 'tv' : topRatedTab;
     const movies = (bundle.topRatedMovies?.results ?? []).map((m) => ({
       ...m,
       media_type: 'movie' as const,
@@ -264,8 +275,8 @@ export function HomePage({
       ...t,
       media_type: 'tv' as const,
     }));
-    if (topRatedTab === 'movie') return movies;
-    if (topRatedTab === 'tv') return tv;
+    if (effectiveTab === 'movie') return movies;
+    if (effectiveTab === 'tv') return tv;
     const interleaved: TmdbMediaSummary[] = [];
     const len = Math.max(movies.length, tv.length);
     for (let i = 0; i < len; i++) {
@@ -273,7 +284,7 @@ export function HomePage({
       if (tv[i]) interleaved.push(tv[i]);
     }
     return interleaved;
-  }, [bundle, topRatedTab]);
+  }, [bundle, feedLens, topRatedTab]);
 
   const trendingMovies = bundle?.trendingMovies?.results ?? [];
 
@@ -299,11 +310,11 @@ export function HomePage({
 
   if (loading) {
     return (
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-10">
-        <div className="h-[440px] rounded-3xl glass-surface animate-pulse" />
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-5">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="aspect-[2/3] rounded-2xl glass-surface animate-pulse" />
+      <div className="pb-20 space-y-10">
+        <div className="h-[460px] w-full bg-[#11141C]/80 animate-pulse" />
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <div key={idx} className="aspect-video rounded-xl glass-surface animate-pulse" />
           ))}
         </div>
       </div>
@@ -337,17 +348,17 @@ export function HomePage({
 
     return (
       <div className="max-w-2xl mx-auto px-6 py-20 text-center space-y-5">
-        <div className="glass-surface border-[#E60A14]/40 rounded-3xl p-8 space-y-4">
-          <h1 className="font-display text-2xl font-bold text-white">
+        <div className="glass-surface border-[#E61E2A]/40 rounded-3xl p-8 space-y-4">
+          <h1 className="font-display text-2xl font-bold text-[#F8FAFC]">
             {isServerUnreachable ? 'Catalog Server Reconnecting' : 'Catalog Connection Needed'}
           </h1>
           <p className="text-sm text-[#CBD5E1] leading-relaxed">
             {errorMsg || 'Could not load catalog.'}
           </p>
-          <p className="text-xs text-[#94A3B8] leading-relaxed">
+          <p className="text-xs text-[#9CA3AF] leading-relaxed">
             {looksLikeStaticHost ? (
               <>
-                Static hosts such as GitHub Pages do not run the backend catalog proxy. Set the repository variable <span className="font-mono text-[#FFF000]">VITE_API_BASE_URL</span> in GitHub Actions to your deployed Lidlflix backend URL and re-run the deploy workflow.
+                Static hosts such as GitHub Pages do not run the backend catalog proxy. Set the repository variable <span className="font-mono text-[#FFD100]">VITE_API_BASE_URL</span> in GitHub Actions to your deployed LIDLFLIX backend URL and re-run the deploy workflow.
               </>
             ) : isServerUnreachable ? (
               <>
@@ -362,7 +373,7 @@ export function HomePage({
           <button
             type="button"
             onClick={() => void loadHome()}
-            className="px-5 py-2.5 rounded-xl glass-gold font-bold text-sm cursor-pointer"
+            className="px-5 py-2.5 rounded-full glass-gold font-bold text-sm cursor-pointer"
           >
             Retry Connection
           </button>
@@ -371,43 +382,57 @@ export function HomePage({
     );
   }
 
-  const trendingAll = bundle.trendingAll?.results ?? [];
+  const trendingAll = (bundle.trendingAll?.results ?? []).filter((i) => i.media_type !== 'person');
   const popularMovies = bundle.popularMovies?.results ?? [];
   const popularTv = bundle.popularTv?.results ?? [];
   const popularAnime = bundle.popularAnime?.results ?? [];
   const christmasMovies = bundle.christmasMovies?.results ?? [];
   const movieGenres = injectCustomGenres(bundle.movieGenres?.genres ?? []);
+  const recommendedList = personalizedRecs.length > 0 ? personalizedRecs : trendingMovies;
 
-  const recommendedList =
-    personalizedRecs.length > 0 ? personalizedRecs : trendingMovies;
+  const filteredTopTen =
+    feedLens === 'movie'
+      ? trendingAll.filter((i) => inferMediaKind(i, 'movie') === 'movie')
+      : feedLens === 'tv'
+        ? trendingAll.filter((i) => inferMediaKind(i, 'movie') === 'tv')
+        : trendingAll;
+
+  const filteredHistory =
+    feedLens === 'movie'
+      ? history.filter((h) => h.mediaType === 'movie')
+      : feedLens === 'tv'
+        ? history.filter((h) => h.mediaType === 'tv')
+        : history;
+
+  const showAll = feedLens === 'all';
+  const showMovies = showAll || feedLens === 'movie';
+  const showTv = showAll || feedLens === 'tv';
+  const showAnime = showAll || feedLens === 'anime' || feedLens === 'tv';
+  const showPlatforms = showAll || feedLens === 'platforms';
+  const showBodyCams = showAll || feedLens === 'bodycams';
 
   return (
-    <div className="pb-20 relative">
+    <div className="pb-24 relative">
       {siteConfig.holidayThemeEnabled && (
         <>
           <Snowflakes />
-          {/* Christmas Holiday Greeting Banner */}
           <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 pt-4">
-            <div className="glass-surface border-[#FFF000]/35 rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="glass-surface border-[#FFD100]/30 rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="text-xl" role="img" aria-label="Christmas tree">🎄</span>
-                <div>
-                  <p className="font-display text-sm font-bold text-white">
-                    Merry Christmas &amp; Happy Holidays from LIDLFLIX!
-                  </p>
-                  <p className="text-xs text-[#CBD5E1]">
-                    Enjoy festive holiday movies, cozy winter specials, and watch together with loved ones.
-                  </p>
-                </div>
+                <p className="font-display text-sm font-bold text-[#F8FAFC]">
+                  Merry Christmas &amp; Happy Holidays from LIDLFLIX
+                </p>
               </div>
-              <span className="text-xs font-semibold font-mono tracking-wider uppercase text-[#FFF000]">
+              <span className="text-xs font-semibold font-mono tracking-wider uppercase text-[#FFD100]">
                 Season&apos;s Greetings
               </span>
             </div>
           </div>
         </>
       )}
-      {/* 1. Featured Movies Hero */}
+
+      {/* 1. Sleek Flickable Hero */}
       <FeaturedHero
         items={heroItems}
         onWatch={(kind, id) => onWatch(kind, id)}
@@ -415,84 +440,97 @@ export function HomePage({
         onOpenSurprise={onOpenSurprise}
       />
 
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 space-y-12">
-        {/* Quick Global Search & Genre Strip */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 glass-surface rounded-2xl p-4">
-          <form onSubmit={handleQuickSearchSubmit} className="relative flex-1 max-w-lg">
-            <Search
-              className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={quickQuery}
-              onChange={(e) => setQuickQuery(e.target.value)}
-              placeholder="Search movies, TV shows, or actors..."
-              aria-label="Search movies, TV shows, or actors"
-              className="w-full pl-10 pr-24 py-2.5 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#94A3B8]"
-            />
-            <button
-              type="submit"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3.5 py-1.5 rounded-lg glass-cobalt text-white text-xs font-semibold cursor-pointer"
+      <div className="relative z-20 -mt-5 sm:-mt-7 max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 space-y-11">
+        {/* 2. Clean Quick-Filter & Inline Search Bar */}
+        <div className="space-y-3">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <FlickRail
+              variant="strip"
+              ariaLabel="Feed filter"
+              className="min-w-0 flex-1"
+              trackClassName="gap-1.5 py-0.5"
             >
-              Search
-            </button>
-          </form>
+              {FEED_LENS_OPTIONS.map((opt) => {
+                const isActive = feedLens === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setFeedLens(opt.id)}
+                    className={`px-4 py-2 rounded-full text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                      isActive
+                        ? 'glass-gold font-bold'
+                        : 'bg-[#11141C]/90 border border-white/[0.08] text-[#9CA3AF] hover:text-[#F8FAFC] hover:border-white/[0.2]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </FlickRail>
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
-            {movieGenres.slice(0, 8).map((genre) => (
-              <button
-                key={genre.id}
-                type="button"
-                onClick={() =>
-                  onBrowseGenre(genre.id === ANIME_GENRE_ID ? 'tv' : 'movie', genre.id)
-                }
-                className="px-3 py-1.5 rounded-lg glass-control hover:border-[#FFF000] text-xs font-medium text-[#CBD5E1] hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {genre.name}
-              </button>
-            ))}
+            <form
+              onSubmit={handleQuickSearchSubmit}
+              className="relative w-full md:w-64 lg:w-72 shrink-0"
+            >
+              <Search
+                className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={quickQuery}
+                onChange={(e) => setQuickQuery(e.target.value)}
+                placeholder="Quick search..."
+                aria-label="Search movies, TV shows, or actors"
+                className="w-full pl-9 pr-4 py-2 rounded-full bg-[#11141C]/90 border border-white/[0.1] focus:border-[#FFD100]/70 focus:outline-none text-xs sm:text-sm text-[#F8FAFC] placeholder:text-[#6B7280] transition-colors"
+              />
+            </form>
           </div>
+
+          {/* Lightweight Flickable Genre Strip */}
+          {(showAll || feedLens === 'movie' || feedLens === 'tv') && movieGenres.length > 0 && (
+            <FlickRail
+              variant="strip"
+              ariaLabel="Genres"
+              trackClassName="gap-2 py-0.5"
+            >
+              {movieGenres.slice(0, 14).map((genre) => (
+                <button
+                  key={genre.id}
+                  type="button"
+                  onClick={() =>
+                    onBrowseGenre(
+                      feedLens === 'tv' || genre.id === ANIME_GENRE_ID ? 'tv' : 'movie',
+                      genre.id
+                    )
+                  }
+                  className="px-3.5 py-1.5 rounded-full bg-[#11141C]/70 border border-white/[0.07] hover:border-[#FFD100]/55 text-xs font-medium text-[#9CA3AF] hover:text-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                >
+                  {genre.name}
+                </button>
+              ))}
+            </FlickRail>
+          )}
         </div>
 
-        {/* 2. Continue Watching */}
-        <section className="space-y-4">
-          <div className="flex items-end justify-between gap-4 border-b border-white/10 pb-3">
-            <div>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
+        {/* 3. Continue Watching (Smooth Horizontal Flick Rail) */}
+        {(showAll || feedLens === 'movie' || feedLens === 'tv') && filteredHistory.length > 0 && (
+          <section className="space-y-3">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="font-display text-lg sm:text-[21px] font-bold tracking-[-0.02em] text-[#F8FAFC]">
                 Continue Watching
               </h2>
-              <p className="text-xs text-[#94A3B8] mt-0.5">
-                Pick up right where you left off across movies and episodes.
-              </p>
-            </div>
-            {history.length > 0 && (
-              <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
-                {history.length} {history.length === 1 ? 'title' : 'titles'}
+              <span className="text-xs font-mono text-[#9CA3AF] tabular-nums">
+                {filteredHistory.length}
               </span>
-            )}
-          </div>
-
-          {history.length === 0 ? (
-            <div className="rounded-2xl glass-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <p className="text-sm text-[#CBD5E1]">
-                Start watching any movie or TV episode and your progress will save here automatically and sync across your devices.
-              </p>
-              {trendingMovies[0] && (
-                <button
-                  type="button"
-                  onClick={() => onWatch('movie', trendingMovies[0].id)}
-                  className="px-4 py-2 rounded-xl glass-gold text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Start Watching Now
-                </button>
-              )}
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <AnimatePresence initial={false}>
-              {history.slice(0, 8).map((entry) => {
-                const poster = getTmdbPosterUrl(entry.posterPath, 'w185');
+
+            <FlickRail ariaLabel="Continue Watching" trackClassName="gap-4 sm:gap-5 pt-1 pb-2">
+              {filteredHistory.slice(0, 10).map((entry) => {
+                const thumb =
+                  getTmdbBackdropUrl(entry.backdropPath, 'w780') ||
+                  getTmdbPosterUrl(entry.posterPath, 'w342');
                 const pct =
                   entry.durationSeconds > 0
                     ? Math.min(100, Math.round((entry.progressSeconds / entry.durationSeconds) * 100))
@@ -503,66 +541,11 @@ export function HomePage({
                     : 0;
 
                 return (
-                  <motion.div
-                    layout
+                  <article
                     key={entry.mediaId}
-                    initial={{ opacity: 0, scale: 0.96, y: 10 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.94 }}
-                    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                    whileHover={{ y: -2 }}
-                    className="glass-surface-interactive rounded-2xl p-3 flex items-center gap-3"
+                    className="group flex flex-col gap-2 w-[252px] sm:w-[280px] lg:w-[298px] shrink-0 snap-start"
                   >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onWatch(
-                          entry.mediaType,
-                          entry.tmdbId,
-                          entry.seasonNumber || undefined,
-                          entry.episodeNumber || undefined
-                        )
-                      }
-                      className="w-14 h-20 rounded-xl overflow-hidden bg-[#07090F] shrink-0 cursor-pointer"
-                      aria-label={`Resume ${entry.title}`}
-                    >
-                      {poster ? (
-                        <img
-                          src={poster}
-                          alt={entry.title}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-xs font-mono text-[#94A3B8]">
-                          {entry.mediaType.toUpperCase()}
-                        </div>
-                      )}
-                    </button>
-
-                    <div className="flex-1 min-w-0 space-y-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onSelectDetails(entry.mediaType, entry.tmdbId)}
-                        className="font-display text-sm font-semibold text-white hover:text-[#FFF000] truncate block w-full text-left cursor-pointer"
-                      >
-                        {entry.title}
-                      </button>
-                      <p className="text-xs font-mono text-[#94A3B8] tabular-nums truncate">
-                        {entry.mediaType === 'tv' && entry.seasonNumber > 0
-                          ? `S${String(entry.seasonNumber).padStart(2, '0')}E${String(entry.episodeNumber).padStart(2, '0')}`
-                          : entry.releaseYear || 'Movie'}
-                        {minsLeft > 0 ? ` · ${minsLeft}m left` : entry.completed ? ' · Completed' : ''}
-                      </p>
-                      <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-[#FFF000]"
-                          style={{ width: `${Math.max(pct, entry.completed ? 100 : 8)}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-1.5 shrink-0">
+                    <div className="relative aspect-video rounded-xl overflow-hidden bg-[#11141C] border border-white/[0.08] group-hover:border-[#FFD100]/75 group-hover:-translate-y-0.5 transition-all duration-200">
                       <button
                         type="button"
                         onClick={() =>
@@ -573,159 +556,218 @@ export function HomePage({
                             entry.episodeNumber || undefined
                           )
                         }
-                        className="w-8 h-8 rounded-lg glass-gold flex items-center justify-center cursor-pointer"
-                        title="Resume"
+                        className="w-full h-full block text-left cursor-pointer"
                         aria-label={`Resume ${entry.title}`}
                       >
-                        <Play className="w-3.5 h-3.5 fill-current" />
+                        {thumb ? (
+                          <img
+                            src={thumb}
+                            alt={entry.title}
+                            draggable={false}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-[#162036] to-[#090B10]" />
+                        )}
+
+                        <div
+                          className="absolute inset-0 bg-gradient-to-t from-[#090B10]/65 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
+                          aria-hidden="true"
+                        />
                       </button>
+
+                      <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void removeFromHistory(entry.mediaId);
+                          }}
+                          className="w-8 h-8 rounded-full bg-[#090B10]/85 border border-white/20 text-[#CBD5E1] hover:text-white hover:border-[#E61E2A] flex items-center justify-center cursor-pointer"
+                          title="Remove from Continue Watching"
+                          aria-label={`Remove ${entry.title} from Continue Watching`}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
                       <button
                         type="button"
-                        onClick={() => void removeFromHistory(entry.mediaId)}
-                        className="w-8 h-8 rounded-lg glass-control text-[#CBD5E1] hover:text-white flex items-center justify-center cursor-pointer"
-                        title="Remove"
-                        aria-label={`Remove ${entry.title} from Continue Watching`}
+                        onClick={() =>
+                          onWatch(
+                            entry.mediaType,
+                            entry.tmdbId,
+                            entry.seasonNumber || undefined,
+                            entry.episodeNumber || undefined
+                          )
+                        }
+                        className="absolute bottom-3 right-2.5 z-10 w-9 h-9 rounded-full glass-gold flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity duration-150 active:scale-95 cursor-pointer"
+                        title={`Resume ${entry.title}`}
+                        aria-label={`Resume ${entry.title}`}
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <Play className="w-4 h-4 fill-current ml-0.5" aria-hidden="true" />
                       </button>
+
+                      <div className="absolute inset-x-0 bottom-0 h-1 bg-white/15 pointer-events-none">
+                        <div
+                          className="h-full bg-[#FFD100]"
+                          style={{ width: `${Math.max(pct, entry.completed ? 100 : 8)}%` }}
+                        />
+                      </div>
                     </div>
-                  </motion.div>
+
+                    <div className="px-0.5 space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onWatch(
+                            entry.mediaType,
+                            entry.tmdbId,
+                            entry.seasonNumber || undefined,
+                            entry.episodeNumber || undefined
+                          )
+                        }
+                        className="font-display text-sm sm:text-[15px] font-semibold text-[#F8FAFC] group-hover:text-[#FFD100] transition-colors truncate block w-full text-left cursor-pointer"
+                      >
+                        {entry.title}
+                      </button>
+                      <p className="text-xs font-mono text-[#9CA3AF] tabular-nums truncate">
+                        {entry.mediaType === 'tv' && entry.seasonNumber > 0
+                          ? `S${String(entry.seasonNumber).padStart(2, '0')}E${String(entry.episodeNumber).padStart(2, '0')}`
+                          : entry.releaseYear || 'Movie'}
+                        {minsLeft > 0 ? ` · ${minsLeft}m left` : entry.completed ? ' · Finished' : ''}
+                      </p>
+                    </div>
+                  </article>
                 );
               })}
-              </AnimatePresence>
-            </div>
-          )}
-        </section>
+            </FlickRail>
+          </section>
+        )}
 
-        {/* 2b. Browse by Streaming Platform */}
-        <section className="space-y-4">
-          <div className="flex items-end justify-between gap-4 border-b border-white/10 pb-3">
-            <div>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
-                Streaming Platforms
-              </h2>
-              <p className="text-xs text-[#94A3B8] mt-0.5">
-                Browse full movie and TV libraries from Netflix, Disney+, Prime Video, and more.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onOpenPlatform()}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#FFF000] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <span>View All Platforms</span>
-              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
+        {/* 4. Top 10 Today */}
+        {(showAll || feedLens === 'movie' || feedLens === 'tv') && filteredTopTen.length > 0 && (
+          <TopTenCarousel
+            title={
+              feedLens === 'movie'
+                ? 'Top 10 Movies Today'
+                : feedLens === 'tv'
+                  ? 'Top 10 Series Today'
+                  : 'Top 10 on LIDLFLIX Today'
+            }
+            items={filteredTopTen}
+            onSelectDetails={onSelectDetails}
+            onQuickWatch={(kind, id) => onWatch(kind, id)}
+          />
+        )}
 
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-3">
-            {STREAMING_PLATFORMS.map((platform, idx) => {
-              const matchedLogoPath = platform.tmdbProviderIds
-                .split('|')
-                .map((id) => providerLogos[Number(id)])
-                .find(Boolean);
-              return (
-                <motion.button
-                  key={platform.id}
-                  type="button"
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{
-                    duration: 0.28,
-                    delay: Math.min(idx * 0.04, 0.24),
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => onOpenPlatform(platform.id)}
-                  aria-label={`Browse ${platform.name}`}
-                  title={platform.name}
-                  className="group glass-surface-interactive hover:border-[#FFF000] rounded-2xl p-4 cursor-pointer flex items-center justify-center"
-                >
-                  <PlatformLogo
-                    platform={platform}
-                    logoPath={matchedLogoPath}
-                    size="tile"
-                  />
-                </motion.button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Featured Films (Admin Curated) */}
-        {featuredFilmItems.length > 0 && (
+        {/* 5. Admin Curated Spotlight & Additions */}
+        {showAll && featuredFilmItems.length > 0 && (
           <MediaCarousel
-            title="Featured Films"
-            subtitle="Spotlight movies and specials selected for the homepage."
+            title="Featured Picks"
             items={featuredFilmItems}
             onSelectDetails={onSelectDetails}
             onQuickWatch={(kind, id) => onWatch(kind, id)}
           />
         )}
 
-        {/* Added on LIDLFLIX (Admin Additions) */}
-        {adminAddedItems.length > 0 && (
+        {showAll && adminAddedItems.length > 0 && (
           <MediaCarousel
-            title="Added on LIDLFLIX"
-            subtitle="Freshly added movies and TV series."
+            title="New on LIDLFLIX"
             items={adminAddedItems}
             onSelectDetails={onSelectDetails}
             onQuickWatch={(kind, id) => onWatch(kind, id)}
           />
         )}
 
-        {/* 3. Trending Now */}
-        <MediaCarousel
-          title="Trending Now"
-          subtitle="Movies and series surging today."
-          items={trendingAll.filter((i) => i.media_type !== 'person')}
-          onSelectDetails={onSelectDetails}
-          onQuickWatch={(kind, id) => onWatch(kind, id)}
-        />
+        {/* 6. Streaming Platforms Strip */}
+        {showPlatforms && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-display text-lg sm:text-[21px] font-bold tracking-[-0.02em] text-[#F8FAFC]">
+                Streaming Platforms
+              </h2>
+              <button
+                type="button"
+                onClick={() => onOpenPlatform()}
+                className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#9CA3AF] hover:text-[#FFD100] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>Browse all</span>
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
 
-        {/* 4. Popular Movies */}
-        <MediaCarousel
-          title="Popular Movies"
-          items={popularMovies}
-          mediaKindOverride="movie"
-          onSelectDetails={onSelectDetails}
-          onQuickWatch={(kind, id) => onWatch(kind, id)}
-          actionLabel="Explore All Movies"
-          onActionClick={() => onBrowseGenre('movie', 0)}
-        />
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-3">
+              {STREAMING_PLATFORMS.map((platform) => {
+                const matchedLogoPath = platform.tmdbProviderIds
+                  .split('|')
+                  .map((id) => providerLogos[Number(id)])
+                  .find(Boolean);
+                return (
+                  <button
+                    key={platform.id}
+                    type="button"
+                    onClick={() => onOpenPlatform(platform.id)}
+                    aria-label={`Browse ${platform.name}`}
+                    title={platform.name}
+                    className="group bg-[#11141C]/90 border border-white/[0.08] hover:border-[#FFD100]/75 hover:-translate-y-0.5 rounded-xl p-3.5 cursor-pointer flex items-center justify-center transition-all duration-200 active:scale-[0.97]"
+                  >
+                    <PlatformLogo
+                      platform={platform}
+                      logoPath={matchedLogoPath}
+                      size="tile"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
-        {/* 5. Popular TV Shows */}
-        <MediaCarousel
-          title="Popular TV Shows"
-          items={popularTv}
-          mediaKindOverride="tv"
-          onSelectDetails={onSelectDetails}
-          onQuickWatch={(kind, id) => onWatch(kind, id, 1, 1)}
-          actionLabel="Explore All TV Shows"
-          onActionClick={() => onBrowseGenre('tv', 0)}
-        />
+        {/* 7. Popular Movies */}
+        {showMovies && (
+          <MediaCarousel
+            title="Popular Movies"
+            items={popularMovies}
+            mediaKindOverride="movie"
+            onSelectDetails={onSelectDetails}
+            onQuickWatch={(kind, id) => onWatch(kind, id)}
+            actionLabel="See all"
+            onActionClick={() => onBrowseGenre('movie', 0)}
+          />
+        )}
 
-        {/* 5b. Popular Anime */}
-        {popularAnime.length > 0 && (
+        {/* 8. Popular TV Shows */}
+        {showTv && (
+          <MediaCarousel
+            title="Popular TV Shows"
+            items={popularTv}
+            mediaKindOverride="tv"
+            onSelectDetails={onSelectDetails}
+            onQuickWatch={(kind, id) => onWatch(kind, id, 1, 1)}
+            actionLabel="See all"
+            onActionClick={() => onBrowseGenre('tv', 0)}
+          />
+        )}
+
+        {/* 9. Popular Anime */}
+        {showAnime && popularAnime.length > 0 && (
           <MediaCarousel
             title="Popular Anime"
-            subtitle="Trending Japanese animated series."
             items={popularAnime}
             mediaKindOverride="tv"
             onSelectDetails={onSelectDetails}
             onQuickWatch={(kind, id) => onWatch(kind, id, 1, 1)}
-            actionLabel="Explore Anime"
+            actionLabel="See all"
             onActionClick={() => onBrowseGenre('tv', ANIME_GENRE_ID)}
           />
         )}
 
-        {/* 5c. Christmas & Holiday Specials */}
-        {siteConfig.holidayThemeEnabled && christmasMovies.length > 0 && (
+        {/* 10. Christmas & Holiday Specials */}
+        {showMovies && siteConfig.holidayThemeEnabled && christmasMovies.length > 0 && (
           <MediaCarousel
-            title="🎄 Christmas & Holiday Specials"
-            subtitle="Cozy festive movies and holiday favorites."
+            title="Holiday Specials"
             items={christmasMovies}
             mediaKindOverride="movie"
             onSelectDetails={onSelectDetails}
@@ -733,57 +775,68 @@ export function HomePage({
           />
         )}
 
-        {/* 6. Recently Released */}
-        <MediaCarousel
-          title="Recently Released"
-          subtitle="Now playing in theaters and upcoming releases."
-          items={recentlyReleased}
-          mediaKindOverride="movie"
-          onSelectDetails={onSelectDetails}
-          onQuickWatch={(kind, id) => onWatch(kind, id)}
-        />
+        {/* 11. Recently Released */}
+        {showMovies && (
+          <MediaCarousel
+            title="Recently Released"
+            items={recentlyReleased}
+            mediaKindOverride="movie"
+            onSelectDetails={onSelectDetails}
+            onQuickWatch={(kind, id) => onWatch(kind, id)}
+          />
+        )}
 
-        {/* 6b. Police Body Cams (Auto-Pulled YouTube Feeds) */}
-        <BodyCamCarousel
-          videos={bodyCamVideos}
-          loading={bodyCamsLoading}
-          onSelectVideo={onWatchBodyCam}
-          onSeeAll={onOpenBodyCams}
-        />
+        {/* 12. Police Body Cams */}
+        {showBodyCams && (
+          <BodyCamCarousel
+            videos={bodyCamVideos}
+            loading={bodyCamsLoading}
+            onSelectVideo={onWatchBodyCam}
+            onSeeAll={onOpenBodyCams}
+          />
+        )}
 
-        {/* 7. Top Rated (with Movie/TV switch) */}
-        <MediaCarousel
-          title="Top Rated"
-          subtitle="Highest-rated cinema and television."
-          items={topRatedItems}
-          onSelectDetails={onSelectDetails}
-          onQuickWatch={(kind, id) => onWatch(kind, id)}
-          headerControls={
-            <div className="flex items-center gap-1 p-1 glass-surface rounded-xl mr-1">
-              {(['all', 'movie', 'tv'] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setTopRatedTab(tab)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                    topRatedTab === tab ? 'glass-cobalt text-white' : 'text-[#CBD5E1] hover:text-white'
-                  }`}
-                >
-                  {tab === 'all' ? 'All' : tab === 'movie' ? 'Movies' : 'TV'}
-                </button>
-              ))}
-            </div>
-          }
-        />
+        {/* 13. Top Rated */}
+        {(showAll || feedLens === 'movie' || feedLens === 'tv') && (
+          <MediaCarousel
+            title="Top Rated"
+            items={topRatedItems}
+            mediaKindOverride={feedLens === 'movie' ? 'movie' : feedLens === 'tv' ? 'tv' : undefined}
+            onSelectDetails={onSelectDetails}
+            onQuickWatch={(kind, id) => onWatch(kind, id)}
+            headerControls={
+              showAll ? (
+                <div className="flex items-center gap-1 p-0.5 rounded-full bg-[#11141C] border border-white/[0.08]">
+                  {(['all', 'movie', 'tv'] as const).map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setTopRatedTab(tab)}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
+                        topRatedTab === tab
+                          ? 'glass-gold font-bold'
+                          : 'text-[#9CA3AF] hover:text-[#F8FAFC]'
+                      }`}
+                    >
+                      {tab === 'all' ? 'All' : tab === 'movie' ? 'Movies' : 'TV'}
+                    </button>
+                  ))}
+                </div>
+              ) : undefined
+            }
+          />
+        )}
 
-        {/* 8. Recommended For You */}
-        <MediaCarousel
-          title="Recommended For You"
-          subtitle={recSubtitle || 'Curated dynamically from recommendations'}
-          items={recommendedList}
-          onSelectDetails={onSelectDetails}
-          onQuickWatch={(kind, id) => onWatch(kind, id)}
-        />
+        {/* 14. Recommended For You */}
+        {showAll && (
+          <MediaCarousel
+            title="Recommended For You"
+            subtitle={recSubtitle || undefined}
+            items={recommendedList}
+            onSelectDetails={onSelectDetails}
+            onQuickWatch={(kind, id) => onWatch(kind, id)}
+          />
+        )}
       </div>
     </div>
   );

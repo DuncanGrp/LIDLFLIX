@@ -159,12 +159,12 @@ export function AdminLiveAnalyticsTab({
         <div className="glass-surface rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
             <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+              <Activity className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
               <h2 className="font-display text-base font-bold text-white">
                 Currently Active Viewers
               </h2>
             </div>
-            <span className="text-xs font-mono text-[#FFF000] tabular-nums">
+            <span className="text-xs font-mono text-[#FFD100] tabular-nums">
               {activeViewers.length} online
             </span>
           </div>
@@ -187,7 +187,7 @@ export function AdminLiveAnalyticsTab({
                     <div className="flex items-center gap-2 min-w-0">
                       <span
                         className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
-                          viewer.watchingTitle ? 'bg-[#FFF000]' : 'bg-emerald-400'
+                          viewer.watchingTitle ? 'bg-[#FFD100]' : 'bg-emerald-400'
                         }`}
                       />
                       <span className="font-semibold text-white truncate">
@@ -197,7 +197,7 @@ export function AdminLiveAnalyticsTab({
                         {viewer.isAuthenticated ? 'Member' : 'Guest'}
                       </span>
                       {viewer.partyCode && (
-                        <span className="font-mono text-[11px] text-[#FFF000] shrink-0">
+                        <span className="font-mono text-[11px] text-[#FFD100] shrink-0">
                           Room {viewer.partyCode}
                         </span>
                       )}
@@ -224,7 +224,7 @@ export function AdminLiveAnalyticsTab({
                             );
                           }
                         }}
-                        className="px-2.5 py-1 rounded-lg glass-control text-[11px] font-semibold text-white hover:border-[#FFF000]/60 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg glass-control text-[11px] font-semibold text-white hover:border-[#FFD100]/60 cursor-pointer"
                       >
                         Open
                       </button>
@@ -243,12 +243,12 @@ export function AdminLiveAnalyticsTab({
         <div className="glass-surface rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
             <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+              <Users className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
               <h2 className="font-display text-base font-bold text-white">
                 Watch Together Rooms Active
               </h2>
             </div>
-            <span className="text-xs font-mono text-[#FFF000] tabular-nums">
+            <span className="text-xs font-mono text-[#FFD100] tabular-nums">
               {activeRooms.length} live
             </span>
           </div>
@@ -273,7 +273,7 @@ export function AdminLiveAnalyticsTab({
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-mono font-bold text-[#FFF000] tabular-nums">
+                          <span className="font-mono font-bold text-[#FFD100] tabular-nums">
                             {room.code}
                           </span>
                           <span className="text-[#64748B]">·</span>
@@ -331,7 +331,7 @@ export function AdminLiveAnalyticsTab({
                               type="button"
                               disabled={closing}
                               onClick={() => void handleConfirmClose(room.code)}
-                              className="px-2.5 py-1.5 rounded-lg bg-[#E60A14] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                              className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
                             >
                               {closing ? 'Closing...' : 'Confirm'}
                             </button>
@@ -347,7 +347,7 @@ export function AdminLiveAnalyticsTab({
                           <button
                             type="button"
                             onClick={() => setConfirmCloseCode(room.code)}
-                            className="px-2.5 py-1.5 rounded-lg glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
                           >
                             <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>End Room</span>
@@ -369,7 +369,7 @@ export function AdminLiveAnalyticsTab({
         <div className="glass-surface rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
             <div className="flex items-center gap-2">
-              <Film className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+              <Film className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
               <h2 className="font-display text-base font-bold text-white">Most Watched Films</h2>
             </div>
             <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
@@ -396,7 +396,7 @@ export function AdminLiveAnalyticsTab({
                 const poster = getTmdbPosterUrl(item.posterPath, 'w185');
                 return (
                   <div key={item.id} className="py-2.5 flex items-center gap-3">
-                    <span className="w-6 text-xs font-mono font-bold text-[#FFF000] tabular-nums shrink-0">
+                    <span className="w-6 text-xs font-mono font-bold text-[#FFD100] tabular-nums shrink-0">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
 
@@ -455,7 +455,7 @@ export function AdminLiveAnalyticsTab({
         <div className="glass-surface rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
             <div className="flex items-center gap-2">
-              <Tv className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+              <Tv className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
               <h2 className="font-display text-base font-bold text-white">
                 Most Popular TV Shows
               </h2>
@@ -484,7 +484,7 @@ export function AdminLiveAnalyticsTab({
                 const poster = getTmdbPosterUrl(item.posterPath, 'w185');
                 return (
                   <div key={item.id} className="py-2.5 flex items-center gap-3">
-                    <span className="w-6 text-xs font-mono font-bold text-[#FFF000] tabular-nums shrink-0">
+                    <span className="w-6 text-xs font-mono font-bold text-[#FFD100] tabular-nums shrink-0">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
 

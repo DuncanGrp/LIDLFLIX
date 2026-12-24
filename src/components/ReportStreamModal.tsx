@@ -138,7 +138,7 @@ export function ReportStreamModal({
       <div className="w-full max-w-lg rounded-3xl glass-elevated p-6 sm:p-7 space-y-5 relative">
         <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#E60A14]/20 border border-[#E60A14]/45 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#E61E2A]/20 border border-[#E61E2A]/45 flex items-center justify-center shrink-0">
               <Flag className="w-4 h-4 text-[#FCA5A5]" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -213,7 +213,7 @@ export function ReportStreamModal({
                     onClick={() => setReportScope('season')}
                     className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       isWholeSeason
-                        ? 'glass-gold text-[#07090F] font-bold'
+                        ? 'glass-gold text-[#090B10] font-bold'
                         : 'glass-control text-[#CBD5E1] hover:text-white'
                     }`}
                   >
@@ -227,10 +227,10 @@ export function ReportStreamModal({
                     <select
                       value={selectedSeason}
                       onChange={(e) => setSelectedSeason(Number(e.target.value))}
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white focus:border-[#FFF000] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#11141C] text-sm text-white focus:border-[#FFD100] focus:outline-none"
                     >
                       {seasonOptions.map((num) => (
-                        <option key={num} value={num} className="bg-[#0F1420] text-white">
+                        <option key={num} value={num} className="bg-[#11141C] text-white">
                           Season {num}
                         </option>
                       ))}
@@ -245,10 +245,10 @@ export function ReportStreamModal({
               <select
                 value={errorSummary}
                 onChange={(e) => setErrorSummary(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white focus:border-[#FFF000] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#11141C] text-sm text-white focus:border-[#FFD100] focus:outline-none"
               >
                 {PRESET_ISSUES.map((issue) => (
-                  <option key={issue} value={issue} className="bg-[#0F1420] text-white">
+                  <option key={issue} value={issue} className="bg-[#11141C] text-white">
                     {issue}
                   </option>
                 ))}
@@ -264,7 +264,7 @@ export function ReportStreamModal({
                   value={reporterName}
                   onChange={(e) => setReporterName(e.target.value)}
                   placeholder="Guest Viewer"
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFD100] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                 />
               </label>
             )}
@@ -283,7 +283,7 @@ export function ReportStreamModal({
                     ? `e.g. Multiple episodes in Season ${effectiveSeason} fail to load or keep buffering...`
                     : 'e.g. Keeps stopping at 14:20 on Nebula server...'
                 }
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFD100] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
               />
             </label>
 

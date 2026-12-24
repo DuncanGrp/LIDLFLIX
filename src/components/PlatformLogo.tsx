@@ -202,7 +202,7 @@ export function PlatformLogo({ platform, logoPath, size = 'md' }: PlatformLogoPr
   if (logoUrl && !imgError) {
     return (
       <div
-        className={`${sizeClass} overflow-hidden shrink-0 bg-[#07090F] border border-white/15 shadow-md`}
+        className={`${sizeClass} overflow-hidden shrink-0 bg-[#090B10] border border-white/15 shadow-md`}
       >
         <img
           src={logoUrl}

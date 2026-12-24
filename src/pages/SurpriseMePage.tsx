@@ -494,7 +494,7 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
       {/* Header & Mode Switcher */}
       <section className="glass-surface rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
-          <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#FFF000]">
+          <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#FFD100]">
             Surprise Me
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight [text-wrap:balance]">
@@ -523,7 +523,7 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
               onClick={() => setActiveMode('tinder')}
               className={`min-h-[44px] px-4 py-2 rounded-lg text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-all ${
                 activeMode === 'tinder'
-                  ? 'glass-gold text-[#07090F]'
+                  ? 'glass-gold text-[#090B10]'
                   : 'text-[#CBD5E1] hover:text-white'
               }`}
             >
@@ -692,7 +692,7 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
                         setYearFromInput(e.target.value);
                       }}
                       placeholder="e.g. 1995"
-                      className="w-full px-3 py-2 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-xs font-mono text-white tabular-nums placeholder:text-[#64748B]"
+                      className="w-full px-3 py-2 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-xs font-mono text-white tabular-nums placeholder:text-[#64748B]"
                     />
                   </label>
                   <label className="block space-y-1">
@@ -707,7 +707,7 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
                         setYearToInput(e.target.value);
                       }}
                       placeholder="e.g. 2025"
-                      className="w-full px-3 py-2 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-xs font-mono text-white tabular-nums placeholder:text-[#64748B]"
+                      className="w-full px-3 py-2 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-xs font-mono text-white tabular-nums placeholder:text-[#64748B]"
                     />
                   </label>
                 </div>
@@ -754,7 +754,7 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
                   <button
                     type="button"
                     onClick={() => setSelectedGenreNames([])}
-                    className="text-xs text-[#FFF000] hover:underline cursor-pointer"
+                    className="text-xs text-[#FFD100] hover:underline cursor-pointer"
                   >
                     Clear genres
                   </button>
@@ -843,16 +843,16 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
       ) : (
         <>
           {/* Surprise Spotlight Wheel Banner */}
-          <section className="glass-surface !border-[#FFF000]/45 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
+          <section className="glass-surface !border-[#FFD100]/45 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
             <div
-              className="absolute inset-0 bg-gradient-to-r from-[#0050AA]/35 via-transparent to-[#E60A14]/20 pointer-events-none"
+              className="absolute inset-0 bg-gradient-to-r from-[#2563EB]/35 via-transparent to-[#E61E2A]/20 pointer-events-none"
               aria-hidden="true"
             />
             <div className="absolute -right-8 -bottom-8 opacity-15 pointer-events-none text-9xl">
               {isHoliday ? '🎁' : '🎬'}
             </div>
             <div className="space-y-2 max-w-xl relative z-10">
-              <p className="inline-flex items-center gap-1.5 text-xs font-bold font-mono uppercase tracking-[0.18em] text-[#FFF000]">
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold font-mono uppercase tracking-[0.18em] text-[#FFD100]">
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{isHoliday ? 'HOLIDAY SPECIAL' : 'MYSTERY PICK'}</span>
               </p>
@@ -874,7 +874,7 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
                 className="px-6 py-3.5 rounded-xl glass-gold font-display font-bold text-sm sm:text-base inline-flex items-center gap-2.5 whitespace-nowrap cursor-pointer disabled:opacity-60 active:scale-[0.98]"
               >
                 {isHoliday ? (
-                  <Gift className={`w-5 h-5 shrink-0 ${giftSpinning ? 'animate-bounce text-[#E60A14]' : ''}`} aria-hidden="true" />
+                  <Gift className={`w-5 h-5 shrink-0 ${giftSpinning ? 'animate-bounce text-[#E61E2A]' : ''}`} aria-hidden="true" />
                 ) : (
                   <Shuffle className={`w-5 h-5 shrink-0 ${giftSpinning ? 'animate-spin' : ''}`} aria-hidden="true" />
                 )}
@@ -895,7 +895,7 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
       {spinError && (
         <div
           role="alert"
-          className="glass-surface !border-[#E60A14]/45 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="glass-surface !border-[#E61E2A]/45 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
           <p className="text-sm text-[#FCA5A5]">{spinError}</p>
           <div className="flex items-center gap-2 shrink-0">
@@ -968,7 +968,7 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
             {/* Metadata + Overview + Preview Card Actions */}
             <div className="md:col-span-8 lg:col-span-9 space-y-5">
               <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#CBD5E1] tabular-nums">
-                <span className="text-[#FFF000] font-semibold">Tonight&apos;s Pick</span>
+                <span className="text-[#FFD100] font-semibold">Tonight&apos;s Pick</span>
                 <span aria-hidden="true">·</span>
                 <span>{activeKind === 'tv' ? 'TV Series' : 'Movie'}</span>
                 {activeYear && (
@@ -1057,7 +1057,7 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
                   }
                   className={`px-4 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-all ${
                     activeSaved
-                      ? 'glass-cobalt !border-[#FFF000]/70 text-[#FFF000]'
+                      ? 'glass-cobalt !border-[#FFD100]/70 text-[#FFD100]'
                       : 'glass-control text-white'
                   }`}
                 >
@@ -1075,7 +1075,7 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
                   onClick={() => void handleSpin(false)}
                   className="px-4 py-3 rounded-xl glass-control text-white text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
                 >
-                  <Shuffle className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
+                  <Shuffle className="w-4 h-4 text-[#FFD100] shrink-0" aria-hidden="true" />
                   <span>Spin Again</span>
                 </button>
               </div>
@@ -1093,13 +1093,13 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
       ) : (
         /* Initial Ready State before first spin */
         <section className="glass-surface rounded-3xl p-8 sm:p-12 text-center space-y-5">
-          <div className="w-14 h-14 rounded-2xl glass-cobalt text-[#FFF000] flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 rounded-2xl glass-cobalt text-[#FFD100] flex items-center justify-center mx-auto">
             <Shuffle className="w-7 h-7" aria-hidden="true" />
           </div>
           <div className="space-y-2 max-w-lg mx-auto">
             <h2 className="font-display text-2xl font-bold text-white">Ready When You Are</h2>
             <p className="text-sm text-[#94A3B8] leading-relaxed">
-              Click <span className="text-[#FFF000] font-semibold">Pick Something Random</span>{' '}
+              Click <span className="text-[#FFD100] font-semibold">Pick Something Random</span>{' '}
               above for an instant suggestion, or open{' '}
               <span className="text-white font-semibold">Advanced</span> to narrow down genres,
               minimum rating, decade, and movie runtime.
@@ -1137,7 +1137,7 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
                   type="button"
                   onClick={() => setCurrentPick(pick)}
                   className={`text-left rounded-2xl overflow-hidden glass-surface-interactive cursor-pointer ${
-                    isSelected ? '!border-[#FFF000]/80' : ''
+                    isSelected ? '!border-[#FFD100]/80' : ''
                   }`}
                 >
                   <div className="aspect-[2/3] bg-black/30">

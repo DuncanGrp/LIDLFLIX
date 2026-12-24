@@ -236,14 +236,14 @@ export function AdminMaintenanceTab({
       <div
         className={`rounded-3xl p-6 border backdrop-blur-xl flex flex-col md:flex-row md:items-center justify-between gap-6 ${
           isCurrentlyDown
-            ? 'bg-[#E60A14]/15 border-[#E60A14]/50'
+            ? 'bg-[#E61E2A]/15 border-[#E61E2A]/50'
             : 'glass-surface border-emerald-500/30'
         }`}
       >
         <div className="flex items-start gap-4">
           <div
             className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-              isCurrentlyDown ? 'bg-[#E60A14]/25 text-[#FCA5A5]' : 'glass-cobalt text-emerald-300'
+              isCurrentlyDown ? 'bg-[#E61E2A]/25 text-[#FCA5A5]' : 'glass-cobalt text-emerald-300'
             }`}
           >
             <Wrench className="w-6 h-6" />
@@ -253,14 +253,14 @@ export function AdminMaintenanceTab({
               <span
                 className={`text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full ${
                   isCurrentlyDown
-                    ? 'bg-[#E60A14]/30 text-[#FCA5A5]'
+                    ? 'bg-[#E61E2A]/30 text-[#FCA5A5]'
                     : 'bg-emerald-500/20 text-emerald-300'
                 }`}
               >
                 {isCurrentlyDown ? 'Downtime Active' : 'Site Online'}
               </span>
               {startsMs > nowTick && (
-                <span className="text-[11px] font-mono text-[#FFF000] bg-[#FFF000]/10 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-mono text-[#FFD100] bg-[#FFD100]/10 px-2 py-0.5 rounded-full">
                   Scheduled Upcoming
                 </span>
               )}
@@ -296,7 +296,7 @@ export function AdminMaintenanceTab({
               type="button"
               disabled={saving}
               onClick={() => void handleQuickTrigger(true)}
-              className="px-4 py-2.5 rounded-xl bg-[#E60A14]/30 hover:bg-[#E60A14]/40 border border-[#E60A14]/50 text-xs font-bold text-white inline-flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-[#E61E2A]/30 hover:bg-[#E61E2A]/40 border border-[#E61E2A]/50 text-xs font-bold text-white inline-flex items-center gap-2 cursor-pointer"
             >
               <AlertOctagon className="w-4 h-4 text-[#FCA5A5]" />
               <span>Lock Site Now</span>
@@ -310,7 +310,7 @@ export function AdminMaintenanceTab({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl glass-control flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5 text-[#FFF000]" />
+              <Calendar className="w-5 h-5 text-[#FFD100]" />
             </div>
             <div>
               <h3 className="font-display text-lg font-bold text-white">
@@ -337,14 +337,14 @@ export function AdminMaintenanceTab({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <label className="block space-y-2">
             <span className="text-xs font-semibold text-[#CBD5E1] flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#FFF000]" />
+              <Clock className="w-3.5 h-3.5 text-[#FFD100]" />
               <span>Maintenance Start Date &amp; Time</span>
             </span>
             <input
               type="datetime-local"
               value={maintenanceStartsAt}
               onChange={(e) => setMaintenanceStartsAt(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white bg-[#0F1420]"
+              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white bg-[#11141C]"
             />
             <span className="text-[11px] text-[#94A3B8] block">
               Site locks automatically when this time is reached.
@@ -353,14 +353,14 @@ export function AdminMaintenanceTab({
 
           <label className="block space-y-2">
             <span className="text-xs font-semibold text-[#CBD5E1] flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#FFF000]" />
+              <Clock className="w-3.5 h-3.5 text-[#FFD100]" />
               <span>Maintenance End Date &amp; Time</span>
             </span>
             <input
               type="datetime-local"
               value={maintenanceEndsAt}
               onChange={(e) => setMaintenanceEndsAt(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white bg-[#0F1420]"
+              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white bg-[#11141C]"
             />
             <span className="text-[11px] text-[#94A3B8] block">
               Site unlocks automatically when this time is reached.
@@ -377,7 +377,7 @@ export function AdminMaintenanceTab({
               value={maintenanceTitle}
               onChange={(e) => setMaintenanceTitle(e.target.value)}
               placeholder="Scheduled Server Upgrade & Maintenance"
-              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
           </label>
 
@@ -391,7 +391,7 @@ export function AdminMaintenanceTab({
               value={maintenanceEta}
               onChange={(e) => setMaintenanceEta(e.target.value)}
               placeholder="e.g. Back online at 11:30 PM UTC"
-              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
           </label>
         </div>
@@ -404,20 +404,20 @@ export function AdminMaintenanceTab({
             value={maintenanceMessage}
             onChange={(e) => setMaintenanceMessage(e.target.value)}
             placeholder="Explain to visitors why streaming is temporarily paused..."
-            className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+            className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
           />
         </label>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/10">
           <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
-            <ShieldAlert className="w-4 h-4 text-[#FFF000] shrink-0" />
+            <ShieldAlert className="w-4 h-4 text-[#FFD100] shrink-0" />
             <span>Admins and <code className="font-mono text-white">#/admin</code> always maintain access.</span>
           </div>
 
           <button
             type="submit"
             disabled={saving}
-            className="px-6 py-3 rounded-xl glass-gold text-sm font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap shadow-lg shadow-[#FFF000]/10"
+            className="px-6 py-3 rounded-xl glass-gold text-sm font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap shadow-lg shadow-[#FFD100]/10"
           >
             <Save className="w-4 h-4" />
             <span>{saving ? 'Saving Schedule...' : 'Save Maintenance Schedule'}</span>
@@ -431,7 +431,7 @@ export function AdminMaintenanceTab({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-            <Mail className="w-5 h-5 text-[#FFF000]" aria-hidden="true" />
+            <Mail className="w-5 h-5 text-[#FFD100]" aria-hidden="true" />
           </div>
           <div>
             <h3 className="font-display text-lg font-bold text-white">
@@ -475,7 +475,7 @@ export function AdminMaintenanceTab({
       </div>
 
       {signupsError && (
-        <div className="rounded-xl bg-[#E60A14]/15 border border-[#E60A14]/40 px-4 py-2.5 text-xs text-[#FCA5A5]">
+        <div className="rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-4 py-2.5 text-xs text-[#FCA5A5]">
           {signupsError}
         </div>
       )}
@@ -513,7 +513,7 @@ export function AdminMaintenanceTab({
                     className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer disabled:opacity-50 ${
                       item.status === 'notified'
                         ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300'
-                        : 'bg-[#FFF000]/15 border border-[#FFF000]/40 text-[#FFF000]'
+                        : 'bg-[#FFD100]/15 border border-[#FFD100]/40 text-[#FFD100]'
                     }`}
                   >
                     {item.status === 'notified' ? 'Notified' : 'Mark Notified'}
@@ -525,7 +525,7 @@ export function AdminMaintenanceTab({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleDeleteSignup(item.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#E60A14]/35 border border-[#E60A14]/55 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A]/35 border border-[#E61E2A]/55 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
                       >
                         Confirm
                       </button>

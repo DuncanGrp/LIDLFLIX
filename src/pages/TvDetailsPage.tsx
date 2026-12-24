@@ -165,7 +165,7 @@ export function TvDetailsPage({
             onClick={onBack}
             className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#E2E8F0] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4 text-[#FFF000]" />
+            <ArrowLeft className="w-4 h-4 text-[#FFD100]" />
             <span>Back</span>
           </button>
 
@@ -197,7 +197,7 @@ export function TvDetailsPage({
                 <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#CBD5E1] tabular-nums">
                   <span>{year || 'TBA'}</span>
                   <span aria-hidden="true">·</span>
-                  <span className="text-[#FFF000] font-semibold">
+                  <span className="text-[#FFD100] font-semibold">
                     ★ {tv.vote_average > 0 ? tv.vote_average.toFixed(1) : 'NR'}
                   </span>
                   {ageRating && (
@@ -233,7 +233,7 @@ export function TvDetailsPage({
                       <button
                         type="button"
                         onClick={() => onBrowseGenre('tv', g.id)}
-                        className="hover:text-[#FFF000] underline-offset-4 hover:underline cursor-pointer"
+                        className="hover:text-[#FFD100] underline-offset-4 hover:underline cursor-pointer"
                       >
                         {g.name}
                       </button>
@@ -365,7 +365,7 @@ export function TvDetailsPage({
                         </div>
                       )}
                       <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <span className="w-10 h-10 rounded-full bg-[#FFF000] text-[#07090F] flex items-center justify-center">
+                        <span className="w-10 h-10 rounded-full bg-[#FFD100] text-[#090B10] flex items-center justify-center">
                           <Play className="w-4 h-4 fill-current" />
                         </span>
                       </div>
@@ -373,7 +373,7 @@ export function TvDetailsPage({
 
                     <div className="flex-1 min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#94A3B8] tabular-nums">
-                        <span className="text-[#FFF000] font-semibold">
+                        <span className="text-[#FFD100] font-semibold">
                           E{String(ep.episode_number).padStart(2, '0')}
                         </span>
                         {ep.runtime && (
@@ -396,7 +396,7 @@ export function TvDetailsPage({
                         )}
                       </div>
 
-                      <h3 className="font-display text-base sm:text-lg font-semibold text-white group-hover:text-[#FFF000] transition-colors">
+                      <h3 className="font-display text-base sm:text-lg font-semibold text-white group-hover:text-[#FFD100] transition-colors">
                         {ep.name}
                       </h3>
 
@@ -427,7 +427,7 @@ export function TvDetailsPage({
                     key={member.id}
                     type="button"
                     onClick={() => setSelectedActor(member)}
-                    className="w-32 shrink-0 glass-surface-interactive rounded-xl overflow-hidden text-left cursor-pointer group hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF000]"
+                    className="w-32 shrink-0 glass-surface-interactive rounded-xl overflow-hidden text-left cursor-pointer group hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFD100]"
                     aria-label={`View ${member.name}'s profile and best films and shows`}
                   >
                     <div className="aspect-[3/4] bg-black/30 overflow-hidden">
@@ -445,7 +445,7 @@ export function TvDetailsPage({
                       )}
                     </div>
                     <div className="p-2.5 space-y-0.5">
-                      <p className="text-xs font-semibold text-white group-hover:text-[#FFF000] transition-colors truncate">
+                      <p className="text-xs font-semibold text-white group-hover:text-[#FFD100] transition-colors truncate">
                         {member.name}
                       </p>
                       <p className="text-[11px] text-[#94A3B8] truncate">{member.character}</p>

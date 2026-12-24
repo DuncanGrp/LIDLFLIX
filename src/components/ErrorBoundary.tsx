@@ -23,29 +23,29 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Lidlflix ErrorBoundary caught an error:', error, errorInfo);
+    console.error('LIDLFLIX ErrorBoundary caught an error:', error, errorInfo);
   }
 
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#07090F] text-[#F8FAFC] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-[#0F1420] border border-white/10 rounded-2xl p-8 space-y-5">
-            <h1 className="text-2xl font-bold tracking-tight text-white">
+        <div className="min-h-screen bg-[#090B10] text-[#F8FAFC] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full bg-[#11141C] border border-[#FFFFFF]/10 rounded-2xl p-8 space-y-5">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-[#F8FAFC]">
               Something went wrong
             </h1>
-            <p className="text-sm text-[#94A3B8] leading-relaxed">
-              Lidlflix encountered an unexpected error while syncing your library. You can reload the app to recover.
+            <p className="text-sm text-[#9CA3AF] leading-relaxed">
+              LIDLFLIX encountered an unexpected error while syncing your library. You can reload the app to recover.
             </p>
-            <div className="p-3 rounded-lg bg-black/40 border border-white/10 text-xs font-mono text-red-300 break-words max-h-40 overflow-y-auto">
+            <div className="p-3 rounded-lg bg-black/40 border border-[#FFFFFF]/10 text-xs font-mono text-red-300 break-words max-h-40 overflow-y-auto">
               {this.state.message}
             </div>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-5 py-2.5 rounded-lg bg-[#FFF000] text-[#07090F] font-semibold text-sm hover:brightness-95 transition cursor-pointer"
+              className="px-5 py-2.5 rounded-xl glass-gold font-semibold text-sm cursor-pointer"
             >
-              Reload Lidlflix
+              Reload LIDLFLIX
             </button>
           </div>
         </div>

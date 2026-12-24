@@ -367,8 +367,8 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   if (!item || !safeStreamUrl) {
     return (
       <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
-        <div className="glass-elevated !border-[#E60A14]/45 rounded-3xl p-8 space-y-4">
-          <AlertTriangle className="w-10 h-10 text-[#E60A14] mx-auto" />
+        <div className="glass-elevated !border-[#E61E2A]/45 rounded-3xl p-8 space-y-4">
+          <AlertTriangle className="w-10 h-10 text-[#E61E2A] mx-auto" />
           <h1 className="font-display text-2xl font-bold text-white">Stream Unavailable</h1>
           <p className="text-sm text-[#CBD5E1]">
             This custom title could not be found or its stream link is unavailable.
@@ -396,14 +396,14 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
           onClick={onBack}
           className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-2 cursor-pointer transition-colors"
         >
-          <ArrowLeft className="w-4 h-4 text-[#FFF000]" />
+          <ArrowLeft className="w-4 h-4 text-[#FFD100]" />
           <span>Back to Browse</span>
         </button>
 
         <button
           type="button"
           onClick={() => setShowReportModal(true)}
-          className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#E60A14]/70 text-[#FCA5A5] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
         >
           <Flag className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Report Issue</span>
@@ -464,14 +464,14 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
 
             {videoError ? (
               <div className="absolute inset-0 z-20 bg-[#05070E]/88 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center gap-3">
-                <AlertTriangle className="w-10 h-10 text-[#E60A14]" />
+                <AlertTriangle className="w-10 h-10 text-[#E61E2A]" />
                 <p className="text-sm text-[#CBD5E1]">
                   Unable to load this video stream. Check the stream URL in the admin dashboard.
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowReportModal(true)}
-                  className="px-4 py-2 rounded-xl glass-control hover:!border-[#E60A14]/70 text-[#FCA5A5] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Flag className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Report Stream</span>
@@ -539,7 +539,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
 
       <section className="glass-surface rounded-2xl p-6 space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#94A3B8] tabular-nums">
-          <span className="inline-flex items-center gap-1 text-[#FFF000] font-semibold">
+          <span className="inline-flex items-center gap-1 text-[#FFD100] font-semibold">
             {item.mediaType === 'tv' ? (
               <Tv className="w-3.5 h-3.5" />
             ) : (

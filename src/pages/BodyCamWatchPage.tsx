@@ -780,9 +780,9 @@ export function BodyCamWatchPage({
         <button
           type="button"
           onClick={onBack}
-          className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFF000] text-xs font-semibold text-white inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+          className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFD100] text-xs font-semibold text-white inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
         >
-          <ArrowLeft className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+          <ArrowLeft className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
           <span>Back to Body Cams</span>
         </button>
 
@@ -804,12 +804,12 @@ export function BodyCamWatchPage({
               room
                 ? 'glass-cobalt text-white'
                 : showPartySetup
-                  ? 'glass-gold text-[#07090F] font-bold'
-                  : 'glass-control hover:!border-[#FFF000] text-white'
+                  ? 'glass-gold text-[#090B10] font-bold'
+                  : 'glass-control hover:!border-[#FFD100] text-white'
             }`}
           >
             {room && (
-              <span className="w-2 h-2 rounded-full bg-[#FFF000] animate-pulse shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-[#FFD100] animate-pulse shrink-0" />
             )}
             <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>
@@ -844,7 +844,7 @@ export function BodyCamWatchPage({
           <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]">
             {waitingForVideoMeta ? (
               <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-[#94A3B8]">
-                <div className="w-9 h-9 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+                <div className="w-9 h-9 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
                 <p className="text-xs font-medium">Loading footage…</p>
               </div>
             ) : needsWarning && video ? (
@@ -922,7 +922,7 @@ export function BodyCamWatchPage({
                 onComplete={handlePreRollComplete}
               />
             ) : embedError ? (
-              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center gap-4 bg-[#07090F]">
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center gap-4 bg-[#090B10]">
                 <ShieldAlert className="w-9 h-9 text-[#FCA5A5]" aria-hidden="true" />
                 <div className="space-y-1 max-w-md">
                   <p className="font-display text-lg font-bold text-white">Playback Unavailable Here</p>
@@ -991,7 +991,7 @@ export function BodyCamWatchPage({
                 }}
                 className="absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-3.5 cursor-pointer select-none"
               >
-                <div className="w-16 h-16 rounded-full glass-gold flex items-center justify-center text-[#07090F] shadow-[0_0_30px_rgba(255,240,0,0.5)] transition-transform hover:scale-105 active:scale-95">
+                <div className="w-16 h-16 rounded-full glass-gold flex items-center justify-center text-[#090B10] shadow-[0_0_30px_rgba(242,184,102,0.5)] transition-transform hover:scale-105 active:scale-95">
                   <Play className="w-8 h-8 fill-current translate-x-0.5" />
                 </div>
                 <div className="space-y-1">
@@ -1020,7 +1020,7 @@ export function BodyCamWatchPage({
                 } p-3 flex flex-wrap items-center justify-between gap-3 will-change-transform`}
               >
                 <div className="min-w-0 flex items-center gap-2.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#FFF000] shrink-0 animate-pulse" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#FFD100] shrink-0 animate-pulse" />
                   <div className="min-w-0">
                     <p className="font-mono text-xs font-bold text-white tracking-wider truncate">
                       ROOM {room.code}
@@ -1071,7 +1071,7 @@ export function BodyCamWatchPage({
               <>
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#94A3B8] tabular-nums">
-                    <span className="text-[#FFF000] font-semibold">
+                    <span className="text-[#FFD100] font-semibold">
                       {video.channelName}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -1120,7 +1120,7 @@ export function BodyCamWatchPage({
                       <button
                         type="button"
                         onClick={() => setDescExpanded((prev) => !prev)}
-                        className="text-xs font-semibold text-[#FFF000] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-semibold text-[#FFD100] hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         {descExpanded ? (
                           <>
@@ -1144,7 +1144,7 @@ export function BodyCamWatchPage({
                     href={watchExternalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[#FFF000] hover:underline font-medium"
+                    className="text-[#FFD100] hover:underline font-medium"
                   >
                     Watch directly on YouTube
                   </a>
@@ -1292,17 +1292,17 @@ export function BodyCamWatchPage({
                       className={`w-full py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
                         isQueued
                           ? 'glass-control text-[#94A3B8] opacity-70 cursor-default'
-                          : 'glass-control hover:!border-[#FFF000] text-white cursor-pointer'
+                          : 'glass-control hover:!border-[#FFD100] text-white cursor-pointer'
                       }`}
                     >
                       {isQueued ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                          <Check className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                           <span>In Up Next</span>
                         </>
                       ) : (
                         <>
-                          <Plus className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                          <Plus className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                           <span>Add to Up Next</span>
                         </>
                       )}

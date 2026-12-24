@@ -20,7 +20,7 @@ function getCategoryLabel(category: DirectMessageCategory): string {
 
 function getCategoryToneClass(category: DirectMessageCategory): string {
   if (category === 'stream_fixed') return 'text-emerald-300';
-  if (category === 'request_added') return 'text-[#FFF000]';
+  if (category === 'request_added') return 'text-[#FFD100]';
   return 'text-[#60A5FA]';
 }
 
@@ -73,7 +73,7 @@ export function AdminMessagesTab({
         <button
           type="button"
           onClick={onOpenComposer}
-          className="px-4 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#07090F] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
+          className="px-4 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           <span>New Direct Message</span>
@@ -124,7 +124,7 @@ export function AdminMessagesTab({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search sent messages..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-xs text-white placeholder:text-[#64748B]"
+            className="w-full pl-9 pr-3 py-2 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-xs text-white placeholder:text-[#64748B]"
           />
         </div>
       </div>
@@ -137,7 +137,7 @@ export function AdminMessagesTab({
         </div>
       ) : filtered.length === 0 ? (
         <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
-          <MessageSquare className="w-7 h-7 text-[#FFF000] mx-auto" aria-hidden="true" />
+          <MessageSquare className="w-7 h-7 text-[#FFD100] mx-auto" aria-hidden="true" />
           <p className="font-display text-lg font-semibold text-white">
             {sentMessages.length === 0
               ? 'No direct messages sent yet'
@@ -172,7 +172,7 @@ export function AdminMessagesTab({
                     </span>
                     <span className="text-[#CBD5E1]">
                       To <span className="font-semibold text-white">{msg.recipientDisplayName}</span>{' '}
-                      <span className="font-mono text-[#FFF000]">@{msg.recipientUsername}</span>
+                      <span className="font-mono text-[#FFD100]">@{msg.recipientUsername}</span>
                     </span>
                     {msg.relatedTitle && (
                       <>
@@ -202,7 +202,7 @@ export function AdminMessagesTab({
                         type="button"
                         disabled={isDeleting}
                         onClick={() => void handleDelete(msg)}
-                        className="px-3 py-1.5 rounded-lg bg-[#E60A14] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         {isDeleting ? 'Deleting...' : 'Confirm Delete'}
                       </button>
@@ -218,7 +218,7 @@ export function AdminMessagesTab({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(msg.id)}
-                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Delete</span>

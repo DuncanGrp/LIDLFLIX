@@ -222,7 +222,7 @@ export function PreRollIntroPlayer({
       {/* Loading shimmer before first frame */}
       {!started && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/80 pointer-events-none">
-          <div className="w-9 h-9 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+          <div className="w-9 h-9 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
         </div>
       )}
 
@@ -231,12 +231,12 @@ export function PreRollIntroPlayer({
         <button
           type="button"
           onClick={toggleMute}
-          className="px-3 py-2 rounded-xl glass-player-hud text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#FFF000]/70 transition-colors cursor-pointer"
+          className="px-3 py-2 rounded-xl glass-player-hud text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#FFD100]/70 transition-colors cursor-pointer"
           aria-label={muted ? 'Unmute intro video' : 'Mute intro video'}
         >
           {muted ? (
             <>
-              <VolumeX className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+              <VolumeX className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
               <span>Unmute</span>
             </>
           ) : (
@@ -266,7 +266,7 @@ export function PreRollIntroPlayer({
         <button
           type="button"
           onClick={handleToggleFullscreen}
-          className="p-2 rounded-xl glass-player-hud text-white hover:border-[#FFF000]/70 hover:text-[#FFF000] transition-colors cursor-pointer"
+          className="p-2 rounded-xl glass-player-hud text-white hover:border-[#FFD100]/70 hover:text-[#FFD100] transition-colors cursor-pointer"
           aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
           title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}
         >
@@ -281,7 +281,7 @@ export function PreRollIntroPlayer({
       {/* Slim bottom progress line */}
       <div className="absolute inset-x-0 bottom-0 h-1 bg-white/15 pointer-events-none">
         <div
-          className="h-full bg-[#FFF000] transition-[width] duration-150 ease-linear"
+          className="h-full bg-[#FFD100] transition-[width] duration-150 ease-linear"
           style={{ width: `${progressPct}%` }}
         />
       </div>

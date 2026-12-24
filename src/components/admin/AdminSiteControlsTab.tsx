@@ -152,10 +152,10 @@ export function AdminSiteControlsTab({
 
   const previewToneClasses =
     announcementTone === 'alert'
-      ? 'border-[#E60A14]/45 bg-[#E60A14]/15'
+      ? 'border-[#E61E2A]/45 bg-[#E61E2A]/15'
       : announcementTone === 'gold'
-        ? 'border-[#FFF000]/45 bg-[#FFF000]/10'
-        : 'border-[#60A5FA]/40 bg-[#0050AA]/25';
+        ? 'border-[#FFD100]/45 bg-[#FFD100]/10'
+        : 'border-[#60A5FA]/40 bg-[#2563EB]/25';
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-8">
@@ -164,7 +164,7 @@ export function AdminSiteControlsTab({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-              <Megaphone className="w-5 h-5 text-[#FFF000]" aria-hidden="true" />
+              <Megaphone className="w-5 h-5 text-[#FFD100]" aria-hidden="true" />
             </div>
             <div>
               <h2 className="font-display text-xl font-bold text-white">
@@ -181,7 +181,7 @@ export function AdminSiteControlsTab({
               type="checkbox"
               checked={announcementEnabled}
               onChange={(e) => setAnnouncementEnabled(e.target.checked)}
-              className="w-4 h-4 accent-[#FFF000] cursor-pointer"
+              className="w-4 h-4 accent-[#FFD100] cursor-pointer"
             />
             <span className="text-xs font-bold text-white">
               {announcementEnabled ? 'Announcement Active' : 'Announcement Off'}
@@ -198,7 +198,7 @@ export function AdminSiteControlsTab({
               value={announcementTitle}
               onChange={(e) => setAnnouncementTitle(e.target.value)}
               placeholder="e.g. New Server Upgrade Live"
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
           </label>
 
@@ -207,15 +207,15 @@ export function AdminSiteControlsTab({
             <select
               value={announcementTone}
               onChange={(e) => setAnnouncementTone(e.target.value as AnnouncementTone)}
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#11141C] text-sm text-white"
             >
-              <option value="info" className="bg-[#0F1420] text-white">
+              <option value="info" className="bg-[#11141C] text-white">
                 Info (Cobalt Glass)
               </option>
-              <option value="gold" className="bg-[#0F1420] text-white">
+              <option value="gold" className="bg-[#11141C] text-white">
                 Spotlight (Lidl Gold)
               </option>
-              <option value="alert" className="bg-[#0F1420] text-white">
+              <option value="alert" className="bg-[#11141C] text-white">
                 Urgent Alert (Crimson)
               </option>
             </select>
@@ -230,7 +230,7 @@ export function AdminSiteControlsTab({
             value={announcementMessage}
             onChange={(e) => setAnnouncementMessage(e.target.value)}
             placeholder="Write the message shown to every visitor..."
-            className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+            className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
           />
         </label>
 
@@ -245,7 +245,7 @@ export function AdminSiteControlsTab({
               value={announcementCtaLabel}
               onChange={(e) => setAnnouncementCtaLabel(e.target.value)}
               placeholder="e.g. Browse Movies"
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
           </label>
 
@@ -259,7 +259,7 @@ export function AdminSiteControlsTab({
               value={announcementCtaUrl}
               onChange={(e) => setAnnouncementCtaUrl(e.target.value)}
               placeholder="#/movies or https://..."
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
           </label>
         </div>
@@ -284,7 +284,7 @@ export function AdminSiteControlsTab({
               className={`rounded-2xl border backdrop-blur-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${previewToneClasses}`}
             >
               <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                <Sparkles className="w-4 h-4 text-[#FFF000] shrink-0" />
+                <Sparkles className="w-4 h-4 text-[#FFD100] shrink-0" />
                 <p className="text-xs sm:text-sm text-white">
                   {announcementTitle.trim() && (
                     <span className="font-display font-bold mr-2">
@@ -314,7 +314,7 @@ export function AdminSiteControlsTab({
               }`}
             >
               <Snowflake
-                className={`w-5 h-5 ${holidayThemeEnabled ? 'text-[#FFF000]' : 'text-[#94A3B8]'}`}
+                className={`w-5 h-5 ${holidayThemeEnabled ? 'text-[#FFD100]' : 'text-[#94A3B8]'}`}
                 aria-hidden="true"
               />
             </div>
@@ -331,7 +331,7 @@ export function AdminSiteControlsTab({
           <label
             className={`inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2 rounded-xl border shrink-0 ${
               holidayThemeEnabled
-                ? 'bg-[#0050AA]/25 border-[#FFF000]/45 text-white'
+                ? 'bg-[#2563EB]/25 border-[#FFD100]/45 text-white'
                 : 'glass-control text-[#CBD5E1]'
             }`}
           >
@@ -339,7 +339,7 @@ export function AdminSiteControlsTab({
               type="checkbox"
               checked={holidayThemeEnabled}
               onChange={(e) => setHolidayThemeEnabled(e.target.checked)}
-              className="w-4 h-4 accent-[#FFF000] cursor-pointer"
+              className="w-4 h-4 accent-[#FFD100] cursor-pointer"
             />
             <span className="text-xs font-bold">
               {holidayThemeEnabled ? 'Holiday Theme ON' : 'Holiday Theme OFF'}
@@ -358,7 +358,7 @@ export function AdminSiteControlsTab({
               }`}
             >
               <Film
-                className={`w-5 h-5 ${introEnabled ? 'text-[#FFF000]' : 'text-[#94A3B8]'}`}
+                className={`w-5 h-5 ${introEnabled ? 'text-[#FFD100]' : 'text-[#94A3B8]'}`}
                 aria-hidden="true"
               />
             </div>
@@ -375,7 +375,7 @@ export function AdminSiteControlsTab({
           <label
             className={`inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2 rounded-xl border shrink-0 ${
               introEnabled
-                ? 'bg-[#0050AA]/25 border-[#FFF000]/45 text-white'
+                ? 'bg-[#2563EB]/25 border-[#FFD100]/45 text-white'
                 : 'glass-control text-[#CBD5E1]'
             }`}
           >
@@ -386,7 +386,7 @@ export function AdminSiteControlsTab({
                 setIntroEnabled(e.target.checked);
                 if (introUrlError) setIntroUrlError('');
               }}
-              className="w-4 h-4 accent-[#FFF000] cursor-pointer"
+              className="w-4 h-4 accent-[#FFD100] cursor-pointer"
             />
             <span className="text-xs font-bold">
               {introEnabled ? 'Intro Video ON' : 'Intro Video OFF'}
@@ -408,9 +408,9 @@ export function AdminSiteControlsTab({
                     setIntroEnabled(true);
                     if (introUrlError) setIntroUrlError('');
                   }}
-                  className="text-[11px] font-semibold text-[#FFF000] hover:underline cursor-pointer"
+                  className="text-[11px] font-semibold text-[#FFD100] hover:underline cursor-pointer"
                 >
-                  Use Lidlflix Intro
+                  Use LIDLFLIX Intro
                 </button>
               )}
             </div>
@@ -424,7 +424,7 @@ export function AdminSiteControlsTab({
                 if (introUrlError) setIntroUrlError('');
               }}
               placeholder={DEFAULT_INTRO_VIDEO_URL}
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
           </div>
 
@@ -438,7 +438,7 @@ export function AdminSiteControlsTab({
               max={60}
               value={introSkipAfterSeconds}
               onChange={(e) => setIntroSkipAfterSeconds(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white tabular-nums"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white tabular-nums"
             />
           </label>
         </div>
@@ -448,7 +448,7 @@ export function AdminSiteControlsTab({
         )}
 
         <p className="text-[11px] text-[#94A3B8]">
-          Supports your built-in Lidlflix intro MP4 or any direct <span className="text-white font-mono">https://</span> MP4 link. Set Skip After to <span className="text-white font-mono">0</span> for instant skipping. If the browser blocks sound autoplay, viewers see a muted intro with an Unmute button. Broken links auto-skip so playback is never blocked.
+          Supports your built-in LIDLFLIX intro MP4 or any direct <span className="text-white font-mono">https://</span> MP4 link. Set Skip After to <span className="text-white font-mono">0</span> for instant skipping. If the browser blocks sound autoplay, viewers see a muted intro with an Unmute button. Broken links auto-skip so playback is never blocked.
         </p>
 
         {isValidIntroVideoUrl(introVideoUrl) && (
@@ -477,11 +477,11 @@ export function AdminSiteControlsTab({
           <div className="flex items-start gap-3">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                maintenanceMode ? 'bg-[#E60A14]/25 border border-[#E60A14]/50' : 'glass-control'
+                maintenanceMode ? 'bg-[#E61E2A]/25 border border-[#E61E2A]/50' : 'glass-control'
               }`}
             >
               <Wrench
-                className={`w-5 h-5 ${maintenanceMode ? 'text-[#FCA5A5]' : 'text-[#FFF000]'}`}
+                className={`w-5 h-5 ${maintenanceMode ? 'text-[#FCA5A5]' : 'text-[#FFD100]'}`}
                 aria-hidden="true"
               />
             </div>
@@ -499,7 +499,7 @@ export function AdminSiteControlsTab({
           <label
             className={`inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2 rounded-xl border ${
               maintenanceMode
-                ? 'bg-[#E60A14]/20 border-[#E60A14]/55 text-white'
+                ? 'bg-[#E61E2A]/20 border-[#E61E2A]/55 text-white'
                 : 'glass-control text-[#CBD5E1]'
             }`}
           >
@@ -507,7 +507,7 @@ export function AdminSiteControlsTab({
               type="checkbox"
               checked={maintenanceMode}
               onChange={(e) => setMaintenanceMode(e.target.checked)}
-              className="w-4 h-4 accent-[#E60A14] cursor-pointer"
+              className="w-4 h-4 accent-[#E61E2A] cursor-pointer"
             />
             <span className="text-xs font-bold">
               {maintenanceMode ? 'Maintenance Mode ON' : 'Site Online'}
@@ -516,7 +516,7 @@ export function AdminSiteControlsTab({
         </div>
 
         {maintenanceMode && (
-          <div className="rounded-xl bg-[#E60A14]/15 border border-[#E60A14]/40 px-4 py-3 flex items-center gap-2.5 text-xs text-[#FCA5A5]">
+          <div className="rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-4 py-3 flex items-center gap-2.5 text-xs text-[#FCA5A5]">
             <AlertOctagon className="w-4 h-4 shrink-0" />
             <span>
               Non-admin visitors will immediately see the maintenance screen below once you click Save Site Settings.
@@ -533,7 +533,7 @@ export function AdminSiteControlsTab({
               value={maintenanceTitle}
               onChange={(e) => setMaintenanceTitle(e.target.value)}
               placeholder="Scheduled Maintenance"
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
           </label>
 
@@ -547,7 +547,7 @@ export function AdminSiteControlsTab({
               value={maintenanceEta}
               onChange={(e) => setMaintenanceEta(e.target.value)}
               placeholder="e.g. Back online at 9:00 PM UTC"
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
           </label>
         </div>
@@ -561,7 +561,7 @@ export function AdminSiteControlsTab({
               type="datetime-local"
               value={maintenanceStartsAt}
               onChange={(e) => setMaintenanceStartsAt(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white bg-[#0F1420]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white bg-[#11141C]"
             />
           </label>
 
@@ -573,7 +573,7 @@ export function AdminSiteControlsTab({
               type="datetime-local"
               value={maintenanceEndsAt}
               onChange={(e) => setMaintenanceEndsAt(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white bg-[#0F1420]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white bg-[#11141C]"
             />
           </label>
         </div>
@@ -586,13 +586,13 @@ export function AdminSiteControlsTab({
             value={maintenanceMessage}
             onChange={(e) => setMaintenanceMessage(e.target.value)}
             placeholder="Explain why the site is temporarily down..."
-            className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+            className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
           />
         </label>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-white/10">
           <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
-            <ShieldAlert className="w-4 h-4 text-[#FFF000] shrink-0" />
+            <ShieldAlert className="w-4 h-4 text-[#FFD100] shrink-0" />
             <span>Changes sync instantaneously to all connected browsers.</span>
           </div>
 

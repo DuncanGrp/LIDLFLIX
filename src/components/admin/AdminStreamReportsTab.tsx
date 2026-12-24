@@ -113,7 +113,7 @@ export function AdminStreamReportsTab({
         </div>
       ) : filtered.length === 0 ? (
         <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
-          <AlertTriangle className="w-7 h-7 text-[#FFF000] mx-auto" aria-hidden="true" />
+          <AlertTriangle className="w-7 h-7 text-[#FFD100] mx-auto" aria-hidden="true" />
           <p className="font-display text-lg font-semibold text-white">
             {reports.length === 0
               ? 'No failed stream reports yet'
@@ -139,7 +139,7 @@ export function AdminStreamReportsTab({
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span
                       className={`font-mono font-semibold uppercase ${
-                        isResolved ? 'text-emerald-300' : 'text-[#FFF000]'
+                        isResolved ? 'text-emerald-300' : 'text-[#FFD100]'
                       }`}
                     >
                       {isResolved ? 'Resolved' : 'Open'}
@@ -224,8 +224,8 @@ export function AdminStreamReportsTab({
                               }}
                               className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 ${
                                 isEpBackupOn
-                                  ? 'glass-gold text-[#07090F]'
-                                  : 'glass-control text-white hover:border-[#FFF000]'
+                                  ? 'glass-gold text-[#090B10]'
+                                  : 'glass-control text-white hover:border-[#FFD100]'
                               }`}
                             >
                               <Server className="w-3.5 h-3.5" aria-hidden="true" />
@@ -253,8 +253,8 @@ export function AdminStreamReportsTab({
                               }}
                               className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 ${
                                 isSeasonOn
-                                  ? 'glass-gold text-[#07090F]'
-                                  : 'glass-control text-white hover:border-[#FFF000]'
+                                  ? 'glass-gold text-[#090B10]'
+                                  : 'glass-control text-white hover:border-[#FFD100]'
                               }`}
                             >
                               <Server className="w-3.5 h-3.5" aria-hidden="true" />
@@ -298,9 +298,9 @@ export function AdminStreamReportsTab({
                     <button
                       type="button"
                       onClick={() => onMessageReporter(report)}
-                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFF000] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFD100] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <MessageSquare className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                      <MessageSquare className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                       <span>DM Reporter</span>
                     </button>
                   )}
@@ -334,7 +334,7 @@ export function AdminStreamReportsTab({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleDelete(report.id)}
-                        className="px-3 py-1.5 rounded-lg bg-[#E60A14] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         Confirm Delete
                       </button>
@@ -350,7 +350,7 @@ export function AdminStreamReportsTab({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(report.id)}
-                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Delete</span>

@@ -141,7 +141,7 @@ export function MovieDetailsPage({
             onClick={onBack}
             className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#E2E8F0] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4 text-[#FFF000]" />
+            <ArrowLeft className="w-4 h-4 text-[#FFD100]" />
             <span>Back</span>
           </button>
 
@@ -175,7 +175,7 @@ export function MovieDetailsPage({
                 <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#CBD5E1] tabular-nums">
                   <span>{year || 'TBA'}</span>
                   <span aria-hidden="true">·</span>
-                  <span className="text-[#FFF000] font-semibold">
+                  <span className="text-[#FFD100] font-semibold">
                     ★ {movie.vote_average > 0 ? movie.vote_average.toFixed(1) : 'NR'}
                   </span>
                   {ageRating && (
@@ -216,7 +216,7 @@ export function MovieDetailsPage({
                       <button
                         type="button"
                         onClick={() => onBrowseGenre('movie', g.id)}
-                        className="hover:text-[#FFF000] underline-offset-4 hover:underline cursor-pointer"
+                        className="hover:text-[#FFD100] underline-offset-4 hover:underline cursor-pointer"
                       >
                         {g.name}
                       </button>
@@ -288,7 +288,7 @@ export function MovieDetailsPage({
                     onClick={() => setTrailerOpen(true)}
                     className="px-5 py-3 rounded-xl glass-control text-white text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
                   >
-                    <Film className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                    <Film className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
                     <span>Watch Trailer</span>
                   </button>
                 )}
@@ -318,7 +318,7 @@ export function MovieDetailsPage({
                     key={member.id}
                     type="button"
                     onClick={() => setSelectedActor(member)}
-                    className="w-32 shrink-0 glass-surface-interactive rounded-xl overflow-hidden text-left cursor-pointer group hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF000]"
+                    className="w-32 shrink-0 glass-surface-interactive rounded-xl overflow-hidden text-left cursor-pointer group hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFD100]"
                     aria-label={`View ${member.name}'s profile and best films and shows`}
                   >
                     <div className="aspect-[3/4] bg-black/30 overflow-hidden">
@@ -336,7 +336,7 @@ export function MovieDetailsPage({
                       )}
                     </div>
                     <div className="p-2.5 space-y-0.5">
-                      <p className="text-xs font-semibold text-white group-hover:text-[#FFF000] transition-colors truncate">
+                      <p className="text-xs font-semibold text-white group-hover:text-[#FFD100] transition-colors truncate">
                         {member.name}
                       </p>
                       <p className="text-[11px] text-[#94A3B8] truncate">{member.character}</p>

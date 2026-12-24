@@ -263,7 +263,7 @@ export function LidlflixPlayerControls({
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="px-2 py-0.5 rounded-lg glass-cobalt !border-[#FFF000]/75 text-[10px] font-display font-black tracking-wider text-[#FFF000] shrink-0">
+          <span className="px-2 py-0.5 rounded-lg glass-cobalt !border-[#FFD100]/65 text-[10px] font-display font-extrabold tracking-[0.14em] text-[#FFDC2E] shrink-0">
             LIDLFLIX
           </span>
           <div className="min-w-0">
@@ -278,7 +278,7 @@ export function LidlflixPlayerControls({
 
         <div className="flex items-center gap-2 shrink-0">
           {controlsLocked && (
-            <span className="px-2.5 py-1 rounded-xl glass-control text-[11px] font-semibold text-[#FFF000] shrink-0">
+            <span className="px-2.5 py-1 rounded-xl glass-control text-[11px] font-semibold text-[#FFD100] shrink-0">
               Host controls playback
             </span>
           )}
@@ -290,7 +290,7 @@ export function LidlflixPlayerControls({
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
             aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           >
-            {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5 text-[#FFF000]" />}
+            {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5 text-[#FFD100]" />}
           </button>
         </div>
       </div>
@@ -306,7 +306,7 @@ export function LidlflixPlayerControls({
               if (!controlsLocked) onTogglePlayPause();
             }}
             aria-label="Play video"
-            className="pointer-events-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full glass-gold active:scale-95 flex items-center justify-center shadow-[0_0_44px_rgba(255,240,0,0.45)] transition-transform cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="pointer-events-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full glass-gold active:scale-95 flex items-center justify-center shadow-[0_0_44px_rgba(242,184,102,0.45)] transition-transform cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Play className="w-7 h-7 sm:w-9 sm:h-9 fill-current ml-1" />
           </button>
@@ -318,19 +318,19 @@ export function LidlflixPlayerControls({
         <div
           onClick={(e) => e.stopPropagation()}
           onDoubleClick={(e) => e.stopPropagation()}
-          className="absolute right-4 sm:right-6 bottom-24 sm:bottom-28 z-20 inline-flex items-center rounded-2xl overflow-hidden glass-elevated !border-[#FFF000]/80"
+          className="absolute right-4 sm:right-6 bottom-24 sm:bottom-28 z-20 inline-flex items-center rounded-2xl overflow-hidden glass-elevated !border-[#FFD100]/80"
         >
           <button
             type="button"
             onClick={onSkipSegment}
-            className="px-4 py-2.5 text-xs sm:text-sm font-display font-bold text-white hover:bg-[#0050AA] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+            className="px-4 py-2.5 text-xs sm:text-sm font-display font-bold text-white hover:bg-[#2563EB] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
             title={
               activeSkipSegment.isApproximate
                 ? 'Jump forward 85 seconds past opening credits'
                 : `Jump to ${formatPlayerClock(activeSkipSegment.endSeconds)}`
             }
           >
-            <SkipForward className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
+            <SkipForward className="w-4 h-4 text-[#FFD100] shrink-0" aria-hidden="true" />
             <span>{activeSkipSegment.label}</span>
           </button>
           {onDismissSkipSegment && (
@@ -363,7 +363,7 @@ export function LidlflixPlayerControls({
           <div className="absolute right-0 bottom-full mb-2.5 w-64 max-h-72 overflow-y-auto rounded-2xl glass-elevated p-3 space-y-2 z-20 cursor-default">
             <div className="flex items-center justify-between border-b border-white/10 pb-2">
               <span className="text-xs font-display font-bold text-white flex items-center gap-1.5">
-                <Captions className="w-3.5 h-3.5 text-[#FFF000]" />
+                <Captions className="w-3.5 h-3.5 text-[#FFD100]" />
                 Subtitles
               </span>
               {onToggleStreamMenu && (
@@ -373,7 +373,7 @@ export function LidlflixPlayerControls({
                     setActiveMenu(null);
                     onToggleStreamMenu();
                   }}
-                  className="text-[11px] font-semibold text-[#FFF000] hover:underline cursor-pointer"
+                  className="text-[11px] font-semibold text-[#FFD100] hover:underline cursor-pointer"
                 >
                   Stream Menu
                 </button>
@@ -399,7 +399,7 @@ export function LidlflixPlayerControls({
                       }`}
                     >
                       <span className="truncate">{opt.label}</span>
-                      {selected && <Check className="w-3.5 h-3.5 text-[#FFF000] shrink-0" />}
+                      {selected && <Check className="w-3.5 h-3.5 text-[#FFD100] shrink-0" />}
                     </button>
                   );
                 })}
@@ -425,9 +425,9 @@ export function LidlflixPlayerControls({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full px-2.5 py-2 rounded-xl glass-control hover:!border-[#FFF000]/80 text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full px-2.5 py-2 rounded-xl glass-control hover:!border-[#FFD100]/80 text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Upload className="w-3.5 h-3.5 text-[#FFF000]" />
+                  <Upload className="w-3.5 h-3.5 text-[#FFD100]" />
                   <span>Load .VTT / .SRT File</span>
                 </button>
               </div>
@@ -440,7 +440,7 @@ export function LidlflixPlayerControls({
           <div className="absolute right-0 bottom-full mb-2.5 w-72 max-h-80 overflow-y-auto rounded-2xl glass-elevated p-3 space-y-3 z-20 cursor-default">
             <div className="flex items-center justify-between border-b border-white/10 pb-2">
               <span className="text-xs font-display font-bold text-white flex items-center gap-1.5">
-                <AudioLines className="w-3.5 h-3.5 text-[#FFF000]" />
+                <AudioLines className="w-3.5 h-3.5 text-[#FFD100]" />
                 Audio &amp; Playback
               </span>
               {onToggleStreamMenu && (
@@ -450,7 +450,7 @@ export function LidlflixPlayerControls({
                     setActiveMenu(null);
                     onToggleStreamMenu();
                   }}
-                  className="text-[11px] font-semibold text-[#FFF000] hover:underline cursor-pointer"
+                  className="text-[11px] font-semibold text-[#FFD100] hover:underline cursor-pointer"
                 >
                   Stream Menu
                 </button>
@@ -475,7 +475,7 @@ export function LidlflixPlayerControls({
                   {muted || volume === 0 ? (
                     <VolumeX className="w-3.5 h-3.5 text-[#94A3B8]" />
                   ) : (
-                    <Volume2 className="w-3.5 h-3.5 text-[#FFF000]" />
+                    <Volume2 className="w-3.5 h-3.5 text-[#FFD100]" />
                   )}
                 </button>
                 <input
@@ -486,7 +486,7 @@ export function LidlflixPlayerControls({
                   value={muted ? 0 : volume}
                   onChange={(e) => onVolumeChange(Number(e.target.value))}
                   aria-label="Audio volume"
-                  className="w-full accent-[#FFF000] cursor-pointer"
+                  className="w-full accent-[#FFD100] cursor-pointer"
                 />
               </div>
             </div>
@@ -512,7 +512,7 @@ export function LidlflixPlayerControls({
                       }`}
                     >
                       <span className="truncate">{opt.label}</span>
-                      {selected && <Check className="w-3.5 h-3.5 text-[#FFF000] shrink-0" />}
+                      {selected && <Check className="w-3.5 h-3.5 text-[#FFD100] shrink-0" />}
                     </button>
                   );
                 })}
@@ -561,7 +561,7 @@ export function LidlflixPlayerControls({
                     checked={autoSkipIntro}
                     disabled={controlsLocked}
                     onChange={(e) => onToggleAutoSkipIntro(e.target.checked)}
-                    className="accent-[#FFF000] rounded"
+                    className="accent-[#FFD100] rounded"
                   />
                 </label>
               </div>
@@ -577,7 +577,7 @@ export function LidlflixPlayerControls({
                   introMarker.endSeconds <= maxDuration && (
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-[#0050AA] ring-1 ring-[#FFF000]/70"
+                      className="pointer-events-none absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-[#2563EB] ring-1 ring-[#FFD100]/70"
                       style={{
                         left: `${Math.max(0, Math.min(100, (introMarker.startSeconds / maxDuration) * 100))}%`,
                         width: `${Math.max(
@@ -599,7 +599,7 @@ export function LidlflixPlayerControls({
                   value={clampedTime}
                   onChange={(e) => onSeekTo(Number(e.target.value))}
                   aria-label="Seek timeline"
-                  className="relative z-10 w-full h-1.5 accent-[#FFF000] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="relative z-10 w-full h-1.5 accent-[#FFD100] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 />
               </div>
             )}
@@ -630,7 +630,7 @@ export function LidlflixPlayerControls({
                       onClick={() => onSeekTo(Math.max(0, currentTime - 10))}
                       title="Rewind 10 seconds"
                       aria-label="Rewind 10 seconds"
-                      className="hidden sm:inline-flex h-9 px-2.5 rounded-xl glass-control hover:!border-[#FFF000]/80 text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
+                      className="hidden sm:inline-flex h-9 px-2.5 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>10s</span>
@@ -642,7 +642,7 @@ export function LidlflixPlayerControls({
                       onClick={() => onSeekTo(Math.min(maxDuration, currentTime + 10))}
                       title="Forward 10 seconds"
                       aria-label="Forward 10 seconds"
-                      className="hidden sm:inline-flex h-9 px-2.5 rounded-xl glass-control hover:!border-[#FFF000]/80 text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
+                      className="hidden sm:inline-flex h-9 px-2.5 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
                     >
                       <RotateCw className="w-3.5 h-3.5" />
                       <span>10s</span>
@@ -655,12 +655,12 @@ export function LidlflixPlayerControls({
                     type="button"
                     onClick={onToggleMute}
                     aria-label={muted ? 'Unmute' : 'Mute'}
-                    className="w-9 h-9 rounded-xl glass-control hover:!border-[#FFF000]/80 text-white flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-9 h-9 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white flex items-center justify-center cursor-pointer transition-colors"
                   >
                     {muted || volume === 0 ? (
                       <VolumeX className="w-4 h-4 text-[#94A3B8]" />
                     ) : (
-                      <Volume2 className="w-4 h-4 text-[#FFF000]" />
+                      <Volume2 className="w-4 h-4 text-[#FFD100]" />
                     )}
                   </button>
 
@@ -672,7 +672,7 @@ export function LidlflixPlayerControls({
                     value={muted ? 0 : volume}
                     onChange={(e) => onVolumeChange(Number(e.target.value))}
                     aria-label="Volume"
-                    className="hidden sm:block w-20 accent-[#FFF000] cursor-pointer"
+                    className="hidden sm:block w-20 accent-[#FFD100] cursor-pointer"
                   />
                 </div>
 
@@ -694,7 +694,7 @@ export function LidlflixPlayerControls({
                           checked={autoNext}
                           disabled={controlsLocked}
                           onChange={(e) => onToggleAutoNext(e.target.checked)}
-                          className="accent-[#FFF000] rounded"
+                          className="accent-[#FFD100] rounded"
                         />
                         <span>Auto-Next</span>
                       </label>
@@ -735,11 +735,11 @@ export function LidlflixPlayerControls({
                     aria-expanded={activeMenu === 'subtitles'}
                     className={`h-9 px-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                       activeMenu === 'subtitles' || subtitlesActive
-                        ? 'glass-cobalt !border-[#FFF000]/80 text-white'
-                        : 'glass-control hover:!border-[#FFF000]/80 text-white'
+                        ? 'glass-cobalt !border-[#FFD100]/80 text-white'
+                        : 'glass-control hover:!border-[#FFD100]/80 text-white'
                     }`}
                   >
-                    <Captions className={`w-4 h-4 ${subtitlesActive ? 'text-[#FFF000]' : ''}`} />
+                    <Captions className={`w-4 h-4 ${subtitlesActive ? 'text-[#FFD100]' : ''}`} />
                     <span className="hidden md:inline">Subtitles</span>
                   </button>
                 )}
@@ -753,11 +753,11 @@ export function LidlflixPlayerControls({
                     aria-expanded={activeMenu === 'audio'}
                     className={`h-9 px-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                       activeMenu === 'audio'
-                        ? 'glass-cobalt !border-[#FFF000]/80 text-white'
-                        : 'glass-control hover:!border-[#FFF000]/80 text-white'
+                        ? 'glass-cobalt !border-[#FFD100]/80 text-white'
+                        : 'glass-control hover:!border-[#FFD100]/80 text-white'
                     }`}
                   >
-                    <AudioLines className="w-4 h-4 text-[#FFF000]" />
+                    <AudioLines className="w-4 h-4 text-[#FFD100]" />
                     <span className="hidden md:inline">Audio</span>
                   </button>
                 )}
@@ -765,7 +765,7 @@ export function LidlflixPlayerControls({
                 <button
                   type="button"
                   onClick={onToggleFullscreen}
-                  className="w-9 h-9 rounded-xl glass-control hover:!border-[#FFF000]/80 text-white flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                  className="w-9 h-9 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white flex items-center justify-center cursor-pointer transition-colors shrink-0"
                   title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
                   aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
                 >

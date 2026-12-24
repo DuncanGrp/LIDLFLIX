@@ -124,10 +124,10 @@ export function AdminAuthGate({
         <div className="glass-elevated rounded-3xl p-6 sm:p-8 space-y-6">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-              <Lock className="w-5 h-5 text-[#FFF000]" aria-hidden="true" />
+              <Lock className="w-5 h-5 text-[#FFD100]" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#FFF000]">
+              <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#FFD100]">
                 {eyebrow}
               </p>
               <h1 className="font-display text-2xl font-bold text-white">{title}</h1>
@@ -138,8 +138,8 @@ export function AdminAuthGate({
             <div className="h-28 rounded-xl glass-control animate-pulse" />
           ) : isAdminEmailUnverified && adminUser ? (
             <div className="space-y-4">
-              <div className="rounded-xl glass-control !border-[#0050AA]/60 p-4 space-y-2">
-                <p className="text-xs font-semibold text-[#FFF000] inline-flex items-center gap-2">
+              <div className="rounded-xl glass-control !border-[#2563EB]/60 p-4 space-y-2">
+                <p className="text-xs font-semibold text-[#FFD100] inline-flex items-center gap-2">
                   <Mail className="w-4 h-4 shrink-0" />
                   <span>Verify {adminUser.email}</span>
                 </p>
@@ -158,7 +158,7 @@ export function AdminAuthGate({
               <button
                 type="button"
                 onClick={() => void refreshAdminStatus()}
-                className="w-full px-5 py-3 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full px-5 py-3 rounded-xl bg-[#FFD100] hover:brightness-95 text-[#090B10] font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>I&apos;ve Verified — Unlock Console</span>
@@ -176,7 +176,7 @@ export function AdminAuthGate({
                         )
                       );
                   }}
-                  className="text-[#FFF000] hover:underline font-semibold cursor-pointer"
+                  className="text-[#FFD100] hover:underline font-semibold cursor-pointer"
                 >
                   Resend Link
                 </button>
@@ -194,13 +194,13 @@ export function AdminAuthGate({
               <p className="text-xs text-[#FCA5A5] leading-relaxed">
                 Signed in as <span className="text-white font-semibold">{adminUser.email}</span>,
                 which does not have Admin access. Sign in with your Admin account (
-                <span className="font-mono text-[#FFF000]">{ADMIN_BOOTSTRAP_EMAIL}</span>) to
+                <span className="font-mono text-[#FFD100]">{ADMIN_BOOTSTRAP_EMAIL}</span>) to
                 continue.
               </p>
               <button
                 type="button"
                 onClick={() => void clearAdminSession()}
-                className="w-full px-5 py-3 rounded-xl bg-[#FFF000] hover:brightness-95 text-[#07090F] font-display font-bold text-sm cursor-pointer"
+                className="w-full px-5 py-3 rounded-xl bg-[#FFD100] hover:brightness-95 text-[#090B10] font-display font-bold text-sm cursor-pointer"
               >
                 Sign Out &amp; Switch Account
               </button>
@@ -266,7 +266,7 @@ export function AdminAuthGate({
                     autoComplete="email"
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white"
                   />
                 </label>
 
@@ -277,7 +277,7 @@ export function AdminAuthGate({
                       <button
                         type="button"
                         onClick={() => void handleForgotAdminPassword()}
-                        className="text-[11px] text-[#FFF000] hover:underline cursor-pointer"
+                        className="text-[11px] text-[#FFD100] hover:underline cursor-pointer"
                       >
                         Forgot password?
                       </button>
@@ -295,7 +295,7 @@ export function AdminAuthGate({
                         ? 'Choose password (6+ characters)'
                         : 'Enter password'
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                   />
                 </div>
 
@@ -308,7 +308,7 @@ export function AdminAuthGate({
                       value={confirmPasswordInput}
                       onChange={(e) => setConfirmPasswordInput(e.target.value)}
                       placeholder="Re-enter password"
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                     />
                   </label>
                 )}

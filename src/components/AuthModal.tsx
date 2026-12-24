@@ -221,10 +221,10 @@ export function AuthModal() {
       >
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <p className="font-mono text-xs uppercase tracking-wider text-[#FFF000]">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#FFD100]">
               LIDLFLIX Account
             </p>
-            <h2 id="auth-modal-title" className="font-display text-2xl font-bold text-white">
+            <h2 id="auth-modal-title" className="font-display text-2xl font-bold text-[#F8FAFC]">
               {showVerificationScreen
                 ? 'Verify Your Email'
                 : resetMode
@@ -257,8 +257,8 @@ export function AuthModal() {
 
         {showVerificationScreen ? (
           <div className="space-y-4">
-            <div className="rounded-2xl glass-control !border-[#0050AA]/70 p-4 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#FFF000]">
+            <div className="rounded-2xl glass-control !border-[#2563EB]/70 p-4 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#FFD100]">
                 <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Verification sent to {verifyTargetEmail}</span>
               </div>
@@ -271,7 +271,7 @@ export function AuthModal() {
             {errorMsg && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-lg bg-[#E60A14]/15 border border-[#E60A14]/40 px-3 py-2.5 text-xs text-red-200"
+                className="flex items-start gap-2 rounded-lg bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-3 py-2.5 text-xs text-red-200"
               >
                 <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{errorMsg}</span>
@@ -302,7 +302,7 @@ export function AuthModal() {
                 type="button"
                 disabled={resendingVerify}
                 onClick={() => void handleResendVerification()}
-                className="text-[#FFF000] hover:underline font-semibold cursor-pointer disabled:opacity-60"
+                className="text-[#FFD100] hover:underline font-semibold cursor-pointer disabled:opacity-60"
               >
                 {resendingVerify ? 'Sending...' : 'Resend Verification Email'}
               </button>
@@ -333,7 +333,7 @@ export function AuthModal() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
               />
             </div>
 
@@ -347,7 +347,7 @@ export function AuthModal() {
             {errorMsg && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-lg bg-[#E60A14]/15 border border-[#E60A14]/40 px-3 py-2.5 text-xs text-red-200"
+                className="flex items-start gap-2 rounded-lg bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-3 py-2.5 text-xs text-red-200"
               >
                 <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{errorMsg}</span>
@@ -466,7 +466,7 @@ export function AuthModal() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                 />
               </div>
 
@@ -490,7 +490,7 @@ export function AuthModal() {
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder="e.g. alex.stream"
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                     />
                     <p className="text-[11px] text-[#94A3B8]">
                       3–24 characters using letters, numbers, dots, or underscores.
@@ -513,7 +513,7 @@ export function AuthModal() {
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="Name shown in comments and Watch Together"
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                     />
                   </div>
                 </>
@@ -534,7 +534,7 @@ export function AuthModal() {
                         setResetMode(true);
                         setErrorMsg('');
                       }}
-                      className="text-[11px] text-[#FFF000] hover:underline cursor-pointer"
+                      className="text-[11px] text-[#FFD100] hover:underline cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -550,7 +550,7 @@ export function AuthModal() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={isRegister ? 'At least 6 characters' : 'Enter your password'}
-                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                   />
                   <button
                     type="button"
@@ -584,7 +584,7 @@ export function AuthModal() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter your password"
-                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                   />
                 </div>
               )}
@@ -592,7 +592,7 @@ export function AuthModal() {
               {errorMsg && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-lg bg-[#E60A14]/15 border border-[#E60A14]/40 px-3 py-2.5 text-xs text-red-200"
+                  className="flex items-start gap-2 rounded-lg bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-3 py-2.5 text-xs text-red-200"
                 >
                   <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{errorMsg}</span>

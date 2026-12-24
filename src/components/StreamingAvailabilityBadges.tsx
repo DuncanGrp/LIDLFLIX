@@ -136,7 +136,7 @@ export function StreamingAvailabilityBadges({
           return (
             <div
               key={prov.provider_id}
-              className="w-5 h-5 rounded overflow-hidden bg-[#07090F] border border-white/15 shrink-0"
+              className="w-5 h-5 rounded overflow-hidden bg-[#090B10] border border-white/15 shrink-0"
               title={`${prov.provider_name} (${currentRegionLabel})`}
             >
               {logo && !failed ? (
@@ -151,7 +151,7 @@ export function StreamingAvailabilityBadges({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-[9px] font-bold text-white bg-[#0050AA]">
+                <div className="w-full h-full flex items-center justify-center text-[9px] font-bold text-white bg-[#2563EB]">
                   {prov.provider_name.slice(0, 1)}
                 </div>
               )}
@@ -175,7 +175,7 @@ export function StreamingAvailabilityBadges({
       {/* Top Header Row: Title + Region Selector */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
         <div className="flex items-center gap-2">
-          <Tv className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
+          <Tv className="w-4 h-4 text-[#FFD100] shrink-0" aria-hidden="true" />
           <h2 className="font-display text-sm sm:text-base font-bold text-white">
             Where to Stream
           </h2>
@@ -230,7 +230,7 @@ export function StreamingAvailabilityBadges({
           {flatrate.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs font-mono text-[#CBD5E1]">
-                <span className="text-[#FFF000] font-semibold">Subscription</span>
+                <span className="text-[#FFD100] font-semibold">Subscription</span>
                 <span aria-hidden="true">·</span>
                 <span>Stream with membership</span>
               </div>
@@ -257,7 +257,7 @@ export function StreamingAvailabilityBadges({
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-white bg-[#0050AA]">
+                          <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-white bg-[#2563EB]">
                             {prov.provider_name.slice(0, 1)}
                           </div>
                         )}
@@ -368,7 +368,7 @@ export function StreamingAvailabilityBadges({
             Not currently available on major third-party streaming subscription services in {currentRegionLabel}.
           </p>
           <p className="text-[#94A3B8]">
-            You can still stream this title directly on Lidlflix using the player above, or toggle to another country region to check global availability.
+            You can still stream this title directly on LIDLFLIX using the player above, or toggle to another country region to check global availability.
           </p>
         </div>
       )}
@@ -376,7 +376,7 @@ export function StreamingAvailabilityBadges({
       {/* Footer bar: Lidlflix availability note + JustWatch link */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10 text-xs text-[#94A3B8]">
         <span className="inline-flex items-center gap-1.5 text-[#CBD5E1]">
-          <span className="w-2 h-2 rounded-full bg-[#FFF000]" aria-hidden="true" />
+          <span className="w-2 h-2 rounded-full bg-[#FFD100]" aria-hidden="true" />
           <span>Available on <strong>LIDLFLIX</strong> ad-free with remote player controls</span>
         </span>
 
@@ -388,7 +388,7 @@ export function StreamingAvailabilityBadges({
             className="hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer text-[11px] font-medium"
           >
             <span>Provided by JustWatch</span>
-            <ExternalLink className="w-3 h-3 text-[#FFF000]" aria-hidden="true" />
+            <ExternalLink className="w-3 h-3 text-[#FFD100]" aria-hidden="true" />
           </a>
         )}
       </div>

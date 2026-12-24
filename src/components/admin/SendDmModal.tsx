@@ -180,7 +180,7 @@ export function SendDmModal({
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-              <MessageSquare className="w-5 h-5 text-[#FFF000]" aria-hidden="true" />
+              <MessageSquare className="w-5 h-5 text-[#FFD100]" aria-hidden="true" />
             </div>
             <div>
               <h2 id="send-dm-modal-title" className="font-display text-xl font-bold text-white">
@@ -211,7 +211,7 @@ export function SendDmModal({
               <div className="rounded-xl glass-control px-3.5 py-2.5 flex items-center justify-between gap-2 text-sm">
                 <div className="min-w-0 truncate">
                   <span className="font-bold text-white">{resolvedDisplayName}</span>{' '}
-                  <span className="font-mono text-xs text-[#FFF000]">@{resolvedUsername}</span>
+                  <span className="font-mono text-xs text-[#FFD100]">@{resolvedUsername}</span>
                 </div>
                 <span className="text-[11px] font-mono text-emerald-300 shrink-0">Linked</span>
               </div>
@@ -223,19 +223,19 @@ export function SendDmModal({
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
                     placeholder="Filter users by name or @username..."
-                    className="w-full px-3.5 py-2 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-xs text-white placeholder:text-[#64748B] bg-[#07090F]"
+                    className="w-full px-3.5 py-2 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-xs text-white placeholder:text-[#64748B] bg-[#090B10]"
                   />
                 )}
                 <select
                   value={recipientUid}
                   onChange={(e) => setRecipientUid(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] text-sm text-white focus:border-[#0050AA] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#11141C] text-sm text-white focus:border-[#2563EB] focus:outline-none"
                 >
-                  <option value="" className="bg-[#0F1420] text-[#94A3B8]">
+                  <option value="" className="bg-[#11141C] text-[#94A3B8]">
                     Select a registered user...
                   </option>
                   {filteredUsers.map((u) => (
-                    <option key={u.id} value={u.id} className="bg-[#0F1420] text-white">
+                    <option key={u.id} value={u.id} className="bg-[#11141C] text-white">
                       {u.displayName} (@{u.username})
                     </option>
                   ))}
@@ -262,7 +262,7 @@ export function SendDmModal({
                     onClick={() => applyTemplate(tpl.id)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                       active
-                        ? 'glass-gold text-[#07090F] font-bold'
+                        ? 'glass-gold text-[#090B10] font-bold'
                         : 'glass-control text-[#CBD5E1] hover:text-white'
                     }`}
                   >
@@ -281,10 +281,10 @@ export function SendDmModal({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as DirectMessageCategory)}
-                className="w-full px-3.5 py-2 rounded-xl glass-control bg-[#0F1420] text-xs text-white focus:border-[#0050AA] focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl glass-control bg-[#11141C] text-xs text-white focus:border-[#2563EB] focus:outline-none"
               >
                 {CATEGORY_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id} className="bg-[#0F1420] text-white">
+                  <option key={opt.id} value={opt.id} className="bg-[#11141C] text-white">
                     {opt.label}
                   </option>
                 ))}
@@ -301,7 +301,7 @@ export function SendDmModal({
                 value={relatedTitle}
                 onChange={(e) => setRelatedTitle(e.target.value)}
                 placeholder="e.g. Breaking Bad S01E02"
-                className="w-full px-3.5 py-2 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-xs text-white placeholder:text-[#64748B] bg-[#07090F]"
+                className="w-full px-3.5 py-2 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-xs text-white placeholder:text-[#64748B] bg-[#090B10]"
               />
             </label>
           </div>
@@ -320,7 +320,7 @@ export function SendDmModal({
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="e.g. Stream sorted — ready to watch!"
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFF000]/70 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#07090F]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFD100]/70 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
             />
           </label>
 
@@ -338,7 +338,7 @@ export function SendDmModal({
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder="Write a custom note or edit the pre-written template above..."
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFF000]/70 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#07090F] resize-y"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFD100]/70 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10] resize-y"
             />
           </label>
 
@@ -349,7 +349,7 @@ export function SendDmModal({
                 type="checkbox"
                 checked={markReportResolved}
                 onChange={(e) => setMarkReportResolved(e.target.checked)}
-                className="w-4 h-4 accent-[#FFF000] rounded cursor-pointer"
+                className="w-4 h-4 accent-[#FFD100] rounded cursor-pointer"
               />
               <span className="text-xs font-semibold text-white">
                 Also mark this stream report as Resolved after sending
@@ -375,7 +375,7 @@ export function SendDmModal({
             <button
               type="submit"
               disabled={sending || !recipientUid}
-              className="px-5 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#07090F] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{sending ? 'Sending...' : 'Send DM'}</span>

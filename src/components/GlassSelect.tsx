@@ -59,7 +59,7 @@ export function GlassSelect({
   }, [open]);
 
   const toneClass = (tone?: GlassSelectOption['statusTone']) => {
-    if (tone === 'gold') return 'text-[#FFF000]';
+    if (tone === 'gold') return 'text-[#FFD100]';
     if (tone === 'green') return 'text-emerald-300';
     if (tone === 'red') return 'text-[#FCA5A5]';
     return 'text-[#94A3B8]';
@@ -76,7 +76,7 @@ export function GlassSelect({
         aria-controls={listboxId}
         onClick={() => !disabled && setOpen((prev) => !prev)}
         className={`w-full px-3.5 py-2.5 rounded-xl glass-control text-left flex items-center justify-between gap-2.5 cursor-pointer disabled:opacity-50 transition-colors ${
-          open ? '!border-[#FFF000]/80' : ''
+          open ? '!border-[#FFD100]/80' : ''
         }`}
       >
         <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
@@ -98,7 +98,7 @@ export function GlassSelect({
           )}
         </div>
         <ChevronDown
-          className={`w-4 h-4 text-[#FFF000] shrink-0 transition-transform duration-150 ${
+          className={`w-4 h-4 text-[#FFD100] shrink-0 transition-transform duration-150 ${
             open ? 'rotate-180' : ''
           }`}
           aria-hidden="true"
@@ -157,7 +157,7 @@ export function GlassSelect({
                         </span>
                       )}
                       {isSelected && (
-                        <Check className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
+                        <Check className="w-3.5 h-3.5 text-[#FFD100] shrink-0" aria-hidden="true" />
                       )}
                     </div>
                   </button>

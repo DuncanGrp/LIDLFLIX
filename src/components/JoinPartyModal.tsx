@@ -160,7 +160,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 text-xs font-medium text-[#FFF000]">
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-[#FFD100]">
               <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Watch Together</span>
             </div>
@@ -183,7 +183,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
         {/* Wait cleanly while account session restores */}
         {authChecking ? (
           <div className="py-10 flex flex-col items-center justify-center gap-3 text-center">
-            <div className="w-8 h-8 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+            <div className="w-8 h-8 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
             <p className="text-xs text-[#94A3B8]">Checking your account...</p>
           </div>
         ) : !isSignedIn ? (
@@ -202,7 +202,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
             {prefillCode && (
               <div className="flex items-center justify-between text-xs text-[#94A3B8] border-y border-white/10 py-2.5 px-1">
                 <span>Invite room code</span>
-                <span className="font-mono font-bold tracking-[0.2em] text-[#FFF000] tabular-nums">
+                <span className="font-mono font-bold tracking-[0.2em] text-[#FFD100] tabular-nums">
                   {prefillCode}
                 </span>
               </div>
@@ -253,7 +253,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                     className="w-8 h-8 rounded-full object-cover border border-white/20 shrink-0"
                   />
                 ) : (
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0050AA] to-[#003377] flex items-center justify-center text-xs font-bold text-white border border-white/20 shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#2563EB] to-[#003377] flex items-center justify-center text-xs font-bold text-white border border-white/20 shrink-0">
                     {getInitial(accountDisplayName)}
                   </div>
                 )}
@@ -281,7 +281,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                   setErrorMsg('');
                 }}
                 className={`py-2 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
-                  mode === 'host' ? 'glass-gold text-[#07090F]' : 'text-[#CBD5E1] hover:text-white'
+                  mode === 'host' ? 'glass-gold text-[#090B10]' : 'text-[#CBD5E1] hover:text-white'
                 }`}
               >
                 <Crown className="w-3.5 h-3.5 shrink-0" />
@@ -294,7 +294,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                   setErrorMsg('');
                 }}
                 className={`py-2 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
-                  mode === 'join' ? 'glass-gold text-[#07090F]' : 'text-[#CBD5E1] hover:text-white'
+                  mode === 'join' ? 'glass-gold text-[#090B10]' : 'text-[#CBD5E1] hover:text-white'
                 }`}
               >
                 <Users className="w-3.5 h-3.5 shrink-0" />
@@ -315,7 +315,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
 
                 {/* Selected Feature Preview Bar */}
                 {selectedTitle ? (
-                  <div className="flex items-center gap-3 p-3 rounded-2xl border border-[#FFF000]/45 bg-[#FFF000]/[0.06]">
+                  <div className="flex items-center gap-3 p-3 rounded-2xl border border-[#FFD100]/45 bg-[#FFD100]/[0.06]">
                     <div
                       className={`${
                         selectedTitle.mediaType === 'bodycam' ? 'w-16 h-10' : 'w-10 h-14'
@@ -329,7 +329,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                           className="w-full h-full object-cover"
                         />
                       ) : selectedTitle.mediaType === 'bodycam' ? (
-                        <ShieldAlert className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                        <ShieldAlert className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
                       ) : selectedTitle.mediaType === 'tv' ? (
                         <Tv className="w-4 h-4 text-[#94A3B8]" aria-hidden="true" />
                       ) : (
@@ -337,7 +337,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-medium text-[#FFF000]">
+                      <p className="text-[11px] font-medium text-[#FFD100]">
                         Ready to stream together
                       </p>
                       <p className="text-sm font-bold text-white truncate">
@@ -420,7 +420,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                       setCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
                     }
                     placeholder="e.g. K7M9P2"
-                    className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#0050AA] focus:outline-none font-mono text-lg tracking-[0.2em] uppercase text-[#FFF000] placeholder:text-[#64748B] placeholder:tracking-normal placeholder:text-sm tabular-nums"
+                    className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#2563EB] focus:outline-none font-mono text-lg tracking-[0.2em] uppercase text-[#FFD100] placeholder:text-[#64748B] placeholder:tracking-normal placeholder:text-sm tabular-nums"
                   />
                 </label>
 

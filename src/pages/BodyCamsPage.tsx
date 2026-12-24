@@ -164,11 +164,11 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
       {/* Header */}
       <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-5">
         <div className="space-y-1.5 max-w-2xl">
-          <p className="text-xs font-mono text-[#FFF000] tracking-wide">
+          <p className="text-xs font-mono text-[#FFD100] tracking-wide">
             US &amp; UK Public Law Enforcement Feeds
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white flex items-center gap-3 [text-wrap:balance]">
-            <ShieldAlert className="w-7 h-7 sm:w-8 sm:h-8 text-[#FFF000] shrink-0" aria-hidden="true" />
+            <ShieldAlert className="w-7 h-7 sm:w-8 sm:h-8 text-[#FFD100] shrink-0" aria-hidden="true" />
             <span>Police Body Cams</span>
           </h1>
           <p className="text-sm text-[#94A3B8] leading-relaxed">
@@ -180,10 +180,10 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
           type="button"
           onClick={() => void refreshFeed(true)}
           disabled={loading || refreshing}
-          className="self-start sm:self-auto px-4 py-2 rounded-xl glass-control hover:!border-[#FFF000] text-xs font-semibold text-white inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+          className="self-start sm:self-auto px-4 py-2 rounded-xl glass-control hover:!border-[#FFD100] text-xs font-semibold text-white inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
         >
           <RefreshCw
-            className={`w-3.5 h-3.5 text-[#FFF000] ${refreshing ? 'animate-spin' : ''}`}
+            className={`w-3.5 h-3.5 text-[#FFD100] ${refreshing ? 'animate-spin' : ''}`}
             aria-hidden="true"
           />
           <span>{refreshing ? 'Refreshing...' : 'Refresh Feed'}</span>
@@ -205,7 +205,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search title, agency, or city..."
               aria-label="Search body cam videos"
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
             {searchQuery && (
               <button
@@ -228,7 +228,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               id="bodycam-agency-filter"
               value={selectedAgency}
               onChange={(e) => setSelectedAgency(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
+              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
             >
               <option value="all">All Agencies</option>
               {availableAgencies.map((agency) => (
@@ -248,7 +248,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               id="bodycam-city-filter"
               value={selectedCity}
               onChange={(e) => setSelectedCity(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
+              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
             >
               <option value="all">All Locations</option>
               {availableCities.map((city) => (
@@ -268,7 +268,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               id="bodycam-incident-filter"
               value={selectedIncidentType}
               onChange={(e) => setSelectedIncidentType(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
+              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
             >
               <option value="all">All Incidents</option>
               {availableIncidentTypes.map((t) => (
@@ -288,7 +288,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               id="bodycam-sort"
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value as 'latest' | 'oldest')}
-              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
+              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
             >
               <option value="latest">Newest First</option>
               <option value="oldest">Oldest First</option>
@@ -372,7 +372,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="text-[#FFF000] hover:underline font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                className="text-[#FFD100] hover:underline font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" aria-hidden="true" />
                 <span>Clear Filters</span>
@@ -400,7 +400,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
       {error && (
         <div
           role="alert"
-          className="glass-surface rounded-2xl p-6 text-center space-y-3 border-[#E60A14]/40"
+          className="glass-surface rounded-2xl p-6 text-center space-y-3 border-[#E61E2A]/40"
         >
           <AlertTriangle className="w-6 h-6 text-[#FCA5A5] mx-auto" aria-hidden="true" />
           <p className="text-sm text-white font-semibold">{error}</p>

@@ -15,6 +15,7 @@ import {
 import { AccessKeyGate } from './components/AccessKeyGate';
 import { AccountModal } from './components/AccountModal';
 import { AuthModal } from './components/AuthModal';
+import { BrandMark } from './components/BrandMark';
 import { Day1BlessingModal } from './components/Day1BlessingModal';
 import { DonateModal } from './components/DonateModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -756,9 +757,9 @@ function LidlflixRouterShell() {
         aria-label="Site announcement"
         className={`rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
           siteConfig.announcementTone === 'alert'
-            ? 'glass-elevated !border-[#E60A14]/60'
+            ? 'glass-elevated !border-[#E61E2A]/60'
             : siteConfig.announcementTone === 'gold'
-              ? 'glass-elevated !border-[#FFF000]/60'
+              ? 'glass-elevated !border-[#FFD100]/60'
               : 'glass-cobalt'
         }`}
       >
@@ -767,17 +768,17 @@ function LidlflixRouterShell() {
             {siteConfig.announcementTone === 'alert' ? (
               <AlertTriangle className="w-4 h-4 text-[#FCA5A5]" aria-hidden="true" />
             ) : (
-              <Megaphone className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+              <Megaphone className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
             )}
           </div>
           <div className="min-w-0 space-y-0.5">
             {siteConfig.announcementTitle && (
-              <p className="font-display text-sm font-bold text-white truncate">
+              <p className="font-display text-sm font-bold text-[#F8FAFC] truncate">
                 {siteConfig.announcementTitle}
               </p>
             )}
             {siteConfig.announcementMessage && (
-              <p className="text-xs sm:text-sm text-[#E2E8F0] leading-snug">
+              <p className="text-xs sm:text-sm text-[#CBD5E1] leading-snug">
                 {siteConfig.announcementMessage}
               </p>
             )}
@@ -809,7 +810,7 @@ function LidlflixRouterShell() {
             type="button"
             onClick={handleDismissAnnouncement}
             aria-label="Dismiss announcement"
-            className="w-8 h-8 rounded-xl glass-control text-[#CBD5E1] hover:text-white flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-xl glass-control text-[#CBD5E1] hover:text-[#F8FAFC] flex items-center justify-center cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -821,74 +822,61 @@ function LidlflixRouterShell() {
   // Website Maintenance Mode Gate (always allow #/admin and verified admins)
   if (isMaintenanceBlocked) {
     return (
-      <div className="min-h-screen relative text-[#F8FAFC] flex flex-col items-center justify-center px-5 py-12 selection:bg-[#FFF000] selection:text-[#07090F]">
+      <div className="min-h-screen relative text-[#F8FAFC] flex flex-col items-center justify-center px-5 py-12 selection:bg-[#FFD100] selection:text-[#090B10]">
         <div className="apple-glass-backdrop" aria-hidden="true" />
         <div className="relative z-10 w-full max-w-xl flex flex-col items-center text-center space-y-8">
-          
-          {/* Top Logo Box */}
-          <div className="border-2 border-[#FFF000] bg-[#0050AA] px-5 py-2.5 rounded-2xl shadow-xl shadow-[#0050AA]/30 inline-flex items-center gap-1.5">
-            <span className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[#FFF000]">LIDL</span>
-            <span className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white">FLIX</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-[#E60A14] ml-0.5 animate-pulse" aria-hidden="true" />
-          </div>
+          <BrandMark size="lg" />
 
-          {/* Status Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-control border border-white/15 text-[11px] font-mono tracking-wider uppercase text-[#FCA5A5]">
-            <span className="w-2 h-2 rounded-full bg-[#E60A14] animate-pulse" aria-hidden="true" />
-            <span>SERVICE TEMPORARILY OFFLINE</span>
-          </div>
+          <p className="text-xs font-mono tracking-[0.2em] uppercase text-[#E61E2A]">
+            Service Temporarily Offline
+          </p>
 
-          {/* Headline & Subtitle */}
           <div className="space-y-3 max-w-lg">
-            <h1 className="font-display text-3xl sm:text-5xl font-black text-white tracking-tight uppercase">
-              We'll Be Right Back
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#F8FAFC] tracking-[-0.02em]">
+              We&apos;ll Be Right Back
             </h1>
             <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed [text-wrap:balance]">
-              {siteConfig.maintenanceMessage || 'LIDL FLIX is currently down for scheduled maintenance and platform upgrades. Grab some popcorn—your streams will be back online shortly.'}
+              {siteConfig.maintenanceMessage || 'LIDLFLIX is currently down for scheduled maintenance and platform upgrades. Your screening room will be back online shortly.'}
             </p>
           </div>
 
-          {/* Status Cards & Email Card container */}
-          <div className="w-full glass-elevated rounded-3xl p-6 sm:p-8 space-y-6 text-left border border-white/10 shadow-2xl">
+          <div className="w-full glass-elevated rounded-3xl p-6 sm:p-8 space-y-6 text-left border border-[#FFFFFF]/10 shadow-2xl">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="rounded-2xl glass-control p-4 space-y-1.5 border border-white/5">
-                <p className="text-[10px] font-mono uppercase tracking-widest text-[#94A3B8]">
+              <div className="rounded-2xl glass-control p-4 space-y-1.5">
+                <p className="text-[10px] font-mono uppercase tracking-widest text-[#9CA3AF]">
                   Current Status
                 </p>
-                <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <span className="w-2 h-2 rounded-full bg-[#FFF000] animate-pulse" aria-hidden="true" />
-                  <span>Offline / Maintenance</span>
-                </div>
+                <p className="text-sm font-semibold text-[#F8FAFC]">Offline / Maintenance</p>
               </div>
 
-              <div className="rounded-2xl glass-control p-4 space-y-1.5 border border-white/5 flex flex-col justify-between">
+              <div className="rounded-2xl glass-control p-4 space-y-1.5 flex flex-col justify-between">
                 <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-mono uppercase tracking-widest text-[#94A3B8]">
+                  <p className="text-[10px] font-mono uppercase tracking-widest text-[#9CA3AF]">
                     Estimated Return
                   </p>
                   <button
                     type="button"
                     onClick={() => window.location.reload()}
-                    className="text-[11px] font-bold text-[#FFF000] hover:underline cursor-pointer"
+                    className="text-[11px] font-bold text-[#FFD100] hover:underline cursor-pointer"
                   >
                     Refresh
                   </button>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-sm font-semibold text-[#F8FAFC]">
                     {siteConfig.maintenanceEta || 'Updating Soon'}
                   </p>
-                  <p className="text-[10px] text-[#94A3B8] font-mono mt-0.5">Checked just now</p>
+                  <p className="text-[10px] text-[#9CA3AF] font-mono mt-0.5">Checked just now</p>
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-white/10 space-y-4">
+            <div className="pt-4 border-t border-[#FFFFFF]/10 space-y-4">
               <div className="space-y-1">
-                <p className="text-xs sm:text-sm font-bold text-white">
-                  Want to know the second we're back?
+                <p className="text-xs sm:text-sm font-bold text-[#F8FAFC]">
+                  Want to know the second we&apos;re back?
                 </p>
-                <p className="text-xs text-[#94A3B8]">
+                <p className="text-xs text-[#9CA3AF]">
                   Drop your email to get notified when streams resume.
                 </p>
               </div>
@@ -932,12 +920,12 @@ function LidlflixRouterShell() {
                         if (notifyError) setNotifyError('');
                       }}
                       placeholder="Enter your email address..."
-                      className="flex-1 px-4 py-3 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#07090F] disabled:opacity-60"
+                      className="flex-1 px-4 py-3 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm text-[#F8FAFC] placeholder:text-[#6B7280] bg-[#090B10] disabled:opacity-60"
                     />
                     <button
                       type="submit"
                       disabled={notifySubmitting}
-                      className="px-6 py-3 rounded-xl glass-gold text-sm font-bold text-[#07090F] hover:opacity-95 transition-opacity cursor-pointer whitespace-nowrap shadow-md shadow-[#FFF000]/20 disabled:opacity-60"
+                      className="px-6 py-3 rounded-xl glass-gold text-sm font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
                     >
                       {notifySubmitting ? 'Saving...' : 'Notify Me'}
                     </button>
@@ -952,18 +940,16 @@ function LidlflixRouterShell() {
             </div>
           </div>
 
-          {/* Admin Access Link */}
           <div className="pt-2">
             <button
               type="button"
               onClick={() => navigate({ view: 'admin' })}
-              className="text-xs font-semibold text-[#94A3B8] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+              className="text-xs font-semibold text-[#9CA3AF] hover:text-[#F8FAFC] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
               <span>Admin Access</span>
             </button>
           </div>
-
         </div>
       </div>
     );
@@ -974,8 +960,8 @@ function LidlflixRouterShell() {
     return (
       <div className="min-h-screen relative text-[#F8FAFC] flex flex-col items-center justify-center px-5 py-12">
         <div className="apple-glass-backdrop" aria-hidden="true" />
-        <div className="relative z-10 w-full max-w-md glass-elevated !border-[#E60A14]/50 rounded-3xl p-8 text-center space-y-5">
-          <div className="w-12 h-12 rounded-2xl bg-[#E60A14]/20 border border-[#E60A14]/45 mx-auto flex items-center justify-center">
+        <div className="relative z-10 w-full max-w-md glass-elevated !border-[#E61E2A]/50 rounded-3xl p-8 text-center space-y-5">
+          <div className="w-12 h-12 rounded-2xl bg-[#E61E2A]/20 border border-[#E61E2A]/45 mx-auto flex items-center justify-center">
             <Ban className="w-6 h-6 text-[#FCA5A5]" aria-hidden="true" />
           </div>
           <div className="space-y-2">
@@ -1035,7 +1021,7 @@ function LidlflixRouterShell() {
     return (
       <div className="min-h-screen relative flex items-center justify-center">
         <div className="apple-glass-backdrop" aria-hidden="true" />
-        <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+        <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
         {globalModals}
       </div>
     );
@@ -1063,21 +1049,21 @@ function LidlflixRouterShell() {
         <div className="apple-glass-backdrop" aria-hidden="true" />
         <div className="relative z-10 w-full max-w-md glass-elevated rounded-3xl p-7 text-center space-y-5 shadow-2xl">
           <div className="w-12 h-12 rounded-2xl glass-cobalt mx-auto flex items-center justify-center">
-            <Users className="w-6 h-6 text-[#FFF000]" aria-hidden="true" />
+            <Users className="w-6 h-6 text-[#FFDC2E]" aria-hidden="true" />
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-[#FFF000]">Watch Together Invite</p>
-            <h1 className="font-display text-2xl font-bold text-white">
+            <p className="text-xs font-medium text-[#FFD100]">Watch Together Invite</p>
+            <h1 className="font-display text-2xl font-bold text-[#F8FAFC]">
               {waitingForJoin ? 'Joining Watch Party...' : 'Ready to Join Watch Party'}
             </h1>
-            <p className="font-mono text-lg font-bold tracking-[0.22em] text-[#FFF000] tabular-nums pt-1">
+            <p className="font-mono text-lg font-bold tracking-[0.22em] text-[#FFD100] tabular-nums pt-1">
               {inviteCode}
             </p>
           </div>
 
           {waitingForJoin ? (
             <div className="py-2 flex flex-col items-center gap-3">
-              <div className="w-8 h-8 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+              <div className="w-8 h-8 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
               <p className="text-xs text-[#CBD5E1]">
                 Connecting you to your friend&apos;s live stream...
               </p>
@@ -1133,7 +1119,7 @@ function LidlflixRouterShell() {
       return (
         <div className="min-h-screen relative flex items-center justify-center">
           <div className="apple-glass-backdrop" aria-hidden="true" />
-          <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+          <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
         </div>
       );
     }
@@ -1189,15 +1175,15 @@ function LidlflixRouterShell() {
 
       {siteConfig.maintenanceMode && isAdminAuthenticated && (
         <div className="relative z-20 max-w-[1440px] w-full mx-auto px-5 sm:px-6 lg:px-10 pt-3">
-          <div className="rounded-2xl glass-elevated !border-[#FFF000]/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <span className="inline-flex items-center gap-2 text-[#FFF000] font-semibold">
+          <div className="rounded-2xl glass-elevated !border-[#FFD100]/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="inline-flex items-center gap-2 text-[#FFD100] font-semibold">
               <Wrench className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Maintenance Mode is currently ON (visible only to you as Admin).</span>
             </span>
             <button
               type="button"
               onClick={() => navigate({ view: 'admin' })}
-              className="px-3 py-1 rounded-lg glass-cobalt text-white font-semibold cursor-pointer whitespace-nowrap"
+              className="px-3 py-1 rounded-lg glass-cobalt text-[#F8FAFC] font-semibold cursor-pointer whitespace-nowrap"
             >
               Manage in Admin
             </button>
@@ -1375,74 +1361,75 @@ function LidlflixRouterShell() {
         </motion.div>
       </main>
 
-      <footer className="relative z-10 glass-bar border-t border-white/15 py-8 px-5 sm:px-6 lg:px-10">
-        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#CBD5E1]">
-          <p>
-            <span className="font-display font-bold text-[#FFF000]">LIDL</span>
-            <span className="font-display font-bold text-white">FLIX</span> — Movies &amp; TV Series Streaming.
-          </p>
+      <footer className="relative z-10 glass-bar border-t border-[#FFFFFF]/[0.09] py-8 px-5 sm:px-6 lg:px-10">
+        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#9CA3AF]">
+          <div className="inline-flex items-center gap-2.5">
+            <BrandMark size="sm" />
+            <span className="text-[#64748B]" aria-hidden="true">·</span>
+            <span>Curated Cinema &amp; Series Streaming</span>
+          </div>
           <div className="flex flex-wrap items-center gap-5">
             <button
               type="button"
               onClick={() => setIsDonateOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-control border-[#FFF000]/35 text-[#FFF000] font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-control border-[#FFD100]/35 text-[#FFD100] font-semibold cursor-pointer"
             >
               <Coffee className="w-3.5 h-3.5 shrink-0" />
-              <span>Feel free to donate</span>
+              <span>Support LIDLFLIX</span>
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'browse' })}
-              className="hover:text-white cursor-pointer"
+              className="hover:text-[#F8FAFC] cursor-pointer"
             >
               Home
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'platforms' })}
-              className="hover:text-white cursor-pointer"
+              className="hover:text-[#F8FAFC] cursor-pointer"
             >
               Platforms
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'movies', genreId: 0 })}
-              className="hover:text-white cursor-pointer"
+              className="hover:text-[#F8FAFC] cursor-pointer"
             >
               Movies
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'tv', genreId: 0 })}
-              className="hover:text-white cursor-pointer"
+              className="hover:text-[#F8FAFC] cursor-pointer"
             >
               TV Shows
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'coming-soon' })}
-              className="hover:text-white cursor-pointer"
+              className="hover:text-[#F8FAFC] cursor-pointer"
             >
               Coming Soon
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'bodycams' })}
-              className="hover:text-white cursor-pointer"
+              className="hover:text-[#F8FAFC] cursor-pointer"
             >
               Body Cams
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'surprise' })}
-              className="hover:text-white cursor-pointer"
+              className="hover:text-[#F8FAFC] cursor-pointer"
             >
               Surprise Me
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'mylist' })}
-              className="hover:text-white cursor-pointer"
+              className="hover:text-[#F8FAFC] cursor-pointer"
             >
               My List
             </button>

@@ -475,7 +475,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 selection:bg-[#FFF000] selection:text-[#07090F]"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 selection:bg-[#FFD100] selection:text-[#090B10]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="account-modal-title"
@@ -501,7 +501,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
               className={
                 user.day1Blessed
                   ? 'day1-avatar-halo'
-                  : 'ring-2 ring-[#FFF000]/60 ring-offset-2 ring-offset-[#07090F]'
+                  : 'ring-2 ring-[#FFD100]/60 ring-offset-2 ring-offset-[#090B10]'
               }
             />
             <div className="min-w-0">
@@ -539,7 +539,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
             onClick={() => setActiveTab('profile')}
             className={`py-2 px-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
               activeTab === 'profile'
-                ? 'glass-gold text-[#07090F]'
+                ? 'glass-gold text-[#090B10]'
                 : 'text-[#CBD5E1] hover:text-white'
             }`}
           >
@@ -551,14 +551,14 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
             onClick={() => setActiveTab('messages')}
             className={`py-2 px-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
               activeTab === 'messages'
-                ? 'glass-gold text-[#07090F]'
+                ? 'glass-gold text-[#090B10]'
                 : 'text-[#CBD5E1] hover:text-white'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Messages</span>
             {unreadCount > 0 && (
-              <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-[#E60A14] text-white text-[10px] font-bold font-mono inline-flex items-center justify-center leading-none tabular-nums shrink-0">
+              <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-[#E61E2A] text-white text-[10px] font-bold font-mono inline-flex items-center justify-center leading-none tabular-nums shrink-0">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
@@ -568,7 +568,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
             onClick={() => setActiveTab('personalize')}
             className={`py-2 px-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
               activeTab === 'personalize'
-                ? 'glass-gold text-[#07090F]'
+                ? 'glass-gold text-[#090B10]'
                 : 'text-[#CBD5E1] hover:text-white'
             }`}
           >
@@ -580,7 +580,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
             onClick={() => setActiveTab('security')}
             className={`py-2 px-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
               activeTab === 'security'
-                ? 'glass-gold text-[#07090F]'
+                ? 'glass-gold text-[#090B10]'
                 : 'text-[#CBD5E1] hover:text-white'
             }`}
           >
@@ -596,8 +596,8 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
           <div className="space-y-6">
             {/* Email verification alert when pending */}
             {!user.emailVerified && (
-              <div className="rounded-2xl glass-control !border-[#FFF000]/40 p-4 space-y-3">
-                <div className="flex items-start gap-2 text-xs text-[#FFF000] font-semibold">
+              <div className="rounded-2xl glass-control !border-[#FFD100]/40 p-4 space-y-3">
+                <div className="flex items-start gap-2 text-xs text-[#FFD100] font-semibold">
                   <Mail className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>Verify your email to enable cloud sync &amp; comments</span>
                 </div>
@@ -605,14 +605,14 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                   Your local saves stay safe on this device until your email ({user.email}) is verified.
                 </p>
                 {verifyFeedback && (
-                  <p className="text-xs text-[#FFF000] font-medium">{verifyFeedback}</p>
+                  <p className="text-xs text-[#FFD100] font-medium">{verifyFeedback}</p>
                 )}
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     disabled={checkingVerify}
                     onClick={() => void handleCheckVerify()}
-                    className="px-3 py-1.5 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 text-[#07090F]"
+                    className="px-3 py-1.5 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 text-[#090B10]"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${checkingVerify ? 'animate-spin' : ''}`} />
                     <span>{checkingVerify ? 'Checking...' : "I've Verified"}</span>
@@ -639,7 +639,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 <span>{history.length} in Continue Watching</span>
               </div>
               {syncingLibrary ? (
-                <span className="inline-flex items-center gap-1 text-[#FFF000]">
+                <span className="inline-flex items-center gap-1 text-[#FFD100]">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                   <span>Syncing</span>
                 </span>
@@ -650,7 +650,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                     closeAccountModal();
                     onOpenMyList();
                   }}
-                  className="inline-flex items-center gap-1.5 text-[#FFF000] hover:underline font-semibold cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 text-[#FFD100] hover:underline font-semibold cursor-pointer whitespace-nowrap"
                 >
                   <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Open My List</span>
@@ -677,7 +677,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                     setDisplayName(e.target.value);
                     setProfileSaved(false);
                   }}
-                  className="flex-1 min-w-0 px-4 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white disabled:opacity-60 bg-[#07090F]"
+                  className="flex-1 min-w-0 px-4 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white disabled:opacity-60 bg-[#090B10]"
                 />
                 <button
                   type="submit"
@@ -707,11 +707,11 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
             <div className="rounded-2xl glass-control p-4 space-y-3 border border-white/10">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white uppercase tracking-wider font-mono">
-                  <KeyRound className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                  <KeyRound className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                   <span>Website Access Pass</span>
                 </span>
                 {isAdminAuthenticated ? (
-                  <span className="text-[11px] font-mono font-semibold text-[#FFF000]">
+                  <span className="text-[11px] font-mono font-semibold text-[#FFD100]">
                     Admin Bypass
                   </span>
                 ) : hasActiveAccessKey ? (
@@ -736,7 +736,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
               {accessPass && (
                 <div className="text-xs text-[#CBD5E1] space-y-1">
                   {accessPass.activeKeyId && (
-                    <p className="font-mono text-[#FFF000] tabular-nums">
+                    <p className="font-mono text-[#FFD100] tabular-nums">
                       Key: {accessPass.activeKeyId}
                     </p>
                   )}
@@ -764,12 +764,12 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                         setRedeemKeySuccess('');
                       }}
                       placeholder="LIDL-XXXX-XXXX-XXXX"
-                      className="flex-1 min-w-0 px-3 py-2 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-xs font-mono uppercase tracking-wider text-white placeholder:text-[#64748B] bg-[#07090F]"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-xs font-mono uppercase tracking-wider text-white placeholder:text-[#64748B] bg-[#090B10]"
                     />
                     <button
                       type="submit"
                       disabled={redeemingKey || !redeemKeyInput.trim()}
-                      className="px-3.5 py-2 rounded-xl glass-gold disabled:opacity-50 text-[#07090F] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl glass-gold disabled:opacity-50 text-[#090B10] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {redeemingKey ? 'Activating...' : 'Redeem Key'}
                     </button>
@@ -818,7 +818,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                       setMarkingAllRead(false);
                     }
                   }}
-                  className="px-3 py-1 rounded-lg glass-control text-[11px] font-semibold text-[#FFF000] hover:text-white cursor-pointer disabled:opacity-50"
+                  className="px-3 py-1 rounded-lg glass-control text-[11px] font-semibold text-[#FFD100] hover:text-white cursor-pointer disabled:opacity-50"
                 >
                   {markingAllRead ? 'Updating...' : 'Mark All Read'}
                 </button>
@@ -832,7 +832,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
               </div>
             ) : messages.length === 0 ? (
               <div className="rounded-2xl glass-control p-8 text-center space-y-2">
-                <MessageSquare className="w-6 h-6 text-[#FFF000] mx-auto" aria-hidden="true" />
+                <MessageSquare className="w-6 h-6 text-[#FFD100] mx-auto" aria-hidden="true" />
                 <p className="font-display text-sm font-bold text-white">No messages yet</p>
                 <p className="text-xs text-[#94A3B8]">
                   When an admin follows up on a stream report or title request, you&apos;ll see their message here.
@@ -849,15 +849,15 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                     <article
                       key={msg.id}
                       className={`rounded-2xl glass-control p-4 space-y-2.5 border transition-colors ${
-                        isUnread ? '!border-[#FFF000]/60 bg-[#0050AA]/15' : 'border-white/10'
+                        isUnread ? '!border-[#FFD100]/60 bg-[#2563EB]/15' : 'border-white/10'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                           {isUnread && (
-                            <span className="inline-block w-2 h-2 rounded-full bg-[#FFF000] shrink-0" />
+                            <span className="inline-block w-2 h-2 rounded-full bg-[#FFD100] shrink-0" />
                           )}
-                          <span className="font-mono uppercase font-semibold text-[#FFF000]">
+                          <span className="font-mono uppercase font-semibold text-[#FFD100]">
                             {getDmCategoryLabel(msg.category)}
                           </span>
                           {msg.relatedTitle && (
@@ -896,7 +896,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                                 setBusyMsgId(null);
                               }
                             }}
-                            className="px-2.5 py-1 rounded-lg glass-gold text-[11px] font-bold text-[#07090F] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            className="px-2.5 py-1 rounded-lg glass-gold text-[11px] font-bold text-[#090B10] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             <Check className="w-3 h-3" aria-hidden="true" />
                             <span>Mark Read</span>
@@ -918,7 +918,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                                   setBusyMsgId(null);
                                 }
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-[#E60A14] text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                              className="px-2.5 py-1 rounded-lg bg-[#E61E2A] text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
                             >
                               Delete
                             </button>
@@ -934,7 +934,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteMsgId(msg.id)}
-                            className="px-2.5 py-1 rounded-lg glass-control hover:!border-[#E60A14]/70 text-[11px] text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-[11px] text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" aria-hidden="true" />
                             <span>Delete</span>
@@ -1016,20 +1016,20 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                     onClick={() => void handleSelectTheme('default')}
                     className={`p-3 rounded-xl text-left border transition-all cursor-pointer disabled:opacity-60 space-y-2 ${
                       (user.activeTheme || 'default') === 'default'
-                        ? 'glass-cobalt border-[#FFF000]/70 text-white'
+                        ? 'glass-cobalt border-[#FFD100]/70 text-white'
                         : 'glass-control border-white/10 text-[#CBD5E1] hover:text-white'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-white">Classic Lidlflix</span>
+                      <span className="text-xs font-bold text-white">LIDLFLIX Modern</span>
                       {(user.activeTheme || 'default') === 'default' && (
-                        <Check className="w-3.5 h-3.5 text-[#FFF000] shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-[#FFD100] shrink-0" />
                       )}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span className="w-4 h-4 rounded-md bg-[#05070E] border border-white/20" />
-                      <span className="w-4 h-4 rounded-md bg-[#0050AA]" />
-                      <span className="w-4 h-4 rounded-md bg-[#FFF000]" />
+                      <span className="w-4 h-4 rounded-md bg-[#2563EB]" />
+                      <span className="w-4 h-4 rounded-md bg-[#FFD100]" />
                       <span className="text-[11px] text-[#94A3B8] ml-1">Cobalt</span>
                     </div>
                   </button>
@@ -1143,7 +1143,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                   profile={activeProfile}
                   avatarUrl={avatarUrlDraft}
                   size="xl"
-                  className="ring-2 ring-[#FFF000]/50"
+                  className="ring-2 ring-[#FFD100]/50"
                 />
 
                 <div className="space-y-2.5 flex-1 min-w-0 w-full text-center sm:text-left">
@@ -1164,7 +1164,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                       type="button"
                       disabled={uploadingPhoto}
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-3.5 py-2 rounded-xl glass-gold text-xs font-bold text-[#07090F] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="px-3.5 py-2 rounded-xl glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <Upload className="w-3.5 h-3.5" />
                       <span>{uploadingPhoto ? 'Processing...' : 'Upload Photo'}</span>
@@ -1180,7 +1180,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                         value={urlInput}
                         onChange={(e) => setUrlInput(e.target.value)}
                         placeholder="https://.../avatar.jpg"
-                        className="w-full pl-8 pr-3 py-1.5 rounded-lg glass-control focus:!border-[#FFF000]/70 focus:outline-none text-xs text-white placeholder:text-[#64748B] bg-[#07090F]"
+                        className="w-full pl-8 pr-3 py-1.5 rounded-lg glass-control focus:!border-[#FFD100]/70 focus:outline-none text-xs text-white placeholder:text-[#64748B] bg-[#090B10]"
                       />
                     </div>
                     <button
@@ -1199,7 +1199,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-[#E2E8F0] flex items-center gap-1.5">
-                  <Film className="w-3.5 h-3.5 text-[#FFF000]" />
+                  <Film className="w-3.5 h-3.5 text-[#FFD100]" />
                   <span>Favorite Genres</span>
                 </label>
                 <span className="text-[11px] font-mono text-[#94A3B8]">
@@ -1220,7 +1220,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                       onClick={() => handleToggleGenre(genre.id)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                         isSelected
-                          ? 'glass-gold text-[#07090F] font-bold shadow-sm'
+                          ? 'glass-gold text-[#090B10] font-bold shadow-sm'
                           : 'glass-control text-[#CBD5E1] hover:text-white'
                       }`}
                     >
@@ -1235,7 +1235,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
             {/* Playback & Viewing Preferences */}
             <div className="space-y-3.5 border-t border-white/10 pt-4">
               <span className="text-xs font-bold text-white uppercase tracking-wider font-mono flex items-center gap-1.5">
-                <Sliders className="w-3.5 h-3.5 text-[#FFF000]" />
+                <Sliders className="w-3.5 h-3.5 text-[#FFD100]" />
                 <span>Viewing Experience</span>
               </span>
 
@@ -1259,7 +1259,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                     }}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0050AA]" />
+                  <div className="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#2563EB]" />
                 </label>
               </div>
 
@@ -1269,7 +1269,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                   htmlFor="default-subtitles-select"
                   className="text-xs font-semibold text-[#CBD5E1] flex items-center gap-1.5"
                 >
-                  <Subtitles className="w-3.5 h-3.5 text-[#FFF000]" />
+                  <Subtitles className="w-3.5 h-3.5 text-[#FFD100]" />
                   <span>Default Subtitles</span>
                 </label>
                 <select
@@ -1279,10 +1279,10 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                     setDefaultSubtitles(e.target.value);
                     setPersonalizeSaved(false);
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control text-xs text-white bg-[#07090F] focus:!border-[#FFF000]/70 focus:outline-none cursor-pointer"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control text-xs text-white bg-[#090B10] focus:!border-[#FFD100]/70 focus:outline-none cursor-pointer"
                 >
                   {SUBTITLE_OPTIONS.map((opt) => (
-                    <option key={opt.code} value={opt.code} className="bg-[#07090F] text-white">
+                    <option key={opt.code} value={opt.code} className="bg-[#090B10] text-white">
                       {opt.label}
                     </option>
                   ))}
@@ -1309,7 +1309,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
               <button
                 type="submit"
                 disabled={savingPersonalize}
-                className="px-6 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#07090F] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 shadow-md shadow-[#FFF000]/10"
+                className="px-6 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 shadow-md shadow-[#FFD100]/10"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{savingPersonalize ? 'Saving...' : 'Save Personalization'}</span>
@@ -1340,7 +1340,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Current password"
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#07090F]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
               />
               <input
                 type="password"
@@ -1348,7 +1348,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="New password (6+ characters)"
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#07090F]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
               />
               <input
                 type="password"
@@ -1356,7 +1356,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 value={confirmNewPassword}
                 onChange={(e) => setConfirmNewPassword(e.target.value)}
                 placeholder="Confirm new password"
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#07090F]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
               />
 
               {passwordError && (
@@ -1375,7 +1375,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
               <button
                 type="submit"
                 disabled={savingPassword}
-                className="px-4 py-2.5 rounded-xl glass-gold disabled:opacity-60 text-xs font-bold text-[#07090F] whitespace-nowrap cursor-pointer"
+                className="px-4 py-2.5 rounded-xl glass-gold disabled:opacity-60 text-xs font-bold text-[#090B10] whitespace-nowrap cursor-pointer"
               >
                 {savingPassword ? 'Updating...' : 'Update Password'}
               </button>

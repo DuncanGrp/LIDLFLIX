@@ -4,19 +4,21 @@ import {
   ChevronRight,
   Coffee,
   Film,
-  Home,
   LogIn,
   Mail,
   Play,
   Search,
   Send,
+  ShieldCheck,
   Shuffle,
+  Sparkles,
   Tv,
   User,
   Users,
   Zap,
 } from 'lucide-react';
-
+import heroCinemaVisual from '../assets/images/lidlflix_modern_cinema_1798154109143.jpg';
+import { BrandMark } from '../components/BrandMark';
 import { VerifiedBadge } from '../components/VerifiedBadge';
 import { Snowflakes } from '../components/Snowflakes';
 import { useAccount } from '../context/AccountContext';
@@ -50,9 +52,7 @@ export function LandingPage({
   const { user, openAuthModal, openAccountModal } = useAccount();
   const { siteConfig } = useSiteConfig();
   const [activeNav, setActiveNav] = useState<LandingNavSection>('home');
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
-  // Contact form state
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [topic, setTopic] = useState<FeedbackTopic>('Title Request');
@@ -113,8 +113,8 @@ export function LandingPage({
 
   const navLinkClass = (section: LandingNavSection) =>
     activeNav === section
-      ? 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FFF000] text-[#07090F] text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-transform active:scale-[0.98]'
-      : 'inline-flex items-center gap-1.5 px-2 py-1.5 text-sm font-medium text-[#E2E8F0] hover:text-[#FFF000] whitespace-nowrap shrink-0 cursor-pointer transition-colors';
+      ? 'relative inline-flex items-center px-1 py-1.5 text-sm font-semibold text-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer after:content-[""] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:rounded-full after:bg-[#FFD100]'
+      : 'inline-flex items-center px-1 py-1.5 text-sm font-medium text-[#9CA3AF] hover:text-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer transition-colors';
 
   return (
     <div className="min-h-screen text-[#F8FAFC] flex flex-col relative">
@@ -122,93 +122,78 @@ export function LandingPage({
       {siteConfig.holidayThemeEnabled && (
         <>
           <Snowflakes />
-          {/* Christmas Holiday Greeting Banner */}
           <div className="relative z-10 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-4 w-full">
-            <div className="glass-surface border-[#FFF000]/35 rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="glass-surface border-[#FFD100]/30 rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="text-xl" role="img" aria-label="Christmas tree">🎄</span>
-                <div>
-                  <p className="font-display text-sm font-bold text-white">
-                    Merry Christmas &amp; Happy Holidays from LIDLFLIX!
-                  </p>
-                  <p className="text-xs text-[#CBD5E1]">
-                    Enjoy festive holiday movies, cozy winter specials, and watch together with loved ones.
-                  </p>
-                </div>
+                <p className="font-display text-sm font-bold text-[#F8FAFC]">
+                  Merry Christmas &amp; Happy Holidays from LIDLFLIX
+                </p>
               </div>
-              <span className="px-3 py-1 rounded-full glass-gold text-xs font-bold font-mono">
-                SEASON&apos;S GREETINGS
+              <span className="text-xs font-semibold font-mono tracking-wider uppercase text-[#FFD100]">
+                Season&apos;s Greetings
               </span>
             </div>
           </div>
         </>
       )}
-      {/* Top Bar matching the Welcome Screen */}
-      <header className="sticky top-0 z-40 glass-bar border-b border-white/15 mt-3">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 h-16 sm:h-20 flex items-center justify-between gap-4 sm:gap-8">
-          {/* Zone 1: LIDLFLIX Logo */}
+
+      {/* Clean 3-Zone Top Bar */}
+      <header className="sticky top-0 z-40 glass-bar border-b border-white/[0.07]">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 h-[68px] flex items-center justify-between gap-4 sm:gap-8">
           <button
             type="button"
             onClick={() => scrollToSection('home')}
-            className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#0050AA] border-2 border-[#FFF000] font-display text-xl sm:text-2xl font-extrabold tracking-tight leading-none whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000] relative mt-3"
+            className="relative inline-flex items-center whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFD100] rounded-lg py-1"
             aria-label="LIDLFLIX Home"
           >
             {siteConfig.holidayThemeEnabled && (
               <span
-                className="absolute -top-5 -left-3.5 text-xl sm:text-2xl select-none pointer-events-none z-20 transform -rotate-12"
+                className="absolute -top-3.5 -left-2.5 text-lg sm:text-xl select-none pointer-events-none z-20 transform -rotate-12"
                 aria-hidden="true"
               >
                 🎅
               </span>
             )}
-            <span className="text-[#FFF000]">LIDL</span>
-            <span className="text-white ml-0.5">FLIX</span>
-            <span className="ml-1.5 inline-block w-2.5 h-2.5 rounded-full bg-[#E60A14]" aria-hidden="true" />
+            <BrandMark size="md" />
           </button>
 
-          {/* Zone 2: Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6 lg:gap-8" aria-label="Welcome navigation">
-            <button
-              type="button"
-              onClick={() => scrollToSection('home')}
-              className={navLinkClass('home')}
-            >
-              {activeNav === 'home' && <Home className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
-              <span>Home</span>
+          <nav className="hidden md:flex items-center gap-7 lg:gap-9" aria-label="Welcome navigation">
+            <button type="button" onClick={() => scrollToSection('home')} className={navLinkClass('home')}>
+              Home
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('about', 'about-lidlflix')}
               className={navLinkClass('about')}
             >
-              <span>About</span>
+              About
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('why', 'why-lidlflix')}
               className={navLinkClass('why')}
             >
-              <span>Why LIDLFLIX?</span>
+              Features
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('contact', 'contact-lidlflix')}
               className={navLinkClass('contact')}
             >
-              <span>Contact</span>
+              Contact
             </button>
           </nav>
 
-          {/* Zone 3: Account & Start Watching Actions */}
           <div className="flex items-center gap-2.5 shrink-0">
             {user ? (
               <button
                 type="button"
                 onClick={() => openAccountModal()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-control hover:border-[#FFF000] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.05] border border-white/[0.1] hover:border-white/[0.25] text-[#F8FAFC] text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 aria-label={`Account settings for ${user.displayName}`}
               >
-                <User className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
+                <User className="w-3.5 h-3.5 text-[#FFD100] shrink-0" aria-hidden="true" />
                 <span className="max-w-[110px] truncate">{user.displayName}</span>
                 {user.verified && <VerifiedBadge size="sm" />}
               </button>
@@ -216,9 +201,9 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={() => openAuthModal('login')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-control hover:border-[#FFF000] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.05] border border-white/[0.1] hover:border-white/[0.25] text-[#F8FAFC] text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
-                <LogIn className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
+                <LogIn className="w-3.5 h-3.5 text-[#FFD100] shrink-0" aria-hidden="true" />
                 <span>Sign In</span>
               </button>
             )}
@@ -226,7 +211,7 @@ export function LandingPage({
             <button
               type="button"
               onClick={onStartWatching}
-              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full glass-control border-white/50 hover:border-[#FFF000] hover:bg-[#FFF000] hover:text-[#07090F] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000]"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-full glass-gold text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 fill-current shrink-0" aria-hidden="true" />
               <span>Start Watching</span>
@@ -235,248 +220,143 @@ export function LandingPage({
         </div>
 
         {/* Compact Mobile Navigation Row */}
-        <div className="md:hidden border-t border-white/10 px-5 py-2 flex items-center justify-between gap-2 overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => scrollToSection('home')}
-            className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-              activeNav === 'home' ? 'bg-[#FFF000] text-[#07090F]' : 'text-[#CBD5E1]'
-            }`}
-          >
-            Home
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollToSection('about', 'about-lidlflix')}
-            className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-              activeNav === 'about' ? 'bg-[#FFF000] text-[#07090F]' : 'text-[#CBD5E1]'
-            }`}
-          >
-            About
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollToSection('why', 'why-lidlflix')}
-            className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-              activeNav === 'why' ? 'bg-[#FFF000] text-[#07090F]' : 'text-[#CBD5E1]'
-            }`}
-          >
-            Why LIDLFLIX?
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollToSection('contact', 'contact-lidlflix')}
-            className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-              activeNav === 'contact' ? 'bg-[#FFF000] text-[#07090F]' : 'text-[#CBD5E1]'
-            }`}
-          >
-            Contact
-          </button>
+        <div className="md:hidden border-t border-white/[0.06] px-5 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+          {(
+            [
+              { id: 'home', label: 'Home', target: undefined },
+              { id: 'about', label: 'About', target: 'about-lidlflix' },
+              { id: 'why', label: 'Features', target: 'why-lidlflix' },
+              { id: 'contact', label: 'Contact', target: 'contact-lidlflix' },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => scrollToSection(item.id, item.target)}
+              className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                activeNav === item.id ? 'bg-[#FFD100] text-[#090B10]' : 'text-[#9CA3AF]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
       </header>
 
-      {/* Main First-Impression Hero + Feature Strip + Wave Banner */}
-      <section className="relative z-10 overflow-hidden">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-10 pb-8 lg:pt-14 lg:pb-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Left Hero Copy & Primary CTA */}
+      {/* Modern Split-Screen Hero */}
+      <section className="relative z-10 overflow-hidden border-b border-white/[0.07]">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-10 pb-14 lg:pt-16 lg:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 relative z-10 space-y-6">
-            <p className="font-mono text-xs sm:text-sm tracking-[0.22em] font-semibold text-[#E2E8F0] uppercase">
-              STREAM <span aria-hidden="true">·</span> ENJOY <span aria-hidden="true">·</span>{' '}
-              <span className="text-[#FFF000]">FOR FREE</span>
-            </p>
+            <div className="flex items-center gap-2.5 font-mono text-xs tracking-[0.18em] text-[#9CA3AF] uppercase">
+              <span className="text-[#FFD100] font-semibold">LIDLFLIX</span>
+              <span className="text-white/25" aria-hidden="true">·</span>
+              <span>STREAMING REIMAGINED</span>
+            </div>
 
-            <h1 className="font-display font-extrabold tracking-tight leading-[0.98] [text-wrap:balance] text-[clamp(2.75rem,5.2vw,4.5rem)]">
-              <span className="block text-white">Welcome to</span>
-              <span className="inline-flex items-center mt-1">
-                <span className="text-[#FFF000]">LIDL</span>
-                <span className="text-white">FLIX</span>
-                <span
-                  className="ml-2.5 inline-block w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#E60A14]"
-                  aria-hidden="true"
-                />
-              </span>
+            <h1 className="font-display font-extrabold tracking-[-0.03em] leading-[1.0] [text-wrap:balance] text-[clamp(2.5rem,5vw,4.4rem)] text-[#F8FAFC]">
+              Modern streaming,{' '}
+              <span className="text-[#FFD100]">zero clutter.</span>
             </h1>
 
-            <p className="text-base sm:text-xl text-[#CBD5E1] leading-relaxed max-w-xl">
-              Your ultimate streaming destination. Movies, TV shows and more – all in one place,
-              completely <span className="text-[#FFF000] font-semibold">free</span>, with{' '}
-              <span className="text-[#FFF000] font-semibold whitespace-nowrap">no ads.</span>
+            <p className="text-base sm:text-lg text-[#A1A8B8] leading-relaxed max-w-xl">
+              Movies, series, live Watch Parties, streaming platform catalogs, and trailer swiping
+              in one fast, ad-free hub—designed to be effortless on every screen.
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={onStartWatching}
-                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full glass-gold font-display font-bold text-base sm:text-lg whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF000]"
+                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full glass-gold font-display font-bold text-base whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
               >
-                <Play className="w-5 h-5 fill-current shrink-0" aria-hidden="true" />
+                <Play className="w-4 h-4 fill-current shrink-0" aria-hidden="true" />
                 <span>Start Watching</span>
-                <ChevronRight className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </button>
 
               <button
                 type="button"
                 onClick={onJoinParty}
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full glass-control hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full lidl-red-outline-btn font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Users className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
-                <span>Join Party</span>
+                <Users className="w-4 h-4 text-[#60A5FA] shrink-0" aria-hidden="true" />
+                <span>Watch Party</span>
               </button>
 
               <button
                 type="button"
                 onClick={onSurpriseMe}
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full glass-control hover:border-[#0050AA] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full lidl-outline-btn font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Shuffle className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
-                <span>Surprise Me</span>
+                <Shuffle className="w-4 h-4 text-[#FFD100] shrink-0" aria-hidden="true" />
+                <span>Movie Tinder</span>
               </button>
+            </div>
 
-              {user ? (
-                <button
-                  type="button"
-                  onClick={() => openAccountModal()}
-                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full glass-cobalt hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <User className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
-                  <span className="max-w-[160px] truncate">{user.displayName}</span>
-                  {user.verified && <VerifiedBadge size="sm" />}
-                </button>
-              ) : (
+            {!user && (
+              <p className="text-xs text-[#9CA3AF] pt-1">
+                Want cloud sync across devices?{' '}
                 <button
                   type="button"
                   onClick={() => openAuthModal('register')}
-                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full glass-control hover:border-[#FFF000] text-white font-display font-semibold text-sm sm:text-base whitespace-nowrap shrink-0 cursor-pointer"
+                  className="text-[#FFD100] hover:underline font-semibold cursor-pointer"
                 >
-                  <User className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
-                  <span>Create Account</span>
+                  Create a free account
                 </button>
-              )}
-            </div>
+              </p>
+            )}
           </div>
 
-          {/* Right Living Room TV & Popcorn Showcase cropped cleanly from attached visual */}
+          {/* Right Bespoke Modern Architectural Cinema Visual */}
           <div className="lg:col-span-6 relative">
-            <div className="relative w-full aspect-[16/10] rounded-3xl overflow-hidden glass-surface">
-              {!heroImgFailed ? (
-                <img
-                  src="./assets/aistudio/LIDLFLIX__Entertainment_for_Everyone_a8e1c530.png"
-                  alt="Cozy living room TV screen displaying LIDLFLIX alongside remote control and LIDLFLIX popcorn bucket"
-                  referrerPolicy="no-referrer"
-                  onError={() => setHeroImgFailed(true)}
-                  className="w-[172%] max-w-none aspect-video object-cover -translate-x-[41.5%] -translate-y-[10.5%] select-none pointer-events-none"
-                />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-[#0050AA]/40 via-[#080D1A] to-[#FFF000]/15 flex items-center justify-center p-8">
-                  <div className="px-6 py-4 rounded-xl bg-[#0050AA] border-2 border-[#FFF000] font-display text-3xl font-extrabold">
-                    <span className="text-[#FFF000]">LIDL</span>
-                    <span className="text-white">FLIX</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Smooth Dark Edge Blends matching #050811 Canvas */}
-              <div
-                className="absolute inset-0 pointer-events-none bg-gradient-to-r from-[#050811] via-[#050811]/30 via-25% to-transparent"
-                aria-hidden="true"
+            <div className="relative w-full aspect-[16/10] rounded-3xl overflow-hidden border border-white/[0.1] shadow-[0_32px_80px_-24px_rgba(0,0,0,0.92),0_0_48px_-20px_rgba(37,99,235,0.28)] bg-[#11141C]">
+              <img
+                src={heroCinemaVisual}
+                alt="Modern minimalist dark cinema living room with widescreen display"
+                className="w-full h-full object-cover object-center select-none"
               />
               <div
-                className="absolute inset-0 pointer-events-none bg-gradient-to-b from-[#050811] via-transparent via-18% to-[#050811]"
+                className="absolute inset-0 pointer-events-none bg-gradient-to-t from-[#090B10]/65 via-transparent to-[#090B10]/15"
                 aria-hidden="true"
               />
             </div>
           </div>
         </div>
 
-        {/* 4-Column Feature Row matching Screenshot */}
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pb-10">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/15 border-t border-white/10 pt-8">
-            {/* 100% FREE */}
-            <div className="flex items-center gap-4 py-4 sm:py-2 sm:pr-6">
-              <div className="w-12 h-12 rounded-full border-2 border-white flex items-center justify-center font-display font-bold text-lg text-white shrink-0 tabular-nums">
-                £0
-              </div>
+        {/* Clean 4-Column Feature Strip */}
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pb-12">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border-t border-white/[0.08] pt-8">
+            <div className="flex items-start gap-3.5 py-4 sm:py-1 sm:pr-6">
+              <Sparkles className="w-5 h-5 text-[#FFD100] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="font-display text-sm sm:text-base font-extrabold tracking-wide text-white uppercase">
-                  100% FREE
-                </p>
-                <p className="text-xs sm:text-sm text-[#94A3B8]">No payments. Ever.</p>
+                <p className="font-display text-sm font-bold text-[#F8FAFC]">Always Free</p>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">No subscriptions or hidden tiers.</p>
               </div>
             </div>
 
-            {/* NO ADS */}
-            <div className="flex items-center gap-4 py-4 sm:py-2 sm:px-6">
-              <div className="relative w-12 h-12 rounded-full border-2 border-[#E60A14] flex items-center justify-center font-display font-extrabold text-sm text-white shrink-0">
-                <span>AD</span>
-                <span
-                  className="absolute w-11 h-0.5 bg-[#E60A14] -rotate-45"
-                  aria-hidden="true"
-                />
-              </div>
+            <div className="flex items-start gap-3.5 py-4 sm:py-1 sm:px-6">
+              <ShieldCheck className="w-5 h-5 text-[#60A5FA] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="font-display text-sm sm:text-base font-extrabold tracking-wide text-white uppercase">
-                  NO ADS
-                </p>
-                <p className="text-xs sm:text-sm text-[#94A3B8]">Enjoy uninterrupted.</p>
+                <p className="font-display text-sm font-bold text-[#F8FAFC]">Zero Interruptions</p>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">Clean player without ad breaks.</p>
               </div>
             </div>
 
-            {/* NO SUBSCRIPTION */}
-            <div className="flex items-center gap-4 py-4 sm:py-2 sm:px-6">
-              <div className="relative w-12 h-12 rounded-lg border-2 border-white flex flex-col items-center justify-center shrink-0">
-                <span className="w-full h-2.5 border-b-2 border-white block" aria-hidden="true" />
-                <span className="flex-1 block" aria-hidden="true" />
-                <span
-                  className="absolute w-12 h-0.5 bg-[#E60A14] -rotate-45"
-                  aria-hidden="true"
-                />
-              </div>
+            <div className="flex items-start gap-3.5 py-4 sm:py-1 sm:px-6">
+              <Users className="w-5 h-5 text-[#FFD100] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="font-display text-sm sm:text-base font-extrabold tracking-wide text-white uppercase">
-                  NO SUBSCRIPTION
-                </p>
-                <p className="text-xs sm:text-sm text-[#94A3B8]">Just press play.</p>
+                <p className="font-display text-sm font-bold text-[#F8FAFC]">Watch Together</p>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">Sync films, TV, and Body Cams live.</p>
               </div>
             </div>
 
-            {/* INSTANT ACCESS */}
-            <div className="flex items-center gap-4 py-4 sm:py-2 sm:pl-6">
-              <div className="w-12 h-12 flex items-center justify-center shrink-0">
-                <Zap className="w-10 h-10 text-[#FFF000] fill-[#FFF000]" aria-hidden="true" />
-              </div>
+            <div className="flex items-start gap-3.5 py-4 sm:py-1 sm:pl-6">
+              <Zap className="w-5 h-5 text-[#60A5FA] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="font-display text-sm sm:text-base font-extrabold tracking-wide text-white uppercase">
-                  INSTANT ACCESS
-                </p>
-                <p className="text-xs sm:text-sm text-[#94A3B8]">Start watching now.</p>
+                <p className="font-display text-sm font-bold text-[#F8FAFC]">Instant Start</p>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">Smart server preloading with zero wait.</p>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Signature Lidl Yellow + Blue Bottom Wave Banner */}
-        <div className="relative w-full overflow-hidden">
-          <svg
-            viewBox="0 0 1440 110"
-            preserveAspectRatio="none"
-            className="w-full h-16 sm:h-24 block"
-            aria-hidden="true"
-          >
-            <path
-              d="M0,44 C360,-4 1080,68 1440,12 L1440,110 L0,110 Z"
-              fill="#FFF000"
-            />
-            <path
-              d="M0,58 C380,14 1060,82 1440,30 L1440,110 L0,110 Z"
-              fill="#0050AA"
-            />
-          </svg>
-          <div className="bg-[#0050AA] pb-5 pt-1 px-5 flex items-center justify-center gap-4 sm:gap-6">
-            <span className="hidden sm:block h-px w-16 bg-[#FFF000]" aria-hidden="true" />
-            <p className="font-display text-xs sm:text-sm font-bold tracking-[0.28em] text-white text-center uppercase">
-              LIDLFLIX – ENTERTAINMENT FOR EVERYONE
-            </p>
-            <span className="hidden sm:block h-px w-16 bg-[#FFF000]" aria-hidden="true" />
           </div>
         </div>
       </section>
@@ -484,33 +364,32 @@ export function LandingPage({
       {/* About Section */}
       <section
         id="about-lidlflix"
-        className="relative z-10 scroll-mt-24 max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 py-16 lg:py-20 border-b border-white/10"
+        className="relative z-10 scroll-mt-24 max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 py-16 lg:py-20 border-b border-white/[0.07]"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div className="lg:col-span-5 space-y-4">
-            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#FFF000]">
-              About LIDLFLIX
+          <div className="lg:col-span-5 space-y-3">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#FFD100]">
+              About
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight [text-wrap:balance]">
-              Built for instant movie nights without paywalls or clutter.
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#F8FAFC] tracking-[-0.02em] [text-wrap:balance]">
+              Built for speed, designed to get out of your way.
             </h2>
           </div>
 
-          <div className="lg:col-span-7 space-y-6 text-[#CBD5E1] text-base leading-relaxed">
+          <div className="lg:col-span-7 space-y-6 text-[#A1A8B8] text-base leading-relaxed">
             <p>
-              LIDLFLIX brings trending feature films, critically acclaimed cinema, and full
-              multi-season television series together in one clean streaming interface. Browse
-              genres, inspect cast and trailers, and launch playback immediately in your browser.
+              LIDLFLIX brings newly released films, multi-season series, major streaming platform
+              catalogs, and live police body-cam feeds into one sleek, flickable interface.
             </p>
             <p>
-              Every session saves your My List and Continue Watching progress directly on your
-              device—no accounts, credit cards, or subscription gates required.
+              Your watchlist, episode progress, and family profiles stay synced automatically—so
+              you spend less time searching and more time watching.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={onBrowseMovies}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl glass-cobalt text-white text-sm font-semibold cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full glass-cobalt text-white text-sm font-semibold cursor-pointer"
               >
                 <Film className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Explore Movies</span>
@@ -518,7 +397,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onBrowseTv}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl glass-control hover:border-[#FFF000] text-white text-sm font-semibold cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/[0.05] border border-white/[0.1] hover:border-white/[0.25] text-[#F8FAFC] text-sm font-semibold cursor-pointer transition-colors"
               >
                 <Tv className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Explore TV Shows</span>
@@ -526,7 +405,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onOpenSearch}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl glass-control text-[#CBD5E1] hover:text-white text-sm font-semibold cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/[0.05] border border-white/[0.1] hover:border-white/[0.25] text-[#CBD5E1] hover:text-white text-sm font-semibold cursor-pointer transition-colors"
               >
                 <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Search Catalog</span>
@@ -536,81 +415,80 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* Why LIDLFLIX Section (Asymmetric Bento Grid) */}
+      {/* Features Bento Section */}
       <section
         id="why-lidlflix"
-        className="relative z-10 scroll-mt-24 max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 py-16 lg:py-20 border-b border-white/10 space-y-10"
+        className="relative z-10 scroll-mt-24 max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 py-16 lg:py-20 border-b border-white/[0.07] space-y-10"
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
-            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#FFF000]">
-              Why LIDLFLIX?
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#FFD100]">
+              Features
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight [text-wrap:balance]">
-              Everything you need to find and watch titles in seconds.
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#F8FAFC] tracking-[-0.02em] [text-wrap:balance]">
+              Everything you need for movie night.
             </h2>
           </div>
 
           <button
             type="button"
             onClick={onStartWatching}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl glass-gold text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full glass-gold text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Play className="w-4 h-4 fill-current shrink-0" aria-hidden="true" />
-            <span>Open Streaming Hub</span>
+            <span>Open Catalog</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="md:col-span-2 glass-surface-interactive rounded-3xl p-7 space-y-3">
-            <p className="text-xs font-mono text-[#FFF000]">01. Seamless Series &amp; Episode Controls</p>
-            <h3 className="font-display text-xl font-bold text-white">
-              Automatic Next Episode &amp; Season Switching
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="md:col-span-2 glass-surface-interactive rounded-2xl p-7 space-y-2.5">
+            <p className="text-xs font-mono text-[#60A5FA]">01. Watch Together</p>
+            <h3 className="font-display text-xl font-bold text-[#F8FAFC]">
+              Shared Watch Parties with Live Queue
             </h3>
-            <p className="text-sm text-[#CBD5E1] leading-relaxed max-w-2xl">
-              Jump between seasons and episodes directly beside the 16:9 player, track playback
-              progress automatically, and pick up right where you left off from Continue Watching.
+            <p className="text-sm text-[#A1A8B8] leading-relaxed max-w-2xl">
+              Share an invite link, build a group Up Next queue, react in real time, and stay
+              synced across movies, episodes, and body cams.
             </p>
           </div>
 
-          <div className="glass-surface-interactive rounded-3xl p-7 space-y-3">
-            <p className="text-xs font-mono text-[#FFF000]">02. Personal Watchlist</p>
-            <h3 className="font-display text-xl font-bold text-white">
-              Save Favorites Locally
+          <div className="glass-surface-interactive rounded-2xl p-7 space-y-2.5">
+            <p className="text-xs font-mono text-[#FFD100]">02. My List</p>
+            <h3 className="font-display text-xl font-bold text-[#F8FAFC]">
+              Watchlist &amp; Auto Resume
             </h3>
-            <p className="text-sm text-[#CBD5E1] leading-relaxed">
-              Bookmark any movie or series to your My List on this device without creating an
-              account.
+            <p className="text-sm text-[#A1A8B8] leading-relaxed">
+              Save titles from Movie Tinder or any carousel and pick up right where you stopped.
             </p>
             <button
               type="button"
               onClick={onOpenMyList}
-              className="text-xs font-semibold text-[#FFF000] hover:underline cursor-pointer pt-1 inline-flex items-center gap-1"
+              className="text-xs font-semibold text-[#FFD100] hover:underline transition-colors cursor-pointer pt-1 inline-flex items-center gap-1"
             >
               <span>View My List</span>
               <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="glass-surface-interactive rounded-3xl p-7 space-y-3">
-            <p className="text-xs font-mono text-[#FFF000]">03. Fast Discovery</p>
-            <h3 className="font-display text-xl font-bold text-white">
-              Search Movies, Shows &amp; Cast
+          <div className="glass-surface-interactive rounded-2xl p-7 space-y-2.5">
+            <p className="text-xs font-mono text-[#FFD100]">03. Discovery</p>
+            <h3 className="font-display text-xl font-bold text-[#F8FAFC]">
+              Movie Tinder Swiping
             </h3>
-            <p className="text-sm text-[#CBD5E1] leading-relaxed">
-              Filter by genre, browse trending and top-rated carousels, or look up actors and
-              directors.
+            <p className="text-sm text-[#A1A8B8] leading-relaxed">
+              Watch instant trailers, swipe right to save, or super-like to start streaming right
+              away.
             </p>
           </div>
 
-          <div className="md:col-span-2 glass-surface-interactive rounded-3xl p-7 space-y-3">
-            <p className="text-xs font-mono text-[#FFF000]">04. Built for Any Screen</p>
-            <h3 className="font-display text-xl font-bold text-white">
-              Desktop, Tablet &amp; Mobile Ready
+          <div className="md:col-span-2 glass-surface-interactive rounded-2xl p-7 space-y-2.5">
+            <p className="text-xs font-mono text-[#60A5FA]">04. Platforms</p>
+            <h3 className="font-display text-xl font-bold text-[#F8FAFC]">
+              All Major Streaming Catalogs in One Place
             </h3>
-            <p className="text-sm text-[#CBD5E1] leading-relaxed max-w-2xl">
-              Responsive layouts, keyboard-friendly navigation, fullscreen playback support, and
-              clear trailers and cast information on every title details page.
+            <p className="text-sm text-[#A1A8B8] leading-relaxed max-w-2xl">
+              Filter by streaming service, switch genres cleanly, inspect cast and ratings, and
+              enjoy responsive controls on desktop, tablet, and mobile.
             </p>
           </div>
         </div>
@@ -623,24 +501,23 @@ export function LandingPage({
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5 space-y-4">
-            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#FFF000]">Contact</p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight [text-wrap:balance]">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#FFD100]">Contact</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#F8FAFC] tracking-[-0.02em] [text-wrap:balance]">
               Request a title or send feedback.
             </h2>
-            <p className="text-sm text-[#94A3B8] leading-relaxed">
-              Spotted a broken stream or want to suggest a feature? Send us a quick message below or
-              jump straight back into watching.
+            <p className="text-sm text-[#9CA3AF] leading-relaxed">
+              Spotted a broken stream or want to suggest a film or feature? Send us a message below.
             </p>
             <div className="flex items-center gap-2 text-sm text-[#CBD5E1] pt-2">
-              <Mail className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
-              <span>support@lidlflix.co.uk</span>
+              <Mail className="w-4 h-4 text-[#60A5FA] shrink-0" aria-hidden="true" />
+              <span>support@lidlflix.app</span>
             </div>
           </div>
 
-          <div className="lg:col-span-7 glass-surface rounded-3xl p-6 sm:p-8">
+          <div className="lg:col-span-7 glass-surface rounded-2xl p-6 sm:p-8">
             {submittedEmail ? (
               <div className="space-y-4 py-4">
-                <div className="inline-flex items-center gap-2 text-[#FFF000] font-display text-lg font-bold">
+                <div className="inline-flex items-center gap-2 text-[#FFD100] font-display text-lg font-bold">
                   <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                   <span>Message Received</span>
                 </div>
@@ -652,14 +529,14 @@ export function LandingPage({
                   <button
                     type="button"
                     onClick={onStartWatching}
-                    className="px-5 py-2.5 rounded-xl glass-gold text-sm font-bold cursor-pointer"
+                    className="px-5 py-2.5 rounded-full glass-gold text-sm font-bold cursor-pointer"
                   >
                     Start Watching
                   </button>
                   <button
                     type="button"
                     onClick={() => setSubmittedEmail(null)}
-                    className="px-5 py-2.5 rounded-xl glass-control text-white text-sm font-semibold cursor-pointer"
+                    className="px-5 py-2.5 rounded-full glass-control text-white text-sm font-semibold cursor-pointer"
                   >
                     Send Another Note
                   </button>
@@ -675,7 +552,7 @@ export function LandingPage({
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Your name"
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#94A3B8]"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm text-white placeholder:text-[#6B7280]"
                     />
                   </label>
                   <label className="block space-y-1.5">
@@ -685,7 +562,7 @@ export function LandingPage({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#94A3B8]"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm text-white placeholder:text-[#6B7280]"
                     />
                   </label>
                 </div>
@@ -695,7 +572,7 @@ export function LandingPage({
                   <select
                     value={topic}
                     onChange={(e) => setTopic(e.target.value as FeedbackTopic)}
-                    className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#0F1420] focus:border-[#FFF000] focus:outline-none text-sm text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#11141C] focus:!border-[#FFD100] focus:outline-none text-sm text-white"
                   >
                     <option value="Title Request">Title Request</option>
                     <option value="Playback Feedback">Playback Feedback</option>
@@ -711,7 +588,7 @@ export function LandingPage({
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Tell us what movie, series, or feature you'd like to see..."
-                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#94A3B8] resize-y"
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm text-white placeholder:text-[#6B7280] resize-y"
                   />
                 </label>
 
@@ -724,7 +601,7 @@ export function LandingPage({
                 <button
                   type="submit"
                   disabled={submittingForm}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl glass-gold font-bold text-sm cursor-pointer active:scale-[0.98] disabled:opacity-60"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full glass-gold font-bold text-sm cursor-pointer active:scale-[0.98] disabled:opacity-60"
                 >
                   <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{submittingForm ? 'Sending...' : 'Send Message'}</span>
@@ -735,57 +612,42 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* Quiet Footer */}
-      <footer className="relative z-10 mt-auto glass-bar border-t border-white/15 py-8 px-5 sm:px-8 lg:px-12">
-        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#CBD5E1]">
-          <p>
-            <span className="font-display font-bold text-[#FFF000]">LIDL</span>
-            <span className="font-display font-bold text-white">FLIX</span> — Entertainment for Everyone.
-          </p>
+      {/* Clean Minimal Footer */}
+      <footer className="relative z-10 mt-auto glass-bar border-t border-white/[0.07] py-8 px-5 sm:px-8 lg:px-12">
+        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#9CA3AF]">
+          <div className="inline-flex items-center gap-2.5">
+            <BrandMark size="sm" />
+            <span className="text-white/25" aria-hidden="true">·</span>
+            <span>Modern Free Streaming</span>
+          </div>
           <div className="flex flex-wrap items-center gap-5">
             {onOpenDonate && (
               <button
                 type="button"
                 onClick={onOpenDonate}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-control border-[#FFF000]/35 text-[#FFF000] font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.05] border border-[#FFD100]/30 text-[#FFD100] font-semibold cursor-pointer hover:border-[#FFD100]/60 transition-colors"
               >
                 <Coffee className="w-3.5 h-3.5 shrink-0" />
-                <span>Feel free to donate</span>
+                <span>Support LIDLFLIX</span>
               </button>
             )}
             <button
               type="button"
               onClick={onStartWatching}
-              className="text-[#FFF000] hover:underline font-semibold cursor-pointer"
+              className="text-[#FFD100] hover:underline font-semibold cursor-pointer"
             >
               Start Watching
             </button>
-            <button
-              type="button"
-              onClick={onSurpriseMe}
-              className="hover:text-white cursor-pointer"
-            >
+            <button type="button" onClick={onSurpriseMe} className="hover:text-white cursor-pointer">
               Surprise Me
             </button>
-            <button
-              type="button"
-              onClick={onBrowseMovies}
-              className="hover:text-white cursor-pointer"
-            >
+            <button type="button" onClick={onBrowseMovies} className="hover:text-white cursor-pointer">
               Movies
             </button>
-            <button
-              type="button"
-              onClick={onBrowseTv}
-              className="hover:text-white cursor-pointer"
-            >
+            <button type="button" onClick={onBrowseTv} className="hover:text-white cursor-pointer">
               TV Shows
             </button>
-            <button
-              type="button"
-              onClick={onOpenMyList}
-              className="hover:text-white cursor-pointer"
-            >
+            <button type="button" onClick={onOpenMyList} className="hover:text-white cursor-pointer">
               My List
             </button>
           </div>

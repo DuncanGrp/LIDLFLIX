@@ -101,7 +101,7 @@ export function ServerSelector({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <Server className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
+            <Server className="w-4 h-4 text-[#FFD100] shrink-0" aria-hidden="true" />
             <span className="text-xs sm:text-sm font-display font-bold text-white whitespace-nowrap">
               Server
             </span>
@@ -116,15 +116,15 @@ export function ServerSelector({
               onClick={() => setDropdownOpen((prev) => !prev)}
               className={`min-w-[220px] sm:min-w-[260px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-between gap-3 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 dropdownOpen
-                  ? 'glass-control !border-[#FFF000]/80 text-white'
-                  : 'glass-control hover:!border-[#FFF000]/70 text-white'
+                  ? 'glass-control !border-[#FFD100]/80 text-white'
+                  : 'glass-control hover:!border-[#FFD100]/70 text-white'
               }`}
             >
               <span className="truncate">{dropdownSummary}</span>
               <span className="inline-flex items-center gap-1.5 text-[#94A3B8] shrink-0">
                 <span className="text-[11px] font-mono tabular-nums">{servers.length}</span>
                 <ChevronDown
-                  className={`w-4 h-4 text-[#FFF000] transition-transform duration-150 ${
+                  className={`w-4 h-4 text-[#FFD100] transition-transform duration-150 ${
                     dropdownOpen ? 'rotate-180' : ''
                   }`}
                   aria-hidden="true"
@@ -169,7 +169,7 @@ export function ServerSelector({
                       <div className="min-w-0 flex items-center gap-2">
                         <span
                           className={`text-[11px] font-mono tabular-nums w-5 shrink-0 ${
-                            isSelected ? 'text-[#07090F]/70' : 'text-[#64748B]'
+                            isSelected ? 'text-[#090B10]/70' : 'text-[#64748B]'
                           }`}
                         >
                           {server.id === 'auto' ? '--' : String(idx).padStart(2, '0')}
@@ -182,9 +182,9 @@ export function ServerSelector({
                           <span
                             className={`text-[11px] whitespace-nowrap ${
                               isSelected
-                                ? 'text-[#07090F]/75 font-semibold'
+                                ? 'text-[#090B10]/75 font-semibold'
                                 : isPlayingNow
-                                  ? 'text-[#FFF000] font-medium'
+                                  ? 'text-[#FFD100] font-medium'
                                   : 'text-[#94A3B8]'
                             }`}
                           >
@@ -212,10 +212,10 @@ export function ServerSelector({
                 )
               )
             }
-            className="px-3 py-2 rounded-xl glass-control hover:!border-[#FFF000]/80 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="px-3 py-2 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             title="Switch to the next CineSRC server"
           >
-            <SkipForward className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+            <SkipForward className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
             <span>Try Next Server</span>
           </button>
         </div>
@@ -257,16 +257,16 @@ export function ServerSelector({
               onClick={onToggleStreamMenu}
               className={`px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 streamMenuUnlocked
-                  ? 'glass-cobalt !border-[#FFF000]/80 text-white'
-                  : 'glass-control hover:!border-[#FFF000]/80 text-[#CBD5E1] hover:text-white'
+                  ? 'glass-cobalt !border-[#FFD100]/80 text-white'
+                  : 'glass-control hover:!border-[#FFD100]/80 text-[#CBD5E1] hover:text-white'
               }`}
               title={
                 streamMenuUnlocked
-                  ? 'Player unlocked. Click inside the video to access CineSRC native server gear, or click here to lock Lidlflix controls'
+                  ? 'Player unlocked. Click inside the video to access CineSRC native server gear, or click here to lock LIDLFLIX controls'
                   : 'Unlock CineSRC native player menu to view internal server list and stream qualities'
               }
             >
-              <Sliders className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+              <Sliders className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
               <span>{streamMenuUnlocked ? 'Lock Controls' : 'Unlock Player Menu'}</span>
             </button>
           )}
@@ -277,7 +277,7 @@ export function ServerSelector({
             className="px-3 py-2 rounded-xl glass-control text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             title="Reload video stream"
           >
-            <RotateCw className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+            <RotateCw className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
             <span className="hidden sm:inline">Reload</span>
           </button>
 
@@ -285,7 +285,7 @@ export function ServerSelector({
             <button
               type="button"
               onClick={onReportStream}
-              className="px-3 py-2 rounded-xl glass-control hover:!border-[#E60A14]/70 text-[#FCA5A5] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-3 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               title="Report broken stream to Admin"
             >
               <Flag className="w-3.5 h-3.5" aria-hidden="true" />
@@ -297,17 +297,17 @@ export function ServerSelector({
             <button
               type="button"
               onClick={onToggleFullscreen}
-              className="px-3 py-2 rounded-xl glass-control hover:!border-[#FFF000]/80 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-3 py-2 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
             >
               {isFullscreen ? (
                 <>
-                  <Minimize className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                  <Minimize className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                   <span className="hidden sm:inline">Exit Fullscreen</span>
                 </>
               ) : (
                 <>
-                  <Maximize className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                  <Maximize className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                   <span className="hidden sm:inline">Fullscreen</span>
                 </>
               )}
@@ -320,13 +320,13 @@ export function ServerSelector({
       {Boolean(activeSourceId) &&
         selectedServer.id !== 'auto' &&
         activeSourceId !== selectedServer.id && (
-          <div className="glass-surface !border-[#0050AA]/60 rounded-xl px-3.5 py-2.5 text-xs flex items-start gap-2.5 text-[#CBD5E1]">
-            <Info className="w-4 h-4 text-[#FFF000] shrink-0 mt-0.5" />
+          <div className="glass-surface !border-[#2563EB]/60 rounded-xl px-3.5 py-2.5 text-xs flex items-start gap-2.5 text-[#CBD5E1]">
+            <Info className="w-4 h-4 text-[#FFD100] shrink-0 mt-0.5" />
             <div className="space-y-0.5">
               <p>
                 Requested <strong className="text-white">{selectedServer.name}</strong> had no
                 available stream for this title. CineSRC automatically routed to{' '}
-                <strong className="text-[#FFF000]">{activeDisplayName}</strong> for uninterrupted
+                <strong className="text-[#FFD100]">{activeDisplayName}</strong> for uninterrupted
                 playback.
               </p>
               <p className="text-[11px] text-[#94A3B8]">

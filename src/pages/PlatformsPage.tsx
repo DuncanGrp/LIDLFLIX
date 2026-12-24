@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Globe, Info, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Globe, Info, RotateCcw } from 'lucide-react';
+import { FlickRail } from '../components/FlickRail';
 import { PlatformLogo } from '../components/PlatformLogo';
 import { TmdbMediaCard } from '../components/TmdbMediaCard';
 import {
@@ -285,22 +286,17 @@ export function PlatformsPage({
   };
 
   return (
-    <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-8">
-      {/* Page Heading & Region Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/10 pb-5">
-        <div className="space-y-1">
-          <h1 className="font-display text-3xl font-bold text-white tracking-tight">
-            Streaming Platforms
-          </h1>
-          <p className="text-sm text-[#94A3B8]">
-            Explore movies and series across major streaming services and watch directly on LIDLFLIX.
-          </p>
-        </div>
+    <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-8 sm:py-10 space-y-6">
+      {/* Page Heading & Compact Filter Toolbar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F8FAFC] tracking-[-0.02em]">
+          Streaming Platforms
+        </h1>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Media Type Toggle: Movies | TV Shows */}
           <div
-            className="inline-flex items-center p-1 rounded-xl glass-surface"
+            className="inline-flex items-center p-0.5 rounded-full bg-[#11141C] border border-[#FFFFFF]/10"
             role="tablist"
             aria-label="Media type"
           >
@@ -309,10 +305,10 @@ export function PlatformsPage({
               role="tab"
               aria-selected={mediaType === 'movie'}
               onClick={() => handleSelectMediaType('movie')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 mediaType === 'movie'
                   ? 'glass-gold font-bold'
-                  : 'text-[#94A3B8] hover:text-white'
+                  : 'text-[#9CA3AF] hover:text-[#F8FAFC]'
               }`}
             >
               Movies
@@ -322,19 +318,19 @@ export function PlatformsPage({
               role="tab"
               aria-selected={mediaType === 'tv'}
               onClick={() => handleSelectMediaType('tv')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 mediaType === 'tv'
                   ? 'glass-gold font-bold'
-                  : 'text-[#94A3B8] hover:text-white'
+                  : 'text-[#9CA3AF] hover:text-[#F8FAFC]'
               }`}
             >
               TV Shows
             </button>
           </div>
 
-          {/* Exclusives vs Full Catalog Toggle */}
+          {/* Exclusives vs Full Library Toggle */}
           <div
-            className="inline-flex items-center p-1 rounded-xl glass-surface"
+            className="inline-flex items-center p-0.5 rounded-full bg-[#11141C] border border-[#FFFFFF]/10"
             role="tablist"
             aria-label="Catalog filter scope"
           >
@@ -347,13 +343,13 @@ export function PlatformsPage({
                 setPage(1);
                 syncRoute({ scope: 'exclusives', page: 1 });
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 catalogScope === 'exclusives'
-                  ? 'glass-cobalt text-white'
-                  : 'text-[#94A3B8] hover:text-white'
+                  ? 'bg-[#1E2538] text-[#F8FAFC]'
+                  : 'text-[#9CA3AF] hover:text-[#F8FAFC]'
               }`}
             >
-              Platform Exclusives
+              Exclusives
             </button>
             <button
               type="button"
@@ -364,10 +360,10 @@ export function PlatformsPage({
                 setPage(1);
                 syncRoute({ scope: 'all', page: 1 });
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 catalogScope === 'all'
-                  ? 'glass-cobalt text-white'
-                  : 'text-[#94A3B8] hover:text-white'
+                  ? 'bg-[#1E2538] text-[#F8FAFC]'
+                  : 'text-[#9CA3AF] hover:text-[#F8FAFC]'
               }`}
             >
               Full Library
@@ -375,17 +371,16 @@ export function PlatformsPage({
           </div>
 
           {/* Region Switcher */}
-          <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl glass-control text-xs text-white">
-            <Globe className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
-            <span className="text-[#94A3B8] whitespace-nowrap">Region</span>
+          <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/10 text-xs text-[#F8FAFC]">
+            <Globe className="w-3.5 h-3.5 text-[#FFD100] shrink-0" aria-hidden="true" />
             <select
               value={region}
               onChange={(e) => handleChangeRegion(e.target.value as WatchRegionCode)}
               aria-label="Streaming catalog region"
-              className="bg-transparent text-xs font-semibold text-white focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs font-semibold text-[#F8FAFC] focus:outline-none cursor-pointer"
             >
               {WATCH_REGIONS.map((r) => (
-                <option key={r.code} value={r.code} className="bg-[#0F1420] text-white">
+                <option key={r.code} value={r.code} className="bg-[#11141C] text-[#F8FAFC]">
                   {r.label}
                 </option>
               ))}
@@ -402,12 +397,12 @@ export function PlatformsPage({
               syncRoute({ sortBy: nextSort, page: 1 });
             }}
             aria-label="Sort catalog"
-            className="px-3.5 py-2 rounded-xl glass-control bg-[#0F1420] text-xs font-medium text-white cursor-pointer"
+            className="px-3.5 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/10 text-xs font-semibold text-[#F8FAFC] cursor-pointer focus:outline-none focus:border-[#FFD100]"
           >
-            <option value="popularity.desc" className="bg-[#0F1420] text-white">Most Popular</option>
-            <option value="vote_count.desc" className="bg-[#0F1420] text-white">Most Watched</option>
-            <option value="vote_average.desc" className="bg-[#0F1420] text-white">Top Rated</option>
-            <option value={mediaType === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'} className="bg-[#0F1420] text-white">
+            <option value="popularity.desc" className="bg-[#11141C] text-[#F8FAFC]">Most Popular</option>
+            <option value="vote_count.desc" className="bg-[#11141C] text-[#F8FAFC]">Most Watched</option>
+            <option value="vote_average.desc" className="bg-[#11141C] text-[#F8FAFC]">Top Rated</option>
+            <option value={mediaType === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'} className="bg-[#11141C] text-[#F8FAFC]">
               Newest Releases
             </option>
           </select>
@@ -416,7 +411,7 @@ export function PlatformsPage({
 
       {/* 7 Streaming Platform Selector Logos */}
       <div
-        className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-3"
+        className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2.5 sm:gap-3"
         role="listbox"
         aria-label="Select streaming platform"
       >
@@ -435,10 +430,10 @@ export function PlatformsPage({
               aria-label={platform.name}
               title={platform.name}
               onClick={() => handleSelectPlatform(platform.id)}
-              className={`group p-3.5 rounded-2xl transition-all duration-200 cursor-pointer flex items-center justify-center ${
+              className={`group p-3 sm:p-3.5 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center ${
                 isSelected
-                  ? 'glass-cobalt !border-[#FFF000]/80 -translate-y-0.5'
-                  : 'glass-surface-interactive hover:-translate-y-0.5'
+                  ? 'bg-[#162036] border border-[#FFD100] shadow-[0_8px_24px_-12px_rgba(242,184,102,0.45)] -translate-y-0.5'
+                  : 'bg-[#11141C]/80 border border-[#FFFFFF]/8 hover:border-[#FFFFFF]/25 hover:-translate-y-0.5'
               }`}
             >
               <PlatformLogo
@@ -484,7 +479,7 @@ export function PlatformsPage({
         {usedFallback && !isTvExclusives && (
           <div className="rounded-2xl glass-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#CBD5E1]">
             <div className="flex items-center gap-2">
-              <Info className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
+              <Info className="w-4 h-4 text-[#FFD100] shrink-0" aria-hidden="true" />
               <span>
                 Showing the <strong className="text-white">US catalog</strong> because{' '}
                 {activePlatform.name} does not operate natively in {selectedRegionLabel}. All titles stream directly on LIDLFLIX.
@@ -501,8 +496,8 @@ export function PlatformsPage({
         )}
       </div>
 
-      {/* Genre Filter Strip */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      {/* Flickable Genre Filter Strip */}
+      <FlickRail variant="strip" ariaLabel="Genres" trackClassName="gap-2 py-0.5">
         <button
           type="button"
           onClick={() => {
@@ -510,10 +505,10 @@ export function PlatformsPage({
             setPage(1);
             syncRoute({ genreId: 0, page: 1 });
           }}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+          className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
             selectedGenreId === 0
               ? 'glass-gold font-bold'
-              : 'glass-control text-[#CBD5E1] hover:text-white'
+              : 'bg-[#11141C]/80 border border-[#FFFFFF]/10 text-[#CBD5E1] hover:text-[#F8FAFC] hover:border-[#FFFFFF]/25'
           }`}
         >
           All Genres
@@ -527,20 +522,20 @@ export function PlatformsPage({
               setPage(1);
               syncRoute({ genreId: g.id, page: 1 });
             }}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+            className={`px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               selectedGenreId === g.id
-                ? 'glass-cobalt text-white font-semibold'
-                : 'glass-control text-[#CBD5E1] hover:text-white'
+                ? 'glass-gold font-bold'
+                : 'bg-[#11141C]/80 border border-[#FFFFFF]/10 text-[#CBD5E1] hover:text-[#F8FAFC] hover:border-[#FFFFFF]/25'
             }`}
           >
             {g.name}
           </button>
         ))}
-      </div>
+      </FlickRail>
 
       {/* Error State */}
       {errorMsg && (
-        <div className="p-6 rounded-2xl glass-surface !border-[#E60A14]/45 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-6 rounded-2xl glass-surface !border-[#E61E2A]/45 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="text-sm text-red-200">{errorMsg}</p>
           <button
             type="button"
@@ -591,56 +586,52 @@ export function PlatformsPage({
             ))}
           </div>
 
-          {/* Pagination */}
+          {/* Clean Pagination */}
           {totalPages > 1 && (
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
-              {([100, 10, 5] as const).map((step) => (
-                <button
-                  key={`back-${step}`}
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => goToPage(page - step)}
-                  aria-label={`Skip back ${step} pages`}
-                  className="px-3 py-2 rounded-xl glass-control text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
-                >
-                  -{step}
-                </button>
-              ))}
+            <div className="flex items-center justify-center gap-2 pt-6">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => goToPage(page - 10)}
+                aria-label="Skip back 10 pages"
+                className="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/10 text-xs font-mono text-[#9CA3AF] hover:text-[#F8FAFC] hover:border-[#FFD100]/50 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+              >
+                -10
+              </button>
 
               <button
                 type="button"
                 disabled={page <= 1}
                 onClick={() => goToPage(page - 1)}
-                className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/12 text-xs font-semibold text-[#F8FAFC] hover:border-[#FFD100]/60 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
-                Previous
+                <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Previous</span>
               </button>
 
-              <span className="px-2 text-xs font-mono text-[#94A3B8] tabular-nums whitespace-nowrap">
-                Page {page} of {totalPages}
+              <span className="px-3 text-xs font-mono text-[#9CA3AF] tabular-nums whitespace-nowrap">
+                {page} / {totalPages}
               </span>
 
               <button
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => goToPage(page + 1)}
-                className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/12 text-xs font-semibold text-[#F8FAFC] hover:border-[#FFD100]/60 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
-                Next
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
 
-              {([5, 10, 100] as const).map((step) => (
-                <button
-                  key={`fwd-${step}`}
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => goToPage(page + step)}
-                  aria-label={`Skip forward ${step} pages`}
-                  className="px-3 py-2 rounded-xl glass-control text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
-                >
-                  +{step}
-                </button>
-              ))}
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => goToPage(page + 10)}
+                aria-label="Skip forward 10 pages"
+                className="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/10 text-xs font-mono text-[#9CA3AF] hover:text-[#F8FAFC] hover:border-[#FFD100]/50 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+              >
+                +10
+              </button>
             </div>
           )}
         </>

@@ -338,7 +338,7 @@ function TrailerViewport({
   }, [isPaused, playerReady]);
 
   return (
-    <div className="relative w-full aspect-video bg-[#07090F] overflow-hidden select-none">
+    <div className="relative w-full aspect-video bg-[#090B10] overflow-hidden select-none">
       {/* YouTube iframe underneath; stays hidden until video frames are genuinely playing */}
       <div
         ref={mountRef}
@@ -361,13 +361,13 @@ function TrailerViewport({
             className="w-full h-full object-cover scale-[1.02]"
           />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-[#0050AA]/35 via-[#090F1E] to-[#05070E]" />
+          <div className="w-full h-full bg-gradient-to-br from-[#2563EB]/35 via-[#090F1E] to-[#05070E]" />
         )}
 
         {/* Whisper-quiet hairline loading shimmer along the bottom edge while trailer buffers */}
         <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/10 overflow-hidden">
           <motion.div
-            className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#FFF000] to-transparent"
+            className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#FFD100] to-transparent"
             initial={{ x: '-100%' }}
             animate={{ x: '400%' }}
             transition={{ duration: 1.25, repeat: Infinity, ease: 'easeInOut' }}
@@ -564,7 +564,7 @@ function ActiveSwipeCard({
         <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-20 flex items-center justify-between gap-3 pointer-events-none">
           <div className="min-w-0 px-3 py-1.5 rounded-xl bg-[#05070E]/70 backdrop-blur-md border border-white/15">
             <p className="text-[11px] font-mono text-[#CBD5E1] truncate">
-              <span className="text-[#FFF000] font-semibold">Trailer</span>
+              <span className="text-[#FFD100] font-semibold">Trailer</span>
               <span aria-hidden="true"> · </span>
               <span>{card.mediaType === 'tv' ? 'TV Series' : 'Movie'}</span>
               {isPaused && (
@@ -588,7 +588,7 @@ function ActiveSwipeCard({
               className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                 isMuted
                   ? 'glass-gold font-bold'
-                  : 'bg-[#05070E]/75 backdrop-blur-md border border-white/20 text-white hover:border-[#FFF000]/70'
+                  : 'bg-[#05070E]/75 backdrop-blur-md border border-white/20 text-white hover:border-[#FFD100]/70'
               }`}
             >
               {isMuted ? (
@@ -598,7 +598,7 @@ function ActiveSwipeCard({
                 </>
               ) : (
                 <>
-                  <Volume2 className="w-4 h-4 shrink-0 text-[#FFF000]" aria-hidden="true" />
+                  <Volume2 className="w-4 h-4 shrink-0 text-[#FFD100]" aria-hidden="true" />
                   <span>Sound On</span>
                 </>
               )}
@@ -633,7 +633,7 @@ function ActiveSwipeCard({
         {/* Live Swipe Direction Stamps (both drag-driven and button-triggered) */}
         <motion.div
           style={{ opacity: exitDirection === 'left' ? 1 : nopeOpacity }}
-          className="absolute top-16 left-5 z-20 pointer-events-none -rotate-12 border-2 border-[#E60A14] bg-[#E60A14]/20 backdrop-blur-sm px-4 py-1.5 rounded-xl"
+          className="absolute top-16 left-5 z-20 pointer-events-none -rotate-12 border-2 border-[#E61E2A] bg-[#E61E2A]/20 backdrop-blur-sm px-4 py-1.5 rounded-xl"
           aria-hidden="true"
         >
           <span className="font-display text-xl sm:text-2xl font-extrabold tracking-widest text-[#FCA5A5]">
@@ -653,10 +653,10 @@ function ActiveSwipeCard({
 
         <motion.div
           style={{ opacity: exitDirection === 'up' ? 1 : superOpacity }}
-          className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none border-2 border-[#FFF000] bg-[#05070E]/80 backdrop-blur-md px-5 py-2 rounded-xl"
+          className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none border-2 border-[#FFD100] bg-[#05070E]/80 backdrop-blur-md px-5 py-2 rounded-xl"
           aria-hidden="true"
         >
-          <span className="font-display text-lg sm:text-xl font-extrabold tracking-widest text-[#FFF000] whitespace-nowrap">
+          <span className="font-display text-lg sm:text-xl font-extrabold tracking-widest text-[#FFD100] whitespace-nowrap">
             WATCH NOW
           </span>
         </motion.div>
@@ -683,7 +683,7 @@ function ActiveSwipeCard({
 
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono text-[#CBD5E1] tabular-nums">
-              <span className="text-[#FFF000] font-semibold">★ {rating}</span>
+              <span className="text-[#FFD100] font-semibold">★ {rating}</span>
               {year && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -1136,7 +1136,7 @@ export function MovieTinderDeck({
             <div className="relative aspect-video bg-gradient-to-br from-[#0B1224] via-[#080D1B] to-[#05070E] overflow-hidden">
               <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/10 overflow-hidden">
                 <motion.div
-                  className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#FFF000] to-transparent"
+                  className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#FFD100] to-transparent"
                   initial={{ x: '-100%' }}
                   animate={{ x: '400%' }}
                   transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
@@ -1155,9 +1155,9 @@ export function MovieTinderDeck({
         ) : deckError && !activeCard ? (
           <div
             role="alert"
-            className="glass-surface !border-[#E60A14]/45 rounded-3xl p-8 text-center space-y-5"
+            className="glass-surface !border-[#E61E2A]/45 rounded-3xl p-8 text-center space-y-5"
           >
-            <div className="w-12 h-12 rounded-2xl bg-[#E60A14]/15 border border-[#E60A14]/40 text-[#FCA5A5] mx-auto flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 text-[#FCA5A5] mx-auto flex items-center justify-center">
               <Flame className="w-6 h-6" aria-hidden="true" />
             </div>
             <div className="space-y-2 max-w-md mx-auto">
@@ -1224,7 +1224,7 @@ export function MovieTinderDeck({
                 onClick={handleSwipeLeft}
                 disabled={Boolean(exitDirection)}
                 aria-label="Swipe left to pass (Left Arrow)"
-                className="min-h-[52px] min-w-[110px] sm:min-w-[132px] px-5 py-3 rounded-2xl glass-control hover:!border-[#E60A14]/75 hover:bg-[#E60A14]/15 text-[#FCA5A5] hover:text-white font-semibold text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50 active:scale-[0.97] transition-all"
+                className="min-h-[52px] min-w-[110px] sm:min-w-[132px] px-5 py-3 rounded-2xl glass-control hover:!border-[#E61E2A]/75 hover:bg-[#E61E2A]/15 text-[#FCA5A5] hover:text-white font-semibold text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50 active:scale-[0.97] transition-all"
               >
                 <X className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Pass</span>
@@ -1266,7 +1266,7 @@ export function MovieTinderDeck({
             <div className="relative aspect-video bg-gradient-to-br from-[#0B1224] via-[#080D1B] to-[#05070E]">
               <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/10 overflow-hidden">
                 <motion.div
-                  className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#FFF000] to-transparent"
+                  className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#FFD100] to-transparent"
                   initial={{ x: '-100%' }}
                   animate={{ x: '400%' }}
                   transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
@@ -1299,7 +1299,7 @@ export function MovieTinderDeck({
               className="min-h-[40px] min-w-[40px] px-3 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 text-[#FFF000] shrink-0 ${refilling ? 'animate-spin' : ''}`}
+                className={`w-3.5 h-3.5 text-[#FFD100] shrink-0 ${refilling ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
               <span>Shuffle</span>
@@ -1333,7 +1333,7 @@ export function MovieTinderDeck({
               onClick={onOpenFilters}
               className="text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 cursor-pointer py-1"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
               <span>
                 {activeFilterCount > 0
                   ? `Refine Filters (${activeFilterCount} active)`
@@ -1345,7 +1345,7 @@ export function MovieTinderDeck({
               <button
                 type="button"
                 onClick={onResetFilters}
-                className="text-xs font-semibold text-[#FFF000] hover:underline cursor-pointer whitespace-nowrap"
+                className="text-xs font-semibold text-[#FFD100] hover:underline cursor-pointer whitespace-nowrap"
               >
                 Reset
               </button>
@@ -1359,7 +1359,7 @@ export function MovieTinderDeck({
           <dl className="space-y-2 text-xs">
             <div className="flex items-center justify-between gap-3">
               <dt className="text-[#CBD5E1]">Pass / Next trailer</dt>
-              <dd className="font-mono text-[#FFF000] px-2 py-0.5 rounded-lg bg-white/[0.06] border border-white/15">
+              <dd className="font-mono text-[#FFD100] px-2 py-0.5 rounded-lg bg-white/[0.06] border border-white/15">
                 ←
               </dd>
             </div>
@@ -1374,10 +1374,10 @@ export function MovieTinderDeck({
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-[#CBD5E1] inline-flex items-center gap-1.5">
-                <Star className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                <Star className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                 <span>Super Like · Watch Now</span>
               </dt>
-              <dd className="font-mono text-[#FFF000] px-2 py-0.5 rounded-lg bg-white/[0.06] border border-white/15">
+              <dd className="font-mono text-[#FFD100] px-2 py-0.5 rounded-lg bg-white/[0.06] border border-white/15">
                 ↑ / Enter
               </dd>
             </div>

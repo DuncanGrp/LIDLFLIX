@@ -170,19 +170,19 @@ function ActorCreditCard({ credit, kind, onSelect, onWatch }: CreditCardProps) {
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
             />
           ) : (
-            <div className="w-full h-full p-3.5 flex flex-col justify-between bg-gradient-to-br from-[#0050AA]/30 via-[#0F1420] to-[#07090F]">
+            <div className="w-full h-full p-3.5 flex flex-col justify-between bg-gradient-to-br from-[#2563EB]/30 via-[#11141C] to-[#090B10]">
               <div className="flex items-center justify-between text-[11px] font-mono text-[#94A3B8]">
                 <span>{year || 'TBA'}</span>
                 {kind === 'tv' ? (
-                  <Tv className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                  <Tv className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                 ) : (
-                  <Film className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                  <Film className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                 )}
               </div>
               <p className="font-display text-sm font-bold text-white line-clamp-3 leading-snug">
                 {title}
               </p>
-              <div className="h-1 w-7 bg-[#0050AA] rounded-full" aria-hidden="true" />
+              <div className="h-1 w-7 bg-[#2563EB] rounded-full" aria-hidden="true" />
             </div>
           )}
 
@@ -212,7 +212,7 @@ function ActorCreditCard({ credit, kind, onSelect, onWatch }: CreditCardProps) {
         <button
           type="button"
           onClick={onSelect}
-          className="font-display text-xs sm:text-sm font-semibold text-white group-hover:text-[#FFF000] transition-colors truncate block w-full text-left cursor-pointer"
+          className="font-display text-xs sm:text-sm font-semibold text-white group-hover:text-[#FFD100] transition-colors truncate block w-full text-left cursor-pointer"
         >
           {title}
         </button>
@@ -371,7 +371,7 @@ export function ActorDetailsModal({
 
           <div className="flex-1 min-w-0 space-y-3 pt-0.5">
             <div className="space-y-1.5">
-              <p className="text-xs font-mono uppercase tracking-wider text-[#FFF000]">
+              <p className="text-xs font-mono uppercase tracking-wider text-[#FFD100]">
                 {person?.known_for_department || 'Cast Member'}
                 {actor.character ? ` · as ${actor.character}` : ''}
               </p>
@@ -418,7 +418,7 @@ export function ActorDetailsModal({
                   <button
                     type="button"
                     onClick={() => setBioExpanded((prev) => !prev)}
-                    className="text-xs font-semibold text-[#FFF000] hover:underline underline-offset-4 cursor-pointer"
+                    className="text-xs font-semibold text-[#FFD100] hover:underline underline-offset-4 cursor-pointer"
                   >
                     {bioExpanded ? 'Show less' : 'Read full biography'}
                   </button>

@@ -610,13 +610,13 @@ export function AdminKeysPage({
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 border-r border-white/10 glass-bar p-5 justify-between">
         <div className="space-y-6">
           <div className="space-y-3">
-            <div className="inline-flex items-center px-2.5 py-1 rounded bg-[#0050AA] border border-[#FFF000] font-display text-lg font-extrabold tracking-tight leading-none mt-3">
-              <span className="text-[#FFF000]">LIDL</span>
+            <div className="inline-flex items-center px-2.5 py-1 rounded bg-[#2563EB] border border-[#FFD100] font-display text-lg font-extrabold tracking-tight leading-none mt-3">
+              <span className="text-[#FFD100]">LIDL</span>
               <span className="text-white ml-0.5">FLIX</span>
-              <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-[#E60A14]" aria-hidden="true" />
+              <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-[#E61E2A]" aria-hidden="true" />
             </div>
             <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.16em] text-[#94A3B8]">
-              <KeyRound className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+              <KeyRound className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
               <span>Keys Console</span>
             </div>
           </div>
@@ -638,12 +638,12 @@ export function AdminKeysPage({
                 >
                   <span className="inline-flex items-center gap-2.5 min-w-0">
                     <Icon
-                      className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#FFF000]' : 'text-[#94A3B8]'}`}
+                      className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#FFD100]' : 'text-[#94A3B8]'}`}
                     />
                     <span className="truncate">{item.label}</span>
                   </span>
                   {typeof item.count === 'number' && (
-                    <span className="text-xs font-mono tabular-nums text-[#FFF000]">
+                    <span className="text-xs font-mono tabular-nums text-[#FFD100]">
                       {item.count}
                     </span>
                   )}
@@ -659,7 +659,7 @@ export function AdminKeysPage({
             onClick={onOpenAdminDashboard}
             className="w-full px-3.5 py-2 rounded-xl glass-cobalt text-xs font-semibold text-white inline-flex items-center gap-2 cursor-pointer"
           >
-            <LayoutDashboard className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+            <LayoutDashboard className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
             <span>Admin Dashboard</span>
           </button>
           <button
@@ -673,7 +673,7 @@ export function AdminKeysPage({
           <button
             type="button"
             onClick={() => void clearAdminSession()}
-            className="w-full px-3.5 py-2 rounded-xl glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-2 cursor-pointer"
+            className="w-full px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-2 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Lock Console</span>
@@ -689,7 +689,7 @@ export function AdminKeysPage({
               <p className="text-xs font-mono text-[#94A3B8]">
                 LIDLFLIX <span aria-hidden="true">/</span> Admin Keys Console{' '}
                 <span aria-hidden="true">/</span>{' '}
-                <span className="text-[#FFF000]">{activeTitle}</span>
+                <span className="text-[#FFD100]">{activeTitle}</span>
               </p>
               <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
                 {activeTitle}
@@ -710,7 +710,7 @@ export function AdminKeysPage({
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                    <Copy className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                     <span>Copy #/keys Link</span>
                   </>
                 )}
@@ -731,7 +731,7 @@ export function AdminKeysPage({
                 onClick={onOpenAdminDashboard}
                 className="lg:hidden px-3 py-2 rounded-xl glass-cobalt text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <LayoutDashboard className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                <LayoutDashboard className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
                 <span>Admin</span>
               </button>
 
@@ -775,10 +775,10 @@ export function AdminKeysPage({
           {actionBanner && (
             <div
               role="status"
-              className="px-4 py-3 rounded-xl bg-[#0050AA]/25 border border-[#0050AA] text-sm text-white flex items-center justify-between gap-3"
+              className="px-4 py-3 rounded-xl bg-[#2563EB]/25 border border-[#2563EB] text-sm text-white flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#FFF000] shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[#FFD100] shrink-0" />
                 <span>{actionBanner}</span>
               </div>
               <button
@@ -794,7 +794,7 @@ export function AdminKeysPage({
           {actionError && (
             <div
               role="alert"
-              className="px-4 py-3 rounded-xl bg-[#E60A14]/15 border border-[#E60A14]/40 text-sm text-[#FCA5A5] flex items-center justify-between gap-3"
+              className="px-4 py-3 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 text-sm text-[#FCA5A5] flex items-center justify-between gap-3"
             >
               <span>{actionError}</span>
               <button
@@ -813,14 +813,14 @@ export function AdminKeysPage({
               <div className="flex items-center justify-between text-xs text-[#94A3B8]">
                 <span>Website Gate</span>
                 {gateEnabled ? (
-                  <Lock className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                  <Lock className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
                 ) : (
                   <Unlock className="w-4 h-4 text-emerald-400" aria-hidden="true" />
                 )}
               </div>
               <p
                 className={`font-display text-2xl font-extrabold ${
-                  gateEnabled ? 'text-[#FFF000]' : 'text-emerald-300'
+                  gateEnabled ? 'text-[#FFD100]' : 'text-emerald-300'
                 }`}
               >
                 {gateEnabled ? 'Key Required' : 'Open Public'}
@@ -831,7 +831,7 @@ export function AdminKeysPage({
             <div className="glass-surface rounded-2xl p-5 space-y-1.5">
               <div className="flex items-center justify-between text-xs text-[#94A3B8]">
                 <span>Unused Keys Ready</span>
-                <KeyRound className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                <KeyRound className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
               </div>
               <p className="font-display text-2xl font-extrabold text-white tabular-nums">
                 {unusedKeys.length}
@@ -896,7 +896,7 @@ export function AdminKeysPage({
                       onChange={(e) => setGateEnabled(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="relative w-12 h-6 bg-slate-800 rounded-full peer peer-checked:bg-[#0050AA] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-6" />
+                    <div className="relative w-12 h-6 bg-slate-800 rounded-full peer peer-checked:bg-[#2563EB] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-6" />
                   </label>
                 </div>
 
@@ -907,12 +907,12 @@ export function AdminKeysPage({
                     value={gateMessage}
                     onChange={(e) => setGateMessage(e.target.value)}
                     placeholder="Optional gate message (e.g. Invite-only beta. Ask an admin for a key.)"
-                    className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-xs sm:text-sm text-white placeholder:text-[#64748B]"
+                    className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-xs sm:text-sm text-white placeholder:text-[#64748B]"
                   />
                   <button
                     type="submit"
                     disabled={savingGate}
-                    className="px-4 py-2.5 rounded-xl glass-gold disabled:opacity-50 text-[#07090F] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl glass-gold disabled:opacity-50 text-[#090B10] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {savingGate ? 'Saving...' : 'Save Gate Settings'}
                   </button>
@@ -927,7 +927,7 @@ export function AdminKeysPage({
                 >
                   <div className="space-y-1 border-b border-white/10 pb-3">
                     <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
-                      <Plus className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                      <Plus className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
                       <span>Generate Access Keys</span>
                     </h2>
                     <p className="text-xs text-[#94A3B8]">
@@ -950,7 +950,7 @@ export function AdminKeysPage({
                             onClick={() => setGenPresetId(preset.id)}
                             className={`px-3 py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all whitespace-nowrap ${
                               selected
-                                ? 'glass-gold text-[#07090F]'
+                                ? 'glass-gold text-[#090B10]'
                                 : 'glass-control text-[#CBD5E1] hover:text-white'
                             }`}
                           >
@@ -983,7 +983,7 @@ export function AdminKeysPage({
                           max={genCustomUnit === 'days' ? 3650 : 87600}
                           value={genCustomAmount}
                           onChange={(e) => setGenCustomAmount(Number(e.target.value) || 1)}
-                          className="w-28 px-3 py-2 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-sm font-mono text-white tabular-nums"
+                          className="w-28 px-3 py-2 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm font-mono text-white tabular-nums"
                         />
                         <div className="flex-1">
                           <GlassSelect
@@ -1010,7 +1010,7 @@ export function AdminKeysPage({
                         onChange={(e) =>
                           setGenQuantity(Math.min(25, Math.max(1, Number(e.target.value) || 1)))
                         }
-                        className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-sm font-mono text-white tabular-nums disabled:opacity-50"
+                        className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm font-mono text-white tabular-nums disabled:opacity-50"
                       />
                     </label>
 
@@ -1024,7 +1024,7 @@ export function AdminKeysPage({
                         value={genNote}
                         onChange={(e) => setGenNote(e.target.value)}
                         placeholder="e.g. VIP friend, 30-day invite"
-                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                       />
                     </label>
                   </div>
@@ -1046,7 +1046,7 @@ export function AdminKeysPage({
                   <button
                     type="submit"
                     disabled={generating}
-                    className="w-full px-5 py-3 rounded-xl glass-gold disabled:opacity-50 font-display font-bold text-sm text-[#07090F] inline-flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full px-5 py-3 rounded-xl glass-gold disabled:opacity-50 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>
@@ -1060,9 +1060,9 @@ export function AdminKeysPage({
 
                   {/* Newly Generated Output */}
                   {latestGenerated.length > 0 && (
-                    <div className="rounded-2xl glass-control !border-[#FFF000]/45 p-4 space-y-3">
+                    <div className="rounded-2xl glass-control !border-[#FFD100]/45 p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-mono uppercase tracking-wider text-[#FFF000] font-semibold">
+                        <span className="text-xs font-mono uppercase tracking-wider text-[#FFD100] font-semibold">
                           Latest Generated ({latestGenerated.length})
                         </span>
                         {latestGenerated.length > 1 && (
@@ -1074,7 +1074,7 @@ export function AdminKeysPage({
                                 '__batch__'
                               )
                             }
-                            className="text-xs font-semibold text-white hover:text-[#FFF000] inline-flex items-center gap-1 cursor-pointer"
+                            className="text-xs font-semibold text-white hover:text-[#FFD100] inline-flex items-center gap-1 cursor-pointer"
                           >
                             {copiedAllBatch ? (
                               <>
@@ -1083,7 +1083,7 @@ export function AdminKeysPage({
                               </>
                             ) : (
                               <>
-                                <Copy className="w-3.5 h-3.5 text-[#FFF000]" />
+                                <Copy className="w-3.5 h-3.5 text-[#FFD100]" />
                                 <span>Copy All</span>
                               </>
                             )}
@@ -1095,7 +1095,7 @@ export function AdminKeysPage({
                         {latestGenerated.map((key) => (
                           <div
                             key={key.id}
-                            className="flex items-center justify-between gap-2 rounded-xl bg-[#07090F]/80 px-3 py-2 border border-white/10"
+                            className="flex items-center justify-between gap-2 rounded-xl bg-[#090B10]/80 px-3 py-2 border border-white/10"
                           >
                             <div className="min-w-0">
                               <p className="font-mono text-xs sm:text-sm font-bold text-white tracking-wider truncate">
@@ -1118,7 +1118,7 @@ export function AdminKeysPage({
                                 </>
                               ) : (
                                 <>
-                                  <Copy className="w-3 h-3 text-[#FFF000]" />
+                                  <Copy className="w-3 h-3 text-[#FFD100]" />
                                   <span>Copy</span>
                                 </>
                               )}
@@ -1137,7 +1137,7 @@ export function AdminKeysPage({
                 >
                   <div className="space-y-1 border-b border-white/10 pb-3">
                     <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
-                      <UserPlus className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                      <UserPlus className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
                       <span>Add Key Onto User Account</span>
                     </h2>
                     <p className="text-xs text-[#94A3B8]">
@@ -1157,7 +1157,7 @@ export function AdminKeysPage({
                         value={grantUserSearch}
                         onChange={(e) => setGrantUserSearch(e.target.value)}
                         placeholder="Filter users by @username or display name..."
-                        className="w-full pl-9 pr-3 py-2 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-xs sm:text-sm text-white placeholder:text-[#64748B]"
+                        className="w-full pl-9 pr-3 py-2 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-xs sm:text-sm text-white placeholder:text-[#64748B]"
                       />
                     </div>
 
@@ -1180,7 +1180,7 @@ export function AdminKeysPage({
                             {selectedUserObj.displayName}
                           </span>
                           {selectedUserObj.verified && <VerifiedBadge size="sm" />}
-                          <span className="text-xs font-mono text-[#FFF000]">
+                          <span className="text-xs font-mono text-[#FFD100]">
                             @{selectedUserObj.username}
                           </span>
                         </div>
@@ -1202,7 +1202,7 @@ export function AdminKeysPage({
                           type="button"
                           disabled={revokingUid === selectedUserObj.id}
                           onClick={() => void handleRevokePass(selectedUserObj)}
-                          className="px-2.5 py-1.5 rounded-lg glass-control hover:!border-[#E60A14]/70 text-[11px] font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
+                          className="px-2.5 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-[11px] font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
                         >
                           <Ban className="w-3 h-3" />
                           <span>
@@ -1251,7 +1251,7 @@ export function AdminKeysPage({
                               onClick={() => setGrantPresetId(preset.id)}
                               className={`px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all whitespace-nowrap ${
                                 selected
-                                  ? 'glass-gold text-[#07090F]'
+                                  ? 'glass-gold text-[#090B10]'
                                   : 'glass-control text-[#CBD5E1] hover:text-white'
                               }`}
                             >
@@ -1284,7 +1284,7 @@ export function AdminKeysPage({
                             max={grantCustomUnit === 'days' ? 3650 : 87600}
                             value={grantCustomAmount}
                             onChange={(e) => setGrantCustomAmount(Number(e.target.value) || 1)}
-                            className="w-28 px-3 py-2 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-sm font-mono text-white tabular-nums"
+                            className="w-28 px-3 py-2 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm font-mono text-white tabular-nums"
                           />
                           <div className="flex-1">
                             <GlassSelect
@@ -1324,7 +1324,7 @@ export function AdminKeysPage({
                       value={grantNote}
                       onChange={(e) => setGrantNote(e.target.value)}
                       placeholder="e.g. Gifted lifetime pass"
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                     />
                   </label>
 
@@ -1337,7 +1337,7 @@ export function AdminKeysPage({
                     }
                     className="w-full px-5 py-3 rounded-xl glass-cobalt disabled:opacity-50 font-display font-bold text-sm text-white inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <UserPlus className="w-4 h-4 text-[#FFF000] shrink-0" aria-hidden="true" />
+                    <UserPlus className="w-4 h-4 text-[#FFD100] shrink-0" aria-hidden="true" />
                     <span>
                       {granting
                         ? 'Adding Key...'
@@ -1367,7 +1367,7 @@ export function AdminKeysPage({
                     value={ledgerSearch}
                     onChange={(e) => setLedgerSearch(e.target.value)}
                     placeholder="Search key code, @username, or note..."
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                   />
                 </div>
 
@@ -1443,7 +1443,7 @@ export function AdminKeysPage({
                             <span
                               className={`font-mono uppercase font-semibold ${
                                 key.status === 'unused'
-                                  ? 'text-[#FFF000]'
+                                  ? 'text-[#FFD100]'
                                   : key.status === 'redeemed'
                                     ? 'text-emerald-300'
                                     : 'text-[#FCA5A5]'
@@ -1491,7 +1491,7 @@ export function AdminKeysPage({
                               </>
                             ) : (
                               <>
-                                <Copy className="w-3.5 h-3.5 text-[#FFF000]" />
+                                <Copy className="w-3.5 h-3.5 text-[#FFD100]" />
                                 <span>Copy</span>
                               </>
                             )}
@@ -1507,7 +1507,7 @@ export function AdminKeysPage({
                               }}
                               className="px-3 py-1.5 rounded-lg glass-cobalt text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
                             >
-                              <UserPlus className="w-3.5 h-3.5 text-[#FFF000]" />
+                              <UserPlus className="w-3.5 h-3.5 text-[#FFD100]" />
                               <span>Add to User</span>
                             </button>
                           )}
@@ -1517,7 +1517,7 @@ export function AdminKeysPage({
                               type="button"
                               disabled={isBusy}
                               onClick={() => void handleRevokeKey(key)}
-                              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                             >
                               <Ban className="w-3.5 h-3.5" />
                               <span>Revoke</span>
@@ -1531,7 +1531,7 @@ export function AdminKeysPage({
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => void handleDeleteKey(key.id)}
-                                  className="px-3 py-1.5 rounded-lg bg-[#E60A14] text-white text-xs font-bold cursor-pointer"
+                                  className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer"
                                 >
                                   Delete
                                 </button>
@@ -1547,7 +1547,7 @@ export function AdminKeysPage({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteKeyId(key.id)}
-                                className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                                 <span>Delete</span>
@@ -1578,7 +1578,7 @@ export function AdminKeysPage({
                     value={passesSearch}
                     onChange={(e) => setPassesSearch(e.target.value)}
                     placeholder="Search user account or key code..."
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:!border-[#FFF000] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                   />
                 </div>
                 <p className="text-xs font-mono text-[#94A3B8] tabular-nums">
@@ -1612,7 +1612,7 @@ export function AdminKeysPage({
                               {u.displayName}
                             </span>
                             {u.verified && <VerifiedBadge />}
-                            <span className="font-mono text-[#FFF000]">@{u.username}</span>
+                            <span className="font-mono text-[#FFD100]">@{u.username}</span>
                             <span aria-hidden="true" className="text-[#64748B]">
                               ·
                             </span>
@@ -1658,7 +1658,7 @@ export function AdminKeysPage({
                             }}
                             className="px-3 py-1.5 rounded-lg glass-cobalt text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <UserPlus className="w-3.5 h-3.5 text-[#FFF000]" />
+                            <UserPlus className="w-3.5 h-3.5 text-[#FFD100]" />
                             <span>{active ? 'Replace Key' : 'Add Key'}</span>
                           </button>
 
@@ -1667,7 +1667,7 @@ export function AdminKeysPage({
                               type="button"
                               disabled={revokingUid === u.id}
                               onClick={() => void handleRevokePass(u)}
-                              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E60A14]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                             >
                               <Ban className="w-3.5 h-3.5" />
                               <span>{revokingUid === u.id ? 'Revoking...' : 'Revoke'}</span>

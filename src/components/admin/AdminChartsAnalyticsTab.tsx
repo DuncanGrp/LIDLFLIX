@@ -87,7 +87,7 @@ function GlassChartTooltip({
             <span className="inline-flex items-center gap-1.5 text-[#CBD5E1]">
               <span
                 className="w-2 h-2 rounded-full shrink-0"
-                style={{ backgroundColor: entry.color || '#FFF000' }}
+                style={{ backgroundColor: entry.color || '#FFD100' }}
               />
               <span>{entry.name}</span>
             </span>
@@ -101,8 +101,8 @@ function GlassChartTooltip({
   );
 }
 
-const STREAMING_PIE_COLORS = ['#3B82F6', '#FFF000', '#10B981', '#64748B'];
-const SHARE_PIE_COLORS = ['#3B82F6', '#FFF000'];
+const STREAMING_PIE_COLORS = ['#3B82F6', '#FFD100', '#10B981', '#64748B'];
+const SHARE_PIE_COLORS = ['#3B82F6', '#FFD100'];
 
 export function AdminChartsAnalyticsTab({
   telemetry,
@@ -155,7 +155,7 @@ export function AdminChartsAnalyticsTab({
         mediaType: item.mediaType,
         tmdbId: item.tmdbId,
         customId: item.customId,
-        fill: item.mediaType === 'tv' ? '#FFF000' : '#3B82F6',
+        fill: item.mediaType === 'tv' ? '#FFD100' : '#3B82F6',
       }));
   }, [popularFilter, topMovies, topShows]);
 
@@ -187,7 +187,7 @@ export function AdminChartsAnalyticsTab({
         fullTitle: entry.title,
         metaLine: entry.mediaType === 'tv' ? 'Active TV stream' : 'Active movie stream',
         viewers: entry.count,
-        fill: entry.mediaType === 'tv' ? '#FFF000' : '#38BDF8',
+        fill: entry.mediaType === 'tv' ? '#FFD100' : '#38BDF8',
       }));
   }, [telemetry?.activeViewers]);
 
@@ -264,7 +264,7 @@ export function AdminChartsAnalyticsTab({
       <div className="glass-surface rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-            <BarChart3 className="w-5 h-5 text-[#FFF000]" aria-hidden="true" />
+            <BarChart3 className="w-5 h-5 text-[#FFD100]" aria-hidden="true" />
           </div>
           <div>
             <h2 className="font-display text-lg font-bold text-white">
@@ -286,7 +286,7 @@ export function AdminChartsAnalyticsTab({
             }`}
           >
             {autoRefresh ? (
-              <Pause className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+              <Pause className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
             ) : (
               <Play className="w-3.5 h-3.5" aria-hidden="true" />
             )}
@@ -297,7 +297,7 @@ export function AdminChartsAnalyticsTab({
             type="button"
             onClick={onRefreshAll}
             disabled={telemetryLoading || analyticsLoading}
-            className="px-3.5 py-2 rounded-xl glass-control hover:border-[#FFF000] text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-55"
+            className="px-3.5 py-2 rounded-xl glass-control hover:border-[#FFD100] text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-55"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${telemetryLoading || analyticsLoading ? 'animate-spin' : ''}`}
@@ -323,7 +323,7 @@ export function AdminChartsAnalyticsTab({
         <div className="glass-surface rounded-2xl p-4 space-y-1.5">
           <div className="flex items-center justify-between text-[#94A3B8]">
             <span className="text-[11px] font-mono uppercase tracking-wider">Streaming Now</span>
-            <Activity className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+            <Activity className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
           </div>
           <p className="font-display text-3xl font-extrabold text-white tabular-nums">
             {telemetry?.activeWatchingCount ?? 0}
@@ -363,7 +363,7 @@ export function AdminChartsAnalyticsTab({
             </p>
           </div>
           {chartAreaData.length <= 1 && (
-            <span className="text-[11px] font-mono text-[#FFF000]">
+            <span className="text-[11px] font-mono text-[#FFD100]">
               Sampling every 15s…
             </span>
           )}
@@ -383,8 +383,8 @@ export function AdminChartsAnalyticsTab({
                     <stop offset="95%" stopColor="#38BDF8" stopOpacity={0.02} />
                   </linearGradient>
                   <linearGradient id="gradStreaming" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#FFF000" stopOpacity={0.38} />
-                    <stop offset="95%" stopColor="#FFF000" stopOpacity={0.02} />
+                    <stop offset="5%" stopColor="#FFD100" stopOpacity={0.38} />
+                    <stop offset="95%" stopColor="#FFD100" stopOpacity={0.02} />
                   </linearGradient>
                   <linearGradient id="gradRooms" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#10B981" stopOpacity={0.32} />
@@ -421,7 +421,7 @@ export function AdminChartsAnalyticsTab({
                   type="monotone"
                   dataKey="activeStreaming"
                   name="Streaming Now"
-                  stroke="#FFF000"
+                  stroke="#FFD100"
                   strokeWidth={2}
                   fill="url(#gradStreaming)"
                   isAnimationActive={false}
@@ -542,7 +542,7 @@ export function AdminChartsAnalyticsTab({
             <span>Movies</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[#FFF000]" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#FFD100]" />
             <span>TV Shows</span>
           </span>
         </div>

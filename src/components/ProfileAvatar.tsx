@@ -32,7 +32,7 @@ export function ProfileAvatar({
   className = '',
 }: ProfileAvatarProps) {
   const activeIcon = icon || profile?.avatarIcon || 'smile';
-  const activeColor = color || profile?.avatarColor || '#0050AA';
+  const activeColor = color || profile?.avatarColor || '#2563EB';
   const activeAvatarUrl = avatarUrl !== undefined ? avatarUrl : profile?.avatarUrl;
   const [imageError, setImageError] = React.useState(false);
 

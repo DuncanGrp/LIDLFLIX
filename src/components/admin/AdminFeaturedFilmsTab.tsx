@@ -172,7 +172,7 @@ export function AdminFeaturedFilmsTab({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search film title to feature on Homepage..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#0050AA] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
           </div>
 
@@ -281,7 +281,7 @@ export function AdminFeaturedFilmsTab({
                     {alreadyFeatured ? (
                       <Check className="w-3.5 h-3.5" />
                     ) : (
-                      <Plus className="w-3.5 h-3.5 text-[#FFF000]" />
+                      <Plus className="w-3.5 h-3.5 text-[#FFD100]" />
                     )}
                     <span>{item.title}</span>
                   </button>
@@ -330,7 +330,7 @@ export function AdminFeaturedFilmsTab({
                   className="glass-surface rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-4 min-w-0 flex-1">
-                    <span className="font-mono text-xs font-bold text-[#FFF000] tabular-nums w-6 shrink-0">
+                    <span className="font-mono text-xs font-bold text-[#FFD100] tabular-nums w-6 shrink-0">
                       #{idx + 1}
                     </span>
 
@@ -355,7 +355,7 @@ export function AdminFeaturedFilmsTab({
                           {item.title}
                         </p>
                         {item.spotlight && (
-                          <span className="font-mono text-[11px] uppercase text-[#FFF000]">
+                          <span className="font-mono text-[11px] uppercase text-[#FFD100]">
                             · Hero Spotlight
                           </span>
                         )}
@@ -407,7 +407,7 @@ export function AdminFeaturedFilmsTab({
                     >
                       <Star
                         className={`w-3.5 h-3.5 ${
-                          item.spotlight ? 'text-[#FFF000] fill-[#FFF000]' : ''
+                          item.spotlight ? 'text-[#FFD100] fill-[#FFD100]' : ''
                         }`}
                       />
                       <span>{item.spotlight ? 'Spotlight ON' : 'Spotlight OFF'}</span>
@@ -449,7 +449,7 @@ export function AdminFeaturedFilmsTab({
                               setConfirmRemoveId(null);
                             });
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#E60A14] text-white text-xs font-bold cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer"
                         >
                           Confirm
                         </button>
@@ -465,7 +465,7 @@ export function AdminFeaturedFilmsTab({
                       <button
                         type="button"
                         onClick={() => setConfirmRemoveId(item.id)}
-                        className="w-8 h-8 rounded-lg glass-control hover:!border-[#E60A14]/70 text-[#FCA5A5] flex items-center justify-center cursor-pointer"
+                        className="w-8 h-8 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] flex items-center justify-center cursor-pointer"
                         aria-label={`Remove ${item.title} from featured`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />

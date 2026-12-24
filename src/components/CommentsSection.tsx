@@ -149,7 +149,7 @@ export function CommentsSection({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div className="flex items-center gap-2.5">
-          <MessageSquare className="w-5 h-5 text-[#FFF000] shrink-0" aria-hidden="true" />
+          <MessageSquare className="w-5 h-5 text-[#FFD100] shrink-0" aria-hidden="true" />
           <h2 id="watch-comments-heading" className="font-display text-xl font-bold text-white">
             Comments
           </h2>
@@ -175,7 +175,7 @@ export function CommentsSection({
               </div>
 
               {episodeTag && (
-                <span className="font-mono text-[#FFF000] tabular-nums">
+                <span className="font-mono text-[#FFD100] tabular-nums">
                   Episode {episodeTag}
                 </span>
               )}
@@ -201,7 +201,7 @@ export function CommentsSection({
                   }
                 }}
                 placeholder={`Share your thoughts on ${title}...`}
-                className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#FFF000]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] resize-y"
+                className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] resize-y"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -230,10 +230,10 @@ export function CommentsSection({
             </div>
           </form>
         ) : (
-          <div className="glass-control !border-[#FFF000]/30 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="glass-control !border-[#FFD100]/30 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="text-sm font-semibold text-white inline-flex items-center gap-2">
-                <Mail className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
+                <Mail className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
                 <span>Verify your email to post comments</span>
               </p>
               <p className="text-xs text-[#94A3B8]">
@@ -269,9 +269,9 @@ export function CommentsSection({
             <button
               type="button"
               onClick={() => openAuthModal('register')}
-              className="px-4 py-2 rounded-xl glass-control hover:!border-[#0050AA] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="px-4 py-2 rounded-xl glass-control hover:!border-[#2563EB] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
-              <UserPlus className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+              <UserPlus className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
               <span>Create Account</span>
             </button>
           </div>
@@ -320,7 +320,7 @@ export function CommentsSection({
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center font-display font-bold text-sm shrink-0 ${
                     comment.verified
-                      ? 'glass-cobalt !border-[#0EA5E9] text-[#FFF000]'
+                      ? 'glass-cobalt !border-[#0EA5E9] text-[#FFD100]'
                       : 'glass-control text-[#E2E8F0]'
                   }`}
                   aria-hidden="true"
@@ -339,7 +339,7 @@ export function CommentsSection({
                         @{comment.username}
                       </span>
                       {comment.seasonNumber && comment.episodeNumber && (
-                        <span className="font-mono text-[11px] text-[#FFF000] tabular-nums">
+                        <span className="font-mono text-[11px] text-[#FFD100] tabular-nums">
                           · S{String(comment.seasonNumber).padStart(2, '0')}E
                           {String(comment.episodeNumber).padStart(2, '0')}
                         </span>
@@ -357,7 +357,7 @@ export function CommentsSection({
                               type="button"
                               disabled={isDeleting}
                               onClick={() => void handleDelete(comment)}
-                              className="px-2.5 py-1 rounded-md bg-[#E60A14] text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                              className="px-2.5 py-1 rounded-md bg-[#E61E2A] text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
                             >
                               {isDeleting ? 'Deleting...' : 'Confirm'}
                             </button>

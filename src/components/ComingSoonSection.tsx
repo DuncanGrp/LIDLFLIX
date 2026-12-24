@@ -251,7 +251,7 @@ export function ComingSoonSection({
               <span>All 7 Days</span>
               <span
                 className={`font-mono tabular-nums ${
-                  selectedDay === 'all' ? 'text-[#07090F]/80' : 'text-[#94A3B8]'
+                  selectedDay === 'all' ? 'text-[#090B10]/80' : 'text-[#94A3B8]'
                 }`}
               >
                 {totalMatchingCount}
@@ -281,7 +281,7 @@ export function ComingSoonSection({
                   </span>
                   <span
                     className={`font-mono tabular-nums ${
-                      isSelected ? 'text-[#07090F]/80' : 'text-[#94A3B8]'
+                      isSelected ? 'text-[#090B10]/80' : 'text-[#94A3B8]'
                     }`}
                   >
                     {count}
@@ -340,7 +340,7 @@ export function ComingSoonSection({
                       <button
                         type="button"
                         onClick={() => setSelectedDay('all')}
-                        className="px-3.5 py-1.5 rounded-lg glass-control hover:border-[#FFF000] text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-lg glass-control hover:border-[#FFD100] text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         View All 7 Days
                       </button>
@@ -380,7 +380,7 @@ export function ComingSoonSection({
                               type="button"
                               onClick={() => onSelectDetails(item.mediaType, item.tmdbId)}
                               aria-label={`View details for ${item.title}`}
-                              className="w-20 sm:w-24 aspect-[2/3] rounded-lg overflow-hidden bg-[#07090F] shrink-0 cursor-pointer group"
+                              className="w-20 sm:w-24 aspect-[2/3] rounded-lg overflow-hidden bg-[#090B10] shrink-0 cursor-pointer group"
                             >
                               {posterUrl ? (
                                 <img
@@ -394,7 +394,7 @@ export function ComingSoonSection({
                                   className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
                                 />
                               ) : (
-                                <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center gap-1.5 bg-gradient-to-b from-[#0050AA]/25 to-[#07090F]">
+                                <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center gap-1.5 bg-gradient-to-b from-[#2563EB]/25 to-[#090B10]">
                                   {item.mediaType === 'tv' ? (
                                     <Tv className="w-5 h-5 text-[#94A3B8]" aria-hidden="true" />
                                   ) : (
@@ -412,7 +412,7 @@ export function ComingSoonSection({
                               <div className="space-y-1">
                                 {/* Unboxed metadata line */}
                                 <div className="flex items-center gap-1.5 text-xs text-[#94A3B8] truncate tabular-nums">
-                                  <span className="text-[#FFF000] font-semibold shrink-0">
+                                  <span className="text-[#FFD100] font-semibold shrink-0">
                                     {typeLabel}
                                   </span>
                                   {epCode && (
@@ -451,7 +451,7 @@ export function ComingSoonSection({
                                 <button
                                   type="button"
                                   onClick={() => onSelectDetails(item.mediaType, item.tmdbId)}
-                                  className="font-display text-sm sm:text-base font-bold text-white hover:text-[#FFF000] transition-colors truncate block w-full text-left cursor-pointer"
+                                  className="font-display text-sm sm:text-base font-bold text-white hover:text-[#FFD100] transition-colors truncate block w-full text-left cursor-pointer"
                                 >
                                   {item.title}
                                 </button>
@@ -535,10 +535,10 @@ export function ComingSoonSection({
               </button>
             </div>
 
-            <div className="aspect-video bg-[#07090F] relative">
+            <div className="aspect-video bg-[#090B10] relative">
               {trailerModal.loading ? (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-[#CBD5E1]">
-                  <Loader2 className="w-7 h-7 animate-spin text-[#FFF000]" aria-hidden="true" />
+                  <Loader2 className="w-7 h-7 animate-spin text-[#FFD100]" aria-hidden="true" />
                   <p className="text-xs font-medium">Loading official trailer...</p>
                 </div>
               ) : trailerModal.video ? (
@@ -560,7 +560,7 @@ export function ComingSoonSection({
                     />
                   )}
                   <div className="relative z-10 max-w-md space-y-3">
-                    <Calendar className="w-8 h-8 text-[#FFF000] mx-auto" aria-hidden="true" />
+                    <Calendar className="w-8 h-8 text-[#FFD100] mx-auto" aria-hidden="true" />
                     <p className="font-display text-base font-bold text-white">
                       Trailer Not Available Yet
                     </p>
@@ -615,7 +615,7 @@ export function ComingSoonSection({
                     setTrailerModal(null);
                     onSelectDetails(mediaType, tmdbId);
                   }}
-                  className="px-3.5 py-1.5 rounded-lg glass-control hover:border-[#FFF000] text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg glass-control hover:border-[#FFD100] text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   View Details
                 </button>

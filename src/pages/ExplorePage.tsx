@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, Search, User as UserIcon, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Search, User as UserIcon, X } from 'lucide-react';
+import { FlickRail } from '../components/FlickRail';
 import { TmdbMediaCard } from '../components/TmdbMediaCard';
 import { adminItemToSummary, useAdmin } from '../context/AdminContext';
 import { useLibrary } from '../context/LibraryContext';
@@ -337,7 +338,7 @@ export function ExplorePage({
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="Type a movie title, TV show, or actor/director name..."
               aria-label="Search movies, TV shows, and people"
-              className="w-full pl-12 pr-10 py-3.5 rounded-2xl glass-control focus:border-[#0050AA] focus:outline-none text-base text-white placeholder:text-[#64748B]"
+              className="w-full pl-12 pr-10 py-3.5 rounded-2xl glass-control focus:border-[#2563EB] focus:outline-none text-base text-white placeholder:text-[#64748B]"
             />
             {queryText && (
               <button
@@ -379,7 +380,7 @@ export function ExplorePage({
         </div>
 
         {errorMsg && (
-          <div className="p-4 rounded-xl bg-[#E60A14]/15 border border-[#E60A14]/40 text-sm text-red-200 backdrop-blur-md">
+          <div className="p-4 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 text-sm text-red-200 backdrop-blur-md">
             {errorMsg}
           </div>
         )}
@@ -393,7 +394,7 @@ export function ExplorePage({
             <button
               type="button"
               onClick={() => setSelectedPerson(null)}
-              className="text-xs font-semibold text-[#FFF000] inline-flex items-center gap-1.5 cursor-pointer hover:underline"
+              className="text-xs font-semibold text-[#FFD100] inline-flex items-center gap-1.5 cursor-pointer hover:underline"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to people results</span>
@@ -408,7 +409,7 @@ export function ExplorePage({
                   className="w-28 h-36 rounded-xl object-cover shrink-0 border border-white/10"
                 />
               ) : (
-                <div className="w-28 h-36 rounded-xl bg-[#07090F] flex items-center justify-center shrink-0">
+                <div className="w-28 h-36 rounded-xl bg-[#090B10] flex items-center justify-center shrink-0">
                   <UserIcon className="w-8 h-8 text-[#94A3B8]" />
                 </div>
               )}
@@ -535,16 +536,11 @@ export function ExplorePage({
   };
 
   return (
-    <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-white">
-            {kind === 'tv' ? 'TV Shows' : 'Movies'}
-          </h1>
-          <p className="text-sm text-[#94A3B8] mt-0.5">
-            Filter {kind === 'tv' ? 'television series' : 'feature films'} by genre.
-          </p>
-        </div>
+    <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-8 sm:py-10 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#F8FAFC]">
+          {kind === 'tv' ? 'TV Shows' : 'Movies'}
+        </h1>
 
         <select
           value={sortBy}
@@ -555,18 +551,18 @@ export function ExplorePage({
             onSyncBrowseRoute?.(selectedGenreId, 1, nextSort);
           }}
           aria-label="Sort order"
-          className="px-3.5 py-2 rounded-xl glass-control bg-[#0F1420] text-xs font-medium text-white cursor-pointer"
+          className="px-4 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/12 hover:border-[#FFD100]/60 text-xs font-semibold text-[#F8FAFC] cursor-pointer focus:outline-none focus:border-[#FFD100]"
         >
-          <option value="popularity.desc" className="bg-[#0F1420] text-white">Most Popular</option>
-          <option value="vote_average.desc" className="bg-[#0F1420] text-white">Top Rated</option>
-          <option value={kind === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'} className="bg-[#0F1420] text-white">
+          <option value="popularity.desc" className="bg-[#11141C] text-[#F8FAFC]">Most Popular</option>
+          <option value="vote_average.desc" className="bg-[#11141C] text-[#F8FAFC]">Top Rated</option>
+          <option value={kind === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'} className="bg-[#11141C] text-[#F8FAFC]">
             Newest Releases
           </option>
         </select>
       </div>
 
-      {/* Genre Buttons */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      {/* Flickable Genre Strip */}
+      <FlickRail variant="strip" ariaLabel="Genres" trackClassName="gap-2 py-0.5">
         <button
           type="button"
           onClick={() => {
@@ -574,10 +570,10 @@ export function ExplorePage({
             setBrowsePage(1);
             onSyncBrowseRoute?.(0, 1, sortBy);
           }}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+          className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
             selectedGenreId === 0
               ? 'glass-gold font-bold'
-              : 'glass-control text-[#CBD5E1] hover:text-white'
+              : 'bg-[#11141C]/80 border border-[#FFFFFF]/10 text-[#CBD5E1] hover:text-[#F8FAFC] hover:border-[#FFFFFF]/25'
           }`}
         >
           All Genres
@@ -591,19 +587,19 @@ export function ExplorePage({
               setBrowsePage(1);
               onSyncBrowseRoute?.(g.id, 1, sortBy);
             }}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+            className={`px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               selectedGenreId === g.id
-                ? 'glass-cobalt text-white font-semibold'
-                : 'glass-control text-[#CBD5E1] hover:text-white'
+                ? 'glass-gold font-bold'
+                : 'bg-[#11141C]/80 border border-[#FFFFFF]/10 text-[#CBD5E1] hover:text-[#F8FAFC] hover:border-[#FFFFFF]/25'
             }`}
           >
             {g.name}
           </button>
         ))}
-      </div>
+      </FlickRail>
 
       {errorMsg && (
-        <div className="p-4 rounded-xl bg-[#E60A14]/15 border border-[#E60A14]/40 text-sm text-red-200 backdrop-blur-md">
+        <div className="p-4 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 text-sm text-red-200 backdrop-blur-md">
           {errorMsg}
         </div>
       )}
@@ -648,54 +644,50 @@ export function ExplorePage({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
-            {([100, 10, 5] as const).map((step) => (
-              <button
-                key={`back-${step}`}
-                type="button"
-                disabled={browsePage <= 1}
-                onClick={() => goToPage(browsePage - step)}
-                aria-label={`Skip back ${step} pages`}
-                className="px-3 py-2 rounded-xl glass-control text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
-              >
-                -{step}
-              </button>
-            ))}
+          <div className="flex items-center justify-center gap-2 pt-6">
+            <button
+              type="button"
+              disabled={browsePage <= 1}
+              onClick={() => goToPage(browsePage - 10)}
+              aria-label="Skip back 10 pages"
+              className="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/10 text-xs font-mono text-[#9CA3AF] hover:text-[#F8FAFC] hover:border-[#FFD100]/50 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+            >
+              -10
+            </button>
 
             <button
               type="button"
               disabled={browsePage <= 1}
               onClick={() => goToPage(browsePage - 1)}
-              className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/12 text-xs font-semibold text-[#F8FAFC] hover:border-[#FFD100]/60 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
-              Previous
+              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Previous</span>
             </button>
 
-            <span className="px-2 text-xs font-mono text-[#94A3B8] tabular-nums whitespace-nowrap">
-              Page {browsePage} of {browseTotalPages}
+            <span className="px-3 text-xs font-mono text-[#9CA3AF] tabular-nums whitespace-nowrap">
+              {browsePage} / {browseTotalPages}
             </span>
 
             <button
               type="button"
               disabled={browsePage >= browseTotalPages}
               onClick={() => goToPage(browsePage + 1)}
-              className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/12 text-xs font-semibold text-[#F8FAFC] hover:border-[#FFD100]/60 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
-              Next
+              <span>Next</span>
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
 
-            {([5, 10, 100] as const).map((step) => (
-              <button
-                key={`fwd-${step}`}
-                type="button"
-                disabled={browsePage >= browseTotalPages}
-                onClick={() => goToPage(browsePage + step)}
-                aria-label={`Skip forward ${step} pages`}
-                className="px-3 py-2 rounded-xl glass-control text-xs font-mono font-medium text-[#CBD5E1] hover:text-white disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
-              >
-                +{step}
-              </button>
-            ))}
+            <button
+              type="button"
+              disabled={browsePage >= browseTotalPages}
+              onClick={() => goToPage(browsePage + 10)}
+              aria-label="Skip forward 10 pages"
+              className="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/10 text-xs font-mono text-[#9CA3AF] hover:text-[#F8FAFC] hover:border-[#FFD100]/50 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+            >
+              +10
+            </button>
           </div>
         </>
       )}
