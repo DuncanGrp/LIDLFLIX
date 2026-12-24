@@ -1,18 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { FastForward, Volume2, VolumeX } from 'lucide-react';
+import { FastForward, Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
 
 interface PreRollIntroPlayerProps {
   src: string;
   skipAfterSeconds?: number;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
+  onBeforeComplete?: () => void;
   onComplete: () => void;
 }
 
 export function PreRollIntroPlayer({
   src,
   skipAfterSeconds = 5,
+  isFullscreen: controlledFullscreen,
+  onToggleFullscreen,
+  onBeforeComplete,
   onComplete,
 }: PreRollIntroPlayerProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const completedRef = useRef(false);
   const [muted, setMuted] = useState(false);
@@ -20,12 +27,94 @@ export function PreRollIntroPlayer({
   const [duration, setDuration] = useState(0);
   const [started, setStarted] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [localFullscreen, setLocalFullscreen] = useState(false);
+
+  const isFullscreen =
+    controlledFullscreen !== undefined ? controlledFullscreen : localFullscreen;
 
   const safeSkipAfter = Math.max(0, Math.min(60, Math.round(skipAfterSeconds)));
   const remainingToSkip = Math.max(0, Math.ceil(safeSkipAfter - elapsed));
   const canSkip = remainingToSkip === 0;
   const progressPct =
     duration > 0 ? Math.min(100, Math.max(0, (elapsed / duration) * 100)) : 0;
+
+  // Track fullscreen state automatically when no parent fullscreen state is provided
+  useEffect(() => {
+    if (controlledFullscreen !== undefined) return;
+    const syncFs = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const fsEl = document.fullscreenElement || doc.webkitFullscreenElement || null;
+      const target = rootRef.current?.parentElement || rootRef.current;
+      setLocalFullscreen(Boolean(fsEl && target && (fsEl === target || fsEl === rootRef.current)));
+    };
+    syncFs();
+    document.addEventListener('fullscreenchange', syncFs);
+    document.addEventListener('webkitfullscreenchange', syncFs);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFs);
+      document.removeEventListener('webkitfullscreenchange', syncFs);
+    };
+  }, [controlledFullscreen]);
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (onToggleFullscreen) {
+      onToggleFullscreen();
+      return;
+    }
+
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const target = (rootRef.current?.parentElement || rootRef.current) as (HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    }) | null;
+    const video = videoRef.current as (HTMLVideoElement & {
+      webkitEnterFullscreen?: () => void;
+    }) | null;
+
+    if (document.fullscreenElement || doc.webkitFullscreenElement) {
+      if (document.exitFullscreen) {
+        void document.exitFullscreen().catch(() => undefined);
+      } else {
+        void doc.webkitExitFullscreen?.();
+      }
+      return;
+    }
+
+    if (target?.requestFullscreen) {
+      void target.requestFullscreen().catch(() => {
+        video?.webkitEnterFullscreen?.();
+      });
+    } else if (target?.webkitRequestFullscreen) {
+      void target.webkitRequestFullscreen();
+    } else {
+      video?.webkitEnterFullscreen?.();
+    }
+  }, [onToggleFullscreen]);
+
+  // Support pressing F during intro on pages that don't already bind a global F fullscreen shortcut
+  useEffect(() => {
+    if (onToggleFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        handleToggleFullscreen();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleToggleFullscreen, onToggleFullscreen]);
 
   const finish = useCallback(() => {
     if (completedRef.current) return;
@@ -36,10 +125,11 @@ export function PreRollIntroPlayer({
     } catch {
       // Ignore pause errors on unmount
     }
+    onBeforeComplete?.();
     window.setTimeout(() => {
       onComplete();
     }, 220);
-  }, [onComplete]);
+  }, [onBeforeComplete, onComplete]);
 
   // Attempt autoplay with audio first; fall back smoothly to muted autoplay if blocked by browser policy
   useEffect(() => {
@@ -102,6 +192,7 @@ export function PreRollIntroPlayer({
 
   return (
     <motion.div
+      ref={rootRef}
       initial={{ opacity: 1 }}
       animate={{ opacity: leaving ? 0 : 1 }}
       transition={{ duration: 0.22, ease: 'easeOut' }}
@@ -112,6 +203,7 @@ export function PreRollIntroPlayer({
         src={src}
         playsInline
         preload="auto"
+        onDoubleClick={handleToggleFullscreen}
         onLoadedMetadata={(e) => {
           const dur = e.currentTarget.duration;
           if (Number.isFinite(dur) && dur > 0) setDuration(dur);
@@ -156,7 +248,7 @@ export function PreRollIntroPlayer({
         </button>
       </div>
 
-      <div className="absolute bottom-5 right-5 z-10">
+      <div className="absolute bottom-5 right-5 z-10 flex items-center gap-2">
         <button
           type="button"
           disabled={!canSkip}
@@ -169,6 +261,20 @@ export function PreRollIntroPlayer({
         >
           <span>{canSkip ? 'Skip Intro' : `Skip in ${remainingToSkip}s`}</span>
           {canSkip && <FastForward className="w-3.5 h-3.5 fill-current" aria-hidden="true" />}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleToggleFullscreen}
+          className="p-2 rounded-xl glass-player-hud text-white hover:border-[#FFF000]/70 hover:text-[#FFF000] transition-colors cursor-pointer"
+          aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+          title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}
+        >
+          {isFullscreen ? (
+            <Minimize2 className="w-4 h-4" aria-hidden="true" />
+          ) : (
+            <Maximize2 className="w-4 h-4" aria-hidden="true" />
+          )}
         </button>
       </div>
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  animate,
   motion,
   useMotionValue,
   useReducedMotion,
@@ -78,6 +79,7 @@ interface MovieTinderDeckProps {
   onWatch: (mediaType: MediaKind, tmdbId: number, season?: number, episode?: number) => void;
 }
 
+const INITIAL_LOAD_TARGET = 2;
 const TARGET_BUFFER_SIZE = 5;
 const REFILL_THRESHOLD = 3;
 
@@ -155,7 +157,6 @@ interface TrailerViewportProps {
   backdropUrl: string;
   isMuted: boolean;
   isPaused: boolean;
-  onPlaybackReady: () => void;
   onPlaybackError: () => void;
   onStateSync: (paused: boolean) => void;
 }
@@ -166,7 +167,6 @@ function TrailerViewport({
   backdropUrl,
   isMuted,
   isPaused,
-  onPlaybackReady,
   onPlaybackError,
   onStateSync,
 }: TrailerViewportProps) {
@@ -174,20 +174,21 @@ function TrailerViewport({
   const playerRef = useRef<YouTubePlayerInstance | null>(null);
   const mutedRef = useRef(isMuted);
   const pausedRef = useRef(isPaused);
-  const onReadyRef = useRef(onPlaybackReady);
   const onErrorRef = useRef(onPlaybackError);
   const onStateSyncRef = useRef(onStateSync);
   const [playerReady, setPlayerReady] = useState(false);
+  const [videoVisible, setVideoVisible] = useState(false);
 
   mutedRef.current = isMuted;
   pausedRef.current = isPaused;
-  onReadyRef.current = onPlaybackReady;
   onErrorRef.current = onPlaybackError;
   onStateSyncRef.current = onStateSync;
 
   useEffect(() => {
     let cancelled = false;
+    let revealTimer: number | null = null;
     setPlayerReady(false);
+    setVideoVisible(false);
 
     const mountNode = mountRef.current;
     if (!mountNode || !videoKey) return;
@@ -234,7 +235,6 @@ function TrailerViewport({
               if (cancelled) return;
               window.clearTimeout(watchdogId);
               setPlayerReady(true);
-              onReadyRef.current();
               try {
                 if (mutedRef.current) {
                   player.mute?.();
@@ -247,7 +247,7 @@ function TrailerViewport({
                   player.playVideo();
                 }
               } catch {
-                // Ignore autoplay policy rejections; muted playback stays active
+                // Ignore autoplay policy rejections
               }
             },
             onStateChange: (event) => {
@@ -255,6 +255,11 @@ function TrailerViewport({
               if (event.data === YT.PlayerState.PLAYING) {
                 setPlayerReady(true);
                 onStateSyncRef.current(false);
+                // Short settle hides YouTube's initial dark buffer frame & spinner before crossfading in
+                if (revealTimer !== null) window.clearTimeout(revealTimer);
+                revealTimer = window.setTimeout(() => {
+                  if (!cancelled) setVideoVisible(true);
+                }, 220);
               } else if (event.data === YT.PlayerState.PAUSED) {
                 onStateSyncRef.current(true);
               } else if (event.data === YT.PlayerState.ENDED) {
@@ -285,6 +290,7 @@ function TrailerViewport({
     return () => {
       cancelled = true;
       window.clearTimeout(watchdogId);
+      if (revealTimer !== null) window.clearTimeout(revealTimer);
       const active = playerRef.current;
       playerRef.current = null;
       if (active) {
@@ -333,39 +339,41 @@ function TrailerViewport({
 
   return (
     <div className="relative w-full aspect-video bg-[#07090F] overflow-hidden select-none">
-      {/* Backdrop poster stays visible until video frames paint so there is no black flash */}
-      {backdropUrl ? (
-        <img
-          src={backdropUrl}
-          alt={`${title} preview`}
-          referrerPolicy="no-referrer"
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
-            playerReady ? 'opacity-20' : 'opacity-85'
-          }`}
-        />
-      ) : (
-        <div
-          className="absolute inset-0 bg-gradient-to-br from-[#0050AA]/35 via-[#090F1E] to-[#05070E]"
-          aria-hidden="true"
-        />
-      )}
-
-      {/* YouTube IFrame container scaled slightly to crop black letterbox edges cleanly */}
+      {/* YouTube iframe underneath; stays hidden until video frames are genuinely playing */}
       <div
         ref={mountRef}
-        className={`absolute inset-0 w-full h-full transition-opacity duration-300 [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0 ${
-          playerReady ? 'opacity-100' : 'opacity-0'
+        className={`absolute inset-0 w-full h-full transition-opacity duration-500 ease-out [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0 ${
+          videoVisible ? 'opacity-100' : 'opacity-0'
         }`}
       />
 
-      {!playerReady && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#05070E]/35 pointer-events-none">
-          <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl glass-elevated text-xs font-medium text-white">
-            <span className="w-3.5 h-3.5 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
-            <span>Loading trailer...</span>
-          </div>
+      {/* Crisp backdrop poster cleanly covers YouTube init/spinner and crossfades away once playing */}
+      <div
+        className={`absolute inset-0 pointer-events-none transition-opacity duration-500 ease-out ${
+          videoVisible ? 'opacity-0' : 'opacity-100'
+        }`}
+      >
+        {backdropUrl ? (
+          <img
+            src={backdropUrl}
+            alt={`${title} preview`}
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover scale-[1.02]"
+          />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-[#0050AA]/35 via-[#090F1E] to-[#05070E]" />
+        )}
+
+        {/* Whisper-quiet hairline loading shimmer along the bottom edge while trailer buffers */}
+        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/10 overflow-hidden">
+          <motion.div
+            className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#FFF000] to-transparent"
+            initial={{ x: '-100%' }}
+            animate={{ x: '400%' }}
+            transition={{ duration: 1.25, repeat: Infinity, ease: 'easeInOut' }}
+          />
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -404,13 +412,63 @@ function ActiveSwipeCard({
   onPlayerStateSync,
 }: ActiveSwipeCardProps) {
   const x = useMotionValue(0);
-  const y = useMotionValue(0);
+  const y = useMotionValue(reducedMotion ? 0 : 14);
+  const cardScale = useMotionValue(reducedMotion ? 1 : 0.965);
+  const cardOpacity = useMotionValue(0);
   const didDragRef = useRef(false);
 
-  const rotate = useTransform(x, [-240, 0, 240], reducedMotion ? [0, 0, 0] : [-13, 0, 13]);
-  const nopeOpacity = useTransform(x, [-130, -32], [1, 0]);
-  const likeOpacity = useTransform(x, [32, 130], [0, 1]);
-  const superOpacity = useTransform(y, [-125, -32], [1, 0]);
+  const rotate = useTransform(x, [-260, 0, 260], reducedMotion ? [0, 0, 0] : [-12, 0, 12]);
+  const nopeOpacity = useTransform(x, [-135, -30], [1, 0]);
+  const likeOpacity = useTransform(x, [30, 135], [0, 1]);
+  const superOpacity = useTransform(y, [-120, -28], [1, 0]);
+
+  // Smooth, conflict-free entrance spring on mount
+  useEffect(() => {
+    const controls = [
+      animate(y, 0, { type: 'spring', stiffness: 360, damping: 30 }),
+      animate(cardScale, 1, { type: 'spring', stiffness: 360, damping: 30 }),
+      animate(cardOpacity, 1, { duration: 0.22, ease: [0.22, 1, 0.36, 1] }),
+    ];
+    return () => {
+      controls.forEach((c) => c.stop());
+    };
+  }, [cardOpacity, cardScale, y]);
+
+  // Imperative fly-off from the card's exact current dragged x/y position (never snaps back first)
+  useEffect(() => {
+    if (!exitDirection) return;
+
+    if (reducedMotion) {
+      const c1 = animate(cardOpacity, 0, { duration: 0.16, ease: 'easeOut' });
+      const c2 = animate(cardScale, 0.97, { duration: 0.16, ease: 'easeOut' });
+      return () => {
+        c1.stop();
+        c2.stop();
+      };
+    }
+
+    const easeOutQuint: [number, number, number, number] = [0.22, 1, 0.36, 1];
+    const controls = [
+      animate(cardOpacity, 0, { duration: 0.24, ease: easeOutQuint }),
+    ];
+
+    if (exitDirection === 'left') {
+      controls.push(animate(x, -640, { duration: 0.25, ease: easeOutQuint }));
+      controls.push(animate(y, y.get() + 28, { duration: 0.25, ease: easeOutQuint }));
+      controls.push(animate(cardScale, 0.95, { duration: 0.25, ease: easeOutQuint }));
+    } else if (exitDirection === 'right') {
+      controls.push(animate(x, 640, { duration: 0.25, ease: easeOutQuint }));
+      controls.push(animate(y, y.get() + 28, { duration: 0.25, ease: easeOutQuint }));
+      controls.push(animate(cardScale, 0.95, { duration: 0.25, ease: easeOutQuint }));
+    } else if (exitDirection === 'up') {
+      controls.push(animate(y, -480, { duration: 0.25, ease: easeOutQuint }));
+      controls.push(animate(cardScale, 1.03, { duration: 0.25, ease: easeOutQuint }));
+    }
+
+    return () => {
+      controls.forEach((c) => c.stop());
+    };
+  }, [cardOpacity, cardScale, exitDirection, reducedMotion, x, y]);
 
   const title = getMediaTitle(card.details || card.summary);
   const year = getMediaYear(card.details || card.summary);
@@ -441,7 +499,7 @@ function ActiveSwipeCard({
 
     const { offset, velocity } = info;
     const isUpSwipe =
-      (offset.y < -100 || (offset.y < -65 && velocity.y < -450)) &&
+      (offset.y < -100 || (offset.y < -65 && velocity.y < -420)) &&
       Math.abs(offset.y) > Math.abs(offset.x) * 1.15;
 
     if (isUpSwipe) {
@@ -449,45 +507,30 @@ function ActiveSwipeCard({
       return;
     }
 
-    if (offset.x > 110 || (offset.x > 65 && velocity.x > 450)) {
+    if (offset.x > 105 || (offset.x > 60 && velocity.x > 420)) {
       onSwipeRight();
       return;
     }
 
-    if (offset.x < -110 || (offset.x < -65 && velocity.x < -450)) {
+    if (offset.x < -105 || (offset.x < -60 && velocity.x < -420)) {
       onSwipeLeft();
       return;
     }
-  };
 
-  const animateTarget = useMemo(() => {
-    if (!exitDirection) {
-      return { x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 };
-    }
-    if (reducedMotion) {
-      return { x: 0, y: 0, rotate: 0, scale: 0.96, opacity: 0 };
-    }
-    if (exitDirection === 'left') {
-      return { x: -560, y: 24, rotate: -18, scale: 0.96, opacity: 0 };
-    }
-    if (exitDirection === 'right') {
-      return { x: 560, y: 24, rotate: 18, scale: 0.96, opacity: 0 };
-    }
-    return { x: 0, y: -440, rotate: 0, scale: 1.04, opacity: 0 };
-  }, [exitDirection, reducedMotion]);
+    // Released below threshold: silky spring snap back to origin
+    animate(x, 0, { type: 'spring', stiffness: 460, damping: 34 });
+    animate(y, 0, { type: 'spring', stiffness: 460, damping: 34 });
+  };
 
   return (
     <motion.article
-      style={{ x, y, rotate }}
-      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 12 }}
-      animate={animateTarget}
-      transition={{ duration: 0.21, ease: [0.16, 1, 0.3, 1] }}
+      style={{ x, y, rotate, scale: cardScale, opacity: cardOpacity }}
       drag={!exitDirection}
-      dragElastic={0.85}
-      dragSnapToOrigin
+      dragElastic={0.82}
+      dragMomentum={false}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
-      className="relative z-10 w-full rounded-3xl overflow-hidden glass-elevated shadow-2xl cursor-grab active:cursor-grabbing touch-none select-none"
+      className="relative z-10 w-full rounded-3xl overflow-hidden glass-elevated shadow-2xl cursor-grab active:cursor-grabbing touch-none select-none will-change-transform"
       aria-label={`${title} trailer swipe card`}
     >
       {/* Top 16:9 Live Trailer Stage */}
@@ -498,7 +541,6 @@ function ActiveSwipeCard({
           backdropUrl={backdropUrl}
           isMuted={isMuted}
           isPaused={isPaused}
-          onPlaybackReady={() => {}}
           onPlaybackError={onTrailerError}
           onStateSync={onPlayerStateSync}
         />
@@ -723,6 +765,11 @@ export function MovieTinderDeck({
   const swipeLockRef = useRef(false);
   const consecutiveTrailerErrorsRef = useRef(0);
 
+  // Pre-warm YouTube IFrame API immediately so the very first trailer mounts without script delay
+  useEffect(() => {
+    void loadYouTubeIframeApi().catch(() => {});
+  }, []);
+
   const filterSignature = useMemo(
     () =>
       JSON.stringify({
@@ -816,7 +863,7 @@ export function MovieTinderDeck({
 
       const shuffledCandidates = shuffleArray(candidates);
       const verified: SwipeDeckCard[] = [];
-      const BATCH_SIZE = 4;
+      const BATCH_SIZE = 6;
 
       for (let i = 0; i < shuffledCandidates.length && verified.length < needed; i += BATCH_SIZE) {
         if (gen !== generationRef.current) return [];
@@ -859,7 +906,8 @@ export function MovieTinderDeck({
   const refillDeck = useCallback(
     async (isInitial: boolean, currentCount: number) => {
       if (fetchingRef.current) return;
-      const needed = Math.max(1, TARGET_BUFFER_SIZE - currentCount);
+      const targetSize = isInitial ? INITIAL_LOAD_TARGET : TARGET_BUFFER_SIZE;
+      const needed = Math.max(1, targetSize - currentCount);
       const gen = generationRef.current;
       fetchingRef.current = true;
       if (isInitial) {
@@ -871,7 +919,6 @@ export function MovieTinderDeck({
 
       try {
         let cards = await fetchTrailerVerifiedBatch(needed, gen);
-        // Retry once on a fresh random page if first pass returned too few trailer matches
         if (gen === generationRef.current && cards.length === 0) {
           cards = await fetchTrailerVerifiedBatch(needed, gen);
         }
@@ -922,7 +969,7 @@ export function MovieTinderDeck({
     void refillDeck(true, 0);
   }, [filterSignature, refillDeck]);
 
-  // Keep rolling queue topped up in the background
+  // Silently top up hidden rolling buffer in the background
   useEffect(() => {
     if (!loadingInitial && !fetchingRef.current && deckQueue.length <= REFILL_THRESHOLD && !deckError) {
       void refillDeck(false, deckQueue.length);
@@ -930,8 +977,31 @@ export function MovieTinderDeck({
   }, [deckError, deckQueue.length, loadingInitial, refillDeck]);
 
   const activeCard = deckQueue[0] || null;
-  const upcomingCards = deckQueue.slice(1, 4);
+  const hiddenNextCard = deckQueue[1] || null;
   const activeSaved = activeCard ? isInWatchlist(activeCard.mediaType, activeCard.summary.id) : false;
+
+  // Silently preload the hidden next card's images in browser memory so transitions paint in 0ms
+  useEffect(() => {
+    if (!hiddenNextCard) return;
+    const nextBackdrop = getTmdbBackdropUrl(
+      hiddenNextCard.details.backdrop_path || hiddenNextCard.summary.backdrop_path,
+      'w1280'
+    );
+    const nextPoster = getTmdbPosterUrl(
+      hiddenNextCard.details.poster_path || hiddenNextCard.summary.poster_path,
+      'w342'
+    );
+    if (nextBackdrop) {
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      img.src = nextBackdrop;
+    }
+    if (nextPoster) {
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      img.src = nextPoster;
+    }
+  }, [hiddenNextCard]);
 
   const commitAdvance = useCallback(
     (card: SwipeDeckCard, direction: 'left' | 'right' | 'up', onAfterExit?: () => void) => {
@@ -941,7 +1011,7 @@ export function MovieTinderDeck({
       seenKeysRef.current.add(card.key);
       queuedKeysRef.current.delete(card.key);
 
-      const exitMs = prefersReducedMotion ? 150 : 210;
+      const exitMs = prefersReducedMotion ? 165 : 245;
       window.setTimeout(() => {
         if (direction !== 'up') {
           setDeckQueue((prev) => prev.filter((item) => item.key !== card.key));
@@ -1057,32 +1127,28 @@ export function MovieTinderDeck({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeCard, handleSuperLike, handleSwipeLeft, handleSwipeRight]);
 
-  const nextCardPreview = upcomingCards[0] || null;
-  const nextCardBackdrop = nextCardPreview
-    ? getTmdbBackdropUrl(
-        nextCardPreview.details.backdrop_path || nextCardPreview.summary.backdrop_path,
-        'w780'
-      )
-    : '';
-
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
       {/* Primary Centerpiece: Interactive Trailer Swipe Stack + Action Dock */}
       <div className="lg:col-span-8 space-y-5">
         {loadingInitial ? (
           <div className="rounded-3xl overflow-hidden glass-surface">
-            <div className="aspect-video bg-white/[0.04] animate-pulse flex items-center justify-center">
-              <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl glass-elevated text-xs font-medium text-[#CBD5E1]">
-                <span className="w-4 h-4 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
-                <span>Finding trailer-ready movies &amp; shows...</span>
+            <div className="relative aspect-video bg-gradient-to-br from-[#0B1224] via-[#080D1B] to-[#05070E] overflow-hidden">
+              <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/10 overflow-hidden">
+                <motion.div
+                  className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#FFF000] to-transparent"
+                  initial={{ x: '-100%' }}
+                  animate={{ x: '400%' }}
+                  transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
+                />
               </div>
             </div>
-            <div className="p-6 flex items-start gap-4">
-              <div className="w-16 aspect-[2/3] rounded-xl glass-control animate-pulse shrink-0" />
-              <div className="flex-1 space-y-2.5">
-                <div className="h-3.5 w-44 rounded glass-control animate-pulse" />
-                <div className="h-7 w-2/3 rounded glass-control animate-pulse" />
-                <div className="h-10 w-full rounded glass-control animate-pulse" />
+            <div className="p-5 sm:p-6 flex items-start gap-4">
+              <div className="w-14 sm:w-16 aspect-[2/3] rounded-xl bg-white/[0.06] animate-pulse shrink-0" />
+              <div className="flex-1 space-y-2.5 pt-1">
+                <div className="h-3 w-40 rounded bg-white/[0.07] animate-pulse" />
+                <div className="h-7 w-2/3 rounded bg-white/[0.08] animate-pulse" />
+                <div className="h-4 w-full rounded bg-white/[0.05] animate-pulse" />
               </div>
             </div>
           </div>
@@ -1121,24 +1187,16 @@ export function MovieTinderDeck({
           </div>
         ) : activeCard ? (
           <>
-            {/* Card Stack Stage */}
-            <div className="relative pt-1 pb-3 overflow-x-clip">
-              {/* Subtle Next-Card Depth Peek */}
-              {nextCardPreview && (
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-x-3 sm:inset-x-5 top-4 bottom-0 rounded-3xl overflow-hidden glass-surface opacity-55 scale-[0.97] pointer-events-none"
-                >
-                  {nextCardBackdrop && (
-                    <img
-                      src={nextCardBackdrop}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover opacity-30 blur-[2px]"
-                    />
-                  )}
-                </div>
-              )}
+            {/* Card Stack Stage — clean neutral glass deck depth (zero spoilers of next card) */}
+            <div className="relative pt-1 pb-4 overflow-x-clip">
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-7 sm:inset-x-10 top-5 bottom-0 rounded-3xl bg-white/[0.03] border border-white/[0.07] pointer-events-none"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-3.5 sm:inset-x-5 top-3 bottom-1.5 rounded-3xl bg-white/[0.045] border border-white/[0.11] backdrop-blur-md pointer-events-none"
+              />
 
               <ActiveSwipeCard
                 key={activeCard.key}
@@ -1204,14 +1262,25 @@ export function MovieTinderDeck({
             </div>
           </>
         ) : (
-          <div className="glass-surface rounded-3xl p-10 text-center space-y-4">
-            <div className="w-10 h-10 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin mx-auto" />
-            <p className="text-sm text-[#CBD5E1]">Loading fresh trailer picks...</p>
+          <div className="rounded-3xl overflow-hidden glass-surface">
+            <div className="relative aspect-video bg-gradient-to-br from-[#0B1224] via-[#080D1B] to-[#05070E]">
+              <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/10 overflow-hidden">
+                <motion.div
+                  className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#FFF000] to-transparent"
+                  initial={{ x: '-100%' }}
+                  animate={{ x: '400%' }}
+                  transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
+                />
+              </div>
+            </div>
+            <div className="p-6 text-center text-xs text-[#94A3B8]">
+              Shuffling fresh trailer picks...
+            </div>
           </div>
         )}
       </div>
 
-      {/* Right Companion Rail: Quick Deck Filters, Up Next Queue & Desktop Shortcuts */}
+      {/* Right Companion Rail: Quick Deck Filters & Desktop Shortcuts (Zero Spoilers) */}
       <aside className="lg:col-span-4 space-y-5">
         {/* Quick Deck Scope & Session Tally */}
         <section className="glass-surface rounded-3xl p-5 space-y-4">
@@ -1282,73 +1351,6 @@ export function MovieTinderDeck({
               </button>
             )}
           </div>
-        </section>
-
-        {/* Up Next Trailer-Verified Queue */}
-        <section className="glass-surface rounded-3xl p-5 space-y-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-base font-bold text-white">Up Next in Deck</h3>
-            <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
-              {refilling ? 'Prefetching...' : `${upcomingCards.length} ready`}
-            </span>
-          </div>
-
-          {upcomingCards.length === 0 ? (
-            <div className="space-y-2.5">
-              {[0, 1, 2].map((idx) => (
-                <div key={idx} className="flex items-center gap-3">
-                  <div className="w-10 h-14 rounded-lg glass-control animate-pulse shrink-0" />
-                  <div className="flex-1 space-y-1.5">
-                    <div className="h-3.5 w-3/4 rounded glass-control animate-pulse" />
-                    <div className="h-3 w-1/2 rounded glass-control animate-pulse" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <ul className="divide-y divide-white/10">
-              {upcomingCards.map((item) => {
-                const itemTitle = getMediaTitle(item.details || item.summary);
-                const itemYear = getMediaYear(item.details || item.summary);
-                const itemPoster = getTmdbPosterUrl(
-                  item.details.poster_path || item.summary.poster_path,
-                  'w185'
-                );
-                const itemRating =
-                  (item.details.vote_average || item.summary.vote_average || 0) > 0
-                    ? (item.details.vote_average || item.summary.vote_average).toFixed(1)
-                    : 'NR';
-
-                return (
-                  <li key={item.key} className="py-2.5 first:pt-0 last:pb-0 flex items-center gap-3">
-                    <div className="w-10 h-14 rounded-lg overflow-hidden bg-white/5 border border-white/10 shrink-0">
-                      {itemPoster ? (
-                        <img
-                          src={itemPoster}
-                          alt={itemTitle}
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[10px] text-[#94A3B8]">
-                          {item.mediaType === 'tv' ? 'TV' : 'Film'}
-                        </div>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-white truncate">{itemTitle}</p>
-                      <p className="text-xs font-mono text-[#94A3B8] tabular-nums">
-                        {item.mediaType === 'tv' ? 'Series' : 'Movie'}
-                        {itemYear ? ` · ${itemYear}` : ''}
-                        {` · ★ ${itemRating}`}
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
         </section>
 
         {/* Desktop Keyboard Shortcuts Reference */}

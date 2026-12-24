@@ -223,6 +223,18 @@ export function WatchPage({
   }`;
   const [completedPreRollKey, setCompletedPreRollKey] = useState<string>('');
   const showPreRoll = Boolean(safePreRollUrl && completedPreRollKey !== preRollKey);
+  const showPreRollRef = useRef(showPreRoll);
+  showPreRollRef.current = showPreRoll;
+  const preRollReleasingRef = useRef(false);
+  const autoPlayAfterPreRollRef = useRef(false);
+  const cineSrcReadyRef = useRef(false);
+  const preRollWarmedRef = useRef(false);
+  const preRollRewoundRef = useRef(false);
+  const preRollAutoRetryCountRef = useRef(0);
+  const preRollLastHoldAtRef = useRef(0);
+  const preRollHandoffTimerRef = useRef<number | null>(null);
+  const ignoreVolumeEventsUntilRef = useRef(0);
+  const restoreVolumeTargetRef = useRef(1);
   const isUsingBackupPlayer = isBackupPlayerEnabled(
     iframeTarget.mediaType,
     iframeTarget.tmdbId,
@@ -304,6 +316,16 @@ export function WatchPage({
   roomForSeekRef.current = room;
   const isHostForSeekRef = useRef(isHost);
   isHostForSeekRef.current = isHost;
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
+  const selectedCineSrcServerRef = useRef(selectedCineSrcServer);
+  selectedCineSrcServerRef.current = selectedCineSrcServer;
+  const activeCineSrcSourceIdRef = useRef(activeCineSrcSourceId);
+  activeCineSrcSourceIdRef.current = activeCineSrcSourceId;
+  const cineSrcServersRef = useRef(cineSrcServers);
+  cineSrcServersRef.current = cineSrcServers;
 
   // Capture initial resume timestamp ONLY when target movie/episode, track reload, or manual reload changes.
   // Never recompute on progress updates (pause/timeupdate/seek) or Watch Party heartbeats, or the iframe will reload.
@@ -467,6 +489,46 @@ export function WatchPage({
     selectedCineSrcServer,
     subtitleLang,
   ]);
+
+  const initialSeekRef = useRef(initialSeekSeconds);
+  initialSeekRef.current = initialSeekSeconds;
+
+  // Reset pre-roll preload/handoff flags cleanly whenever target movie/episode changes
+  useEffect(() => {
+    preRollReleasingRef.current = false;
+    autoPlayAfterPreRollRef.current = false;
+    cineSrcReadyRef.current = false;
+    preRollWarmedRef.current = false;
+    preRollRewoundRef.current = false;
+    preRollAutoRetryCountRef.current = 0;
+    preRollLastHoldAtRef.current = 0;
+    ignoreVolumeEventsUntilRef.current = 0;
+    if (preRollHandoffTimerRef.current !== null) {
+      window.clearTimeout(preRollHandoffTimerRef.current);
+      preRollHandoffTimerRef.current = null;
+    }
+    return () => {
+      if (preRollHandoffTimerRef.current !== null) {
+        window.clearTimeout(preRollHandoffTimerRef.current);
+        preRollHandoffTimerRef.current = null;
+      }
+    };
+  }, [preRollKey]);
+
+  // Keep preloading CineSRC silent via volume=0 (without ?muted=true URL lock) until ready behind pre-roll
+  useEffect(() => {
+    if (!showPreRoll || isUsingBackupPlayer || !iframeSrc) return;
+    const interval = window.setInterval(() => {
+      if (preRollReleasingRef.current || !showPreRollRef.current) {
+        window.clearInterval(interval);
+        return;
+      }
+      if (!cineSrcReadyRef.current && iframeRef.current) {
+        sendCineSrcCommand(iframeRef.current, 'setVolume', [0]);
+      }
+    }, 120);
+    return () => window.clearInterval(interval);
+  }, [iframeSrc, isUsingBackupPlayer, showPreRoll]);
 
   const prevBackupModeRef = useRef(isUsingBackupPlayer);
   useEffect(() => {
@@ -1151,32 +1213,67 @@ export function WatchPage({
       if (!parsed) return;
 
       const isApplyingRemote = Date.now() < applyingRemoteSyncUntilRef.current;
+      const holdingBehindPreRoll = showPreRollRef.current && !preRollReleasingRef.current;
 
       switch (parsed.type) {
         case 'cinesrc:ready': {
+          cineSrcReadyRef.current = true;
           setPlayerReady(true);
           setPlayerError(null);
-          sendCineSrcCommand(iframeRef.current, 'getVolume');
           sendCineSrcCommand(iframeRef.current, 'getDuration');
-          sendCineSrcCommand(iframeRef.current, 'getCurrentTime');
           if (playbackRateRef.current !== 1) {
             sendCineSrcCommand(iframeRef.current, 'setPlaybackRate', [playbackRateRef.current]);
           }
+          if (holdingBehindPreRoll) {
+            // Keep preloaded CineSRC muted behind the pre-intro MP4 and trigger server lookup & buffering
+            sendCineSrcCommand(iframeRef.current, 'setVolume', [0]);
+            if (!preRollWarmedRef.current) {
+              sendCineSrcCommand(iframeRef.current, 'play');
+            } else {
+              sendCineSrcCommand(iframeRef.current, 'pause');
+            }
+            break;
+          }
+          const targetVol =
+            Date.now() < ignoreVolumeEventsUntilRef.current
+              ? restoreVolumeTargetRef.current
+              : mutedRef.current
+                ? 0
+                : Math.max(0.05, volumeRef.current || 1);
           const activeRoom = roomRef.current;
           if (activeRoom && !isHostRef.current) {
+            if (autoPlayAfterPreRollRef.current) {
+              autoPlayAfterPreRollRef.current = false;
+              sendCineSrcCommand(iframeRef.current, 'setVolume', [targetVol]);
+            }
             const elapsed = activeRoom.isPlaying
               ? Math.max(0, (Date.now() - activeRoom.updatedAtMs) / 1000)
               : 0;
             applyRemoteStateToIframe(activeRoom.isPlaying, activeRoom.playbackSeconds + elapsed, true);
+          } else if (autoPlayAfterPreRollRef.current || isPlayingRef.current) {
+            autoPlayAfterPreRollRef.current = false;
+            sendCineSrcCommand(iframeRef.current, 'setVolume', [targetVol]);
+            sendCineSrcCommand(iframeRef.current, 'play');
           } else {
-            if (isPlayingRef.current) {
-              sendCineSrcCommand(iframeRef.current, 'play');
-            }
+            sendCineSrcCommand(iframeRef.current, 'getVolume');
           }
+          sendCineSrcCommand(iframeRef.current, 'getCurrentTime');
           break;
         }
         case 'cinesrc:play': {
+          cineSrcReadyRef.current = true;
           setPlayerReady(true);
+          if (holdingBehindPreRoll) {
+            // Server resolved & stream warmed silently behind the pre-intro MP4: park until intro completes
+            preRollWarmedRef.current = true;
+            sendCineSrcCommand(iframeRef.current, 'setVolume', [0]);
+            sendCineSrcCommand(iframeRef.current, 'pause');
+            break;
+          }
+          if (Date.now() < ignoreVolumeEventsUntilRef.current) {
+            sendCineSrcCommand(iframeRef.current, 'setVolume', [restoreVolumeTargetRef.current]);
+          }
+          autoPlayAfterPreRollRef.current = false;
           setIsPlaying(true);
           if (roomRef.current && isHostRef.current && !isApplyingRemote) {
             emitHostSyncRef.current({
@@ -1188,6 +1285,18 @@ export function WatchPage({
           break;
         }
         case 'cinesrc:pause': {
+          if (holdingBehindPreRoll) {
+            if (!preRollRewoundRef.current) {
+              const startTarget = initialSeekRef.current > 5 ? initialSeekRef.current : 0;
+              const observedTime = parsed.currentTime ?? currentTimeRef.current;
+              if (observedTime > startTarget + 0.75) {
+                preRollRewoundRef.current = true;
+                sendCineSrcCommand(iframeRef.current, 'seek', [startTarget]);
+                currentTimeRef.current = startTarget;
+              }
+            }
+            break;
+          }
           setIsPlaying(false);
           const time = parsed.currentTime ?? currentTimeRef.current;
           const dur = parsed.duration ?? durationRef.current;
@@ -1202,26 +1311,47 @@ export function WatchPage({
           break;
         }
         case 'cinesrc:timeupdate': {
+          if (parsed.duration !== undefined) {
+            durationRef.current = parsed.duration;
+            setDuration(parsed.duration);
+          }
+          if (holdingBehindPreRoll) {
+            preRollWarmedRef.current = true;
+            const now = Date.now();
+            if (now - preRollLastHoldAtRef.current > 300) {
+              preRollLastHoldAtRef.current = now;
+              sendCineSrcCommand(iframeRef.current, 'setVolume', [0]);
+              sendCineSrcCommand(iframeRef.current, 'pause');
+            }
+            if (parsed.currentTime !== undefined) {
+              currentTimeRef.current = parsed.currentTime;
+            }
+            break;
+          }
           const nextTime = parsed.currentTime ?? currentTimeRef.current;
           const nextDur = parsed.duration ?? durationRef.current;
           if (parsed.currentTime !== undefined) {
             currentTimeRef.current = parsed.currentTime;
             setCurrentTime(parsed.currentTime);
           }
-          if (parsed.duration !== undefined) {
-            durationRef.current = parsed.duration;
-            setDuration(parsed.duration);
-          }
           const finished = nextDur > 60 && nextTime / nextDur >= 0.94;
           persistProgressRef.current(nextTime, nextDur, finished, false);
           break;
         }
         case 'cinesrc:seeking': {
-          setIsSeeking(true);
+          if (!holdingBehindPreRoll) {
+            setIsSeeking(true);
+          }
           break;
         }
         case 'cinesrc:seeked': {
           setIsSeeking(false);
+          if (holdingBehindPreRoll) {
+            if (parsed.currentTime !== undefined) {
+              currentTimeRef.current = parsed.currentTime;
+            }
+            break;
+          }
           const nextTime = parsed.currentTime ?? currentTimeRef.current;
           const nextDur = parsed.duration ?? durationRef.current;
           if (parsed.currentTime !== undefined) {
@@ -1239,6 +1369,9 @@ export function WatchPage({
           break;
         }
         case 'cinesrc:volumechange': {
+          if (holdingBehindPreRoll || Date.now() < ignoreVolumeEventsUntilRef.current) {
+            break;
+          }
           if (parsed.volume !== undefined) setVolume(parsed.volume);
           if (parsed.muted !== undefined) setMuted(parsed.muted);
           break;
@@ -1248,6 +1381,7 @@ export function WatchPage({
           break;
         }
         case 'cinesrc:loadedmetadata': {
+          cineSrcReadyRef.current = true;
           if (parsed.duration !== undefined && parsed.duration > 0) {
             durationRef.current = parsed.duration;
             setDuration(parsed.duration);
@@ -1261,7 +1395,12 @@ export function WatchPage({
           break;
         }
         case 'cinesrc:response': {
-          if (parsed.command === 'getVolume' && typeof parsed.result === 'number') {
+          if (
+            parsed.command === 'getVolume' &&
+            typeof parsed.result === 'number' &&
+            !holdingBehindPreRoll &&
+            Date.now() >= ignoreVolumeEventsUntilRef.current
+          ) {
             setVolume(parsed.result);
           } else if (
             parsed.command === 'getDuration' &&
@@ -1351,6 +1490,25 @@ export function WatchPage({
           break;
         }
         case 'cinesrc:error': {
+          if (holdingBehindPreRoll && preRollAutoRetryCountRef.current < 2) {
+            // Silently switch to the next CineSRC server while the pre-intro MP4 is still playing
+            preRollAutoRetryCountRef.current += 1;
+            const currentSrv =
+              selectedCineSrcServerRef.current === 'auto' && activeCineSrcSourceIdRef.current
+                ? activeCineSrcSourceIdRef.current
+                : selectedCineSrcServerRef.current;
+            const nextSrv = getNextCineSrcServerId(currentSrv, cineSrcServersRef.current);
+            if (nextSrv && nextSrv !== selectedCineSrcServerRef.current) {
+              setSelectedCineSrcServer(nextSrv);
+              setActiveCineSrcSourceId(null);
+              setPlayerReady(false);
+              setPlayerError(null);
+              cineSrcReadyRef.current = false;
+              preRollWarmedRef.current = false;
+              preRollRewoundRef.current = false;
+              break;
+            }
+          }
           setPlayerReady(true);
           setPlayerError(
             parsed.message || 'The video stream reported an error. You can retry or switch episodes.'
@@ -1620,6 +1778,8 @@ export function WatchPage({
   const handleVolumeChange = useCallback(
     (nextVol: number) => {
       if (!hasOverlayControls) return;
+      ignoreVolumeEventsUntilRef.current = 0;
+      restoreVolumeTargetRef.current = nextVol;
       setVolume(nextVol);
       setMuted(nextVol === 0);
       sendCineSrcCommand(iframeRef.current, 'setVolume', [nextVol]);
@@ -1741,6 +1901,9 @@ export function WatchPage({
   );
 
   const handleRetryPlayer = () => {
+    cineSrcReadyRef.current = false;
+    preRollWarmedRef.current = false;
+    preRollRewoundRef.current = false;
     setPlayerError(null);
     setPlayerReady(false);
     setActiveCineSrcSourceId(null);
@@ -1749,6 +1912,9 @@ export function WatchPage({
   };
 
   const handleSelectCineSrcServer = useCallback((nextServerId: string) => {
+    cineSrcReadyRef.current = false;
+    preRollWarmedRef.current = false;
+    preRollRewoundRef.current = false;
     writePreferredCineSrcServer(nextServerId);
     setSelectedCineSrcServer(nextServerId);
     setActiveCineSrcSourceId(null);
@@ -1760,6 +1926,53 @@ export function WatchPage({
     setTrackSeekOverride(currentTimeRef.current > 5 ? Math.floor(currentTimeRef.current) : null);
     setIframeTarget((prev) => ({ ...prev, reloadNonce: prev.reloadNonce + 1 }));
   }, []);
+
+  const handlePreRollHandoff = useCallback(() => {
+    if (preRollReleasingRef.current) return;
+    preRollReleasingRef.current = true;
+    autoPlayAfterPreRollRef.current = true;
+
+    if (isUsingBackupPlayer || !iframeRef.current) return;
+
+    const targetVol = mutedRef.current ? 0 : Math.max(0.05, volumeRef.current || 1);
+    restoreVolumeTargetRef.current = targetVol;
+    ignoreVolumeEventsUntilRef.current = Date.now() + 1200;
+    setVolume(targetVol);
+    setMuted(targetVol === 0);
+
+    const activeRoom = roomRef.current;
+
+    if (activeRoom && !isHostRef.current) {
+      sendCineSrcCommand(iframeRef.current, 'setVolume', [targetVol]);
+      const elapsed = activeRoom.isPlaying
+        ? Math.max(0, (Date.now() - activeRoom.updatedAtMs) / 1000)
+        : 0;
+      applyRemoteStateToIframe(activeRoom.isPlaying, activeRoom.playbackSeconds + elapsed, true);
+      return;
+    }
+
+    const startTarget = initialSeekRef.current > 5 ? initialSeekRef.current : 0;
+    if (currentTimeRef.current > startTarget + 1.25) {
+      sendCineSrcCommand(iframeRef.current, 'seek', [startTarget]);
+      currentTimeRef.current = startTarget;
+      setCurrentTime(startTarget);
+    }
+
+    sendCineSrcCommand(iframeRef.current, 'setVolume', [targetVol]);
+    sendCineSrcCommand(iframeRef.current, 'play');
+
+    if (preRollHandoffTimerRef.current !== null) {
+      window.clearTimeout(preRollHandoffTimerRef.current);
+    }
+    preRollHandoffTimerRef.current = window.setTimeout(() => {
+      preRollHandoffTimerRef.current = null;
+      if (!iframeRef.current) return;
+      sendCineSrcCommand(iframeRef.current, 'setVolume', [targetVol]);
+      if (!isPlayingRef.current && autoPlayAfterPreRollRef.current) {
+        sendCineSrcCommand(iframeRef.current, 'play');
+      }
+    }, 280);
+  }, [applyRemoteStateToIframe, isUsingBackupPlayer]);
 
   const saved = isInWatchlist(mediaType, tmdbId);
   const recommendations =
@@ -1845,6 +2058,9 @@ export function WatchPage({
                 key={preRollKey}
                 src={safePreRollUrl}
                 skipAfterSeconds={siteConfig.introSkipAfterSeconds ?? 5}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={handleFullscreen}
+                onBeforeComplete={handlePreRollHandoff}
                 onComplete={() => setCompletedPreRollKey(preRollKey)}
               />
             )}
@@ -1858,7 +2074,7 @@ export function WatchPage({
               </div>
             )}
 
-            {playerError && (
+            {!showPreRoll && playerError && (
               <div className="absolute inset-0 z-30 bg-[#05070E]/88 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center gap-4">
                 <AlertTriangle className="w-10 h-10 text-[#E60A14]" />
                 <div className="space-y-1 max-w-md">
@@ -1904,21 +2120,29 @@ export function WatchPage({
               </div>
             )}
 
-            {!showPreRoll && iframeSrc ? (
+            {/* Preload CineSRC behind the pre-intro MP4 so server lookup & buffering finish before the intro ends */}
+            {iframeSrc && (!showPreRoll || !isUsingBackupPlayer) ? (
               <iframe
                 key={`${isUsingBackupPlayer ? 'backup' : selectedCineSrcServer}_${iframeTarget.mediaType}_${iframeTarget.tmdbId}_${iframeTarget.season}_${iframeTarget.episode}_${iframeTarget.reloadNonce}`}
                 ref={iframeRef}
                 src={iframeSrc}
                 title={`Lidlflix Player — ${activeTitle}`}
                 className={`w-full h-full border-0 ${
-                  !hasOverlayControls || streamMenuUnlocked
-                    ? 'pointer-events-auto'
-                    : 'pointer-events-none select-none'
+                  showPreRoll
+                    ? 'pointer-events-none select-none'
+                    : !hasOverlayControls || streamMenuUnlocked
+                      ? 'pointer-events-auto'
+                      : 'pointer-events-none select-none'
                 }`}
                 allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
                 allowFullScreen
                 referrerPolicy="origin"
-                onLoad={() => setPlayerReady(true)}
+                onLoad={() => {
+                  setPlayerReady(true);
+                  if (showPreRollRef.current && !preRollReleasingRef.current && !isUsingBackupPlayer) {
+                    sendCineSrcCommand(iframeRef.current, 'setVolume', [0]);
+                  }
+                }}
               />
             ) : null}
 
