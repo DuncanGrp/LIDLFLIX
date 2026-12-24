@@ -10,6 +10,9 @@ export interface YouTubePlayerInstance {
   getCurrentTime: () => number;
   getPlayerState: () => number;
   getDuration: () => number;
+  mute?: () => void;
+  unMute?: () => void;
+  isMuted?: () => boolean;
 }
 
 export interface YouTubeNamespace {
@@ -36,6 +39,8 @@ export interface YouTubeNamespace {
     BUFFERING: number;
     CUED: number;
   };
+  loaded?: number;
+  ready?: (callback: () => void) => void;
 }
 
 declare global {
@@ -46,12 +51,21 @@ declare global {
 }
 
 let apiPromise: Promise<YouTubeNamespace> | null = null;
+const SCRIPT_SRC = 'https://www.youtube.com/iframe_api';
+
+function isYtPlayerReady(): boolean {
+  return Boolean(
+    window.YT &&
+      typeof window.YT.Player === 'function' &&
+      (window.YT.loaded === undefined || window.YT.loaded === 1)
+  );
+}
 
 export function loadYouTubeIframeApi(): Promise<YouTubeNamespace> {
   if (typeof window === 'undefined') {
     return Promise.reject(new Error('YouTube IFrame API requires a browser environment.'));
   }
-  if (window.YT && typeof window.YT.Player === 'function') {
+  if (isYtPlayerReady() && window.YT) {
     return Promise.resolve(window.YT);
   }
   if (apiPromise) {
@@ -59,14 +73,65 @@ export function loadYouTubeIframeApi(): Promise<YouTubeNamespace> {
   }
 
   apiPromise = new Promise<YouTubeNamespace>((resolve, reject) => {
+    let settled = false;
     const prevCallback = window.onYouTubeIframeAPIReady;
-    const timeout = window.setTimeout(() => {
+    let pollId: number | null = null;
+    let timeoutId: number | null = null;
+
+    const cleanup = () => {
+      if (pollId !== null) {
+        window.clearInterval(pollId);
+        pollId = null;
+      }
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+    };
+
+    const finishResolve = () => {
+      if (settled) return;
+      if (!window.YT || typeof window.YT.Player !== 'function') return;
+      settled = true;
+      cleanup();
+      resolve(window.YT);
+    };
+
+    const finishReject = (message: string) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
       apiPromise = null;
-      reject(new Error('Timed out loading YouTube player.'));
-    }, 12_000);
+      reject(new Error(message));
+    };
+
+    const attachYtReady = () => {
+      if (window.YT && typeof window.YT.ready === 'function') {
+        try {
+          window.YT.ready(() => {
+            finishResolve();
+          });
+        } catch {
+          // Polling fallback will still resolve when ready
+        }
+      }
+    };
+
+    timeoutId = window.setTimeout(() => {
+      if (window.YT && typeof window.YT.Player === 'function') {
+        finishResolve();
+        return;
+      }
+      const failedScript = document.querySelector<HTMLScriptElement>(
+        `script[src="${SCRIPT_SRC}"]`
+      );
+      if (failedScript && !window.YT) {
+        failedScript.remove();
+      }
+      finishReject('Timed out loading YouTube player.');
+    }, 10_000);
 
     window.onYouTubeIframeAPIReady = () => {
-      window.clearTimeout(timeout);
       if (typeof prevCallback === 'function') {
         try {
           prevCallback();
@@ -75,24 +140,35 @@ export function loadYouTubeIframeApi(): Promise<YouTubeNamespace> {
         }
       }
       if (window.YT && typeof window.YT.Player === 'function') {
-        resolve(window.YT);
+        finishResolve();
       } else {
-        apiPromise = null;
-        reject(new Error('YouTube player API did not initialize.'));
+        attachYtReady();
       }
     };
 
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[src="https://www.youtube.com/iframe_api"]'
-    );
-    if (!existing) {
+    // Poll briefly in case callback fired before handler registration or was overwritten
+    pollId = window.setInterval(() => {
+      if (isYtPlayerReady()) {
+        finishResolve();
+      } else {
+        attachYtReady();
+      }
+    }, 120);
+
+    attachYtReady();
+
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_SRC}"]`);
+    if (existing && existing.dataset.ytFailed === '1') {
+      existing.remove();
+    }
+
+    if (!document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_SRC}"]`)) {
       const script = document.createElement('script');
-      script.src = 'https://www.youtube.com/iframe_api';
+      script.src = SCRIPT_SRC;
       script.async = true;
       script.onerror = () => {
-        window.clearTimeout(timeout);
-        apiPromise = null;
-        reject(new Error('Could not load YouTube player script.'));
+        script.dataset.ytFailed = '1';
+        finishReject('Could not load YouTube player script.');
       };
       document.head.appendChild(script);
     }

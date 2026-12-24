@@ -3,6 +3,7 @@ import {
   Bookmark,
   Check,
   Film,
+  Flame,
   Gift,
   Info,
   Play,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useLibrary } from '../context/LibraryContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
+import { MovieTinderDeck } from '../components/MovieTinderDeck';
 import { StreamingAvailabilityBadges } from '../components/StreamingAvailabilityBadges';
 import {
   discoverCatalog,
@@ -123,6 +125,7 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
   const [tvGenres, setTvGenres] = useState<TmdbGenre[]>([]);
   const [genresLoading, setGenresLoading] = useState(true);
 
+  const [activeMode, setActiveMode] = useState<'tinder' | 'classic'>('tinder');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [mediaChoice, setMediaChoice] = useState<MediaChoice>('both');
   const [selectedGenreNames, setSelectedGenreNames] = useState<string[]>([]);
@@ -488,42 +491,83 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
 
   return (
     <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-8 pb-20 space-y-8">
-      {/* Header & Quick Spin Action */}
+      {/* Header & Mode Switcher */}
       <section className="glass-surface rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
           <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#FFF000]">
             Surprise Me
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight [text-wrap:balance]">
-            Not sure what to watch next?
+            {activeMode === 'tinder'
+              ? 'Swipe trailers to find your next watch'
+              : 'Not sure what to watch next?'}
           </h1>
           <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
-            Spin up a random movie or TV series in one click, or switch to Advanced mode to filter
-            by genres, rating, release era, and runtime.
+            {activeMode === 'tinder'
+              ? 'Watch auto-playing trailers and swipe left to pass, swipe right to save to My List, or Super Like to stream immediately.'
+              : 'Spin up a random movie or TV series in one click, or switch to Advanced mode to filter by genres, rating, release era, and runtime.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <button
-            type="button"
-            disabled={spinning}
-            onClick={() => void handleSpin(false)}
-            className="px-6 py-3.5 rounded-xl glass-gold font-display font-bold text-sm sm:text-base inline-flex items-center gap-2.5 whitespace-nowrap cursor-pointer disabled:opacity-60 active:scale-[0.98]"
+          {/* Mode Switcher Tabs: Movie Tinder | Classic Spin */}
+          <div
+            role="tablist"
+            aria-label="Surprise Me mode"
+            className="inline-flex items-center gap-1 p-1 glass-control rounded-xl"
           >
-            <Shuffle className={`w-4 h-4 shrink-0 ${spinning ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span>
-              {spinning
-                ? 'Picking...'
-                : currentPick
-                  ? 'Spin Again'
-                  : 'Pick Something Random'}
-            </span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMode === 'tinder'}
+              onClick={() => setActiveMode('tinder')}
+              className={`min-h-[44px] px-4 py-2 rounded-lg text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-all ${
+                activeMode === 'tinder'
+                  ? 'glass-gold text-[#07090F]'
+                  : 'text-[#CBD5E1] hover:text-white'
+              }`}
+            >
+              <Flame className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Movie Tinder</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMode === 'classic'}
+              onClick={() => setActiveMode('classic')}
+              className={`min-h-[44px] px-4 py-2 rounded-lg text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-all ${
+                activeMode === 'classic'
+                  ? 'glass-cobalt text-white'
+                  : 'text-[#CBD5E1] hover:text-white'
+              }`}
+            >
+              <Shuffle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Classic Spin</span>
+            </button>
+          </div>
+
+          {activeMode === 'classic' && (
+            <button
+              type="button"
+              disabled={spinning}
+              onClick={() => void handleSpin(false)}
+              className="min-h-[48px] px-6 py-3 rounded-xl glass-gold font-display font-bold text-sm sm:text-base inline-flex items-center gap-2.5 whitespace-nowrap cursor-pointer disabled:opacity-60 active:scale-[0.98]"
+            >
+              <Shuffle className={`w-4 h-4 shrink-0 ${spinning ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span>
+                {spinning
+                  ? 'Picking...'
+                  : currentPick
+                    ? 'Spin Again'
+                    : 'Pick Something Random'}
+              </span>
+            </button>
+          )}
 
           <button
             type="button"
             onClick={() => setShowAdvanced((prev) => !prev)}
-            className={`px-4 py-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-all ${
+            className={`min-h-[48px] px-4 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-all ${
               showAdvanced
                 ? 'glass-cobalt text-white'
                 : 'glass-control text-white'
@@ -531,62 +575,13 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
           >
             <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
-              Advanced{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+              Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
             </span>
           </button>
         </div>
       </section>
 
-      {/* Surprise Spotlight Wheel Banner */}
-      <section className="glass-surface !border-[#FFF000]/45 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
-        <div
-          className="absolute inset-0 bg-gradient-to-r from-[#0050AA]/35 via-transparent to-[#E60A14]/20 pointer-events-none"
-          aria-hidden="true"
-        />
-        <div className="absolute -right-8 -bottom-8 opacity-15 pointer-events-none text-9xl">
-          {isHoliday ? '🎁' : '🎬'}
-        </div>
-        <div className="space-y-2 max-w-xl relative z-10">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold font-mono uppercase tracking-[0.18em] text-[#FFF000]">
-            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isHoliday ? 'HOLIDAY SPECIAL' : 'MYSTERY PICK'}</span>
-          </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            {isHoliday ? '🎁 Christmas Gift Box Surprise Wheel' : 'Mystery Movie Surprise Wheel'}
-          </h2>
-          <p className="text-sm text-[#CBD5E1] leading-relaxed">
-            {isHoliday
-              ? 'Spin the magical holiday wheel or unwrap a surprise gift box to reveal a cozy Christmas movie pick instantly!'
-              : 'Spin the mystery wheel to uncover an unexpected crowd-pleasing movie pick instantly!'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 shrink-0 relative z-10">
-          <button
-            type="button"
-            disabled={giftSpinning}
-            onClick={() => void handleSpinGiftBox()}
-            className="px-6 py-3.5 rounded-xl glass-gold font-display font-bold text-sm sm:text-base inline-flex items-center gap-2.5 whitespace-nowrap cursor-pointer disabled:opacity-60 active:scale-[0.98]"
-          >
-            {isHoliday ? (
-              <Gift className={`w-5 h-5 shrink-0 ${giftSpinning ? 'animate-bounce text-[#E60A14]' : ''}`} aria-hidden="true" />
-            ) : (
-              <Shuffle className={`w-5 h-5 shrink-0 ${giftSpinning ? 'animate-spin' : ''}`} aria-hidden="true" />
-            )}
-            <span>
-              {giftSpinning
-                ? isHoliday
-                  ? 'Unwrapping Gift...'
-                  : 'Picking Mystery Film...'
-                : isHoliday
-                  ? 'Spin Gift Box Wheel 🎁'
-                  : 'Spin Mystery Wheel'}
-            </span>
-          </button>
-        </div>
-      </section>
-
-      {/* Collapsible Advanced Picky Filters Panel */}
+      {/* Collapsible Advanced Picky Filters Panel (shared across Movie Tinder & Classic Spin) */}
       {showAdvanced && (
         <section
           aria-label="Advanced picker filters"
@@ -799,21 +794,102 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
           <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
             <p className="text-xs text-[#94A3B8]">
               {activeFilterCount === 0
-                ? 'No filters active — will spin across all popular movies and series.'
+                ? activeMode === 'tinder'
+                  ? 'No filters active — swiping across all popular movies and series with trailers.'
+                  : 'No filters active — will spin across all popular movies and series.'
                 : `${activeFilterCount} filter ${activeFilterCount === 1 ? 'rule' : 'rules'} active.`}
             </p>
-            <button
-              type="button"
-              disabled={spinning}
-              onClick={() => void handleSpin(false)}
-              className="px-5 py-2.5 rounded-xl glass-gold text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-60"
-            >
-              <Shuffle className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Spin With Filters</span>
-            </button>
+            {activeMode === 'tinder' ? (
+              <button
+                type="button"
+                onClick={() => setShowAdvanced(false)}
+                className="px-5 py-2.5 rounded-xl glass-gold text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+              >
+                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Apply &amp; Close</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={spinning}
+                onClick={() => void handleSpin(false)}
+                className="px-5 py-2.5 rounded-xl glass-gold text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-60"
+              >
+                <Shuffle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Spin With Filters</span>
+              </button>
+            )}
           </div>
         </section>
       )}
+
+      {activeMode === 'tinder' ? (
+        <MovieTinderDeck
+          mediaChoice={mediaChoice}
+          onMediaChoiceChange={setMediaChoice}
+          selectedGenreNames={selectedGenreNames}
+          minRating={minRating}
+          yearFrom={parsedYearBounds.yearFrom}
+          yearTo={parsedYearBounds.yearTo}
+          runtimePreset={runtimePreset}
+          movieGenres={movieGenres}
+          tvGenres={tvGenres}
+          activeFilterCount={activeFilterCount}
+          onResetFilters={handleResetFilters}
+          onOpenFilters={() => setShowAdvanced(true)}
+          onSelectDetails={onSelectDetails}
+          onWatch={onWatch}
+        />
+      ) : (
+        <>
+          {/* Surprise Spotlight Wheel Banner */}
+          <section className="glass-surface !border-[#FFF000]/45 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
+            <div
+              className="absolute inset-0 bg-gradient-to-r from-[#0050AA]/35 via-transparent to-[#E60A14]/20 pointer-events-none"
+              aria-hidden="true"
+            />
+            <div className="absolute -right-8 -bottom-8 opacity-15 pointer-events-none text-9xl">
+              {isHoliday ? '🎁' : '🎬'}
+            </div>
+            <div className="space-y-2 max-w-xl relative z-10">
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold font-mono uppercase tracking-[0.18em] text-[#FFF000]">
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{isHoliday ? 'HOLIDAY SPECIAL' : 'MYSTERY PICK'}</span>
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                {isHoliday ? '🎁 Christmas Gift Box Surprise Wheel' : 'Mystery Movie Surprise Wheel'}
+              </h2>
+              <p className="text-sm text-[#CBD5E1] leading-relaxed">
+                {isHoliday
+                  ? 'Spin the magical holiday wheel or unwrap a surprise gift box to reveal a cozy Christmas movie pick instantly!'
+                  : 'Spin the mystery wheel to uncover an unexpected crowd-pleasing movie pick instantly!'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0 relative z-10">
+              <button
+                type="button"
+                disabled={giftSpinning}
+                onClick={() => void handleSpinGiftBox()}
+                className="px-6 py-3.5 rounded-xl glass-gold font-display font-bold text-sm sm:text-base inline-flex items-center gap-2.5 whitespace-nowrap cursor-pointer disabled:opacity-60 active:scale-[0.98]"
+              >
+                {isHoliday ? (
+                  <Gift className={`w-5 h-5 shrink-0 ${giftSpinning ? 'animate-bounce text-[#E60A14]' : ''}`} aria-hidden="true" />
+                ) : (
+                  <Shuffle className={`w-5 h-5 shrink-0 ${giftSpinning ? 'animate-spin' : ''}`} aria-hidden="true" />
+                )}
+                <span>
+                  {giftSpinning
+                    ? isHoliday
+                      ? 'Unwrapping Gift...'
+                      : 'Picking Mystery Film...'
+                    : isHoliday
+                      ? 'Spin Gift Box Wheel 🎁'
+                      : 'Spin Mystery Wheel'}
+                </span>
+              </button>
+            </div>
+          </section>
 
       {/* Error State when strict filters return zero matches */}
       {spinError && (
@@ -1091,6 +1167,8 @@ export function SurpriseMePage({ onSelectDetails, onWatch }: SurpriseMePageProps
             })}
           </div>
         </section>
+      )}
+        </>
       )}
     </div>
   );

@@ -1,31 +1,34 @@
 import React, { useEffect, useState } from 'react';
-import { Crown, Film, LogIn, Tv, UserPlus, Users, X } from 'lucide-react';
+import { Crown, Film, LogIn, ShieldAlert, Tv, UserPlus, Users, X } from 'lucide-react';
 import { Day1Badge } from './Day1Badge';
 import { VerifiedBadge } from './VerifiedBadge';
 import {
+  resolveFinderThumbUrl,
   WatchPartyTitleFinder,
   type WatchPartyTitleSelection,
 } from './WatchPartyTitleFinder';
 import { useAccount } from '../context/AccountContext';
 import { useWatchParty } from '../context/WatchPartyContext';
-import { getTmdbPosterUrl } from '../services/tmdb';
 import type { WatchPartyRoomState } from '../types/watchParty';
 
 interface JoinPartyModalProps {
   onJoinedRoom: (room: WatchPartyRoomState) => void;
+  onDismissInvite?: () => void;
 }
 
 function getInitial(name: string): string {
   return (name.trim()[0] || '?').toUpperCase();
 }
 
-export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
-  const { user, openAuthModal } = useAccount();
+export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModalProps) {
+  const { user, authChecking, openAuthModal } = useAccount();
   const {
     isJoinModalOpen,
     prefillCode,
+    partyError,
     accountDisplayName,
     closeJoinModal,
+    clearPartyError,
     joinRoom,
     createRoom,
   } = useWatchParty();
@@ -36,6 +39,12 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  const handleDismiss = () => {
+    if (submitting) return;
+    closeJoinModal();
+    onDismissInvite?.();
+  };
+
   useEffect(() => {
     if (!isJoinModalOpen) return;
     if (prefillCode) {
@@ -45,19 +54,20 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
       setMode('host');
       setCodeInput('');
     }
-    setErrorMsg('');
-  }, [isJoinModalOpen, prefillCode]);
+    setErrorMsg(partyError || '');
+  }, [isJoinModalOpen, prefillCode, partyError]);
 
   useEffect(() => {
     if (!isJoinModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !submitting) {
         closeJoinModal();
+        onDismissInvite?.();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isJoinModalOpen, submitting, closeJoinModal]);
+  }, [isJoinModalOpen, submitting, closeJoinModal, onDismissInvite]);
 
   if (!isJoinModalOpen) return null;
 
@@ -71,7 +81,7 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
       return;
     }
     if (!selectedTitle) {
-      setErrorMsg('Search and select a movie or TV show to start hosting.');
+      setErrorMsg('Search and select a movie, TV show, or body cam to start hosting.');
       return;
     }
 
@@ -80,7 +90,10 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
     try {
       const room = await createRoom({
         mediaType: selectedTitle.mediaType,
-        tmdbId: selectedTitle.tmdbId,
+        tmdbId: selectedTitle.mediaType === 'bodycam' ? 0 : selectedTitle.tmdbId,
+        ...(selectedTitle.mediaType === 'bodycam' && selectedTitle.videoId
+          ? { videoId: selectedTitle.videoId }
+          : {}),
         season: 1,
         episode: 1,
         title: selectedTitle.title,
@@ -113,6 +126,7 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
 
     setSubmitting(true);
     setErrorMsg('');
+    clearPartyError();
     try {
       const joinedRoom = await joinRoom(cleanCode);
       onJoinedRoom(joinedRoom);
@@ -126,7 +140,7 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
   };
 
   const selectedPosterUrl = selectedTitle
-    ? getTmdbPosterUrl(selectedTitle.posterPath, 'w185')
+    ? resolveFinderThumbUrl(selectedTitle.posterPath)
     : '';
 
   return (
@@ -135,7 +149,7 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="watch-together-title"
-      onClick={() => !submitting && closeJoinModal()}
+      onClick={handleDismiss}
     >
       <div
         className={`w-full ${
@@ -158,7 +172,7 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
           <button
             type="button"
             disabled={submitting}
-            onClick={closeJoinModal}
+            onClick={handleDismiss}
             className="w-9 h-9 rounded-xl glass-control text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
             aria-label="Close Watch Party Hub"
           >
@@ -166,15 +180,22 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
           </button>
         </div>
 
-        {/* Account Sign-In Gate if logged out */}
-        {!isSignedIn ? (
+        {/* Wait cleanly while account session restores */}
+        {authChecking ? (
+          <div className="py-10 flex flex-col items-center justify-center gap-3 text-center">
+            <div className="w-8 h-8 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+            <p className="text-xs text-[#94A3B8]">Checking your account...</p>
+          </div>
+        ) : !isSignedIn ? (
           <div className="space-y-5 pt-1">
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-2.5">
               <p className="font-display text-base font-bold text-white">
                 Sign in to use Watch Party
               </p>
               <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
-                Watch Party uses your account name automatically so friends always know who is hosting or chatting in the room.
+                {prefillCode
+                  ? 'Sign in or create an account and you will automatically join your friend’s Watch Party.'
+                  : 'Watch Party uses your account name automatically so friends always know who is hosting or chatting in the room.'}
               </p>
             </div>
 
@@ -190,7 +211,7 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
             <div className="flex flex-wrap items-center justify-end gap-2.5">
               <button
                 type="button"
-                onClick={closeJoinModal}
+                onClick={handleDismiss}
                 className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer whitespace-nowrap"
               >
                 Cancel
@@ -295,7 +316,11 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
                 {/* Selected Feature Preview Bar */}
                 {selectedTitle ? (
                   <div className="flex items-center gap-3 p-3 rounded-2xl border border-[#FFF000]/45 bg-[#FFF000]/[0.06]">
-                    <div className="w-10 h-14 rounded-lg overflow-hidden bg-white/5 border border-white/10 shrink-0 flex items-center justify-center">
+                    <div
+                      className={`${
+                        selectedTitle.mediaType === 'bodycam' ? 'w-16 h-10' : 'w-10 h-14'
+                      } rounded-lg overflow-hidden bg-white/5 border border-white/10 shrink-0 flex items-center justify-center`}
+                    >
                       {selectedPosterUrl ? (
                         <img
                           src={selectedPosterUrl}
@@ -303,6 +328,8 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
+                      ) : selectedTitle.mediaType === 'bodycam' ? (
+                        <ShieldAlert className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
                       ) : selectedTitle.mediaType === 'tv' ? (
                         <Tv className="w-4 h-4 text-[#94A3B8]" aria-hidden="true" />
                       ) : (
@@ -316,10 +343,20 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
                       <p className="text-sm font-bold text-white truncate">
                         {selectedTitle.title}
                       </p>
-                      <div className="flex items-center gap-1.5 text-[11px] text-[#CBD5E1] tabular-nums">
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#CBD5E1] tabular-nums truncate">
                         <span>
-                          {selectedTitle.mediaType === 'tv' ? 'TV Show · S01E01' : 'Movie'}
+                          {selectedTitle.mediaType === 'bodycam'
+                            ? 'Body Cam · Live Sync'
+                            : selectedTitle.mediaType === 'tv'
+                              ? 'TV Show · S01E01'
+                              : 'Movie'}
                         </span>
+                        {selectedTitle.mediaType === 'bodycam' && selectedTitle.subtitle && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="truncate">{selectedTitle.subtitle}</span>
+                          </>
+                        )}
                         {selectedTitle.releaseYear && (
                           <>
                             <span aria-hidden="true">·</span>
@@ -337,7 +374,7 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
                   </div>
                 ) : (
                   <p className="text-xs text-[#94A3B8] text-center py-1">
-                    Pick any movie or TV show above to open your synced room.
+                    Pick any movie, TV show, or body cam above to open your synced room.
                   </p>
                 )}
 
@@ -351,7 +388,7 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
                   <button
                     type="button"
                     disabled={submitting}
-                    onClick={closeJoinModal}
+                    onClick={handleDismiss}
                     className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer whitespace-nowrap"
                   >
                     Cancel
@@ -397,7 +434,7 @@ export function JoinPartyModal({ onJoinedRoom }: JoinPartyModalProps) {
                   <button
                     type="button"
                     disabled={submitting}
-                    onClick={closeJoinModal}
+                    onClick={handleDismiss}
                     className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer whitespace-nowrap"
                   >
                     Cancel

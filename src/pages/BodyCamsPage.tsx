@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   RefreshCw,
@@ -10,12 +10,18 @@ import {
 import { BodyCamCard } from '../components/BodyCamCard';
 import { useBodyCams } from '../context/BodyCamsContext';
 import type { BodyCamRegion } from '../types/bodycam';
+import { loadYouTubeIframeApi } from '../utils/youtubeIframeApi';
 
 interface BodyCamsPageProps {
   onSelectVideo: (videoId: string) => void;
 }
 
 export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
+  useEffect(() => {
+    void loadYouTubeIframeApi().catch(() => {
+      // Ignore preload errors; watch page handles fallback gracefully
+    });
+  }, []);
   const {
     videos,
     channels,

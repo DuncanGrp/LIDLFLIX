@@ -23,6 +23,20 @@ export interface WatchPartyChatMessage {
   day1Blessed?: boolean;
 }
 
+export interface WatchPartyQueueItem {
+  id: string;
+  mediaType: WatchPartyMediaType;
+  tmdbId: number;
+  videoId?: string;
+  season: number;
+  episode: number;
+  title: string;
+  posterPath?: string | null;
+  addedByMemberId: string;
+  addedByName: string;
+  addedAtMs: number;
+}
+
 export interface WatchPartyRoomState {
   code: string;
   mediaType: WatchPartyMediaType;
@@ -37,6 +51,7 @@ export interface WatchPartyRoomState {
   updatedAtMs: number;
   members: WatchPartyMember[];
   chatHistory: WatchPartyChatMessage[];
+  queue: WatchPartyQueueItem[];
 }
 
 export type WatchPartySyncAction =

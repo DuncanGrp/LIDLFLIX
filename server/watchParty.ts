@@ -6,6 +6,7 @@ import type {
   WatchPartyChatMessage,
   WatchPartyMediaType,
   WatchPartyMember,
+  WatchPartyQueueItem,
   WatchPartyReactionEvent,
   WatchPartyRoomState,
   WatchPartyServerMessage,
@@ -33,6 +34,7 @@ interface InternalRoom {
   updatedAtMs: number;
   members: Map<string, InternalMember>;
   chatHistory: WatchPartyChatMessage[];
+  queue: WatchPartyQueueItem[];
   lastActivityAtMs: number;
   emptySinceMs: number | null;
   hostGraceTimer: ReturnType<typeof setTimeout> | null;
@@ -47,6 +49,7 @@ interface SocketMeta {
 
 const MAX_ROOMS = 500;
 const MAX_CHAT_HISTORY = 100;
+const MAX_QUEUE_ITEMS = 25;
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rooms = new Map<string, InternalRoom>();
 const createIpRateMap = new Map<string, number[]>();
@@ -163,6 +166,7 @@ function serializeRoom(room: InternalRoom): WatchPartyRoomState {
     updatedAtMs: Date.now(),
     members,
     chatHistory: room.chatHistory,
+    queue: room.queue,
   };
 }
 
@@ -396,6 +400,7 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
           sentAtMs: now,
         },
       ],
+      queue: [],
       lastActivityAtMs: now,
       emptySinceMs: now,
       hostGraceTimer: null,
@@ -867,6 +872,198 @@ export function attachWatchPartyServer(app: Express, httpServer: HttpServer): vo
           room,
           `${previousHost?.displayName || 'The host'} made ${targetMember.displayName} the host.`
         );
+        broadcastRoom(room, { type: 'party:state', room: serializeRoom(room) });
+        return;
+      }
+
+      if (msgType === 'party:queue-add') {
+        const member = room.members.get(meta.memberId);
+        if (!member) return;
+
+        if (room.queue.length >= MAX_QUEUE_ITEMS) {
+          sendJson(ws, {
+            type: 'party:error',
+            message: `Up Next queue is full (max ${MAX_QUEUE_ITEMS} items).`,
+          });
+          return;
+        }
+
+        const nextType: WatchPartyMediaType =
+          msg.mediaType === 'tv'
+            ? 'tv'
+            : msg.mediaType === 'bodycam'
+              ? 'bodycam'
+              : 'movie';
+
+        let videoId = '';
+        let tmdbId = 0;
+        let season = 1;
+        let episode = 1;
+
+        if (nextType === 'bodycam') {
+          videoId = sanitizeYouTubeVideoId(msg.videoId);
+          if (!videoId) {
+            sendJson(ws, { type: 'party:error', message: 'Invalid body cam video ID.' });
+            return;
+          }
+        } else {
+          tmdbId = clampPositiveInt(msg.tmdbId, 1, 999999999, 0);
+          if (!tmdbId) {
+            sendJson(ws, { type: 'party:error', message: 'Invalid title ID.' });
+            return;
+          }
+          if (nextType === 'tv') {
+            season = clampPositiveInt(msg.season, 1, 200, 1);
+            episode = clampPositiveInt(msg.episode, 1, 2000, 1);
+          }
+        }
+
+        const alreadyQueued = room.queue.some((item) => {
+          if (item.mediaType !== nextType) return false;
+          if (nextType === 'bodycam') return item.videoId === videoId;
+          if (nextType === 'tv') {
+            return item.tmdbId === tmdbId && item.season === season && item.episode === episode;
+          }
+          return item.tmdbId === tmdbId;
+        });
+
+        if (alreadyQueued) {
+          sendJson(ws, {
+            type: 'party:error',
+            message: 'That title is already in the Up Next queue.',
+          });
+          return;
+        }
+
+        const title = sanitizeTitle(msg.title);
+        const posterPath =
+          sanitizePosterPath(msg.posterPath) ||
+          (nextType === 'bodycam' ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null);
+
+        const now = Date.now();
+        const queueItem: WatchPartyQueueItem = {
+          id: crypto.randomUUID(),
+          mediaType: nextType,
+          tmdbId,
+          ...(videoId ? { videoId } : {}),
+          season,
+          episode,
+          title,
+          posterPath,
+          addedByMemberId: member.id,
+          addedByName: member.displayName,
+          addedAtMs: now,
+        };
+
+        room.queue.push(queueItem);
+        room.lastActivityAtMs = now;
+
+        const label =
+          nextType === 'tv'
+            ? `${title} (S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')})`
+            : title;
+        appendSystemMessage(room, `${member.displayName} queued ${label}.`);
+        broadcastRoom(room, { type: 'party:state', room: serializeRoom(room) });
+        return;
+      }
+
+      if (msgType === 'party:queue-remove') {
+        const itemId = typeof msg.itemId === 'string' ? msg.itemId.trim() : '';
+        if (!itemId) return;
+
+        const idx = room.queue.findIndex((item) => item.id === itemId);
+        if (idx === -1) return;
+
+        const item = room.queue[idx];
+        const providedSecret = typeof msg.hostSecret === 'string' ? msg.hostSecret : '';
+        const isAuthorizedHost =
+          meta.memberId === room.hostMemberId && timingSafeMatch(providedSecret, room.hostSecret);
+        const isItemOwner = item.addedByMemberId === meta.memberId;
+
+        if (!isAuthorizedHost && !isItemOwner) {
+          sendJson(ws, {
+            type: 'party:error',
+            message: 'Only the host or whoever added this item can remove it.',
+          });
+          return;
+        }
+
+        room.queue.splice(idx, 1);
+        room.lastActivityAtMs = Date.now();
+        broadcastRoom(room, { type: 'party:state', room: serializeRoom(room) });
+        return;
+      }
+
+      if (msgType === 'party:queue-reorder') {
+        const providedSecret = typeof msg.hostSecret === 'string' ? msg.hostSecret : '';
+        if (meta.memberId !== room.hostMemberId || !timingSafeMatch(providedSecret, room.hostSecret)) {
+          sendJson(ws, { type: 'party:error', message: 'Only the room host can reorder the queue.' });
+          return;
+        }
+
+        const itemId = typeof msg.itemId === 'string' ? msg.itemId.trim() : '';
+        const direction =
+          msg.direction === 'up' || msg.direction === 'down' || msg.direction === 'top'
+            ? msg.direction
+            : '';
+        if (!itemId || !direction) return;
+
+        const idx = room.queue.findIndex((item) => item.id === itemId);
+        if (idx === -1) return;
+
+        if (direction === 'up' && idx > 0) {
+          const [moved] = room.queue.splice(idx, 1);
+          room.queue.splice(idx - 1, 0, moved);
+        } else if (direction === 'down' && idx < room.queue.length - 1) {
+          const [moved] = room.queue.splice(idx, 1);
+          room.queue.splice(idx + 1, 0, moved);
+        } else if (direction === 'top' && idx > 0) {
+          const [moved] = room.queue.splice(idx, 1);
+          room.queue.unshift(moved);
+        } else {
+          return;
+        }
+
+        room.lastActivityAtMs = Date.now();
+        broadcastRoom(room, { type: 'party:state', room: serializeRoom(room) });
+        return;
+      }
+
+      if (msgType === 'party:queue-play') {
+        const providedSecret = typeof msg.hostSecret === 'string' ? msg.hostSecret : '';
+        if (meta.memberId !== room.hostMemberId || !timingSafeMatch(providedSecret, room.hostSecret)) {
+          sendJson(ws, { type: 'party:error', message: 'Only the room host can play from the queue.' });
+          return;
+        }
+
+        if (room.queue.length === 0) return;
+
+        const requestedId = typeof msg.itemId === 'string' ? msg.itemId.trim() : '';
+        const idx = requestedId
+          ? room.queue.findIndex((item) => item.id === requestedId)
+          : 0;
+        if (idx === -1) return;
+
+        const [nextItem] = room.queue.splice(idx, 1);
+        const now = Date.now();
+
+        room.mediaType = nextItem.mediaType;
+        room.tmdbId = nextItem.mediaType === 'bodycam' ? 0 : nextItem.tmdbId;
+        room.videoId = nextItem.mediaType === 'bodycam' ? nextItem.videoId || '' : '';
+        room.season = nextItem.mediaType === 'tv' ? nextItem.season : 1;
+        room.episode = nextItem.mediaType === 'tv' ? nextItem.episode : 1;
+        room.title = nextItem.title;
+        room.posterPath = nextItem.posterPath ?? null;
+        room.playbackSeconds = 0;
+        room.isPlaying = true;
+        room.updatedAtMs = now;
+        room.lastActivityAtMs = now;
+
+        const label =
+          nextItem.mediaType === 'tv'
+            ? `${nextItem.title} (S${String(nextItem.season).padStart(2, '0')}E${String(nextItem.episode).padStart(2, '0')})`
+            : nextItem.title;
+        appendSystemMessage(room, `Up Next: ${label}.`);
         broadcastRoom(room, { type: 'party:state', room: serializeRoom(room) });
       }
     });

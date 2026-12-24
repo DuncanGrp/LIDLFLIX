@@ -1,18 +1,24 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   ChevronDown,
   Copy,
   Crown,
   Film,
   Link2,
+  ListVideo,
   LogIn,
   LogOut,
   MessageSquare,
+  Play,
+  Plus,
   RefreshCw,
   Search,
   Send,
   ShieldAlert,
+  SkipForward,
   Tv,
   UserPlus,
   Users,
@@ -21,6 +27,7 @@ import {
 import { Day1Badge } from './Day1Badge';
 import { VerifiedBadge } from './VerifiedBadge';
 import {
+  getWatchPartySelectionKey,
   WatchPartyTitleFinder,
   type WatchPartyTitleSelection,
 } from './WatchPartyTitleFinder';
@@ -28,6 +35,7 @@ import { useAccount } from '../context/AccountContext';
 import { useWatchParty } from '../context/WatchPartyContext';
 import { getTmdbPosterUrl } from '../services/tmdb';
 import type { WatchPartyMediaType, WatchPartyRoomState } from '../types/watchParty';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 function resolvePartyThumbUrl(raw?: string | null): string {
   if (!raw) return '';
@@ -119,6 +127,10 @@ export function WatchTogetherPanel({
     sendTyping,
     transferHost,
     clearPartyError,
+    addToQueue,
+    removeFromQueue,
+    reorderQueueItem,
+    playQueueItem,
   } = useWatchParty();
 
   const [setupMode, setSetupMode] = useState<'create' | 'join'>('create');
@@ -128,14 +140,37 @@ export function WatchTogetherPanel({
   const [setupError, setSetupError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'chat' | 'viewers'>('chat');
+  const [activeTab, setActiveTab] = useState<'chat' | 'queue' | 'viewers'>('chat');
   const [showHostTitleSwitcher, setShowHostTitleSwitcher] = useState(false);
+  const [showQueueAdder, setShowQueueAdder] = useState(false);
   const [chatDraft, setChatDraft] = useState('');
   const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
+  const [showManualInviteLink, setShowManualInviteLink] = useState(false);
   const [confirmHostTargetId, setConfirmHostTargetId] = useState<string | null>(null);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<number | null>(null);
+  const inviteInputRef = useRef<HTMLInputElement>(null);
+
+  const inviteUrl = useMemo(() => {
+    if (!room) return '';
+    const cleanedPath = window.location.pathname.replace(/\/party\/[a-zA-Z0-9_-]+\/?$/i, '/');
+    const normalizedPath = cleanedPath || '/';
+    return `${window.location.origin}${normalizedPath}#/party/${room.code}`;
+  }, [room]);
+
+  useEffect(() => {
+    setShowManualInviteLink(false);
+  }, [room?.code]);
+
+  const queueItems = room?.queue ?? [];
+  const queuedKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const item of queueItems) {
+      keys.add(getWatchPartySelectionKey(item));
+    }
+    return keys;
+  }, [queueItems]);
 
   useEffect(() => {
     setCustomStartTitle(null);
@@ -194,7 +229,10 @@ export function WatchTogetherPanel({
     const target = customStartTitle
       ? {
           mediaType: customStartTitle.mediaType,
-          tmdbId: customStartTitle.tmdbId,
+          tmdbId: customStartTitle.mediaType === 'bodycam' ? 0 : customStartTitle.tmdbId,
+          ...(customStartTitle.mediaType === 'bodycam' && customStartTitle.videoId
+            ? { videoId: customStartTitle.videoId }
+            : {}),
           season: 1,
           episode: 1,
           title: customStartTitle.title,
@@ -256,28 +294,27 @@ export function WatchTogetherPanel({
 
   const handleCopyCode = async () => {
     if (!room) return;
-    try {
-      await navigator.clipboard.writeText(room.code);
+    const copied = await copyTextToClipboard(room.code);
+    if (copied) {
       setCopiedType('code');
-    } catch {
-      // Ignore clipboard restrictions
+      setShowManualInviteLink(false);
+    } else {
+      setShowManualInviteLink(true);
     }
   };
 
   const handleCopyInviteLink = async () => {
-    if (!room) return;
-    const targetHash =
-      room.mediaType === 'bodycam' && room.videoId
-        ? `#/bodycams/watch/${encodeURIComponent(room.videoId)}?party=${room.code}`
-        : room.mediaType === 'tv'
-          ? `#/watch/tv/${room.tmdbId}?s=${room.season}&e=${room.episode}&party=${room.code}`
-          : `#/watch/movie/${room.tmdbId}?party=${room.code}`;
-    const url = `${window.location.origin}${window.location.pathname}${targetHash}`;
-    try {
-      await navigator.clipboard.writeText(url);
+    if (!room || !inviteUrl) return;
+    const copied = await copyTextToClipboard(inviteUrl);
+    if (copied) {
       setCopiedType('link');
-    } catch {
-      // Ignore clipboard restrictions
+      setShowManualInviteLink(false);
+    } else {
+      setShowManualInviteLink(true);
+      window.setTimeout(() => {
+        inviteInputRef.current?.focus();
+        inviteInputRef.current?.select();
+      }, 30);
     }
   };
 
@@ -465,12 +502,12 @@ export function WatchTogetherPanel({
                   onClick={() => setShowSetupTitlePicker((prev) => !prev)}
                   className="w-full px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white flex items-center justify-between gap-2 cursor-pointer shrink-0"
                 >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Search className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
-                    <span>Find a different movie or show</span>
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <Search className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
+                    <span className="truncate">Find another movie, show, or body cam</span>
                   </span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform ${
+                    className={`w-3.5 h-3.5 shrink-0 transition-transform ${
                       showSetupTitlePicker ? 'rotate-180' : ''
                     }`}
                   />
@@ -479,6 +516,7 @@ export function WatchTogetherPanel({
                 {showSetupTitlePicker && (
                   <WatchPartyTitleFinder
                     compact
+                    defaultScope={mediaType === 'bodycam' ? 'bodycam' : 'all'}
                     selectedTitle={customStartTitle}
                     onSelectTitle={(sel) => {
                       setCustomStartTitle(sel);
@@ -643,19 +681,34 @@ export function WatchTogetherPanel({
             </div>
           </div>
 
-          {isHost && onSwitchMedia && (
-            <button
-              type="button"
-              onClick={() => setShowHostTitleSwitcher((prev) => !prev)}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                showHostTitleSwitcher
-                  ? 'glass-gold text-[#07090F] font-bold'
-                  : 'glass-control text-white hover:!border-[#FFF000]/80'
-              }`}
-            >
-              <Search className="w-3 h-3 shrink-0" aria-hidden="true" />
-              <span>{showHostTitleSwitcher ? 'Close' : 'Find Movie'}</span>
-            </button>
+          {isHost && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              {queueItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => playQueueItem()}
+                  title={`Play next: ${queueItems[0].title}`}
+                  className="px-2.5 py-1.5 rounded-lg glass-gold text-[#07090F] text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-transform active:scale-95"
+                >
+                  <SkipForward className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>Next</span>
+                </button>
+              )}
+              {onSwitchMedia && (
+                <button
+                  type="button"
+                  onClick={() => setShowHostTitleSwitcher((prev) => !prev)}
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    showHostTitleSwitcher
+                      ? 'glass-gold text-[#07090F] font-bold'
+                      : 'glass-control text-white hover:!border-[#FFF000]/80'
+                  }`}
+                >
+                  <Search className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>{showHostTitleSwitcher ? 'Close' : 'Switch'}</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -697,6 +750,34 @@ export function WatchTogetherPanel({
           </button>
         </div>
 
+        {showManualInviteLink && inviteUrl && (
+          <div className="rounded-xl border border-[#FFF000]/35 bg-[#07090F]/80 p-2 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-[#FFF000]">
+                Copy and share this invite link
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowManualInviteLink(false)}
+                className="text-[#94A3B8] hover:text-white cursor-pointer"
+                aria-label="Hide invite link box"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <input
+              ref={inviteInputRef}
+              type="text"
+              readOnly
+              value={inviteUrl}
+              onFocus={(e) => e.currentTarget.select()}
+              onClick={(e) => e.currentTarget.select()}
+              aria-label="Watch Together invite link"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/15 text-[11px] font-mono text-white focus:outline-none focus:border-[#FFF000]"
+            />
+          </div>
+        )}
+
         {!isHost && (
           <div className="flex items-center justify-between gap-2 glass-control rounded-xl px-3 py-2">
             <span className="text-[11px] text-[#94A3B8]">
@@ -714,19 +795,31 @@ export function WatchTogetherPanel({
         )}
       </div>
 
-      {/* Host Live Movie/Show Switcher Drawer */}
+      {/* Host Live Title Switcher Drawer (Movies, TV, Body Cams) */}
       {isHost && showHostTitleSwitcher && onSwitchMedia ? (
         <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-0.5">
           <p className="text-[11px] text-[#CBD5E1]">
-            Pick a movie or TV show below to switch everyone in the room immediately.
+            Pick any movie, TV show, or US/UK body cam to switch everyone in the room immediately.
           </p>
           <WatchPartyTitleFinder
             compact
             autoFocus
             actionLabel="Play"
+            defaultScope={room.mediaType === 'bodycam' ? 'bodycam' : 'all'}
             selectedTitle={
               room.mediaType === 'bodycam'
-                ? null
+                ? room.videoId
+                  ? {
+                      mediaType: 'bodycam',
+                      tmdbId: 0,
+                      videoId: room.videoId,
+                      title: room.title,
+                      posterPath: room.posterPath ?? posterPath ?? null,
+                      backdropPath: null,
+                      releaseYear: '',
+                      voteAverage: 0,
+                    }
+                  : null
                 : {
                     mediaType: room.mediaType,
                     tmdbId: room.tmdbId,
@@ -745,8 +838,8 @@ export function WatchTogetherPanel({
         </div>
       ) : (
         <>
-          {/* Segmented Tabs: Chat | Viewers */}
-          <div className="grid grid-cols-2 gap-1 p-1 glass-control rounded-xl shrink-0">
+          {/* Segmented Tabs: Chat | Up Next | Viewers */}
+          <div className="grid grid-cols-3 gap-1 p-1 glass-control rounded-xl shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('chat')}
@@ -754,8 +847,19 @@ export function WatchTogetherPanel({
                 activeTab === 'chat' ? 'glass-cobalt text-white' : 'text-[#94A3B8] hover:text-white'
               }`}
             >
-              <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+              <MessageSquare className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Chat</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('queue')}
+              className={`py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+                activeTab === 'queue' ? 'glass-cobalt text-white' : 'text-[#94A3B8] hover:text-white'
+              }`}
+            >
+              <ListVideo className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{queueItems.length > 0 ? `Up Next (${queueItems.length})` : 'Up Next'}</span>
             </button>
 
             <button
@@ -765,7 +869,7 @@ export function WatchTogetherPanel({
                 activeTab === 'viewers' ? 'glass-cobalt text-white' : 'text-[#94A3B8] hover:text-white'
               }`}
             >
-              <Users className="w-3.5 h-3.5" aria-hidden="true" />
+              <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Viewers ({room.members.length})</span>
             </button>
           </div>
@@ -908,6 +1012,190 @@ export function WatchTogetherPanel({
                 </form>
               </div>
             </>
+          ) : activeTab === 'queue' ? (
+            <div className="flex-1 min-h-0 flex flex-col gap-2.5">
+              {/* Queue Controls Bar */}
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowQueueAdder((prev) => !prev)}
+                  className={`flex-1 px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+                    showQueueAdder
+                      ? 'glass-cobalt text-white'
+                      : 'glass-control hover:!border-[#FFF000]/80 text-white'
+                  }`}
+                >
+                  {showQueueAdder ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Done Adding</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-3.5 h-3.5 text-[#FFF000] shrink-0" aria-hidden="true" />
+                      <span>Add to Up Next</span>
+                    </>
+                  )}
+                </button>
+
+                {isHost && queueItems.length > 0 && !showQueueAdder && (
+                  <button
+                    type="button"
+                    onClick={() => playQueueItem()}
+                    className="px-3 py-2 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-transform active:scale-95"
+                  >
+                    <SkipForward className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Play Next</span>
+                  </button>
+                )}
+              </div>
+
+              {showQueueAdder ? (
+                <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 space-y-2">
+                  <p className="text-[11px] text-[#94A3B8]">
+                    Anyone in the room can add movies, TV shows, or US &amp; UK body cams.
+                  </p>
+                  <WatchPartyTitleFinder
+                    compact
+                    autoFocus
+                    actionLabel="Add"
+                    defaultScope={room.mediaType === 'bodycam' ? 'bodycam' : 'all'}
+                    queuedKeys={queuedKeys}
+                    onSelectTitle={(sel) => {
+                      addToQueue({
+                        mediaType: sel.mediaType,
+                        tmdbId: sel.mediaType === 'bodycam' ? 0 : sel.tmdbId,
+                        ...(sel.mediaType === 'bodycam' && sel.videoId
+                          ? { videoId: sel.videoId }
+                          : {}),
+                        season: 1,
+                        episode: 1,
+                        title: sel.title,
+                        posterPath: sel.posterPath,
+                      });
+                    }}
+                  />
+                </div>
+              ) : queueItems.length === 0 ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-center px-4 gap-2.5">
+                  <div className="w-11 h-11 rounded-2xl glass-control flex items-center justify-center text-[#FFF000]">
+                    <ListVideo className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1 max-w-[240px]">
+                    <p className="text-sm font-semibold text-white">Up Next is empty</p>
+                    <p className="text-xs text-[#94A3B8] leading-relaxed">
+                      Queue up movies, TV shows, or body cam clips together—the room advances automatically when the current video ends.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
+                  {queueItems.map((item, idx) => {
+                    const thumbUrl = resolvePartyThumbUrl(item.posterPath);
+                    const canRemove = isHost || item.addedByMemberId === memberId;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex items-center gap-2.5 p-2 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] transition-colors"
+                      >
+                        <span className="w-4 text-center font-mono text-[11px] font-semibold text-[#94A3B8] tabular-nums shrink-0">
+                          {idx + 1}
+                        </span>
+
+                        <div
+                          className={`${
+                            item.mediaType === 'bodycam' ? 'w-12 h-8' : 'w-8 h-11'
+                          } rounded-md overflow-hidden bg-white/5 border border-white/10 shrink-0 flex items-center justify-center`}
+                        >
+                          {thumbUrl ? (
+                            <img
+                              src={thumbUrl}
+                              alt={item.title}
+                              referrerPolicy="no-referrer"
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : item.mediaType === 'bodycam' ? (
+                            <ShieldAlert className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                          ) : item.mediaType === 'tv' ? (
+                            <Tv className="w-3.5 h-3.5 text-[#94A3B8]" aria-hidden="true" />
+                          ) : (
+                            <Film className="w-3.5 h-3.5 text-[#94A3B8]" aria-hidden="true" />
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold text-white truncate">
+                            {item.title}
+                          </p>
+                          <p className="text-[11px] text-[#94A3B8] truncate tabular-nums">
+                            {item.mediaType === 'bodycam'
+                              ? 'Body Cam'
+                              : item.mediaType === 'tv'
+                                ? `TV · S${String(item.season).padStart(2, '0')}E${String(item.episode).padStart(2, '0')}`
+                                : 'Movie'}
+                            <span aria-hidden="true"> · </span>
+                            <span>{item.addedByName}</span>
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          {isHost && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => playQueueItem(item.id)}
+                                title="Play now"
+                                aria-label={`Play ${item.title} now`}
+                                className="w-7 h-7 rounded-lg glass-gold text-[#07090F] flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+                              >
+                                <Play className="w-3 h-3 fill-current translate-x-[0.5px]" />
+                              </button>
+                              {queueItems.length > 1 && (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={idx === 0}
+                                    onClick={() => reorderQueueItem(item.id, 'up')}
+                                    title="Move up"
+                                    aria-label={`Move ${item.title} up`}
+                                    className="w-7 h-7 rounded-lg glass-control text-[#CBD5E1] hover:text-white flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default"
+                                  >
+                                    <ArrowUp className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={idx === queueItems.length - 1}
+                                    onClick={() => reorderQueueItem(item.id, 'down')}
+                                    title="Move down"
+                                    aria-label={`Move ${item.title} down`}
+                                    className="w-7 h-7 rounded-lg glass-control text-[#CBD5E1] hover:text-white flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default"
+                                  >
+                                    <ArrowDown className="w-3 h-3" />
+                                  </button>
+                                </>
+                              )}
+                            </>
+                          )}
+                          {canRemove && (
+                            <button
+                              type="button"
+                              onClick={() => removeFromQueue(item.id)}
+                              title="Remove from queue"
+                              aria-label={`Remove ${item.title} from queue`}
+                              className="w-7 h-7 rounded-lg glass-control text-[#94A3B8] hover:text-[#FCA5A5] hover:!border-[#E60A14]/60 flex items-center justify-center cursor-pointer transition-colors"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           ) : (
             <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
               {room.members.map((member) => {

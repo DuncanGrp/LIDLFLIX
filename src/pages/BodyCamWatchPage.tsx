@@ -3,10 +3,12 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowLeft,
+  Check,
   ChevronDown,
   ChevronUp,
   ExternalLink,
   Play,
+  Plus,
   ShieldAlert,
   Users,
 } from 'lucide-react';
@@ -55,6 +57,8 @@ export function BodyCamWatchPage({
     connectionStatus,
     playbackSignal,
     emitHostSync,
+    addToQueue,
+    playQueueItem,
     reactions,
     sendReaction,
   } = useWatchParty();
@@ -68,8 +72,10 @@ export function BodyCamWatchPage({
 
   const [showPartySetup, setShowPartySetup] = useState(false);
   const [showMobileSheet, setShowMobileSheet] = useState(false);
+  const [desktopDockOpen, setDesktopDockOpen] = useState(true);
   const [playerReady, setPlayerReady] = useState(false);
   const [usePlainIframeFallback, setUsePlainIframeFallback] = useState(false);
+  const [embedError, setEmbedError] = useState('');
   const [currentTime, setCurrentTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [needsGuestTap, setNeedsGuestTap] = useState(false);
@@ -83,31 +89,49 @@ export function BodyCamWatchPage({
   const isHostRef = useRef(isHost);
   const roomRef = useRef(room);
   const emitHostSyncRef = useRef(emitHostSync);
+  const playQueueItemRef = useRef(playQueueItem);
   const lastProcessedSeqRef = useRef(0);
+  const lastAppliedRoomSyncKeyRef = useRef('');
+  const acknowledgedVideoIdRef = useRef(acknowledgedVideoId);
+  const completedPreRollKeyRef = useRef(completedPreRollKey);
 
   isHostRef.current = isHost;
   roomRef.current = room;
   emitHostSyncRef.current = emitHostSync;
+  playQueueItemRef.current = playQueueItem;
+  acknowledgedVideoIdRef.current = acknowledgedVideoId;
+  completedPreRollKeyRef.current = completedPreRollKey;
+
+  // Warm-load the YouTube IFrame API as early as possible
+  useEffect(() => {
+    void loadYouTubeIframeApi().catch(() => {
+      // Handled gracefully when mounting the player
+    });
+  }, []);
 
   useEffect(() => {
     setDescExpanded(false);
     setPlayerReady(false);
     setUsePlainIframeFallback(false);
+    setEmbedError('');
     setCurrentTime(0);
     setIsPlaying(false);
     setNeedsGuestTap(false);
     lastHostPolledTimeRef.current = 0;
     lastProcessedSeqRef.current = 0;
+    lastAppliedRoomSyncKeyRef.current = '';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [videoId]);
 
-  // Close setup drawer automatically once a room is joined/created
+  // Close setup drawer and ensure desktop dock is visible once a room is joined/created
   useEffect(() => {
     if (room) {
       setShowPartySetup(false);
+      setDesktopDockOpen(true);
     }
   }, [room]);
 
+  const waitingForVideoMeta = loading && !video;
   const needsWarning = Boolean(
     video?.discretionRequired && acknowledgedVideoId !== videoId
   );
@@ -121,8 +145,12 @@ export function BodyCamWatchPage({
   );
 
   const preRollKey = `bodycam_${videoId}`;
+  const preRollKeyRef = useRef(preRollKey);
+  preRollKeyRef.current = preRollKey;
+
   const showPreRoll = Boolean(
     isValidVideoId &&
+      !waitingForVideoMeta &&
       !needsWarning &&
       safePreRollUrl &&
       completedPreRollKey !== preRollKey
@@ -195,16 +223,32 @@ export function BodyCamWatchPage({
     [markRemoteSync]
   );
 
-  // Follow host automatically when guest is in a Watch Together room
+  // Follow server-driven Watch Together room target (always for guests; and for hosts when room switches via Up Next queue)
   const roomCode = room?.code || '';
   const roomMediaType = room?.mediaType;
   const roomVideoId = room?.videoId;
   const roomTmdbId = room?.tmdbId;
   const roomSeason = room?.season;
   const roomEpisode = room?.episode;
+  const roomTargetKey = !roomCode || !roomMediaType
+    ? ''
+    : roomMediaType === 'bodycam'
+      ? `bodycam:${roomVideoId || ''}`
+      : `${roomMediaType}:${roomTmdbId || 0}:${roomMediaType === 'tv' ? roomSeason || 1 : 1}:${roomMediaType === 'tv' ? roomEpisode || 1 : 1}`;
+  const prevRoomTargetKeyRef = useRef<string>(roomTargetKey);
 
   useEffect(() => {
-    if (!roomCode || isHost || !roomMediaType) return;
+    if (!roomCode || !roomMediaType) {
+      prevRoomTargetKeyRef.current = '';
+      return;
+    }
+
+    const prevKey = prevRoomTargetKeyRef.current;
+    prevRoomTargetKeyRef.current = roomTargetKey;
+
+    const shouldFollow = !isHost || (prevKey !== '' && prevKey !== roomTargetKey);
+    if (!shouldFollow) return;
+
     if (roomMediaType === 'bodycam') {
       if (roomVideoId && roomVideoId !== videoId) {
         onSelectVideo(roomVideoId);
@@ -228,13 +272,20 @@ export function BodyCamWatchPage({
     roomEpisode,
     roomMediaType,
     roomSeason,
+    roomTargetKey,
     roomTmdbId,
     roomVideoId,
     videoId,
   ]);
 
-  // Mount YouTube IFrame Player API when allowed (after discretion warning & pre-roll)
-  const shouldMountPlayer = isValidVideoId && !needsWarning && !showPreRoll && !usePlainIframeFallback;
+  // Mount YouTube IFrame Player API when allowed (after metadata check, discretion warning & pre-roll)
+  const shouldMountPlayer =
+    isValidVideoId &&
+    !waitingForVideoMeta &&
+    !needsWarning &&
+    !showPreRoll &&
+    !usePlainIframeFallback &&
+    !embedError;
 
   useEffect(() => {
     if (!shouldMountPlayer) return;
@@ -242,52 +293,94 @@ export function BodyCamWatchPage({
     if (!mountEl) return;
 
     let cancelled = false;
+    let readyFired = false;
+    let guestTapCheckTimer: number | null = null;
+    let readyWatchdogTimer: number | null = null;
+
     mountEl.innerHTML = '';
     const innerTarget = document.createElement('div');
     innerTarget.className = 'w-full h-full';
     mountEl.appendChild(innerTarget);
 
     const autoStart =
-      acknowledgedVideoId === videoId ||
-      completedPreRollKey === preRollKey ||
+      acknowledgedVideoIdRef.current === videoId ||
+      completedPreRollKeyRef.current === preRollKeyRef.current ||
       Boolean(roomRef.current?.isPlaying);
+
+    const playerVars: Record<string, string | number> = {
+      rel: 0,
+      modestbranding: 1,
+      playsinline: 1,
+      enablejsapi: 1,
+      autoplay: autoStart ? 1 : 0,
+    };
+    if (typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin)) {
+      playerVars.origin = window.location.origin;
+    }
 
     loadYouTubeIframeApi()
       .then((YT) => {
         if (cancelled) return;
+
+        readyWatchdogTimer = window.setTimeout(() => {
+          if (!cancelled && !readyFired) {
+            setUsePlainIframeFallback(true);
+          }
+        }, 7000);
+
         const player = new YT.Player(innerTarget, {
           videoId,
           host: 'https://www.youtube-nocookie.com',
           width: '100%',
           height: '100%',
-          playerVars: {
-            rel: 0,
-            modestbranding: 1,
-            playsinline: 1,
-            enablejsapi: 1,
-            autoplay: autoStart ? 1 : 0,
-            origin: window.location.origin,
-          },
+          playerVars,
           events: {
             onReady: () => {
               if (cancelled) return;
+              readyFired = true;
+              if (readyWatchdogTimer !== null) {
+                window.clearTimeout(readyWatchdogTimer);
+                readyWatchdogTimer = null;
+              }
               ytPlayerRef.current = player;
+              try {
+                const iframe = (
+                  player as YouTubePlayerInstance & { getIframe?: () => HTMLIFrameElement }
+                ).getIframe?.();
+                if (iframe) {
+                  iframe.setAttribute(
+                    'allow',
+                    'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+                  );
+                  iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                  iframe.setAttribute('allowfullscreen', 'true');
+                }
+              } catch {
+                // Ignore iframe attribute errors
+              }
+
               setPlayerReady(true);
 
               const activeRoom = roomRef.current;
-              if (activeRoom && !isHostRef.current && activeRoom.mediaType === 'bodycam' && activeRoom.videoId === videoId) {
+              if (
+                activeRoom &&
+                !isHostRef.current &&
+                activeRoom.mediaType === 'bodycam' &&
+                activeRoom.videoId === videoId
+              ) {
+                lastAppliedRoomSyncKeyRef.current = `${activeRoom.code}_${videoId}_ready`;
                 applyRemoteTarget(
                   activeRoom.playbackSeconds,
                   activeRoom.isPlaying,
                   activeRoom.updatedAtMs
                 );
                 if (activeRoom.isPlaying) {
-                  // If browser blocks unmuted autoplay, show Tap to Play & Sync overlay
-                  window.setTimeout(() => {
+                  guestTapCheckTimer = window.setTimeout(() => {
                     if (cancelled) return;
                     try {
                       const state = player.getPlayerState?.();
                       if (state !== YT.PlayerState.PLAYING && state !== YT.PlayerState.BUFFERING) {
+                        setIsPlaying(false);
                         setNeedsGuestTap(true);
                       }
                     } catch {
@@ -295,6 +388,26 @@ export function BodyCamWatchPage({
                     }
                   }, 1200);
                 }
+              }
+            },
+            onError: (err) => {
+              if (cancelled) return;
+              readyFired = true;
+              if (readyWatchdogTimer !== null) {
+                window.clearTimeout(readyWatchdogTimer);
+                readyWatchdogTimer = null;
+              }
+              const code = err?.data;
+              if (code === 101 || code === 150) {
+                setEmbedError(
+                  'This video owner has disabled embedded playback. You can watch it directly on YouTube.'
+                );
+              } else if (code === 100 || code === 2) {
+                setEmbedError(
+                  'This YouTube video is unavailable or has been removed.'
+                );
+              } else {
+                setUsePlainIframeFallback(true);
               }
             },
             onStateChange: (event) => {
@@ -324,10 +437,7 @@ export function BodyCamWatchPage({
                     playbackSeconds: nowTime,
                   });
                 }
-              } else if (
-                event.data === YT.PlayerState.PAUSED ||
-                event.data === YT.PlayerState.ENDED
-              ) {
+              } else if (event.data === YT.PlayerState.PAUSED) {
                 setIsPlaying(false);
                 if (
                   isHostRef.current &&
@@ -340,6 +450,28 @@ export function BodyCamWatchPage({
                     isPlaying: false,
                     playbackSeconds: nowTime,
                   });
+                }
+              } else if (event.data === YT.PlayerState.ENDED) {
+                setIsPlaying(false);
+                if (
+                  isHostRef.current &&
+                  !isRemoteSyncRef.current &&
+                  roomRef.current?.mediaType === 'bodycam'
+                ) {
+                  if ((roomRef.current.queue?.length ?? 0) > 0) {
+                    window.setTimeout(() => {
+                      if (!cancelled && isHostRef.current && (roomRef.current?.queue?.length ?? 0) > 0) {
+                        playQueueItemRef.current();
+                      }
+                    }, 900);
+                  } else {
+                    lastHostPolledTimeRef.current = nowTime;
+                    emitHostSyncRef.current({
+                      action: 'pause',
+                      isPlaying: false,
+                      playbackSeconds: nowTime,
+                    });
+                  }
                 }
               }
             },
@@ -355,6 +487,12 @@ export function BodyCamWatchPage({
 
     return () => {
       cancelled = true;
+      if (guestTapCheckTimer !== null) {
+        window.clearTimeout(guestTapCheckTimer);
+      }
+      if (readyWatchdogTimer !== null) {
+        window.clearTimeout(readyWatchdogTimer);
+      }
       setPlayerReady(false);
       const existing = ytPlayerRef.current;
       ytPlayerRef.current = null;
@@ -369,26 +507,29 @@ export function BodyCamWatchPage({
         mountEl.innerHTML = '';
       }
     };
-  }, [
-    acknowledgedVideoId,
-    applyRemoteTarget,
-    completedPreRollKey,
-    preRollKey,
-    shouldMountPlayer,
-    videoId,
-  ]);
+  }, [applyRemoteTarget, shouldMountPlayer, videoId]);
 
-  // Host periodic seek detection + heartbeat
+  // Continuously track current time while playing, and emit host seek/heartbeat when hosting
   useEffect(() => {
-    if (!playerReady || !isHost || !room || room.mediaType !== 'bodycam' || room.videoId !== videoId) {
-      return;
-    }
+    if (!playerReady) return;
 
     const timer = window.setInterval(() => {
       const player = ytPlayerRef.current;
-      if (!player || isRemoteSyncRef.current) return;
+      if (!player) return;
       const t = getSafePlayerTime();
       setCurrentTime(t);
+
+      const activeRoom = roomRef.current;
+      if (
+        !isHostRef.current ||
+        !activeRoom ||
+        activeRoom.mediaType !== 'bodycam' ||
+        activeRoom.videoId !== videoId ||
+        isRemoteSyncRef.current
+      ) {
+        lastHostPolledTimeRef.current = t;
+        return;
+      }
 
       let playingNow = false;
       try {
@@ -421,7 +562,19 @@ export function BodyCamWatchPage({
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [getSafePlayerTime, isHost, playerReady, room, videoId]);
+  }, [getSafePlayerTime, playerReady, videoId]);
+
+  // Sync guest whenever room catches up to the active videoId (handles party:state switches cleanly)
+  useEffect(() => {
+    if (!roomCode || isHost || !playerReady || !room) return;
+    if (room.mediaType !== 'bodycam' || room.videoId !== videoId) return;
+
+    const syncKey = `${roomCode}_${videoId}_ready`;
+    if (lastAppliedRoomSyncKeyRef.current === syncKey) return;
+    lastAppliedRoomSyncKeyRef.current = syncKey;
+
+    applyRemoteTarget(room.playbackSeconds, room.isPlaying, room.updatedAtMs);
+  }, [applyRemoteTarget, isHost, playerReady, room, roomCode, videoId]);
 
   // Guest listens to incoming real-time playback events from host
   useEffect(() => {
@@ -487,6 +640,25 @@ export function BodyCamWatchPage({
 
   const handleWatchPartySwitchMedia = useCallback(
     (selection: WatchPartyTitleSelection) => {
+      if (selection.mediaType === 'bodycam' && selection.videoId) {
+        if (room && isHost) {
+          emitHostSync({
+            action: 'change-media',
+            mediaType: 'bodycam',
+            tmdbId: 0,
+            videoId: selection.videoId,
+            season: 1,
+            episode: 1,
+            title: selection.title,
+            posterPath: selection.posterPath,
+            playbackSeconds: 0,
+            isPlaying: true,
+          });
+        }
+        onSelectVideo(selection.videoId);
+        return;
+      }
+      if (selection.mediaType === 'bodycam') return;
       if (room && isHost) {
         emitHostSync({
           action: 'change-media',
@@ -507,7 +679,7 @@ export function BodyCamWatchPage({
         selection.mediaType === 'tv' ? 1 : undefined
       );
     },
-    [emitHostSync, isHost, onSwitchToWatch, room]
+    [emitHostSync, isHost, onSelectVideo, onSwitchToWatch, room]
   );
 
   const handleJoinedRoom = useCallback(
@@ -599,7 +771,7 @@ export function BodyCamWatchPage({
     );
   }
 
-  const dockOpen = Boolean(room || showPartySetup);
+  const dockOpen = Boolean((room && desktopDockOpen) || showPartySetup);
 
   return (
     <div className="space-y-6 pb-10">
@@ -619,7 +791,11 @@ export function BodyCamWatchPage({
             type="button"
             onClick={() => {
               if (room) {
-                setShowMobileSheet(true);
+                if (window.matchMedia('(min-width: 1024px)').matches) {
+                  setDesktopDockOpen((prev) => !prev);
+                } else {
+                  setShowMobileSheet(true);
+                }
               } else {
                 setShowPartySetup((prev) => !prev);
               }
@@ -666,7 +842,12 @@ export function BodyCamWatchPage({
         >
           {/* Theater Video Frame */}
           <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]">
-            {needsWarning && video ? (
+            {waitingForVideoMeta ? (
+              <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-[#94A3B8]">
+                <div className="w-9 h-9 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+                <p className="text-xs font-medium">Loading footage…</p>
+              </div>
+            ) : needsWarning && video ? (
               <div className="absolute inset-0 z-20 flex items-center justify-center p-5 sm:p-8">
                 {video.thumbnailUrl && (
                   <img
@@ -740,6 +921,25 @@ export function BodyCamWatchPage({
                 skipAfterSeconds={siteConfig.introSkipAfterSeconds ?? 5}
                 onComplete={handlePreRollComplete}
               />
+            ) : embedError ? (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center gap-4 bg-[#07090F]">
+                <ShieldAlert className="w-9 h-9 text-[#FCA5A5]" aria-hidden="true" />
+                <div className="space-y-1 max-w-md">
+                  <p className="font-display text-lg font-bold text-white">Playback Unavailable Here</p>
+                  <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">{embedError}</p>
+                </div>
+                {watchExternalUrl && (
+                  <a
+                    href={watchExternalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-5 py-2.5 rounded-xl glass-gold text-xs sm:text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <span>Watch on YouTube</span>
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
             ) : usePlainIframeFallback ? (
               <iframe
                 key={`fallback-${videoId}`}
@@ -851,9 +1051,9 @@ export function BodyCamWatchPage({
                   <button
                     type="button"
                     onClick={() => setShowMobileSheet(true)}
-                    className="px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-white whitespace-nowrap cursor-pointer tabular-nums"
                   >
-                    Chat &amp; Viewers
+                    {room.queue.length > 0 ? `Chat & Queue (${room.queue.length})` : 'Chat & Queue'}
                   </button>
                 </div>
               </motion.div>
@@ -1048,18 +1248,69 @@ export function BodyCamWatchPage({
       {/* Related Body Cams */}
       {relatedVideos.length > 0 && (
         <section className="space-y-4">
-          <h2 className="font-display text-lg sm:text-xl font-bold text-white">
-            Related Body Cams
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-white">
+              Related Body Cams
+            </h2>
+            {room && (
+              <p className="text-xs text-[#94A3B8]">
+                Queue clips for your Watch Together room
+              </p>
+            )}
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {relatedVideos.map((rel, idx) => (
-              <BodyCamCard
-                key={rel.videoId}
-                video={rel}
-                index={idx}
-                onSelect={handleSelectRelatedVideo}
-              />
-            ))}
+            {relatedVideos.map((rel, idx) => {
+              const isQueued = Boolean(
+                room?.queue.some(
+                  (q) => q.mediaType === 'bodycam' && q.videoId === rel.videoId
+                )
+              );
+              return (
+                <div key={rel.videoId} className="flex flex-col gap-2">
+                  <BodyCamCard
+                    video={rel}
+                    index={idx}
+                    onSelect={handleSelectRelatedVideo}
+                  />
+                  {room && (
+                    <button
+                      type="button"
+                      disabled={isQueued}
+                      onClick={() =>
+                        addToQueue({
+                          mediaType: 'bodycam',
+                          tmdbId: 0,
+                          videoId: rel.videoId,
+                          season: 1,
+                          episode: 1,
+                          title: rel.title,
+                          posterPath:
+                            rel.thumbnailUrl ||
+                            `https://i.ytimg.com/vi/${rel.videoId}/hqdefault.jpg`,
+                        })
+                      }
+                      className={`w-full py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+                        isQueued
+                          ? 'glass-control text-[#94A3B8] opacity-70 cursor-default'
+                          : 'glass-control hover:!border-[#FFF000] text-white cursor-pointer'
+                      }`}
+                    >
+                      {isQueued ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                          <span>In Up Next</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="w-3.5 h-3.5 text-[#FFF000]" aria-hidden="true" />
+                          <span>Add to Up Next</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import {
   AlertTriangle,
@@ -8,6 +8,7 @@ import {
   Megaphone,
   ShieldCheck,
   Sparkles,
+  Users,
   Wrench,
   X,
 } from 'lucide-react';
@@ -68,6 +69,7 @@ type AppRoute =
   | { view: 'coming-soon' }
   | { view: 'bodycams' }
   | { view: 'bodycams-watch'; videoId: string; partyCode?: string }
+  | { view: 'party-invite'; partyCode: string }
   | { view: 'surprise' }
   | { view: 'search'; query?: string }
   | { view: 'mylist' }
@@ -85,6 +87,80 @@ type AppRoute =
       partyCode?: string;
     };
 
+const PENDING_PARTY_STORAGE_KEY = 'lidlflix_pending_party_code';
+
+function normalizePartyCode(raw: string | null | undefined): string {
+  const cleaned = (raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+  return cleaned.length >= 4 ? cleaned : '';
+}
+
+function readStoredPendingInviteCode(): string {
+  try {
+    return normalizePartyCode(window.sessionStorage.getItem(PENDING_PARTY_STORAGE_KEY));
+  } catch {
+    return '';
+  }
+}
+
+function writeStoredPendingInviteCode(code: string): void {
+  try {
+    if (code) {
+      window.sessionStorage.setItem(PENDING_PARTY_STORAGE_KEY, code);
+    } else {
+      window.sessionStorage.removeItem(PENDING_PARTY_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function getLocationParts(): {
+  pathname: string;
+  rawPathname: string;
+  params: URLSearchParams;
+} {
+  const rawHash = window.location.hash;
+  const rawPathname = window.location.pathname;
+  let pathname = rawPathname;
+  let hashSearch = '';
+
+  if (rawHash && rawHash.startsWith('#')) {
+    const stripped = rawHash.slice(1);
+    const qIdx = stripped.indexOf('?');
+    const hashPath = qIdx >= 0 ? stripped.slice(0, qIdx) : stripped;
+    hashSearch = qIdx >= 0 ? stripped.slice(qIdx + 1) : '';
+    pathname = hashPath.startsWith('/') ? hashPath : `/${hashPath}`;
+  }
+
+  // Merge query parameters from both window.location.search and hash query (hash takes precedence)
+  const params = new URLSearchParams(window.location.search);
+  if (hashSearch) {
+    const hashParams = new URLSearchParams(hashSearch);
+    hashParams.forEach((value, key) => {
+      params.set(key, value);
+    });
+  }
+
+  return { pathname, rawPathname, params };
+}
+
+function extractPartyCodeFromLocation(): string {
+  const { pathname, rawPathname, params } = getLocationParts();
+  const pathMatch =
+    pathname.match(/\/party\/([a-zA-Z0-9_-]{4,12})\/?$/i) ||
+    rawPathname.match(/\/party\/([a-zA-Z0-9_-]{4,12})\/?$/i);
+  if (pathMatch) {
+    const code = normalizePartyCode(pathMatch[1]);
+    if (code) return code;
+  }
+  return normalizePartyCode(params.get('party'));
+}
+
+function getNormalizedBasePathname(): string {
+  const cleaned = window.location.pathname.replace(/\/party\/[a-zA-Z0-9_-]+\/?$/i, '/');
+  return cleaned || '/';
+}
+
 function parsePageParam(raw: string | null): number {
   const num = Number(raw);
   if (!Number.isFinite(num) || num < 1) return 1;
@@ -92,47 +168,46 @@ function parsePageParam(raw: string | null): number {
 }
 
 function parseLocationToRoute(): AppRoute {
-  const rawHash = window.location.hash;
-  let pathname = window.location.pathname;
-  let search = window.location.search;
+  const { pathname, rawPathname, params } = getLocationParts();
+  const queryPartyCode = normalizePartyCode(params.get('party'));
 
-  if (rawHash && rawHash.startsWith('#')) {
-    const stripped = rawHash.slice(1);
-    const [hashPath, hashSearch = ''] = stripped.split('?');
-    pathname = hashPath.startsWith('/') ? hashPath : `/${hashPath}`;
-    search = hashSearch ? `?${hashSearch}` : '';
+  const partyRouteMatch =
+    pathname.match(/\/party\/([a-zA-Z0-9_-]{4,12})\/?$/i) ||
+    rawPathname.match(/\/party\/([a-zA-Z0-9_-]{4,12})\/?$/i);
+  if (partyRouteMatch) {
+    const code = normalizePartyCode(partyRouteMatch[1]);
+    if (code) {
+      return { view: 'party-invite', partyCode: code };
+    }
   }
 
-  const params = new URLSearchParams(search);
-
-  const movieMatch = pathname.match(/\/movie\/(\d+)$/);
+  const movieMatch = pathname.match(/\/movie\/(\d+)\/?$/);
   if (movieMatch) {
     return { view: 'movie-details', tmdbId: Number(movieMatch[1]) };
   }
 
-  const tvMatch = pathname.match(/\/tv\/(\d+)$/);
+  const tvMatch = pathname.match(/\/tv\/(\d+)\/?$/);
   if (tvMatch) {
     return { view: 'tv-details', tmdbId: Number(tvMatch[1]) };
   }
 
-  const watchMatch = pathname.match(/\/watch\/(movie|tv)\/(\d+)$/);
+  const watchMatch = pathname.match(/\/watch\/(movie|tv)\/(\d+)\/?$/);
   if (watchMatch) {
     const mediaType = watchMatch[1] as MediaKind;
     const tmdbId = Number(watchMatch[2]);
     const season = Number(params.get('s')) || 1;
     const episode = Number(params.get('e')) || 1;
-    const partyCode = (params.get('party') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     return {
       view: 'watch',
       mediaType,
       tmdbId,
       season: mediaType === 'tv' ? season : undefined,
       episode: mediaType === 'tv' ? episode : undefined,
-      partyCode: partyCode || undefined,
+      partyCode: queryPartyCode || undefined,
     };
   }
 
-  const customWatchMatch = pathname.match(/\/watch\/custom\/([a-zA-Z0-9_-]+)$/);
+  const customWatchMatch = pathname.match(/\/watch\/custom\/([a-zA-Z0-9_-]+)\/?$/);
   if (customWatchMatch) {
     return { view: 'watch-custom', customId: customWatchMatch[1] };
   }
@@ -171,13 +246,12 @@ function parseLocationToRoute(): AppRoute {
     const sortBy = params.get('sort') || undefined;
     return { view: 'tv', genreId, page, sortBy };
   }
-  const bodyCamWatchMatch = pathname.match(/\/bodycams\/watch\/([a-zA-Z0-9_-]{11})$/);
+  const bodyCamWatchMatch = pathname.match(/\/bodycams\/watch\/([a-zA-Z0-9_-]{11})\/?$/);
   if (bodyCamWatchMatch) {
-    const partyCode = (params.get('party') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     return {
       view: 'bodycams-watch',
       videoId: bodyCamWatchMatch[1],
-      partyCode: partyCode || undefined,
+      partyCode: queryPartyCode || undefined,
     };
   }
   if (pathname.endsWith('/bodycams')) {
@@ -201,6 +275,10 @@ function parseLocationToRoute(): AppRoute {
   if (/\/keys\/?$/.test(pathname)) {
     const targetUid = params.get('uid')?.trim() || undefined;
     return { view: 'keys', targetUid };
+  }
+
+  if (queryPartyCode) {
+    return { view: 'party-invite', partyCode: queryPartyCode };
   }
 
   return { view: 'landing' };
@@ -248,6 +326,8 @@ function routeToHash(route: AppRoute): string {
       return '#/bodycams';
     case 'bodycams-watch':
       return `#/bodycams/watch/${encodeURIComponent(route.videoId)}`;
+    case 'party-invite':
+      return `#/party/${encodeURIComponent(route.partyCode)}`;
     case 'surprise':
       return '#/surprise';
     case 'search':
@@ -277,6 +357,8 @@ function LidlflixRouterShell() {
   const {
     user,
     authChecking,
+    accessChecking,
+    authModalMode,
     hasActiveAccessKey,
     logout,
     updateThemePreference,
@@ -292,8 +374,17 @@ function LidlflixRouterShell() {
   } = useAdmin();
   const { siteConfig, siteConfigLoaded } = useSiteConfig();
   const { setCurrentView } = usePresence();
-  const { room, openJoinModal } = useWatchParty();
+  const { room, accountDisplayName, openJoinModal, joinRoom } = useWatchParty();
   const [route, setRoute] = useState<AppRoute>(() => parseLocationToRoute());
+  const [pendingInviteCode, setPendingInviteCode] = useState<string>(() => {
+    const fromUrl = extractPartyCodeFromLocation();
+    if (fromUrl) {
+      writeStoredPendingInviteCode(fromUrl);
+      return fromUrl;
+    }
+    return readStoredPendingInviteCode();
+  });
+  const [isAutoJoiningInvite, setIsAutoJoiningInvite] = useState(false);
   const [isDonateOpen, setIsDonateOpen] = useState(false);
   const [notifyEmail, setNotifyEmail] = useState('');
   const [notifySubmitted, setNotifySubmitted] = useState(false);
@@ -306,6 +397,16 @@ function LidlflixRouterShell() {
       return '';
     }
   });
+  const isMountedRef = useRef(true);
+  const autoJoiningCodeRef = useRef<string | null>(null);
+  const promptedInviteCodeRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     setCurrentView(route.view);
@@ -314,6 +415,12 @@ function LidlflixRouterShell() {
   useEffect(() => {
     const onLocationChange = () => {
       setRoute(parseLocationToRoute());
+      const urlPartyCode = extractPartyCodeFromLocation();
+      if (urlPartyCode) {
+        writeStoredPendingInviteCode(urlPartyCode);
+        promptedInviteCodeRef.current = null;
+        setPendingInviteCode(urlPartyCode);
+      }
     };
     window.addEventListener('popstate', onLocationChange);
     window.addEventListener('hashchange', onLocationChange);
@@ -325,7 +432,7 @@ function LidlflixRouterShell() {
 
   const navigate = useCallback((nextRoute: AppRoute, replace = false) => {
     const nextHash = routeToHash(nextRoute);
-    const nextUrl = `${window.location.pathname}${nextHash}`;
+    const nextUrl = `${getNormalizedBasePathname()}${nextHash}`;
     if (replace) {
       window.history.replaceState({}, '', nextUrl);
     } else {
@@ -397,25 +504,23 @@ function LidlflixRouterShell() {
     }
   }, [navigate]);
 
-  // Auto-prompt sign-in/join modal when opening a shared Watch Together invite URL (?party=CODE)
-  useEffect(() => {
-    if (
-      (route.view === 'watch' || route.view === 'bodycams-watch') &&
-      route.partyCode &&
-      room?.code !== route.partyCode
-    ) {
-      openJoinModal(route.partyCode);
-    }
-  }, [openJoinModal, room?.code, route]);
+  const clearPendingInvite = useCallback(() => {
+    autoJoiningCodeRef.current = null;
+    promptedInviteCodeRef.current = null;
+    writeStoredPendingInviteCode('');
+    setPendingInviteCode('');
+    setIsAutoJoiningInvite(false);
+  }, []);
 
   const handleJoinedPartyRoom = useCallback(
-    (joinedRoom: WatchPartyRoomState) => {
+    (joinedRoom: WatchPartyRoomState, replace = false) => {
+      clearPendingInvite();
       if (joinedRoom.mediaType === 'bodycam' && joinedRoom.videoId) {
-        navigate({ view: 'bodycams-watch', videoId: joinedRoom.videoId }, false);
+        navigate({ view: 'bodycams-watch', videoId: joinedRoom.videoId }, replace);
         return;
       }
       if (joinedRoom.mediaType === 'bodycam') {
-        navigate({ view: 'bodycams' }, false);
+        navigate({ view: 'bodycams' }, replace);
         return;
       }
       navigate(
@@ -426,11 +531,117 @@ function LidlflixRouterShell() {
           season: joinedRoom.mediaType === 'tv' ? joinedRoom.season : undefined,
           episode: joinedRoom.mediaType === 'tv' ? joinedRoom.episode : undefined,
         },
-        false
+        replace
       );
     },
-    [navigate]
+    [clearPendingInvite, navigate]
   );
+
+  const handleDismissInvite = useCallback(() => {
+    if (!pendingInviteCode) return;
+    clearPendingInvite();
+    if (route.view === 'party-invite') {
+      navigate({ view: 'browse' }, true);
+    }
+  }, [clearPendingInvite, navigate, pendingInviteCode, route.view]);
+
+  // Website Maintenance & Access Key gate flags (evaluated before invite auto-join)
+  const nowMs = Date.now();
+  const isScheduledMaintenanceActive =
+    Boolean(siteConfig.maintenanceStartsAtMs && siteConfig.maintenanceEndsAtMs) &&
+    nowMs >= siteConfig.maintenanceStartsAtMs! &&
+    nowMs <= siteConfig.maintenanceEndsAtMs!;
+  const isMaintenanceActive = siteConfig.maintenanceMode || isScheduledMaintenanceActive;
+  const isMaintenanceBlocked = Boolean(
+    siteConfigLoaded &&
+      isMaintenanceActive &&
+      route.view !== 'admin' &&
+      route.view !== 'keys' &&
+      !adminAuthChecking &&
+      !isAdminAuthenticated
+  );
+  const isSuspendedBlocked = Boolean(
+    user?.suspended && route.view !== 'admin' && route.view !== 'keys' && !isAdminAuthenticated
+  );
+  const isAccessKeyBlocked = Boolean(
+    (siteConfig.requireAccessKey ?? true) && !isAdminAuthenticated && !hasActiveAccessKey
+  );
+  const isAppUnlocked = Boolean(
+    siteConfigLoaded &&
+      !adminAuthChecking &&
+      !authChecking &&
+      !accessChecking &&
+      !isMaintenanceBlocked &&
+      !isSuspendedBlocked &&
+      !isAccessKeyBlocked &&
+      route.view !== 'admin' &&
+      route.view !== 'keys'
+  );
+
+  // Seamlessly resolve shared Watch Together invite links once gates & auth settle
+  useEffect(() => {
+    if (!pendingInviteCode || !isAppUnlocked) return;
+
+    // An auto-join request for this exact code is already in flight
+    if (autoJoiningCodeRef.current === pendingInviteCode) return;
+
+    // Already connected to this invited room
+    if (room?.code === pendingInviteCode) {
+      clearPendingInvite();
+      if (route.view === 'party-invite') {
+        handleJoinedPartyRoom(room, true);
+      }
+      return;
+    }
+
+    // Signed-out visitor: prompt Sign In / Create Account while preserving pendingInviteCode
+    if (!user || !accountDisplayName) {
+      if (!authModalMode && promptedInviteCodeRef.current !== pendingInviteCode) {
+        promptedInviteCodeRef.current = pendingInviteCode;
+        openJoinModal(pendingInviteCode);
+      }
+      return;
+    }
+
+    // Signed-in visitor: auto-join and jump straight into the room's active stream
+    const codeToJoin = pendingInviteCode;
+    autoJoiningCodeRef.current = codeToJoin;
+    setIsAutoJoiningInvite(true);
+
+    void (async () => {
+      try {
+        const joinedRoom = await joinRoom(codeToJoin);
+        if (!isMountedRef.current) return;
+        handleJoinedPartyRoom(joinedRoom, true);
+        showToast(`Joined Watch Party ${joinedRoom.code}`);
+      } catch (err) {
+        if (!isMountedRef.current) return;
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Watch Together room not found or has expired.';
+        clearPendingInvite();
+        if (route.view === 'party-invite') {
+          navigate({ view: 'browse' }, true);
+        }
+        openJoinModal(codeToJoin, message);
+      }
+    })();
+  }, [
+    accountDisplayName,
+    authModalMode,
+    clearPendingInvite,
+    handleJoinedPartyRoom,
+    isAppUnlocked,
+    joinRoom,
+    navigate,
+    openJoinModal,
+    pendingInviteCode,
+    room,
+    route.view,
+    showToast,
+    user,
+  ]);
 
   const toastEl = toastMessage ? (
     <div
@@ -494,7 +705,10 @@ function LidlflixRouterShell() {
 
   const globalModals = (
     <>
-      <JoinPartyModal onJoinedRoom={handleJoinedPartyRoom} />
+      <JoinPartyModal
+        onJoinedRoom={(joined) => handleJoinedPartyRoom(joined, route.view === 'party-invite')}
+        onDismissInvite={handleDismissInvite}
+      />
       <AuthModal />
       <AccountModal onOpenMyList={() => navigate({ view: 'mylist' })} />
       <DonateModal isOpen={isDonateOpen} onClose={() => setIsDonateOpen(false)} />
@@ -605,21 +819,7 @@ function LidlflixRouterShell() {
   ) : null;
 
   // Website Maintenance Mode Gate (always allow #/admin and verified admins)
-  const nowMs = Date.now();
-  const isScheduledMaintenanceActive =
-    Boolean(siteConfig.maintenanceStartsAtMs && siteConfig.maintenanceEndsAtMs) &&
-    nowMs >= siteConfig.maintenanceStartsAtMs! &&
-    nowMs <= siteConfig.maintenanceEndsAtMs!;
-  const isMaintenanceActive = siteConfig.maintenanceMode || isScheduledMaintenanceActive;
-
-  if (
-    siteConfigLoaded &&
-    isMaintenanceActive &&
-    route.view !== 'admin' &&
-    route.view !== 'keys' &&
-    !adminAuthChecking &&
-    !isAdminAuthenticated
-  ) {
+  if (isMaintenanceBlocked) {
     return (
       <div className="min-h-screen relative text-[#F8FAFC] flex flex-col items-center justify-center px-5 py-12 selection:bg-[#FFF000] selection:text-[#07090F]">
         <div className="apple-glass-backdrop" aria-hidden="true" />
@@ -770,7 +970,7 @@ function LidlflixRouterShell() {
   }
 
   // Suspended Account Gate
-  if (user?.suspended && route.view !== 'admin' && route.view !== 'keys' && !isAdminAuthenticated) {
+  if (isSuspendedBlocked && user) {
     return (
       <div className="min-h-screen relative text-[#F8FAFC] flex flex-col items-center justify-center px-5 py-12">
         <div className="apple-glass-backdrop" aria-hidden="true" />
@@ -842,7 +1042,7 @@ function LidlflixRouterShell() {
   }
 
   // Website Access Key Gate (everyone except verified admins must hold an active pass)
-  if ((siteConfig.requireAccessKey ?? true) && !isAdminAuthenticated && !hasActiveAccessKey) {
+  if (isAccessKeyBlocked) {
     return (
       <>
         <AccessKeyGate
@@ -852,6 +1052,60 @@ function LidlflixRouterShell() {
         />
         {globalModals}
       </>
+    );
+  }
+
+  if (route.view === 'party-invite') {
+    const inviteCode = pendingInviteCode || route.partyCode;
+    const waitingForJoin = authChecking || accessChecking || isAutoJoiningInvite;
+    return (
+      <div className="min-h-screen relative text-[#F8FAFC] flex flex-col items-center justify-center px-5 py-12">
+        <div className="apple-glass-backdrop" aria-hidden="true" />
+        <div className="relative z-10 w-full max-w-md glass-elevated rounded-3xl p-7 text-center space-y-5 shadow-2xl">
+          <div className="w-12 h-12 rounded-2xl glass-cobalt mx-auto flex items-center justify-center">
+            <Users className="w-6 h-6 text-[#FFF000]" aria-hidden="true" />
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-[#FFF000]">Watch Together Invite</p>
+            <h1 className="font-display text-2xl font-bold text-white">
+              {waitingForJoin ? 'Joining Watch Party...' : 'Ready to Join Watch Party'}
+            </h1>
+            <p className="font-mono text-lg font-bold tracking-[0.22em] text-[#FFF000] tabular-nums pt-1">
+              {inviteCode}
+            </p>
+          </div>
+
+          {waitingForJoin ? (
+            <div className="py-2 flex flex-col items-center gap-3">
+              <div className="w-8 h-8 rounded-full border-2 border-[#FFF000] border-t-transparent animate-spin" />
+              <p className="text-xs text-[#CBD5E1]">
+                Connecting you to your friend&apos;s live stream...
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => openJoinModal(inviteCode)}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl glass-gold text-xs font-bold cursor-pointer whitespace-nowrap"
+              >
+                {user ? 'Join Watch Party' : 'Sign In & Join'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  clearPendingInvite();
+                  navigate({ view: 'browse' }, true);
+                }}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer whitespace-nowrap"
+              >
+                Browse Home
+              </button>
+            </div>
+          )}
+        </div>
+        {globalModals}
+      </div>
     );
   }
 

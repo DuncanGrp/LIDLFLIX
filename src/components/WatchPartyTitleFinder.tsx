@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Check, Film, Loader2, Search, Tv, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Film, Loader2, Search, ShieldAlert, Tv, X } from 'lucide-react';
+import { useBodyCams } from '../context/BodyCamsContext';
 import {
   getMediaTitle,
   getMediaYear,
@@ -9,17 +10,24 @@ import {
   searchMovies,
   searchTvShows,
 } from '../services/tmdb';
+import type { BodyCamRegion, BodyCamVideo } from '../types/bodycam';
 import type { MediaKind, TmdbMediaSummary } from '../types/tmdb';
+import type { WatchPartyMediaType } from '../types/watchParty';
 
 export interface WatchPartyTitleSelection {
-  mediaType: MediaKind;
+  mediaType: WatchPartyMediaType;
   tmdbId: number;
+  videoId?: string;
   title: string;
   posterPath: string | null;
   backdropPath: string | null;
   releaseYear: string;
   voteAverage: number;
+  subtitle?: string;
+  region?: BodyCamRegion;
 }
+
+export type WatchPartySearchScope = 'all' | 'movie' | 'tv' | 'bodycam';
 
 interface WatchPartyTitleFinderProps {
   selectedTitle?: WatchPartyTitleSelection | null;
@@ -27,9 +35,25 @@ interface WatchPartyTitleFinderProps {
   compact?: boolean;
   autoFocus?: boolean;
   actionLabel?: string;
+  defaultScope?: WatchPartySearchScope;
+  queuedKeys?: ReadonlySet<string>;
 }
 
-type SearchScope = 'all' | 'movie' | 'tv';
+export function getWatchPartySelectionKey(item: {
+  mediaType: WatchPartyMediaType;
+  tmdbId: number;
+  videoId?: string;
+}): string {
+  return item.mediaType === 'bodycam'
+    ? `bodycam_${item.videoId || ''}`
+    : `${item.mediaType}_${item.tmdbId}`;
+}
+
+export function resolveFinderThumbUrl(raw?: string | null): string {
+  if (!raw) return '';
+  if (raw.startsWith('https://i.ytimg.com/')) return raw;
+  return getTmdbPosterUrl(raw, 'w185');
+}
 
 function toSelection(item: TmdbMediaSummary, forcedKind?: MediaKind): WatchPartyTitleSelection {
   const mediaType = forcedKind || inferMediaKind(item, 'movie');
@@ -44,25 +68,66 @@ function toSelection(item: TmdbMediaSummary, forcedKind?: MediaKind): WatchParty
   };
 }
 
+function bodyCamToSelection(video: BodyCamVideo): WatchPartyTitleSelection {
+  const region: BodyCamRegion = video.region === 'UK' ? 'UK' : 'US';
+  const parts = [region, video.channelName];
+  if (video.incidentType && video.incidentType !== 'Other') {
+    parts.push(video.incidentType);
+  }
+  return {
+    mediaType: 'bodycam',
+    tmdbId: 0,
+    videoId: video.videoId,
+    title: video.title,
+    posterPath:
+      video.thumbnailUrl || `https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg`,
+    backdropPath: null,
+    releaseYear: '',
+    voteAverage: 0,
+    subtitle: parts.join(' · '),
+    region,
+  };
+}
+
+function matchesBodyCamQuery(video: BodyCamVideo, tokens: string[]): boolean {
+  if (tokens.length === 0) return true;
+  const haystack = [
+    video.title,
+    video.channelName,
+    video.agency,
+    video.city,
+    video.incidentType,
+    video.region || 'US',
+    video.region === 'UK' ? 'uk british road wars police interceptors' : 'us american police bodycam',
+  ]
+    .join(' ')
+    .toLowerCase();
+  return tokens.every((tok) => haystack.includes(tok));
+}
+
 export function WatchPartyTitleFinder({
   selectedTitle = null,
   onSelectTitle,
   compact = false,
   autoFocus = false,
   actionLabel,
+  defaultScope = 'all',
+  queuedKeys,
 }: WatchPartyTitleFinderProps) {
+  const { videos: bodyCamVideos, loading: bodyCamsLoading } = useBodyCams();
+
   const [queryText, setQueryText] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [scope, setScope] = useState<SearchScope>('all');
+  const [scope, setScope] = useState<WatchPartySearchScope>(defaultScope);
   const [trendingPool, setTrendingPool] = useState<WatchPartyTitleSelection[]>([]);
-  const [results, setResults] = useState<WatchPartyTitleSelection[]>([]);
+  const [tmdbResults, setTmdbResults] = useState<WatchPartyTitleSelection[]>([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedQuery(queryText.trim());
-    }, 280);
+    }, 240);
     return () => window.clearTimeout(timer);
   }, [queryText]);
 
@@ -92,23 +157,45 @@ export function WatchPartyTitleFinder({
         setTrendingPool(combined);
       })
       .catch(() => {
-        // Non-fatal; user can still search directly
+        // Non-fatal; user can still search directly or pick body cams
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Run live search whenever debounced query or scope changes
+  const bodyCamResults = useMemo<WatchPartyTitleSelection[]>(() => {
+    if (scope === 'movie' || scope === 'tv') return [];
+    const tokens = debouncedQuery
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+    const matched =
+      tokens.length === 0
+        ? bodyCamVideos
+        : bodyCamVideos.filter((v) => matchesBodyCamQuery(v, tokens));
+    const cap = scope === 'bodycam' ? 28 : debouncedQuery ? 8 : 6;
+    return matched.slice(0, cap).map(bodyCamToSelection);
+  }, [bodyCamVideos, debouncedQuery, scope]);
+
+  // Run live TMDB search whenever debounced query or scope changes
   useEffect(() => {
     let cancelled = false;
+
+    if (scope === 'bodycam') {
+      setErrorMsg('');
+      setLoading(false);
+      setTmdbResults([]);
+      return;
+    }
+
     if (!debouncedQuery) {
       setErrorMsg('');
       setLoading(false);
       const filtered = trendingPool.filter((item) =>
         scope === 'all' ? true : item.mediaType === scope
       );
-      setResults(filtered.slice(0, 18));
+      setTmdbResults(filtered.slice(0, scope === 'all' ? 14 : 18));
       return;
     }
 
@@ -152,11 +239,11 @@ export function WatchPartyTitleFinder({
         addItems(tvRes?.results, 'tv');
 
         merged.sort((a, b) => b.score - a.score);
-        setResults(merged.slice(0, 20));
+        setTmdbResults(merged.slice(0, 18));
       } catch (err) {
         if (!cancelled) {
           setErrorMsg(err instanceof Error ? err.message : 'Unable to search titles right now.');
-          setResults([]);
+          setTmdbResults([]);
         }
       } finally {
         if (!cancelled) {
@@ -171,10 +258,33 @@ export function WatchPartyTitleFinder({
     };
   }, [debouncedQuery, scope, trendingPool]);
 
+  const results = useMemo<WatchPartyTitleSelection[]>(() => {
+    if (scope === 'bodycam') return bodyCamResults;
+    if (scope === 'movie' || scope === 'tv') return tmdbResults;
+    if (!debouncedQuery) {
+      // Interleave popular Movies/TV with a few fresh US/UK Body Cams
+      const out: WatchPartyTitleSelection[] = [];
+      let bIdx = 0;
+      for (let i = 0; i < tmdbResults.length; i++) {
+        out.push(tmdbResults[i]);
+        if ((i + 1) % 3 === 0 && bIdx < bodyCamResults.length) {
+          out.push(bodyCamResults[bIdx++]);
+        }
+      }
+      while (bIdx < bodyCamResults.length) {
+        out.push(bodyCamResults[bIdx++]);
+      }
+      return out;
+    }
+    return [...tmdbResults, ...bodyCamResults];
+  }, [bodyCamResults, debouncedQuery, scope, tmdbResults]);
+
+  const isSearching = loading || (scope === 'bodycam' && bodyCamsLoading && results.length === 0);
+
   return (
     <div className="space-y-2.5">
       {/* Search Box + Scope Filter */}
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="space-y-2">
         <div className="relative flex-1 min-w-0">
           <Search
             className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -186,8 +296,12 @@ export function WatchPartyTitleFinder({
             maxLength={80}
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
-            placeholder="Find a movie or TV show..."
-            aria-label="Search movies and TV shows for Watch Party"
+            placeholder={
+              scope === 'bodycam'
+                ? 'Search US & UK body cams, forces, cities...'
+                : 'Find a movie, TV show, or body cam...'
+            }
+            aria-label="Search movies, TV shows, and body cams for Watch Party"
             className="w-full pl-8 pr-8 py-2 rounded-xl glass-control focus:!border-[#0050AA] focus:outline-none text-xs sm:text-sm text-white placeholder:text-[#64748B]"
           />
           {queryText && (
@@ -195,26 +309,27 @@ export function WatchPartyTitleFinder({
               type="button"
               onClick={() => setQueryText('')}
               aria-label="Clear title search"
-              className="w-6 h-6 rounded-lg text-[#94A3B8] hover:text-white flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
+              className="w-7 h-7 rounded-lg text-[#94A3B8] hover:text-white flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-1 p-1 glass-control rounded-xl shrink-0">
+        <div className="grid grid-cols-4 gap-1 p-1 glass-control rounded-xl">
           {(
             [
               { id: 'all', label: 'All' },
               { id: 'movie', label: 'Movies' },
               { id: 'tv', label: 'TV' },
+              { id: 'bodycam', label: 'Body Cams' },
             ] as const
           ).map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setScope(tab.id)}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 scope === tab.id
                   ? 'glass-cobalt text-white'
                   : 'text-[#94A3B8] hover:text-white'
@@ -228,15 +343,17 @@ export function WatchPartyTitleFinder({
 
       {/* Section Header */}
       <div className="flex items-center justify-between text-[11px] text-[#94A3B8] px-0.5">
-        <span>
+        <span className="truncate">
           {debouncedQuery
-            ? `Search results for "${debouncedQuery}"`
-            : 'Popular picks right now'}
+            ? `Results for "${debouncedQuery}"`
+            : scope === 'bodycam'
+              ? 'Latest US & UK body cam clips'
+              : 'Popular picks & latest body cams'}
         </span>
-        {loading && (
-          <span className="inline-flex items-center gap-1 text-[#FFF000]">
+        {isSearching && (
+          <span className="inline-flex items-center gap-1 text-[#FFF000] shrink-0 ml-2">
             <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
-            <span>Searching</span>
+            <span>Loading</span>
           </span>
         )}
       </div>
@@ -244,14 +361,14 @@ export function WatchPartyTitleFinder({
       {/* Scrollable Results List */}
       <div
         className={`overflow-y-auto pr-1 space-y-1.5 ${
-          compact ? 'max-h-[210px]' : 'max-h-[235px]'
+          compact ? 'max-h-[215px]' : 'max-h-[245px]'
         }`}
       >
-        {errorMsg ? (
+        {errorMsg && results.length === 0 ? (
           <p role="alert" className="text-xs text-[#FCA5A5] py-4 text-center px-2">
             {errorMsg}
           </p>
-        ) : loading && results.length === 0 ? (
+        ) : isSearching && results.length === 0 ? (
           <div className="space-y-1.5">
             {[0, 1, 2].map((idx) => (
               <div
@@ -264,42 +381,53 @@ export function WatchPartyTitleFinder({
           <div className="py-6 text-center space-y-1">
             <p className="text-xs font-medium text-[#CBD5E1]">
               {debouncedQuery
-                ? 'No matching movies or TV shows found.'
-                : 'Type a movie or TV show title above.'}
+                ? 'No matching movies, TV shows, or body cams found.'
+                : 'Type a title, police force, or city above.'}
             </p>
             {debouncedQuery && (
               <p className="text-[11px] text-[#94A3B8]">
-                Try a shorter title or switch between All, Movies, and TV.
+                Try a shorter keyword or switch between All, Movies, TV, and Body Cams.
               </p>
             )}
           </div>
         ) : (
           results.map((item) => {
-            const posterUrl = getTmdbPosterUrl(item.posterPath, 'w185');
+            const itemKey = getWatchPartySelectionKey(item);
+            const thumbUrl = resolveFinderThumbUrl(item.posterPath);
             const isSelected =
-              selectedTitle?.tmdbId === item.tmdbId &&
-              selectedTitle?.mediaType === item.mediaType;
+              selectedTitle !== null &&
+              getWatchPartySelectionKey(selectedTitle) === itemKey;
+            const isAlreadyQueued = Boolean(queuedKeys?.has(itemKey));
 
             return (
               <button
-                key={`${item.mediaType}_${item.tmdbId}`}
+                key={itemKey}
                 type="button"
+                disabled={isAlreadyQueued}
                 onClick={() => onSelectTitle(item)}
-                className={`w-full text-left flex items-center gap-3 p-2 rounded-xl border transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'glass-cobalt border-[#FFF000]/75'
-                    : 'bg-white/[0.03] hover:bg-white/[0.08] border-white/10 hover:border-white/25'
+                className={`w-full text-left flex items-center gap-3 p-2 rounded-xl border transition-colors ${
+                  isAlreadyQueued
+                    ? 'bg-white/[0.02] border-white/5 opacity-60 cursor-default'
+                    : isSelected
+                      ? 'glass-cobalt border-[#FFF000]/75 cursor-pointer'
+                      : 'bg-white/[0.03] hover:bg-white/[0.08] border-white/10 hover:border-white/25 cursor-pointer'
                 }`}
               >
-                <div className="w-9 h-[52px] rounded-lg overflow-hidden bg-white/5 border border-white/10 shrink-0 flex items-center justify-center">
-                  {posterUrl ? (
+                <div
+                  className={`${
+                    item.mediaType === 'bodycam' ? 'w-14 h-9' : 'w-9 h-[52px]'
+                  } rounded-lg overflow-hidden bg-white/5 border border-white/10 shrink-0 flex items-center justify-center`}
+                >
+                  {thumbUrl ? (
                     <img
-                      src={posterUrl}
+                      src={thumbUrl}
                       alt={item.title}
                       referrerPolicy="no-referrer"
                       loading="lazy"
                       className="w-full h-full object-cover"
                     />
+                  ) : item.mediaType === 'bodycam' ? (
+                    <ShieldAlert className="w-4 h-4 text-[#FFF000]" aria-hidden="true" />
                   ) : item.mediaType === 'tv' ? (
                     <Tv className="w-4 h-4 text-[#94A3B8]" aria-hidden="true" />
                   ) : (
@@ -311,25 +439,43 @@ export function WatchPartyTitleFinder({
                   <p className="text-xs sm:text-sm font-semibold text-white truncate">
                     {item.title}
                   </p>
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8] tabular-nums mt-0.5">
-                    <span>{item.mediaType === 'tv' ? 'TV Show' : 'Movie'}</span>
-                    {item.releaseYear && (
+                  <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8] tabular-nums mt-0.5 truncate">
+                    {item.mediaType === 'bodycam' ? (
                       <>
-                        <span aria-hidden="true">·</span>
-                        <span>{item.releaseYear}</span>
+                        <span className="text-[#FFF000]/90 font-medium shrink-0">Body Cam</span>
+                        {item.subtitle && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="truncate">{item.subtitle}</span>
+                          </>
+                        )}
                       </>
-                    )}
-                    {item.voteAverage > 0 && (
+                    ) : (
                       <>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-[#FFF000]">★ {item.voteAverage.toFixed(1)}</span>
+                        <span>{item.mediaType === 'tv' ? 'TV Show' : 'Movie'}</span>
+                        {item.releaseYear && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{item.releaseYear}</span>
+                          </>
+                        )}
+                        {item.voteAverage > 0 && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-[#FFF000]">★ {item.voteAverage.toFixed(1)}</span>
+                          </>
+                        )}
                       </>
                     )}
                   </div>
                 </div>
 
                 <div className="shrink-0">
-                  {isSelected ? (
+                  {isAlreadyQueued ? (
+                    <span className="px-2 py-1 rounded-lg bg-white/5 text-[11px] font-medium text-[#94A3B8] whitespace-nowrap">
+                      Queued
+                    </span>
+                  ) : isSelected ? (
                     <span className="w-6 h-6 rounded-full bg-[#FFF000] text-[#07090F] flex items-center justify-center">
                       <Check className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
                     </span>

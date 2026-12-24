@@ -86,6 +86,16 @@ export interface HostSyncPayload {
   posterPath?: string | null;
 }
 
+export interface QueueMediaInput {
+  mediaType: WatchPartyMediaType;
+  tmdbId: number;
+  videoId?: string;
+  season?: number;
+  episode?: number;
+  title: string;
+  posterPath?: string | null;
+}
+
 interface WatchPartyContextValue {
   room: WatchPartyRoomState | null;
   memberId: string | null;
@@ -98,7 +108,7 @@ interface WatchPartyContextValue {
   typingDisplayNames: string[];
   isJoinModalOpen: boolean;
   prefillCode: string;
-  openJoinModal: (code?: string) => void;
+  openJoinModal: (code?: string, initialError?: string | null) => void;
   closeJoinModal: () => void;
   clearPartyError: () => void;
   createRoom: (input: CreatePartyInput) => Promise<WatchPartyRoomState>;
@@ -109,6 +119,17 @@ interface WatchPartyContextValue {
   sendTyping: (isTyping: boolean) => void;
   emitHostSync: (payload: HostSyncPayload) => void;
   transferHost: (targetMemberId: string) => void;
+  addToQueue: (input: QueueMediaInput) => void;
+  removeFromQueue: (itemId: string) => void;
+  reorderQueueItem: (itemId: string, direction: 'up' | 'down' | 'top') => void;
+  playQueueItem: (itemId?: string) => void;
+}
+
+function normalizeRoomState(raw: WatchPartyRoomState): WatchPartyRoomState {
+  return {
+    ...raw,
+    queue: Array.isArray(raw.queue) ? raw.queue : [],
+  };
 }
 
 const WatchPartyContext = createContext<WatchPartyContextValue | null>(null);
@@ -153,6 +174,9 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
 
   const wsRef = useRef<WebSocket | null>(null);
   const hostSecretRef = useRef<string>('');
+  const isHostRef = useRef(false);
+  const isJoinedOnSocketRef = useRef(false);
+  const pendingHostSyncRef = useRef<HostSyncPayload[]>([]);
   const activeSessionRef = useRef<{
     code: string;
     displayName: string;
@@ -186,6 +210,7 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
   const connectSocket = useCallback(
     (code: string, displayName: string, hostSecret?: string, existingMemberId?: string | null) => {
       manualCloseRef.current = false;
+      isJoinedOnSocketRef.current = false;
       closeSocketOnly();
       setConnectionStatus(reconnectAttemptRef.current > 0 ? 'reconnecting' : 'connecting');
 
@@ -220,13 +245,34 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
         }
 
         if (msg.type === 'party:joined') {
+          isJoinedOnSocketRef.current = true;
+          isHostRef.current = msg.isHost;
           setMemberId(msg.memberId);
           setIsHost(msg.isHost);
-          setRoom(msg.room);
+          setRoom(normalizeRoomState(msg.room));
           if (activeSessionRef.current) {
             activeSessionRef.current.memberId = msg.memberId;
           }
           setPartyError(null);
+          if (msg.isHost && hostSecretRef.current && pendingHostSyncRef.current.length > 0) {
+            const queued = pendingHostSyncRef.current.splice(0);
+            for (const item of queued) {
+              try {
+                ws.send(
+                  JSON.stringify({
+                    type: 'party:sync',
+                    code: msg.room.code,
+                    hostSecret: hostSecretRef.current,
+                    ...item,
+                  })
+                );
+              } catch {
+                // Ignore transient socket send errors
+              }
+            }
+          } else {
+            pendingHostSyncRef.current = [];
+          }
           if (!msg.isHost) {
             playbackSeqRef.current += 1;
             setPlaybackSignal({
@@ -250,11 +296,15 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
         }
 
         if (msg.type === 'party:state') {
-          setRoom(msg.room);
+          const normalized = normalizeRoomState(msg.room);
+          setRoom(normalized);
           setMemberId((currId) => {
             if (currId) {
-              const self = msg.room.members.find((m) => m.id === currId);
-              if (self) setIsHost(self.isHost);
+              const self = normalized.members.find((m) => m.id === currId);
+              if (self) {
+                isHostRef.current = self.isHost;
+                setIsHost(self.isHost);
+              }
             }
             return currId;
           });
@@ -263,12 +313,15 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
 
         if (msg.type === 'party:promoted') {
           hostSecretRef.current = msg.hostSecret;
+          isHostRef.current = true;
           setIsHost(true);
           return;
         }
 
         if (msg.type === 'party:demoted') {
           hostSecretRef.current = '';
+          isHostRef.current = false;
+          pendingHostSyncRef.current = [];
           setIsHost(false);
           return;
         }
@@ -394,6 +447,9 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     }
     activeSessionRef.current = null;
     hostSecretRef.current = '';
+    isHostRef.current = false;
+    isJoinedOnSocketRef.current = false;
+    pendingHostSyncRef.current = [];
     closeSocketOnly();
     setRoom(null);
     setMemberId(null);
@@ -411,9 +467,9 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     }
   }, [leaveRoom, user]);
 
-  const openJoinModal = useCallback((code = '') => {
+  const openJoinModal = useCallback((code = '', initialError: string | null = null) => {
     setPrefillCode(code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10));
-    setPartyError(null);
+    setPartyError(initialError);
     setIsJoinModalOpen(true);
   }, []);
 
@@ -455,17 +511,21 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
       }
 
       hostSecretRef.current = payload.hostSecret;
+      isHostRef.current = true;
+      isJoinedOnSocketRef.current = false;
+      pendingHostSyncRef.current = [];
       activeSessionRef.current = {
         code: payload.code,
         displayName: cleanName,
         memberId: null,
       };
-      setRoom(payload.room);
+      const normalized = normalizeRoomState(payload.room);
+      setRoom(normalized);
       setIsHost(true);
       setIsJoinModalOpen(false);
       setPrefillCode('');
       connectSocket(payload.code, cleanName, payload.hostSecret, null);
-      return payload.room;
+      return normalized;
     },
     [accountDisplayName, connectSocket, openAuthModal, user]
   );
@@ -500,17 +560,21 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
       }
 
       hostSecretRef.current = '';
+      isHostRef.current = false;
+      isJoinedOnSocketRef.current = false;
+      pendingHostSyncRef.current = [];
       activeSessionRef.current = {
         code: payload.room.code,
         displayName: cleanName,
         memberId: null,
       };
-      setRoom(payload.room);
+      const normalized = normalizeRoomState(payload.room);
+      setRoom(normalized);
       setIsHost(false);
       setIsJoinModalOpen(false);
       setPrefillCode('');
       connectSocket(payload.room.code, cleanName, undefined, null);
-      return payload.room;
+      return normalized;
     },
     [accountDisplayName, connectSocket, openAuthModal, user]
   );
@@ -584,24 +648,31 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     );
   }, []);
 
-  const emitHostSync = useCallback(
-    (payload: HostSyncPayload) => {
-      const ws = wsRef.current;
-      const session = activeSessionRef.current;
-      if (!isHost || !hostSecretRef.current || !ws || ws.readyState !== WebSocket.OPEN || !session) {
-        return;
+  const emitHostSync = useCallback((payload: HostSyncPayload) => {
+    const ws = wsRef.current;
+    const session = activeSessionRef.current;
+    if (!isHostRef.current || !hostSecretRef.current || !session) {
+      return;
+    }
+    if (!ws || ws.readyState !== WebSocket.OPEN || !isJoinedOnSocketRef.current) {
+      // Queue latest media switch and/or playback action until party:joined completes
+      if (payload.action === 'change-media') {
+        pendingHostSyncRef.current = [payload];
+      } else {
+        const mediaItems = pendingHostSyncRef.current.filter((p) => p.action === 'change-media');
+        pendingHostSyncRef.current = [...mediaItems.slice(-1), payload];
       }
-      ws.send(
-        JSON.stringify({
-          type: 'party:sync',
-          code: session.code,
-          hostSecret: hostSecretRef.current,
-          ...payload,
-        })
-      );
-    },
-    [isHost]
-  );
+      return;
+    }
+    ws.send(
+      JSON.stringify({
+        type: 'party:sync',
+        code: session.code,
+        hostSecret: hostSecretRef.current,
+        ...payload,
+      })
+    );
+  }, []);
 
   const transferHost = useCallback(
     (targetMemberId: string) => {
@@ -631,6 +702,96 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     [isHost, memberId]
   );
 
+  const addToQueue = useCallback((input: QueueMediaInput) => {
+    const ws = wsRef.current;
+    const session = activeSessionRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN || !session || !isJoinedOnSocketRef.current) {
+      return;
+    }
+    setPartyError(null);
+    ws.send(
+      JSON.stringify({
+        type: 'party:queue-add',
+        code: session.code,
+        mediaType: input.mediaType,
+        tmdbId: input.tmdbId,
+        ...(input.videoId ? { videoId: input.videoId } : {}),
+        season: input.season ?? 1,
+        episode: input.episode ?? 1,
+        title: input.title,
+        posterPath: input.posterPath ?? null,
+      })
+    );
+  }, []);
+
+  const removeFromQueue = useCallback((itemId: string) => {
+    const ws = wsRef.current;
+    const session = activeSessionRef.current;
+    if (!itemId || !ws || ws.readyState !== WebSocket.OPEN || !session) return;
+    setPartyError(null);
+    ws.send(
+      JSON.stringify({
+        type: 'party:queue-remove',
+        code: session.code,
+        itemId,
+        ...(isHostRef.current && hostSecretRef.current
+          ? { hostSecret: hostSecretRef.current }
+          : {}),
+      })
+    );
+  }, []);
+
+  const reorderQueueItem = useCallback(
+    (itemId: string, direction: 'up' | 'down' | 'top') => {
+      const ws = wsRef.current;
+      const session = activeSessionRef.current;
+      if (
+        !itemId ||
+        !isHostRef.current ||
+        !hostSecretRef.current ||
+        !ws ||
+        ws.readyState !== WebSocket.OPEN ||
+        !session
+      ) {
+        return;
+      }
+      setPartyError(null);
+      ws.send(
+        JSON.stringify({
+          type: 'party:queue-reorder',
+          code: session.code,
+          hostSecret: hostSecretRef.current,
+          itemId,
+          direction,
+        })
+      );
+    },
+    []
+  );
+
+  const playQueueItem = useCallback((itemId?: string) => {
+    const ws = wsRef.current;
+    const session = activeSessionRef.current;
+    if (
+      !isHostRef.current ||
+      !hostSecretRef.current ||
+      !ws ||
+      ws.readyState !== WebSocket.OPEN ||
+      !session
+    ) {
+      return;
+    }
+    setPartyError(null);
+    ws.send(
+      JSON.stringify({
+        type: 'party:queue-play',
+        code: session.code,
+        hostSecret: hostSecretRef.current,
+        ...(itemId ? { itemId } : {}),
+      })
+    );
+  }, []);
+
   const value: WatchPartyContextValue = {
     room,
     memberId,
@@ -654,6 +815,10 @@ export function WatchPartyProvider({ children }: { children: React.ReactNode }) 
     sendTyping,
     emitHostSync,
     transferHost,
+    addToQueue,
+    removeFromQueue,
+    reorderQueueItem,
+    playQueueItem,
   };
 
   return <WatchPartyContext.Provider value={value}>{children}</WatchPartyContext.Provider>;
