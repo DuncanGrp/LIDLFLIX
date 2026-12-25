@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Film, Flag, Tv } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Film, Flag, Maximize, Minimize, Tv } from 'lucide-react';
 import { CommentsSection } from '../components/CommentsSection';
 import { LidlflixPlayerControls, PlayerTrackOption } from '../components/LidlflixPlayerControls';
 import { PreRollIntroPlayer } from '../components/PreRollIntroPlayer';
@@ -7,6 +7,7 @@ import { ReportStreamModal } from '../components/ReportStreamModal';
 import { useAdmin } from '../context/AdminContext';
 import { usePresence } from '../context/PresenceContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
+import { usePlayerFullscreen } from '../hooks/usePlayerFullscreen';
 import { recordMediaWatchInFirestore } from '../services/firebaseAdmin';
 import { getTmdbBackdropUrl, getTmdbPosterUrl } from '../services/tmdb';
 import { sanitizeIntroVideoUrlOrEmpty } from '../utils/introVideo';
@@ -66,7 +67,6 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const [videoError, setVideoError] = useState(false);
   const [introDismissed, setIntroDismissed] = useState(false);
 
@@ -106,6 +106,16 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   );
   const preRollKey = `custom_${customId}`;
   const showPreRoll = Boolean(safePreRollUrl && completedPreRollKey !== preRollKey);
+
+  const {
+    isFullscreen,
+    isPseudoFullscreen,
+    toggleFullscreen: handleFullscreen,
+    exitFullscreen,
+  } = usePlayerFullscreen(playerContainerRef, {
+    videoRef,
+    preferNativeVideoFullscreen: isDirectVideo && !showPreRoll,
+  });
 
   const handlePreRollComplete = useCallback(() => {
     setCompletedPreRollKey(preRollKey);
@@ -196,14 +206,6 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
     } else {
       setAudioTracks([]);
     }
-  }, []);
-
-  useEffect(() => {
-    const onFullscreenChange = () => {
-      setIsFullscreen(document.fullscreenElement === playerContainerRef.current);
-    };
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, []);
 
   const handleTogglePlayPause = useCallback(() => {
@@ -303,16 +305,6 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
     setSelectedAudioId(id);
   }, []);
 
-  const handleFullscreen = useCallback(() => {
-    const target = playerContainerRef.current;
-    if (!target) return;
-    if (document.fullscreenElement) {
-      void document.exitFullscreen();
-    } else {
-      void target.requestFullscreen?.();
-    }
-  }, []);
-
   useEffect(() => {
     if (!isDirectVideo || showPreRoll) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -400,25 +392,45 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
           <span>Back to Browse</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setShowReportModal(true)}
-          className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-        >
-          <Flag className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Report Issue</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {!isDirectVideo && (
+            <button
+              type="button"
+              onClick={handleFullscreen}
+              className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              {isFullscreen ? (
+                <Minimize className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+              ) : (
+                <Maximize className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+              )}
+              <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowReportModal(true)}
+            className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          >
+            <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Report Issue</span>
+          </button>
+        </div>
       </div>
 
       <div
         ref={playerContainerRef}
-        className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]"
+        className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] ${
+          isPseudoFullscreen ? 'player-pseudo-fullscreen-box' : ''
+        }`}
       >
         {showPreRoll && (
           <PreRollIntroPlayer
             key={preRollKey}
             src={safePreRollUrl}
             skipAfterSeconds={siteConfig.introSkipAfterSeconds ?? 5}
+            isFullscreen={isFullscreen}
+            onToggleFullscreen={handleFullscreen}
             onComplete={handlePreRollComplete}
           />
         )}
@@ -526,14 +538,27 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
             ) : null}
           </>
         ) : !showPreRoll ? (
-          <iframe
-            src={safeStreamUrl}
-            title={`LIDLFLIX Player — ${item.title}`}
-            className="w-full h-full border-0"
-            allow="autoplay; fullscreen; picture-in-picture"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
+          <>
+            <iframe
+              src={safeStreamUrl}
+              title={`LIDLFLIX Player — ${item.title}`}
+              className="w-full h-full border-0"
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+            {isPseudoFullscreen && (
+              <button
+                type="button"
+                onClick={exitFullscreen}
+                className="absolute top-3 right-3 player-floating-exit-fs z-30 px-3 py-1.5 rounded-xl glass-player-hud text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                aria-label="Exit Fullscreen"
+              >
+                <Minimize className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+                <span>Exit Fullscreen</span>
+              </button>
+            )}
+          </>
         ) : null}
       </div>
 

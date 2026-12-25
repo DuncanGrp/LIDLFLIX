@@ -1349,4 +1349,70 @@ html.theme-lgbtq .grant-brand-subtext {
   color: transparent;
 }
 
+/* ============================================================================
+   iPhone / Mobile Full-Viewport Fullscreen Fallback
+   ============================================================================ */
 
+html.player-pseudo-fullscreen,
+html.player-pseudo-fullscreen body {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+html.player-pseudo-fullscreen header {
+  display: none !important;
+}
+
+html.player-pseudo-fullscreen main {
+  z-index: 9990 !important;
+}
+
+html.player-pseudo-fullscreen main > div {
+  transform: none !important;
+  animation: none !important;
+}
+
+.player-pseudo-fullscreen-box {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  z-index: 9999 !important;
+  background-color: #000000 !important;
+  box-shadow: none !important;
+}
+
+.player-pseudo-fullscreen-box .player-hud-top {
+  padding-top: max(0.875rem, env(safe-area-inset-top));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+.player-pseudo-fullscreen-box .player-hud-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+
+.player-pseudo-fullscreen-box .player-preroll-left {
+  left: max(1.25rem, env(safe-area-inset-left));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+
+.player-pseudo-fullscreen-box .player-preroll-right {
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+
+.player-floating-exit-fs {
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
+}

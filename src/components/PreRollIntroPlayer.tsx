@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { FastForward, Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
+import { usePlayerFullscreen } from '../hooks/usePlayerFullscreen';
 
 interface PreRollIntroPlayerProps {
   src: string;
@@ -27,7 +28,15 @@ export function PreRollIntroPlayer({
   const [duration, setDuration] = useState(0);
   const [started, setStarted] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [localFullscreen, setLocalFullscreen] = useState(false);
+
+  const {
+    isFullscreen: localFullscreen,
+    isPseudoFullscreen: localPseudoFullscreen,
+    toggleFullscreen: toggleLocalFullscreen,
+  } = usePlayerFullscreen(rootRef, {
+    videoRef,
+    preferNativeVideoFullscreen: !onToggleFullscreen,
+  });
 
   const isFullscreen =
     controlledFullscreen !== undefined ? controlledFullscreen : localFullscreen;
@@ -38,60 +47,13 @@ export function PreRollIntroPlayer({
   const progressPct =
     duration > 0 ? Math.min(100, Math.max(0, (elapsed / duration) * 100)) : 0;
 
-  // Track fullscreen state automatically when no parent fullscreen state is provided
-  useEffect(() => {
-    if (controlledFullscreen !== undefined) return;
-    const syncFs = () => {
-      const doc = document as Document & { webkitFullscreenElement?: Element | null };
-      const fsEl = document.fullscreenElement || doc.webkitFullscreenElement || null;
-      const target = rootRef.current?.parentElement || rootRef.current;
-      setLocalFullscreen(Boolean(fsEl && target && (fsEl === target || fsEl === rootRef.current)));
-    };
-    syncFs();
-    document.addEventListener('fullscreenchange', syncFs);
-    document.addEventListener('webkitfullscreenchange', syncFs);
-    return () => {
-      document.removeEventListener('fullscreenchange', syncFs);
-      document.removeEventListener('webkitfullscreenchange', syncFs);
-    };
-  }, [controlledFullscreen]);
-
   const handleToggleFullscreen = useCallback(() => {
     if (onToggleFullscreen) {
       onToggleFullscreen();
       return;
     }
-
-    const doc = document as Document & {
-      webkitFullscreenElement?: Element | null;
-      webkitExitFullscreen?: () => Promise<void> | void;
-    };
-    const target = (rootRef.current?.parentElement || rootRef.current) as (HTMLElement & {
-      webkitRequestFullscreen?: () => Promise<void> | void;
-    }) | null;
-    const video = videoRef.current as (HTMLVideoElement & {
-      webkitEnterFullscreen?: () => void;
-    }) | null;
-
-    if (document.fullscreenElement || doc.webkitFullscreenElement) {
-      if (document.exitFullscreen) {
-        void document.exitFullscreen().catch(() => undefined);
-      } else {
-        void doc.webkitExitFullscreen?.();
-      }
-      return;
-    }
-
-    if (target?.requestFullscreen) {
-      void target.requestFullscreen().catch(() => {
-        video?.webkitEnterFullscreen?.();
-      });
-    } else if (target?.webkitRequestFullscreen) {
-      void target.webkitRequestFullscreen();
-    } else {
-      video?.webkitEnterFullscreen?.();
-    }
-  }, [onToggleFullscreen]);
+    toggleLocalFullscreen();
+  }, [onToggleFullscreen, toggleLocalFullscreen]);
 
   // Support pressing F during intro on pages that don't already bind a global F fullscreen shortcut
   useEffect(() => {
@@ -196,7 +158,9 @@ export function PreRollIntroPlayer({
       initial={{ opacity: 1 }}
       animate={{ opacity: leaving ? 0 : 1 }}
       transition={{ duration: 0.22, ease: 'easeOut' }}
-      className="absolute inset-0 z-40 bg-black flex items-center justify-center overflow-hidden"
+      className={`absolute inset-0 z-40 bg-black flex items-center justify-center overflow-hidden ${
+        !onToggleFullscreen && localPseudoFullscreen ? 'player-pseudo-fullscreen-box' : ''
+      }`}
     >
       <video
         ref={videoRef}
@@ -227,7 +191,7 @@ export function PreRollIntroPlayer({
       )}
 
       {/* Subtle corner controls */}
-      <div className="absolute bottom-5 left-5 z-10">
+      <div className="player-preroll-left absolute bottom-5 left-5 z-10">
         <button
           type="button"
           onClick={toggleMute}
@@ -248,7 +212,7 @@ export function PreRollIntroPlayer({
         </button>
       </div>
 
-      <div className="absolute bottom-5 right-5 z-10 flex items-center gap-2">
+      <div className="player-preroll-right absolute bottom-5 right-5 z-10 flex items-center gap-2">
         <button
           type="button"
           disabled={!canSkip}

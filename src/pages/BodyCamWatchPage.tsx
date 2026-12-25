@@ -7,6 +7,8 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
+  Maximize,
+  Minimize,
   Play,
   Plus,
   ShieldAlert,
@@ -19,6 +21,7 @@ import type { WatchPartyTitleSelection } from '../components/WatchPartyTitleFind
 import { useBodyCams } from '../context/BodyCamsContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { useWatchParty } from '../context/WatchPartyContext';
+import { usePlayerFullscreen } from '../hooks/usePlayerFullscreen';
 import { YOUTUBE_VIDEO_ID_REGEX } from '../types/bodycam';
 import type { MediaKind } from '../types/tmdb';
 import type { WatchPartyRoomState } from '../types/watchParty';
@@ -80,8 +83,15 @@ export function BodyCamWatchPage({
   const [isPlaying, setIsPlaying] = useState(false);
   const [needsGuestTap, setNeedsGuestTap] = useState(false);
 
+  const playerContainerRef = useRef<HTMLDivElement>(null);
   const playerHostRef = useRef<HTMLDivElement>(null);
   const ytPlayerRef = useRef<YouTubePlayerInstance | null>(null);
+  const {
+    isFullscreen,
+    isPseudoFullscreen,
+    toggleFullscreen: handleFullscreen,
+    exitFullscreen,
+  } = usePlayerFullscreen(playerContainerRef);
   const isRemoteSyncRef = useRef(false);
   const remoteGuardTimerRef = useRef<number | null>(null);
   const lastHostPolledTimeRef = useRef(0);
@@ -819,6 +829,19 @@ export function BodyCamWatchPage({
             </span>
           </button>
 
+          <button
+            type="button"
+            onClick={handleFullscreen}
+            className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFD100] text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+          >
+            {isFullscreen ? (
+              <Minimize className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+            ) : (
+              <Maximize className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+            )}
+            <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
+          </button>
+
           {watchExternalUrl && (
             <a
               href={watchExternalUrl}
@@ -841,7 +864,12 @@ export function BodyCamWatchPage({
           } space-y-4 min-w-0`}
         >
           {/* Theater Video Frame */}
-          <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]">
+          <div
+            ref={playerContainerRef}
+            className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] ${
+              isPseudoFullscreen ? 'player-pseudo-fullscreen-box' : ''
+            }`}
+          >
             {waitingForVideoMeta ? (
               <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-[#94A3B8]">
                 <div className="w-9 h-9 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
@@ -919,6 +947,8 @@ export function BodyCamWatchPage({
                 key={preRollKey}
                 src={safePreRollUrl}
                 skipAfterSeconds={siteConfig.introSkipAfterSeconds ?? 5}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={handleFullscreen}
                 onComplete={handlePreRollComplete}
               />
             ) : embedError ? (
@@ -945,13 +975,25 @@ export function BodyCamWatchPage({
                 key={`fallback-${videoId}`}
                 src={fallbackEmbedUrl}
                 title={activeTitle}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
                 allowFullScreen
                 referrerPolicy="strict-origin-when-cross-origin"
                 className="w-full h-full border-0"
               />
             ) : (
               <div ref={playerHostRef} className="w-full h-full" />
+            )}
+
+            {isPseudoFullscreen && !showPreRoll && (
+              <button
+                type="button"
+                onClick={exitFullscreen}
+                className="absolute top-3 right-3 player-floating-exit-fs z-50 px-3 py-1.5 rounded-xl glass-player-hud text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                aria-label="Exit Fullscreen"
+              >
+                <Minimize className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+                <span>Exit Fullscreen</span>
+              </button>
             )}
 
             {/* Floating Watch Together Emoji Reactions */}

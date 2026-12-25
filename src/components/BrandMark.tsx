@@ -23,11 +23,9 @@ export function BrandMark({
         <span className="text-[#F8FAFC]">LIDL</span>
         <span className="text-[#E61E2A]">FLIX</span>
       </span>
-      {size !== 'sm' && (
-        <span className="grant-brand-subtext">
-          Made custom for Grant
-        </span>
-      )}
+      <span className="grant-brand-subtext">
+        Made custom for Grant
+      </span>
     </span>
   );
 }

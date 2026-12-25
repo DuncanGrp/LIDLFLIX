@@ -6,6 +6,7 @@ import {
   Bookmark,
   Check,
   Flag,
+  Minimize,
   Play,
   RotateCw,
   Users,
@@ -23,6 +24,7 @@ import { WatchTogetherPanel } from '../components/WatchTogetherPanel';
 import type { WatchPartyTitleSelection } from '../components/WatchPartyTitleFinder';
 import { useLibrary } from '../context/LibraryContext';
 import { useMediaQuality } from '../hooks/useMediaQuality';
+import { usePlayerFullscreen } from '../hooks/usePlayerFullscreen';
 import { usePresence } from '../context/PresenceContext';
 import { useProfile } from '../context/ProfileContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
@@ -306,7 +308,12 @@ export function WatchPage({
   const [dismissedSkipKeys, setDismissedSkipKeys] = useState<Record<string, boolean>>({});
   const [trackSeekOverride, setTrackSeekOverride] = useState<number | null>(null);
   const [streamMenuUnlocked, setStreamMenuUnlocked] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const {
+    isFullscreen,
+    isPseudoFullscreen,
+    toggleFullscreen: handleFullscreen,
+    exitFullscreen,
+  } = usePlayerFullscreen(playerContainerRef);
   const [playerError, setPlayerError] = useState<string | null>(null);
 
   const historyEntry = getHistoryEntry(mediaType, tmdbId);
@@ -1792,42 +1799,6 @@ export function WatchPage({
     handleVolumeChange(nextVol);
   }, [handleVolumeChange, muted, volume]);
 
-  const handleFullscreen = useCallback(() => {
-    const target = playerContainerRef.current as (HTMLDivElement & {
-      webkitRequestFullscreen?: () => Promise<void> | void;
-    }) | null;
-    if (!target) return;
-    const doc = document as Document & {
-      webkitFullscreenElement?: Element | null;
-      webkitExitFullscreen?: () => Promise<void> | void;
-    };
-    if (document.fullscreenElement || doc.webkitFullscreenElement) {
-      if (document.exitFullscreen) {
-        void document.exitFullscreen();
-      } else {
-        void doc.webkitExitFullscreen?.();
-      }
-    } else if (target.requestFullscreen) {
-      void target.requestFullscreen();
-    } else {
-      void target.webkitRequestFullscreen?.();
-    }
-  }, []);
-
-  useEffect(() => {
-    const onFullscreenChange = () => {
-      const doc = document as Document & { webkitFullscreenElement?: Element | null };
-      const fsEl = document.fullscreenElement || doc.webkitFullscreenElement || null;
-      setIsFullscreen(fsEl === playerContainerRef.current);
-    };
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
-    return () => {
-      document.removeEventListener('fullscreenchange', onFullscreenChange);
-      document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
-    };
-  }, []);
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -2051,7 +2022,9 @@ export function WatchPage({
         <div className={room || showPartySetup ? 'lg:col-span-8 space-y-3' : 'space-y-3'}>
           <div
             ref={playerContainerRef}
-            className="group relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)]"
+            className={`group relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] ${
+              isPseudoFullscreen ? 'player-pseudo-fullscreen-box' : ''
+            }`}
           >
             {showPreRoll && (
               <PreRollIntroPlayer
@@ -2162,6 +2135,19 @@ export function WatchPage({
                   </span>
                 </div>
               </div>
+            )}
+
+            {/* Always-accessible Exit Fullscreen button on iPhone/mobile when backup player is directly interactive */}
+            {isPseudoFullscreen && !showPreRoll && !hasOverlayControls && (
+              <button
+                type="button"
+                onClick={exitFullscreen}
+                className="absolute top-3 right-3 player-floating-exit-fs z-30 px-3 py-1.5 rounded-xl glass-player-hud text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                aria-label="Exit Fullscreen"
+              >
+                <Minimize className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+                <span>Exit Fullscreen</span>
+              </button>
             )}
 
             {!showPreRoll && hasOverlayControls && (

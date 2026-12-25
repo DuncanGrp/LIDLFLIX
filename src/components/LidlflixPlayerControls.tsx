@@ -189,7 +189,18 @@ export function LidlflixPlayerControls({
 
   if (streamMenuUnlocked && onToggleStreamMenu) {
     return (
-      <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
+      <div className="absolute top-3 right-3 player-floating-exit-fs z-20 flex items-center gap-2">
+        {isFullscreen && (
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            className="px-3 py-1.5 rounded-xl glass-player-hud text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label="Exit Fullscreen"
+          >
+            <Minimize className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+            <span>Exit Fullscreen</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -258,14 +269,19 @@ export function LidlflixPlayerControls({
       <div
         onClick={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
-        className={`bg-gradient-to-b from-black/85 via-black/40 to-transparent px-4 sm:px-5 pt-3.5 pb-8 flex items-center justify-between gap-3 transition-opacity duration-200 ${
+        className={`player-hud-top bg-gradient-to-b from-black/85 via-black/40 to-transparent px-4 sm:px-5 pt-3.5 pb-8 flex items-center justify-between gap-3 transition-opacity duration-200 ${
           showOverlay ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="px-2 py-0.5 rounded-lg glass-cobalt !border-[#FFD100]/65 text-[10px] font-display font-extrabold tracking-[0.14em] text-[#FFDC2E] shrink-0">
-            LIDLFLIX
-          </span>
+          <div className="inline-flex flex-col items-start shrink-0">
+            <span className="px-2 py-0.5 rounded-lg glass-cobalt !border-[#FFD100]/65 text-[10px] font-display font-extrabold tracking-[0.14em] text-[#FFDC2E]">
+              LIDLFLIX
+            </span>
+            <span className="grant-brand-subtext">
+              Made custom for Grant
+            </span>
+          </div>
           <div className="min-w-0">
             <p className="text-xs sm:text-sm font-display font-bold text-white truncate">
               {title}
@@ -353,7 +369,7 @@ export function LidlflixPlayerControls({
         onMouseLeave={() => setIsHoveringBar(false)}
         onClick={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
-        className={`relative px-3 sm:px-4 pb-3 pt-10 bg-gradient-to-t from-black/75 via-black/30 to-transparent transition-opacity duration-200 ${
+        className={`player-hud-bottom relative px-3 sm:px-4 pb-3 pt-10 bg-gradient-to-t from-black/75 via-black/30 to-transparent transition-opacity duration-200 ${
           showOverlay ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >

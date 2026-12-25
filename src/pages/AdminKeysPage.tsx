@@ -20,6 +20,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
+import { BrandMark } from '../components/BrandMark';
 import { GlassSelect, type GlassSelectOption } from '../components/GlassSelect';
 import { AdminAuthGate } from '../components/admin/AdminAuthGate';
 import { VerifiedBadge } from '../components/VerifiedBadge';
@@ -610,10 +611,8 @@ export function AdminKeysPage({
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 border-r border-white/10 glass-bar p-5 justify-between">
         <div className="space-y-6">
           <div className="space-y-3">
-            <div className="inline-flex items-center px-2.5 py-1 rounded bg-[#2563EB] border border-[#FFD100] font-display text-lg font-extrabold tracking-tight leading-none mt-3">
-              <span className="text-[#FFD100]">LIDL</span>
-              <span className="text-white ml-0.5">FLIX</span>
-              <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-[#E61E2A]" aria-hidden="true" />
+            <div className="inline-flex items-center mt-2">
+              <BrandMark size="md" />
             </div>
             <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.16em] text-[#94A3B8]">
               <KeyRound className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
