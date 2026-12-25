@@ -1,3 +1,5 @@
+import type { AccountThemeId } from './account';
+
 export type FeedbackTopic =
   | 'Title Request'
   | 'Playback Feedback'
@@ -47,6 +49,8 @@ export interface AdminUserSummary {
   suspended: boolean;
   day1Blessed?: boolean;
   winterBlessed?: boolean;
+  lgbtqBlessed?: boolean;
+  activeTheme?: AccountThemeId;
   watchlistCount: number;
   historyCount: number;
   createdAtMs: number;

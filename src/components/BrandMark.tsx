@@ -16,11 +16,18 @@ export function BrandMark({
         : 'text-xl sm:text-[24px] tracking-[-0.025em]';
 
   return (
-    <span
-      className={`inline-flex items-center select-none font-display font-extrabold uppercase leading-none ${textSize} ${className}`}
-    >
-      <span className="text-[#F8FAFC]">LIDL</span>
-      <span className="text-[#E61E2A]">FLIX</span>
+    <span className={`inline-flex flex-col items-start select-none ${className}`}>
+      <span
+        className={`inline-flex items-center font-display font-extrabold uppercase leading-none ${textSize}`}
+      >
+        <span className="text-[#F8FAFC]">LIDL</span>
+        <span className="text-[#E61E2A]">FLIX</span>
+      </span>
+      {size !== 'sm' && (
+        <span className="grant-brand-subtext">
+          Made custom for Grant
+        </span>
+      )}
     </span>
   );
 }

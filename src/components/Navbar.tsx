@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { Day1Badge } from './Day1Badge';
+import { PrideBadge } from './PrideBadge';
 import { ProfileAvatar } from './ProfileAvatar';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
@@ -67,6 +68,13 @@ export function Navbar({
       user?.emailVerified &&
       user?.winterBlessed &&
       user?.activeTheme === 'winter'
+  );
+  const isLgbtqThemeActive = Boolean(
+    !isDay1ThemeActive &&
+      !isWinterThemeActive &&
+      user?.emailVerified &&
+      user?.lgbtqBlessed &&
+      user?.activeTheme === 'lgbtq'
   );
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -216,7 +224,11 @@ export function Navbar({
               type="button"
               onClick={() => openAccountModal(unreadCount > 0 ? 'messages' : 'profile')}
               className={`relative px-3 py-1.5 rounded-full bg-white/[0.05] border border-white/[0.1] hover:border-white/[0.24] text-[#F8FAFC] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                isWinterThemeActive ? 'winter-avatar-halo hover:!border-[#FBCFE8]' : ''
+                isWinterThemeActive
+                  ? 'winter-avatar-halo hover:!border-[#FBCFE8]'
+                  : isLgbtqThemeActive
+                    ? 'lgbtq-avatar-halo hover:!border-[#C4B5FD]'
+                    : ''
               }`}
               aria-label={
                 unreadCount > 0
@@ -226,6 +238,8 @@ export function Navbar({
             >
               {isWinterThemeActive ? (
                 <Snowflake className="w-3.5 h-3.5 text-[#F9A8D4] shrink-0" aria-hidden="true" />
+              ) : isLgbtqThemeActive ? (
+                <PrideBadge size="xs" />
               ) : (
                 <User className="w-3.5 h-3.5 text-[#FFD100] shrink-0" aria-hidden="true" />
               )}

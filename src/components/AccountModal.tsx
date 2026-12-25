@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { Day1Badge } from './Day1Badge';
+import { PrideBadge } from './PrideBadge';
 import { ProfileAvatar } from './ProfileAvatar';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
@@ -308,7 +309,8 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     if (savingTheme) return;
     if (nextTheme === 'day1' && !user.day1Blessed) return;
     if (nextTheme === 'winter' && !user.winterBlessed) return;
-    if (!user.day1Blessed && !user.winterBlessed) return;
+    if (nextTheme === 'lgbtq' && !user.lgbtqBlessed) return;
+    if (!user.day1Blessed && !user.winterBlessed && !user.lgbtqBlessed) return;
     if (!user.emailVerified) {
       setThemeError('Verify your email first to sync your theme across devices.');
       return;
@@ -321,11 +323,13 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
       await updateThemePreference(nextTheme);
       setThemeSaved(true);
       showToast(
-        nextTheme === 'winter'
-          ? 'Winter theme activated and synced to your account.'
-          : nextTheme === 'day1'
-            ? 'Day 1 Celestial theme activated and synced to your account.'
-            : 'Switched back to Classic theme and synced to your account.'
+        nextTheme === 'lgbtq'
+          ? 'Grant theme activated and synced to your account.'
+          : nextTheme === 'winter'
+            ? 'Winter theme activated and synced to your account.'
+            : nextTheme === 'day1'
+              ? 'Day 1 Celestial theme activated and synced to your account.'
+              : 'Switched back to Classic theme and synced to your account.'
       );
     } catch (err) {
       let message = 'Unable to save theme right now. Please try again.';
@@ -955,49 +959,63 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
         {activeTab === 'personalize' && (
           <form onSubmit={handleSavePersonalization} className="space-y-6">
             {/* Exclusive Blessed Theme Switcher — strictly visible only to accounts blessed by Admin */}
-            {(user.day1Blessed || user.winterBlessed) && (
+            {(user.day1Blessed || user.winterBlessed || user.lgbtqBlessed) && (
               <div
                 className={`space-y-3 rounded-2xl glass-control p-4 border ${
-                  user.winterBlessed && user.activeTheme === 'winter'
-                    ? 'border-[#F9A8D4]/45'
-                    : user.day1Blessed && user.activeTheme === 'day1'
-                      ? 'border-[#F6D365]/35'
-                      : 'border-white/10'
+                  user.lgbtqBlessed && user.activeTheme === 'lgbtq'
+                    ? 'border-[#C4B5FD]/50'
+                    : user.winterBlessed && user.activeTheme === 'winter'
+                      ? 'border-[#F9A8D4]/45'
+                      : user.day1Blessed && user.activeTheme === 'day1'
+                        ? 'border-[#F6D365]/35'
+                        : 'border-white/10'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
                     className={`inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider font-mono ${
-                      user.winterBlessed && user.activeTheme === 'winter'
-                        ? 'text-[#FBCFE8]'
-                        : user.day1Blessed
-                          ? 'text-[#F6D365]'
-                          : 'text-[#FBCFE8]'
+                      user.lgbtqBlessed && user.activeTheme === 'lgbtq'
+                        ? 'text-[#E9D5FF]'
+                        : user.winterBlessed && user.activeTheme === 'winter'
+                          ? 'text-[#FBCFE8]'
+                          : user.day1Blessed
+                            ? 'text-[#F6D365]'
+                            : user.lgbtqBlessed
+                              ? 'text-[#E9D5FF]'
+                              : 'text-[#FBCFE8]'
                     }`}
                   >
-                    {user.winterBlessed && user.activeTheme === 'winter' ? (
+                    {user.lgbtqBlessed && user.activeTheme === 'lgbtq' ? (
+                      <PrideBadge size="xs" />
+                    ) : user.winterBlessed && user.activeTheme === 'winter' ? (
                       <Snowflake className="w-3.5 h-3.5 text-[#F9A8D4]" aria-hidden="true" />
                     ) : user.day1Blessed ? (
                       <Day1Badge size="sm" />
+                    ) : user.lgbtqBlessed ? (
+                      <PrideBadge size="xs" />
                     ) : (
                       <Snowflake className="w-3.5 h-3.5 text-[#F9A8D4]" aria-hidden="true" />
                     )}
                     <span>
-                      {user.day1Blessed && user.winterBlessed
+                      {[user.day1Blessed, user.winterBlessed, user.lgbtqBlessed].filter(Boolean).length > 1
                         ? 'Private Themes'
-                        : user.winterBlessed
-                          ? 'Winter Private Theme'
-                          : 'Day 1 Private Sanctuary Theme'}
+                        : user.lgbtqBlessed
+                          ? 'Grant Private Theme'
+                          : user.winterBlessed
+                            ? 'Winter Private Theme'
+                            : 'Day 1 Private Sanctuary Theme'}
                     </span>
                   </span>
                   <span className="text-[11px] font-mono text-[#CBD5E1]">
                     {savingTheme
                       ? 'Saving...'
-                      : user.winterBlessed && user.activeTheme === 'winter'
-                        ? 'Winter Active'
-                        : user.day1Blessed && user.activeTheme === 'day1'
-                          ? 'Day 1 Active'
-                          : 'Classic Active'}
+                      : user.lgbtqBlessed && user.activeTheme === 'lgbtq'
+                        ? 'Grant Active'
+                        : user.winterBlessed && user.activeTheme === 'winter'
+                          ? 'Winter Active'
+                          : user.day1Blessed && user.activeTheme === 'day1'
+                            ? 'Day 1 Active'
+                            : 'Classic Active'}
                   </span>
                 </div>
 
@@ -1005,11 +1023,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                   Your account has been granted exclusive theme access. Switch anytime — your choice syncs automatically across every laptop and phone.
                 </p>
 
-                <div
-                  className={`grid grid-cols-1 gap-2.5 ${
-                    user.day1Blessed && user.winterBlessed ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
-                  }`}
-                >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     disabled={savingTheme || !user.emailVerified}
@@ -1095,6 +1109,40 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                         />
                         <span className="w-4 h-4 rounded-md bg-[#6C460E]" />
                         <span className="text-[11px] text-[#C4B89B] ml-1">Obsidian</span>
+                      </div>
+                    </button>
+                  )}
+
+                  {user.lgbtqBlessed && (
+                    <button
+                      type="button"
+                      disabled={savingTheme || !user.emailVerified}
+                      onClick={() => void handleSelectTheme('lgbtq')}
+                      className={`p-3 rounded-xl text-left border transition-all cursor-pointer disabled:opacity-60 space-y-2 ${
+                        user.activeTheme === 'lgbtq'
+                          ? 'border-[#C4B5FD] bg-[#1B1130] text-white shadow-[0_0_24px_-8px_rgba(192,132,252,0.58)]'
+                          : 'glass-control border-white/10 text-[#CBD5E1] hover:border-[#C4B5FD]/50 hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E9D5FF]">
+                          <PrideBadge size="xs" />
+                          <span>Grant</span>
+                        </span>
+                        {user.activeTheme === 'lgbtq' && (
+                          <Check className="w-3.5 h-3.5 text-[#C4B5FD] shrink-0" />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-4 h-4 rounded-md bg-[#090712] border border-[#C4B5FD]/50" />
+                        <span
+                          className="w-8 h-4 rounded-md"
+                          style={{
+                            background:
+                              'linear-gradient(90deg, #FB7185 0%, #FACC15 35%, #34D399 68%, #C084FC 100%)',
+                          }}
+                        />
+                        <span className="text-[11px] text-[#DDD6FE] ml-1">Pride Prism</span>
                       </div>
                     </button>
                   )}

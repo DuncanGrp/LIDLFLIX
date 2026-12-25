@@ -3,7 +3,6 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeft,
-  Ban,
   BarChart3,
   Check,
   CheckCircle2,
@@ -30,11 +29,11 @@ import {
   Sparkles,
   Trash2,
   Tv,
-  UserCheck,
   Users,
   Wrench,
 } from 'lucide-react';
 import { Day1Badge } from '../components/Day1Badge';
+import { PrideBadge } from '../components/PrideBadge';
 import { VerifiedBadge } from '../components/VerifiedBadge';
 import { AdminAuthGate } from '../components/admin/AdminAuthGate';
 import { AdminBackupPlayerTab } from '../components/admin/AdminBackupPlayerTab';
@@ -96,6 +95,7 @@ import type {
   StreamReportStatus,
   TelemetrySnapshot,
 } from '../types/admin';
+import type { AccountThemeId } from '../types/account';
 import type { MediaKind, TmdbGenre, TmdbMediaSummary } from '../types/tmdb';
 
 interface AdminPageProps {
@@ -121,7 +121,7 @@ type AdminTab =
   | 'catalog'
   | 'users';
 type InboxFilter = 'all' | 'pending' | 'added';
-type UserFilter = 'all' | 'verified' | 'day1' | 'winter' | 'suspended';
+type UserFilter = 'all' | 'verified' | 'day1' | 'winter' | 'lgbtq' | 'suspended';
 type AddMode = 'search' | 'custom';
 
 const CUSTOM_GENRE_OPTIONS = [
@@ -240,10 +240,9 @@ export function AdminPage({
   const [editSuspended, setEditSuspended] = useState(false);
   const [editDay1Blessed, setEditDay1Blessed] = useState(false);
   const [editWinterBlessed, setEditWinterBlessed] = useState(false);
+  const [editLgbtqBlessed, setEditLgbtqBlessed] = useState(false);
+  const [editActiveTheme, setEditActiveTheme] = useState<AccountThemeId>('default');
   const [savingUserEdit, setSavingUserEdit] = useState(false);
-  const [togglingSuspendId, setTogglingSuspendId] = useState<string | null>(null);
-  const [togglingDay1Id, setTogglingDay1Id] = useState<string | null>(null);
-  const [togglingWinterId, setTogglingWinterId] = useState<string | null>(null);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
 
   const handleAuthError = useCallback((err: unknown) => {
@@ -585,6 +584,8 @@ export function AdminPage({
     setEditSuspended(Boolean(u.suspended));
     setEditDay1Blessed(Boolean(u.day1Blessed));
     setEditWinterBlessed(Boolean(u.winterBlessed));
+    setEditLgbtqBlessed(Boolean(u.lgbtqBlessed));
+    setEditActiveTheme(u.activeTheme || 'default');
     setConfirmDeleteUserId(null);
     setActionError('');
   };
@@ -607,6 +608,8 @@ export function AdminPage({
         suspended?: boolean;
         day1Blessed?: boolean;
         winterBlessed?: boolean;
+        lgbtqBlessed?: boolean;
+        activeTheme?: AccountThemeId;
       } = {};
       if (cleanName !== userItem.displayName) {
         payload.displayName = cleanName;
@@ -623,12 +626,20 @@ export function AdminPage({
       if (editWinterBlessed !== Boolean(userItem.winterBlessed)) {
         payload.winterBlessed = editWinterBlessed;
       }
+      if (editLgbtqBlessed !== Boolean(userItem.lgbtqBlessed)) {
+        payload.lgbtqBlessed = editLgbtqBlessed;
+      }
+      if (editActiveTheme !== (userItem.activeTheme || 'default')) {
+        payload.activeTheme = editActiveTheme;
+      }
       if (
         payload.displayName === undefined &&
         payload.verified === undefined &&
         payload.suspended === undefined &&
         payload.day1Blessed === undefined &&
-        payload.winterBlessed === undefined
+        payload.winterBlessed === undefined &&
+        payload.lgbtqBlessed === undefined &&
+        payload.activeTheme === undefined
       ) {
         setEditingUserId(null);
         setSavingUserEdit(false);
@@ -646,6 +657,8 @@ export function AdminPage({
                 suspended: Boolean(updated.suspended),
                 day1Blessed: Boolean(updated.day1Blessed),
                 winterBlessed: Boolean(updated.winterBlessed),
+                lgbtqBlessed: Boolean(updated.lgbtqBlessed),
+                activeTheme: updated.activeTheme,
                 updatedAtMs: Date.now(),
               }
             : u
@@ -657,93 +670,6 @@ export function AdminPage({
       handleAuthError(err);
     } finally {
       setSavingUserEdit(false);
-    }
-  };
-
-  const handleQuickToggleDay1 = async (userItem: AdminUserSummary) => {
-    const nextBlessed = !userItem.day1Blessed;
-    setTogglingDay1Id(userItem.id);
-    setActionError('');
-    try {
-      const updated = await updateAdminUserInFirestore(userItem.id, {
-        day1Blessed: nextBlessed,
-      });
-      setUsersList((prev) =>
-        prev.map((u) =>
-          u.id === userItem.id
-            ? { ...u, day1Blessed: updated.day1Blessed, updatedAtMs: Date.now() }
-            : u
-        )
-      );
-      if (editingUserId === userItem.id) {
-        setEditDay1Blessed(updated.day1Blessed);
-      }
-      setActionBanner(
-        updated.day1Blessed
-          ? `Blessed @${userItem.username} with the private Day 1 theme & emblem.`
-          : `Removed Day 1 blessing from @${userItem.username}.`
-      );
-    } catch (err) {
-      handleAuthError(err);
-    } finally {
-      setTogglingDay1Id(null);
-    }
-  };
-
-  const handleQuickToggleWinter = async (userItem: AdminUserSummary) => {
-    const nextBlessed = !userItem.winterBlessed;
-    setTogglingWinterId(userItem.id);
-    setActionError('');
-    try {
-      const updated = await updateAdminUserInFirestore(userItem.id, {
-        winterBlessed: nextBlessed,
-      });
-      setUsersList((prev) =>
-        prev.map((u) =>
-          u.id === userItem.id
-            ? { ...u, winterBlessed: updated.winterBlessed, updatedAtMs: Date.now() }
-            : u
-        )
-      );
-      if (editingUserId === userItem.id) {
-        setEditWinterBlessed(updated.winterBlessed);
-      }
-      setActionBanner(
-        updated.winterBlessed
-          ? `Enabled the private Winter theme for @${userItem.username}.`
-          : `Removed Winter theme access from @${userItem.username}.`
-      );
-    } catch (err) {
-      handleAuthError(err);
-    } finally {
-      setTogglingWinterId(null);
-    }
-  };
-
-  const handleQuickToggleSuspend = async (userItem: AdminUserSummary) => {
-    const nextSuspended = !userItem.suspended;
-    setTogglingSuspendId(userItem.id);
-    setActionError('');
-    try {
-      const updated = await updateAdminUserInFirestore(userItem.id, {
-        suspended: nextSuspended,
-      });
-      setUsersList((prev) =>
-        prev.map((u) =>
-          u.id === userItem.id
-            ? { ...u, suspended: updated.suspended, updatedAtMs: Date.now() }
-            : u
-        )
-      );
-      setActionBanner(
-        updated.suspended
-          ? `Suspended @${userItem.username}. They are now blocked from streaming.`
-          : `Reactivated @${userItem.username}.`
-      );
-    } catch (err) {
-      handleAuthError(err);
-    } finally {
-      setTogglingSuspendId(null);
     }
   };
 
@@ -977,6 +903,11 @@ export function AdminPage({
     [usersList]
   );
 
+  const lgbtqUsersCount = useMemo(
+    () => usersList.filter((u) => u.lgbtqBlessed).length,
+    [usersList]
+  );
+
   const displayedTotalUsers = totalRegisteredUsers ?? usersList.length;
 
   const filteredFeedback = useMemo(() => {
@@ -990,6 +921,7 @@ export function AdminPage({
       if (userFilter === 'verified' && !u.verified) return false;
       if (userFilter === 'day1' && !u.day1Blessed) return false;
       if (userFilter === 'winter' && !u.winterBlessed) return false;
+      if (userFilter === 'lgbtq' && !u.lgbtqBlessed) return false;
       if (userFilter === 'suspended' && !u.suspended) return false;
       if (!q) return true;
       return (
@@ -2340,6 +2272,7 @@ export function AdminPage({
                         { id: 'verified', label: `Verified (${verifiedUsersCount})` },
                         { id: 'day1', label: `Day 1 (${day1UsersCount})` },
                         { id: 'winter', label: `Winter (${winterUsersCount})` },
+                        { id: 'lgbtq', label: `Grant (${lgbtqUsersCount})` },
                         { id: 'suspended', label: `Suspended (${suspendedUsersCount})` },
                       ] as const
                     ).map((tab) => (
@@ -2361,7 +2294,9 @@ export function AdminPage({
 
                 <p className="text-xs font-mono text-[#94A3B8] tabular-nums">
                   Total Registered: <span className="text-white font-bold">{displayedTotalUsers}</span> · Showing{' '}
-                  {filteredUsers.length} · Day 1 Blessed: <span className="text-[#F6D365] font-bold">{day1UsersCount}</span> · Winter: <span className="text-[#F9A8D4] font-bold">{winterUsersCount}</span>
+                  {filteredUsers.length} · Day 1: <span className="text-[#F6D365] font-bold">{day1UsersCount}</span> · Winter:{' '}
+                  <span className="text-[#F9A8D4] font-bold">{winterUsersCount}</span> · Grant:{' '}
+                  <span className="text-[#C4B5FD] font-bold">{lgbtqUsersCount}</span>
                 </p>
               </div>
 
@@ -2387,9 +2322,6 @@ export function AdminPage({
                   {filteredUsers.map((userItem) => {
                     const isEditing = editingUserId === userItem.id;
                     const confirmingDelete = confirmDeleteUserId === userItem.id;
-                    const togglingSuspend = togglingSuspendId === userItem.id;
-                    const togglingDay1 = togglingDay1Id === userItem.id;
-                    const togglingWinter = togglingWinterId === userItem.id;
 
                     return (
                       <div key={userItem.id} className="p-5 space-y-4">
@@ -2407,6 +2339,7 @@ export function AdminPage({
                                   <span>Winter</span>
                                 </span>
                               )}
+                              {userItem.lgbtqBlessed && <PrideBadge size="xs" showLabel />}
                               <span className="font-mono text-xs text-[#FFD100]">
                                 @{userItem.username}
                               </span>
@@ -2423,56 +2356,6 @@ export function AdminPage({
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              disabled={togglingDay1}
-                              onClick={() => void handleQuickToggleDay1(userItem)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 ${
-                                userItem.day1Blessed
-                                  ? 'glass-cobalt border-[#F6D365]/60 text-[#FDE68A]'
-                                  : 'glass-control text-[#F6D365] hover:!border-[#F6D365]/60'
-                              }`}
-                              title={
-                                userItem.day1Blessed
-                                  ? 'Revoke private Day 1 blessing from this account'
-                                  : 'Bless this account with private Day 1 Celestial theme'
-                              }
-                            >
-                              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>
-                                {togglingDay1
-                                  ? 'Saving...'
-                                  : userItem.day1Blessed
-                                    ? 'Day 1 Blessed'
-                                    : 'Bless Day 1'}
-                              </span>
-                            </button>
-
-                            <button
-                              type="button"
-                              disabled={togglingWinter}
-                              onClick={() => void handleQuickToggleWinter(userItem)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50 ${
-                                userItem.winterBlessed
-                                  ? 'border border-[#F9A8D4]/75 bg-[#2A1332] text-[#FBCFE8]'
-                                  : 'glass-control text-[#F9A8D4] hover:!border-[#F9A8D4]/60'
-                              }`}
-                              title={
-                                userItem.winterBlessed
-                                  ? 'Revoke private Winter theme from this account'
-                                  : 'Grant & enable the private Winter theme on this account'
-                              }
-                            >
-                              <Snowflake className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>
-                                {togglingWinter
-                                  ? 'Saving...'
-                                  : userItem.winterBlessed
-                                    ? 'Winter ON'
-                                    : 'Bless Winter'}
-                              </span>
-                            </button>
-
                             <button
                               type="button"
                               onClick={() => onOpenKeysConsole(userItem.id)}
@@ -2503,36 +2386,17 @@ export function AdminPage({
 
                             <button
                               type="button"
-                              disabled={togglingSuspend}
-                              onClick={() => void handleQuickToggleSuspend(userItem)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
-                                userItem.suspended
-                                  ? 'glass-cobalt text-white'
-                                  : 'glass-control text-[#FCA5A5] hover:!border-[#E61E2A]/60'
-                              }`}
-                            >
-                              {userItem.suspended ? (
-                                <>
-                                  <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>{togglingSuspend ? 'Saving...' : 'Reactivate'}</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Ban className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>{togglingSuspend ? 'Saving...' : 'Suspend'}</span>
-                                </>
-                              )}
-                            </button>
-
-                            <button
-                              type="button"
                               onClick={() =>
                                 isEditing ? setEditingUserId(null) : startEditingUser(userItem)
                               }
-                              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                                isEditing
+                                  ? 'glass-cobalt text-white font-bold'
+                                  : 'glass-control text-white hover:!border-[#FFD100]/70'
+                              }`}
                             >
                               <Pencil className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
-                              <span>{isEditing ? 'Close Editor' : 'Manage'}</span>
+                              <span>{isEditing ? 'Close Manage' : 'Manage'}</span>
                             </button>
 
                             {confirmingDelete ? (
@@ -2571,21 +2435,21 @@ export function AdminPage({
                             onSubmit={(e) => void handleSaveUserEdit(e, userItem)}
                             className="space-y-4 pt-4 border-t border-white/10"
                           >
-                            <label className="block space-y-1 max-w-md">
-                              <span className="text-xs font-semibold text-[#CBD5E1]">
-                                Display Name
-                              </span>
-                              <input
-                                type="text"
-                                maxLength={40}
-                                value={editDisplayName}
-                                onChange={(e) => setEditDisplayName(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFD100] focus:outline-none text-sm text-white"
-                              />
-                            </label>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                              <label className="block space-y-1.5">
+                                <span className="text-xs font-semibold text-[#CBD5E1]">
+                                  Display Name
+                                </span>
+                                <input
+                                  type="text"
+                                  maxLength={40}
+                                  value={editDisplayName}
+                                  onChange={(e) => setEditDisplayName(e.target.value)}
+                                  className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFD100] focus:outline-none text-sm text-white"
+                                />
+                              </label>
 
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass-control rounded-xl px-4 py-3">
-                              <div className="flex flex-wrap items-center gap-5">
+                              <div className="flex flex-wrap items-center gap-5 pb-1.5">
                                 <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
                                   <input
                                     type="checkbox"
@@ -2602,12 +2466,46 @@ export function AdminPage({
                                 <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
                                   <input
                                     type="checkbox"
+                                    checked={editSuspended}
+                                    onChange={(e) => setEditSuspended(e.target.checked)}
+                                    className="w-4 h-4 accent-[#E61E2A] rounded cursor-pointer"
+                                  />
+                                  <span className="text-xs sm:text-sm font-semibold text-[#FCA5A5]">
+                                    Suspend account
+                                  </span>
+                                </label>
+                              </div>
+                            </div>
+
+                            {/* All Private Themes consolidated under Manage */}
+                            <div className="pt-3 border-t border-white/10 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-bold uppercase tracking-wider font-mono text-[#CBD5E1]">
+                                  Themes &amp; Blessings
+                                </span>
+                                <span className="text-[11px] font-mono text-[#94A3B8]">
+                                  Grant access &amp; choose active theme
+                                </span>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-5">
+                                <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                                  <input
+                                    type="checkbox"
                                     checked={editDay1Blessed}
-                                    onChange={(e) => setEditDay1Blessed(e.target.checked)}
+                                    onChange={(e) => {
+                                      const checked = e.target.checked;
+                                      setEditDay1Blessed(checked);
+                                      if (checked) {
+                                        setEditActiveTheme('day1');
+                                      } else if (editActiveTheme === 'day1') {
+                                        setEditActiveTheme('default');
+                                      }
+                                    }}
                                     className="w-4 h-4 accent-[#F6D365] rounded cursor-pointer"
                                   />
                                   <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#F6D365]">
-                                    <span>Day 1 Blessed Theme</span>
+                                    <span>Day 1 Theme</span>
                                     <Day1Badge size="sm" />
                                   </span>
                                 </label>
@@ -2616,7 +2514,15 @@ export function AdminPage({
                                   <input
                                     type="checkbox"
                                     checked={editWinterBlessed}
-                                    onChange={(e) => setEditWinterBlessed(e.target.checked)}
+                                    onChange={(e) => {
+                                      const checked = e.target.checked;
+                                      setEditWinterBlessed(checked);
+                                      if (checked) {
+                                        setEditActiveTheme('winter');
+                                      } else if (editActiveTheme === 'winter') {
+                                        setEditActiveTheme('default');
+                                      }
+                                    }}
                                     className="w-4 h-4 accent-[#F9A8D4] rounded cursor-pointer"
                                   />
                                   <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#FBCFE8]">
@@ -2628,32 +2534,72 @@ export function AdminPage({
                                 <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
                                   <input
                                     type="checkbox"
-                                    checked={editSuspended}
-                                    onChange={(e) => setEditSuspended(e.target.checked)}
-                                    className="w-4 h-4 accent-[#E61E2A] rounded cursor-pointer"
+                                    checked={editLgbtqBlessed}
+                                    onChange={(e) => {
+                                      const checked = e.target.checked;
+                                      setEditLgbtqBlessed(checked);
+                                      if (checked) {
+                                        setEditActiveTheme('lgbtq');
+                                      } else if (editActiveTheme === 'lgbtq') {
+                                        setEditActiveTheme('default');
+                                      }
+                                    }}
+                                    className="w-4 h-4 accent-[#C084FC] rounded cursor-pointer"
                                   />
-                                  <span className="text-xs sm:text-sm font-semibold text-[#FCA5A5]">
-                                    Suspend account
+                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#E9D5FF]">
+                                    <span>Grant Theme</span>
+                                    <PrideBadge size="xs" />
                                   </span>
                                 </label>
                               </div>
 
-                              <div className="flex items-center gap-2 shrink-0">
-                                <button
-                                  type="submit"
-                                  disabled={savingUserEdit}
-                                  className="px-4 py-2 rounded-lg glass-gold disabled:opacity-60 text-xs font-bold cursor-pointer whitespace-nowrap"
-                                >
-                                  {savingUserEdit ? 'Saving...' : 'Save Changes'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingUserId(null)}
-                                  className="px-3 py-2 rounded-lg glass-control text-xs text-[#CBD5E1] cursor-pointer"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
+                              {(editDay1Blessed || editWinterBlessed || editLgbtqBlessed) && (
+                                <div className="flex flex-wrap items-center gap-2 pt-1">
+                                  <span className="text-[11px] font-mono text-[#94A3B8] mr-1">
+                                    Active right now:
+                                  </span>
+                                  {(
+                                    [
+                                      { id: 'default' as const, label: 'LIDLFLIX Modern', enabled: true },
+                                      { id: 'day1' as const, label: 'Day 1', enabled: editDay1Blessed },
+                                      { id: 'winter' as const, label: 'Winter', enabled: editWinterBlessed },
+                                      { id: 'lgbtq' as const, label: 'Grant', enabled: editLgbtqBlessed },
+                                    ]
+                                  )
+                                    .filter((opt) => opt.enabled)
+                                    .map((opt) => (
+                                      <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => setEditActiveTheme(opt.id)}
+                                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                                          editActiveTheme === opt.id
+                                            ? 'glass-cobalt text-white font-bold'
+                                            : 'glass-control text-[#CBD5E1] hover:text-white'
+                                        }`}
+                                      >
+                                        {opt.label}
+                                      </button>
+                                    ))}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+                              <button
+                                type="button"
+                                onClick={() => setEditingUserId(null)}
+                                className="px-3.5 py-2 rounded-lg glass-control text-xs font-semibold text-[#CBD5E1] cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="submit"
+                                disabled={savingUserEdit}
+                                className="px-4 py-2 rounded-lg glass-gold disabled:opacity-60 text-xs font-bold cursor-pointer whitespace-nowrap"
+                              >
+                                {savingUserEdit ? 'Saving...' : 'Save Changes'}
+                              </button>
                             </div>
                           </form>
                         )}

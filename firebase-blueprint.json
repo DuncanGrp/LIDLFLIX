@@ -38,9 +38,12 @@
         "winterBlessed": {
           "type": "boolean"
         },
+        "lgbtqBlessed": {
+          "type": "boolean"
+        },
         "activeTheme": {
           "type": "string",
-          "enum": ["default", "day1", "winter"]
+          "enum": ["default", "day1", "winter", "lgbtq"]
         },
         "day1BlessingSeen": {
           "type": "boolean"

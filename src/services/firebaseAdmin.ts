@@ -27,6 +27,7 @@ import {
 } from 'firebase/firestore';
 import { ADMIN_BOOTSTRAP_EMAIL, auth, db, googleProvider } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
+import type { AccountThemeId } from '../types/account';
 import type {
   AccessKeyItem,
   AccessKeyStatus,
@@ -446,14 +447,27 @@ export async function fetchAdminUsersFromFirestore(): Promise<AdminUserSummary[]
   return snap.docs
     .map((d) => {
       const data = d.data() as Record<string, unknown>;
+      const day1Blessed = Boolean(data.day1Blessed);
+      const winterBlessed = Boolean(data.winterBlessed);
+      const lgbtqBlessed = Boolean(data.lgbtqBlessed);
+      const activeTheme: AccountThemeId =
+        lgbtqBlessed && data.activeTheme === 'lgbtq'
+          ? 'lgbtq'
+          : winterBlessed && data.activeTheme === 'winter'
+            ? 'winter'
+            : day1Blessed && data.activeTheme === 'day1'
+              ? 'day1'
+              : 'default';
       return {
         id: String(data.uid || d.id),
         username: clampStr(data.username, 24) || 'viewer',
         displayName: clampStr(data.displayName, 40) || 'Viewer',
         verified: Boolean(data.verified),
         suspended: Boolean(data.suspended),
-        day1Blessed: Boolean(data.day1Blessed),
-        winterBlessed: Boolean(data.winterBlessed),
+        day1Blessed,
+        winterBlessed,
+        lgbtqBlessed,
+        activeTheme,
         watchlistCount: clampInt(data.watchlistCount, 0, 5000, 0),
         historyCount: clampInt(data.historyCount, 0, 5000, 0),
         createdAtMs: toMillis(data.createdAt),
@@ -471,6 +485,8 @@ export async function updateAdminUserInFirestore(
     suspended?: boolean;
     day1Blessed?: boolean;
     winterBlessed?: boolean;
+    lgbtqBlessed?: boolean;
+    activeTheme?: AccountThemeId;
   }
 ): Promise<{
   id: string;
@@ -480,6 +496,8 @@ export async function updateAdminUserInFirestore(
   suspended: boolean;
   day1Blessed: boolean;
   winterBlessed: boolean;
+  lgbtqBlessed: boolean;
+  activeTheme: AccountThemeId;
 }> {
   const userRef = doc(db, 'users', uid);
   const publicRef = doc(db, 'publicProfiles', uid);
@@ -506,21 +524,33 @@ export async function updateAdminUserInFirestore(
     input.verified !== undefined ? Boolean(input.verified) : Boolean(currentData.verified);
   const nextSuspended =
     input.suspended !== undefined ? Boolean(input.suspended) : Boolean(currentData.suspended);
+  const prevDay1Blessed = Boolean(currentData.day1Blessed);
   const nextDay1Blessed =
-    input.day1Blessed !== undefined
-      ? Boolean(input.day1Blessed)
-      : Boolean(currentData.day1Blessed);
+    input.day1Blessed !== undefined ? Boolean(input.day1Blessed) : prevDay1Blessed;
   const prevWinterBlessed = Boolean(currentData.winterBlessed);
   const nextWinterBlessed =
     input.winterBlessed !== undefined ? Boolean(input.winterBlessed) : prevWinterBlessed;
-  const nextActiveTheme =
-    input.winterBlessed === true && !prevWinterBlessed
-      ? 'winter'
-      : nextWinterBlessed && currentData.activeTheme === 'winter'
-        ? 'winter'
-        : nextDay1Blessed && currentData.activeTheme === 'day1'
-          ? 'day1'
-          : 'default';
+  const prevLgbtqBlessed = Boolean(currentData.lgbtqBlessed);
+  const nextLgbtqBlessed =
+    input.lgbtqBlessed !== undefined ? Boolean(input.lgbtqBlessed) : prevLgbtqBlessed;
+
+  const resolveAllowedTheme = (candidate: unknown): AccountThemeId => {
+    if (candidate === 'lgbtq' && nextLgbtqBlessed) return 'lgbtq';
+    if (candidate === 'winter' && nextWinterBlessed) return 'winter';
+    if (candidate === 'day1' && nextDay1Blessed) return 'day1';
+    return 'default';
+  };
+
+  const nextActiveTheme: AccountThemeId =
+    input.activeTheme !== undefined
+      ? resolveAllowedTheme(input.activeTheme)
+      : input.lgbtqBlessed === true && !prevLgbtqBlessed
+        ? 'lgbtq'
+        : input.winterBlessed === true && !prevWinterBlessed
+          ? 'winter'
+          : input.day1Blessed === true && !prevDay1Blessed
+            ? 'day1'
+            : resolveAllowedTheme(currentData.activeTheme);
   const nextBlessingSeen = Boolean(currentData.day1BlessingSeen);
   const safePhotoUrl = sanitizeAvatarUrl(
     typeof currentData.photoUrl === 'string' ? currentData.photoUrl : ''
@@ -543,6 +573,7 @@ export async function updateAdminUserInFirestore(
     suspended: nextSuspended,
     day1Blessed: nextDay1Blessed,
     winterBlessed: nextWinterBlessed,
+    lgbtqBlessed: nextLgbtqBlessed,
     activeTheme: nextActiveTheme,
     day1BlessingSeen: nextBlessingSeen,
     watchlistCount: safeWatchlistCount,
@@ -574,6 +605,8 @@ export async function updateAdminUserInFirestore(
     suspended: nextSuspended,
     day1Blessed: nextDay1Blessed,
     winterBlessed: nextWinterBlessed,
+    lgbtqBlessed: nextLgbtqBlessed,
+    activeTheme: nextActiveTheme,
   };
 }
 

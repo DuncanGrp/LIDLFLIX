@@ -247,12 +247,15 @@ export async function ensureAccountUserProfiles(
     const suspended = Boolean(data.suspended);
     const day1Blessed = Boolean(data.day1Blessed);
     const winterBlessed = Boolean(data.winterBlessed);
+    const lgbtqBlessed = Boolean(data.lgbtqBlessed);
     const activeTheme: AccountThemeId =
-      winterBlessed && data.activeTheme === 'winter'
-        ? 'winter'
-        : day1Blessed && data.activeTheme === 'day1'
-          ? 'day1'
-          : 'default';
+      lgbtqBlessed && data.activeTheme === 'lgbtq'
+        ? 'lgbtq'
+        : winterBlessed && data.activeTheme === 'winter'
+          ? 'winter'
+          : day1Blessed && data.activeTheme === 'day1'
+            ? 'day1'
+            : 'default';
     const day1BlessingSeen = Boolean(data.day1BlessingSeen);
     const watchlistCount = clampInt(Number(data.watchlistCount), 0, 5000, 0);
     const historyCount = clampInt(Number(data.historyCount), 0, 5000, 0);
@@ -269,6 +272,7 @@ export async function ensureAccountUserProfiles(
       'suspended',
       'day1Blessed',
       'winterBlessed',
+      'lgbtqBlessed',
       'activeTheme',
       'day1BlessingSeen',
     ];
@@ -289,10 +293,12 @@ export async function ensureAccountUserProfiles(
       (!('suspended' in data) || typeof data.suspended === 'boolean') &&
       (!('day1Blessed' in data) || typeof data.day1Blessed === 'boolean') &&
       (!('winterBlessed' in data) || typeof data.winterBlessed === 'boolean') &&
+      (!('lgbtqBlessed' in data) || typeof data.lgbtqBlessed === 'boolean') &&
       (!('activeTheme' in data) ||
         data.activeTheme === 'default' ||
         data.activeTheme === 'day1' ||
-        data.activeTheme === 'winter') &&
+        data.activeTheme === 'winter' ||
+        data.activeTheme === 'lgbtq') &&
       (!('day1BlessingSeen' in data) || typeof data.day1BlessingSeen === 'boolean') &&
       typeof data.watchlistCount === 'number' &&
       Number.isInteger(data.watchlistCount) &&
@@ -311,6 +317,7 @@ export async function ensureAccountUserProfiles(
           suspended,
           day1Blessed,
           winterBlessed,
+          lgbtqBlessed,
           activeTheme,
           day1BlessingSeen,
           watchlistCount,
@@ -351,6 +358,7 @@ export async function ensureAccountUserProfiles(
       suspended,
       day1Blessed,
       winterBlessed,
+      lgbtqBlessed,
       activeTheme,
       day1BlessingSeen,
       emailVerified: true,
@@ -370,6 +378,7 @@ export async function ensureAccountUserProfiles(
     suspended: false,
     day1Blessed: false,
     winterBlessed: false,
+    lgbtqBlessed: false,
     activeTheme: 'default',
     day1BlessingSeen: false,
     watchlistCount: 0,
@@ -405,6 +414,7 @@ export async function ensureAccountUserProfiles(
     suspended: false,
     day1Blessed: false,
     winterBlessed: false,
+    lgbtqBlessed: false,
     activeTheme: 'default',
     day1BlessingSeen: false,
     emailVerified: true,
@@ -420,6 +430,7 @@ export async function fetchAccountProfileFromServer(uid: string): Promise<{
   suspended?: boolean;
   day1Blessed: boolean;
   winterBlessed: boolean;
+  lgbtqBlessed: boolean;
   activeTheme: AccountThemeId;
   day1BlessingSeen: boolean;
 } | null> {
@@ -439,12 +450,15 @@ export async function fetchAccountProfileFromServer(uid: string): Promise<{
   const data = snap.data() as Record<string, unknown>;
   const day1Blessed = Boolean(data.day1Blessed);
   const winterBlessed = Boolean(data.winterBlessed);
+  const lgbtqBlessed = Boolean(data.lgbtqBlessed);
   const activeTheme: AccountThemeId =
-    winterBlessed && data.activeTheme === 'winter'
-      ? 'winter'
-      : day1Blessed && data.activeTheme === 'day1'
-        ? 'day1'
-        : 'default';
+    lgbtqBlessed && data.activeTheme === 'lgbtq'
+      ? 'lgbtq'
+      : winterBlessed && data.activeTheme === 'winter'
+        ? 'winter'
+        : day1Blessed && data.activeTheme === 'day1'
+          ? 'day1'
+          : 'default';
 
   return {
     displayName:
@@ -459,6 +473,7 @@ export async function fetchAccountProfileFromServer(uid: string): Promise<{
     suspended: typeof data.suspended === 'boolean' ? data.suspended : undefined,
     day1Blessed,
     winterBlessed,
+    lgbtqBlessed,
     activeTheme,
     day1BlessingSeen: Boolean(data.day1BlessingSeen),
   };
@@ -620,7 +635,9 @@ export async function updateFirebaseThemePreference(
   }
 
   const nextTheme: AccountThemeId =
-    activeTheme === 'day1' || activeTheme === 'winter' ? activeTheme : 'default';
+    activeTheme === 'day1' || activeTheme === 'winter' || activeTheme === 'lgbtq'
+      ? activeTheme
+      : 'default';
   const payload: Record<string, unknown> = {
     activeTheme: nextTheme,
     updatedAt: serverTimestamp(),

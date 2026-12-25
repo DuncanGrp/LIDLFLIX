@@ -1015,3 +1015,338 @@ html.theme-winter .theater-dock-sheet.theater-dock-live {
     animation: none;
   }
 }
+
+/* ============================================================================
+   LGBTQ+ Pride Theme — Nocturne Prism & Luminous Spectrum
+   ============================================================================ */
+
+html.theme-lgbtq {
+  background-color: #090712;
+  color: #faf7ff;
+}
+
+html.theme-lgbtq ::selection {
+  background-color: #f472b6;
+  color: #160718;
+}
+
+html.theme-lgbtq button:focus-visible,
+html.theme-lgbtq a:focus-visible,
+html.theme-lgbtq input:focus-visible,
+html.theme-lgbtq select:focus-visible,
+html.theme-lgbtq textarea:focus-visible {
+  outline: 2px solid rgba(196, 181, 253, 0.94);
+  outline-offset: 2px;
+}
+
+@keyframes lgbtqAuroraDrift {
+  0%, 100% {
+    opacity: 0.78;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, 8px, 0) scale(1.035);
+  }
+}
+
+@keyframes lgbtqSpeckDrift {
+  0% {
+    transform: translateY(-8vh) translateX(0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.84;
+  }
+  50% {
+    transform: translateY(50vh) translateX(16px) rotate(110deg);
+  }
+  85% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translateY(108vh) translateX(-10px) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+.lgbtq-speck {
+  position: fixed;
+  top: -8vh;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(196, 181, 253, 0.38));
+  animation: lgbtqSpeckDrift linear infinite;
+}
+
+html.theme-lgbtq .apple-glass-backdrop {
+  background-color: #090712;
+  background-image:
+    radial-gradient(54% 44% at 10% 6%, rgba(251, 113, 133, 0.2) 0%, rgba(251, 146, 60, 0.08) 46%, transparent 74%),
+    radial-gradient(48% 42% at 50% 0%, rgba(250, 204, 21, 0.12) 0%, rgba(52, 211, 153, 0.08) 46%, transparent 74%),
+    radial-gradient(56% 46% at 90% 10%, rgba(56, 189, 248, 0.18) 0%, rgba(167, 139, 250, 0.1) 46%, transparent 74%),
+    radial-gradient(54% 44% at 24% 90%, rgba(52, 211, 153, 0.12) 0%, transparent 72%),
+    radial-gradient(54% 44% at 84% 88%, rgba(192, 132, 252, 0.18) 0%, transparent 72%);
+}
+
+html.theme-lgbtq .apple-glass-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: -8% 6% auto 6%;
+  height: 44vh;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(251, 113, 133, 0.1) 0%,
+    rgba(251, 191, 36, 0.08) 25%,
+    rgba(52, 211, 153, 0.08) 50%,
+    rgba(96, 165, 250, 0.1) 75%,
+    rgba(192, 132, 252, 0.11) 100%
+  );
+  filter: blur(52px);
+  animation: lgbtqAuroraDrift 11s ease-in-out infinite;
+}
+
+html.theme-lgbtq .glass-bar {
+  background: linear-gradient(180deg, rgba(22, 15, 36, 0.8) 0%, rgba(11, 8, 20, 0.9) 100%);
+  border-color: rgba(196, 181, 253, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 14px 36px -14px rgba(10, 5, 24, 0.78);
+}
+
+html.theme-lgbtq .glass-surface {
+  background: linear-gradient(
+    155deg,
+    rgba(196, 181, 253, 0.08) 0%,
+    rgba(22, 15, 36, 0.76) 48%,
+    rgba(10, 8, 20, 0.86) 100%
+  );
+  border: 1px solid rgba(196, 181, 253, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(110, 231, 183, 0.08),
+    0 18px 42px -18px rgba(8, 4, 18, 0.84);
+}
+
+html.theme-lgbtq .glass-surface-interactive {
+  background: linear-gradient(
+    155deg,
+    rgba(196, 181, 253, 0.08) 0%,
+    rgba(22, 15, 36, 0.76) 48%,
+    rgba(10, 8, 20, 0.86) 100%
+  );
+  border: 1px solid rgba(196, 181, 253, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(110, 231, 183, 0.08),
+    0 18px 42px -18px rgba(8, 4, 18, 0.84);
+}
+
+html.theme-lgbtq .glass-surface-interactive:hover {
+  border-color: rgba(244, 114, 182, 0.46);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(96, 165, 250, 0.14),
+    0 22px 48px -16px rgba(168, 85, 247, 0.28);
+}
+
+html.theme-lgbtq .glass-elevated {
+  background: linear-gradient(
+    160deg,
+    rgba(28, 19, 46, 0.9) 0%,
+    rgba(11, 8, 20, 0.95) 100%
+  );
+  border: 1px solid rgba(196, 181, 253, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 28px 64px -16px rgba(8, 4, 18, 0.88),
+    0 0 46px -18px rgba(192, 132, 252, 0.28);
+}
+
+html.theme-lgbtq .glass-control {
+  background: rgba(196, 181, 253, 0.08);
+  border: 1px solid rgba(196, 181, 253, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(96, 165, 250, 0.06);
+}
+
+html.theme-lgbtq .glass-control:hover {
+  background: rgba(244, 114, 182, 0.14);
+  border-color: rgba(244, 114, 182, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(110, 231, 183, 0.12);
+}
+
+html.theme-lgbtq .glass-cobalt {
+  background: linear-gradient(
+    135deg,
+    rgba(168, 85, 247, 0.72) 0%,
+    rgba(236, 72, 153, 0.68) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 10px 26px -10px rgba(192, 132, 252, 0.5);
+}
+
+html.theme-lgbtq .glass-gold {
+  background: linear-gradient(120deg, #fda4af 0%, #fde047 34%, #6ee7b7 68%, #93c5fd 100%);
+  color: #090712;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    0 12px 30px -10px rgba(196, 181, 253, 0.5);
+}
+
+html.theme-lgbtq .glass-gold:hover {
+  filter: brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 14px 34px -8px rgba(244, 114, 182, 0.58);
+}
+
+html.theme-lgbtq .glass-player-hud {
+  background: linear-gradient(
+    180deg,
+    rgba(26, 17, 42, 0.78) 0%,
+    rgba(11, 8, 20, 0.9) 100%
+  );
+  border: 1px solid rgba(196, 181, 253, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 20px 48px -12px rgba(8, 4, 18, 0.88);
+}
+
+html.theme-lgbtq ::-webkit-scrollbar-track {
+  background: #090712;
+}
+
+html.theme-lgbtq ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(244, 114, 182, 0.45), rgba(167, 139, 250, 0.45));
+}
+
+html.theme-lgbtq ::-webkit-scrollbar-thumb:hover {
+  background: rgba(196, 181, 253, 0.65);
+}
+
+html.theme-lgbtq select,
+html.theme-lgbtq select option,
+html.theme-lgbtq select optgroup {
+  background-color: #140e24;
+  color: #faf7ff;
+}
+
+.lgbtq-avatar-halo {
+  box-shadow:
+    0 0 0 1.5px rgba(244, 114, 182, 0.78),
+    0 0 16px -2px rgba(192, 132, 252, 0.48),
+    0 0 26px -8px rgba(110, 231, 183, 0.36);
+}
+
+html.theme-lgbtq .card-sheen::after {
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(253, 164, 175, 0.2) 38%,
+    rgba(253, 224, 71, 0.16) 48%,
+    rgba(110, 231, 183, 0.16) 58%,
+    rgba(147, 197, 253, 0.2) 68%,
+    transparent 80%
+  );
+}
+
+html.theme-lgbtq .theater-dock-surface {
+  background: linear-gradient(
+    155deg,
+    rgba(196, 181, 253, 0.1) 0%,
+    rgba(26, 17, 42, 0.78) 46%,
+    rgba(10, 8, 20, 0.9) 100%
+  );
+  border-color: rgba(196, 181, 253, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(110, 231, 183, 0.14),
+    0 24px 56px -18px rgba(8, 4, 18, 0.86),
+    0 0 46px -18px rgba(168, 85, 247, 0.36),
+    0 0 28px -20px rgba(244, 114, 182, 0.3);
+}
+
+html.theme-lgbtq .theater-dock-sheet {
+  background: linear-gradient(
+    165deg,
+    rgba(32, 20, 52, 0.9) 0%,
+    rgba(11, 8, 20, 0.97) 100%
+  );
+  border-top-color: rgba(244, 114, 182, 0.44);
+  border-left-color: rgba(196, 181, 253, 0.26);
+  border-right-color: rgba(196, 181, 253, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 18px 38px -22px rgba(192, 132, 252, 0.32),
+    0 -18px 54px -14px rgba(8, 4, 18, 0.92),
+    0 -6px 40px -18px rgba(244, 114, 182, 0.4);
+}
+
+html.theme-lgbtq .theater-dock-bar {
+  background: linear-gradient(
+    155deg,
+    rgba(28, 18, 46, 0.84) 0%,
+    rgba(11, 8, 20, 0.92) 100%
+  );
+  border-color: rgba(196, 181, 253, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 16px 36px -14px rgba(8, 4, 18, 0.86),
+    0 0 30px -16px rgba(192, 132, 252, 0.36);
+}
+
+html.theme-lgbtq .theater-dock-surface::before,
+html.theme-lgbtq .theater-dock-sheet::before,
+html.theme-lgbtq .theater-dock-bar::before {
+  background:
+    radial-gradient(75% 42% at 50% 0%, rgba(244, 114, 182, 0.2) 0%, transparent 72%),
+    radial-gradient(48% 34% at 86% 6%, rgba(110, 231, 183, 0.14) 0%, transparent 70%);
+}
+
+html.theme-lgbtq .theater-dock-surface.theater-dock-live,
+html.theme-lgbtq .theater-dock-sheet.theater-dock-live {
+  border-color: rgba(244, 114, 182, 0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(110, 231, 183, 0.2),
+    0 26px 60px -18px rgba(8, 4, 18, 0.9),
+    0 0 54px -16px rgba(192, 132, 252, 0.44),
+    0 0 30px -18px rgba(244, 114, 182, 0.36);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lgbtq-speck,
+  html.theme-lgbtq .apple-glass-backdrop::after {
+    animation: none;
+  }
+  .lgbtq-speck {
+    display: none;
+  }
+}
+
+.grant-brand-subtext {
+  display: none;
+}
+
+html.theme-lgbtq .grant-brand-subtext {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  white-space: nowrap;
+  background-image: linear-gradient(90deg, #fda4af 0%, #fde047 35%, #6ee7b7 68%, #c4b5fd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+

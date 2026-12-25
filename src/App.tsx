@@ -20,6 +20,7 @@ import { Day1BlessingModal } from './components/Day1BlessingModal';
 import { DonateModal } from './components/DonateModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { JoinPartyModal } from './components/JoinPartyModal';
+import { LgbtqThemeParticles } from './components/LgbtqThemeParticles';
 import { Navbar, NavTab } from './components/Navbar';
 import { WinterThemeSnow } from './components/WinterThemeSnow';
 import { AccountProvider, useAccount } from './context/AccountContext';
@@ -672,6 +673,13 @@ function LidlflixRouterShell() {
       user?.winterBlessed &&
       user?.activeTheme === 'winter'
   );
+  const isLgbtqThemeActive = Boolean(
+    !isDay1ThemeActive &&
+      !isWinterThemeActive &&
+      user?.emailVerified &&
+      user?.lgbtqBlessed &&
+      user?.activeTheme === 'lgbtq'
+  );
 
   useEffect(() => {
     const root = document.documentElement;
@@ -685,11 +693,17 @@ function LidlflixRouterShell() {
     } else {
       root.classList.remove('theme-winter');
     }
+    if (isLgbtqThemeActive) {
+      root.classList.add('theme-lgbtq');
+    } else {
+      root.classList.remove('theme-lgbtq');
+    }
     return () => {
       root.classList.remove('theme-day1');
       root.classList.remove('theme-winter');
+      root.classList.remove('theme-lgbtq');
     };
-  }, [isDay1ThemeActive, isWinterThemeActive]);
+  }, [isDay1ThemeActive, isWinterThemeActive, isLgbtqThemeActive]);
 
   const showDay1BlessingModal = Boolean(
     user?.emailVerified &&
@@ -1165,6 +1179,10 @@ function LidlflixRouterShell() {
         route.view !== 'watch' &&
         route.view !== 'watch-custom' &&
         route.view !== 'bodycams-watch' && <WinterThemeSnow />}
+      {isLgbtqThemeActive &&
+        route.view !== 'watch' &&
+        route.view !== 'watch-custom' &&
+        route.view !== 'bodycams-watch' && <LgbtqThemeParticles />}
       <Navbar
         activeTab={activeNavTab}
         onNavigateTab={handleNavigateTab}
