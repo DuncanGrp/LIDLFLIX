@@ -1,6 +1,7 @@
 export type AdvisoryRoute =
   | { page: 'home' }
   | { page: 'services'; focusSlug?: string }
+  | { page: 'tools'; activeTool?: 'freight' | 'warehouse' }
   | { page: 'case-studies' }
   | { page: 'case-study-detail'; slug: string }
   | { page: 'insights' }
@@ -870,6 +871,8 @@ export function getAdvisoryDocumentTitle(route: AdvisoryRoute): string {
       return 'Alder & Finch Advisory — Operations & Supply Chain Consulting';
     case 'services':
       return 'Services — Alder & Finch Advisory';
+    case 'tools':
+      return 'Freight & Warehouse ROI Calculators — Alder & Finch Advisory';
     case 'case-studies':
       return 'Case Studies — Alder & Finch Advisory';
     case 'case-study-detail': {
@@ -907,6 +910,8 @@ export function advisoryRouteToHash(route: AdvisoryRoute): string {
       return '#/';
     case 'services':
       return route.focusSlug ? `#/services?practice=${encodeURIComponent(route.focusSlug)}` : '#/services';
+    case 'tools':
+      return route.activeTool ? `#/tools?model=${encodeURIComponent(route.activeTool)}` : '#/tools';
     case 'case-studies':
       return '#/case-studies';
     case 'case-study-detail':
@@ -942,6 +947,11 @@ export function parsePathnameToAdvisoryRoute(
   if (normalized === '/services') {
     const focusSlug = params.get('practice')?.trim() || undefined;
     return { page: 'services', focusSlug };
+  }
+  if (normalized === '/tools') {
+    const rawModel = params.get('model')?.trim();
+    const activeTool = rawModel === 'warehouse' ? 'warehouse' : rawModel === 'freight' ? 'freight' : undefined;
+    return { page: 'tools', activeTool };
   }
   if (normalized === '/case-studies') {
     return { page: 'case-studies' };

@@ -739,7 +739,19 @@ function LidlflixRouterShell() {
     }
   }, [route.view]);
 
-  // Global discreet Shift + L toggle: unlock from Alder & Finch, or instantly lock back to the cover site
+  const lockToCover = useCallback(() => {
+    if (route.view !== 'landing') {
+      lastUnlockedRouteRef.current = route;
+    }
+    document.documentElement.classList.remove('player-pseudo-fullscreen');
+    if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+      void document.exitFullscreen().catch(() => {});
+    }
+    navigate({ view: 'landing', advisoryRoute: { page: 'home' } }, true);
+    window.scrollTo({ top: 0 });
+  }, [navigate, route]);
+
+  // Global shortcuts: Shift + L toggles cover site lock/unlock; '/' jumps to Search when inside LIDLFLIX
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.repeat) return;
@@ -750,14 +762,16 @@ function LidlflixRouterShell() {
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
           target.isContentEditable);
-      if (
-        isEditing ||
-        !e.shiftKey ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey ||
-        e.key.toLowerCase() !== 'l'
-      ) {
+      if (isEditing || e.metaKey || e.ctrlKey || e.altKey) return;
+
+      // Couch/keyboard search shortcut inside LIDLFLIX
+      if (!e.shiftKey && e.key === '/' && route.view !== 'landing' && route.view !== 'admin' && route.view !== 'keys') {
+        e.preventDefault();
+        navigate({ view: 'search' });
+        return;
+      }
+
+      if (!e.shiftKey || e.key.toLowerCase() !== 'l') {
         return;
       }
 
@@ -774,18 +788,12 @@ function LidlflixRouterShell() {
         return;
       }
 
-      lastUnlockedRouteRef.current = route;
-      document.documentElement.classList.remove('player-pseudo-fullscreen');
-      if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
-        void document.exitFullscreen().catch(() => {});
-      }
-      navigate({ view: 'landing', advisoryRoute: { page: 'home' } }, true);
-      window.scrollTo({ top: 0 });
+      lockToCover();
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isAccessKeyBlocked, navigate, route, user]);
+  }, [isAccessKeyBlocked, lockToCover, navigate, route.view, user]);
 
   const showDay1BlessingModal = Boolean(
     user?.emailVerified &&
@@ -1312,6 +1320,7 @@ function LidlflixRouterShell() {
         activeTab={activeNavTab}
         onNavigateTab={handleNavigateTab}
         onLogoClick={() => navigate({ view: 'browse' })}
+        onQuickLock={lockToCover}
         onOpenActiveParty={() => room && handleJoinedPartyRoom(room)}
         onOpenProfiles={() => navigate({ view: 'profiles' })}
         onOpenAdminDashboard={() => navigate({ view: 'admin' })}

@@ -22,6 +22,7 @@ import {
   AdvisoryLegalView,
   AdvisoryPortalView,
 } from '../components/advisory/AdvisoryFirmPages';
+import { AdvisoryToolsView } from '../components/advisory/AdvisoryToolsView';
 
 interface LandingPageProps {
   route: AdvisoryRoute;
@@ -75,6 +76,13 @@ export function LandingPage({ route, onNavigate, onEnterSite }: LandingPageProps
           <AdvisoryServicesView
             key={route.focusSlug || 'all'}
             focusSlug={route.focusSlug}
+            onNavigate={onNavigate}
+          />
+        )}
+        {route.page === 'tools' && (
+          <AdvisoryToolsView
+            key={route.activeTool || 'freight'}
+            initialTool={route.activeTool}
             onNavigate={onNavigate}
           />
         )}

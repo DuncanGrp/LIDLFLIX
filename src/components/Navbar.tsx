@@ -9,6 +9,7 @@ import {
   KeyRound,
   Layers,
   LayoutGrid,
+  Lock,
   LogIn,
   Search,
   ShieldAlert,
@@ -47,6 +48,7 @@ interface NavbarProps {
   activeTab: NavTab;
   onNavigateTab: (tab: NavTab) => void;
   onLogoClick?: () => void;
+  onQuickLock?: () => void;
   onOpenActiveParty?: () => void;
   onOpenProfiles?: () => void;
   onOpenAdminDashboard?: () => void;
@@ -57,6 +59,7 @@ export function Navbar({
   activeTab,
   onNavigateTab,
   onLogoClick,
+  onQuickLock,
   onOpenActiveParty,
   onOpenProfiles,
   onOpenAdminDashboard,
@@ -87,6 +90,42 @@ export function Navbar({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
+  const logoTapCountRef = useRef(0);
+  const logoTapResetRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (logoTapResetRef.current !== null) {
+        window.clearTimeout(logoTapResetRef.current);
+      }
+    };
+  }, []);
+
+  const handleBrandLogoTap = () => {
+    if (onQuickLock) {
+      logoTapCountRef.current += 1;
+      if (logoTapResetRef.current !== null) {
+        window.clearTimeout(logoTapResetRef.current);
+      }
+      if (logoTapCountRef.current >= 3) {
+        logoTapCountRef.current = 0;
+        logoTapResetRef.current = null;
+        setMoreSheetOpen(false);
+        setProfileMenuOpen(false);
+        onQuickLock();
+        return;
+      }
+      logoTapResetRef.current = window.setTimeout(() => {
+        logoTapCountRef.current = 0;
+        logoTapResetRef.current = null;
+      }, 1100);
+    }
+    if (onLogoClick) {
+      onLogoClick();
+    } else {
+      onNavigateTab('home');
+    }
+  };
 
   useEffect(() => {
     setMoreSheetOpen(false);
@@ -147,10 +186,10 @@ export function Navbar({
     <>
     <header className="sticky top-0 z-40 glass-bar border-b border-white/[0.07]">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-[60px] lg:h-[64px] flex items-center justify-between gap-3 sm:gap-6">
-        {/* Modern LIDLFLIX Emblem & Wordmark */}
+        {/* Modern LIDLFLIX Emblem & Wordmark (Triple-tap to lock back to cover) */}
         <button
           type="button"
-          onClick={() => (onLogoClick ? onLogoClick() : onNavigateTab('home'))}
+          onClick={handleBrandLogoTap}
           className="relative whitespace-nowrap shrink-0 flex items-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFD100] rounded-lg py-1"
           aria-label="LIDLFLIX Home"
         >
@@ -576,6 +615,32 @@ export function Navbar({
                     </div>
                   </button>
                 </>
+              )}
+
+              {onQuickLock && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreSheetOpen(false);
+                    onQuickLock();
+                  }}
+                  className="col-span-2 p-3 rounded-2xl text-left flex items-center justify-between gap-3 transition-all active:scale-[0.98] cursor-pointer glass-control text-white"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-white/[0.06] text-[#94A3B8] flex items-center justify-center shrink-0">
+                      <Lock className="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-semibold text-white truncate">
+                        Lock Screen
+                      </p>
+                      <p className="text-[11px] text-[#94A3B8] truncate">
+                        Return to cover site · or triple-tap logo
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-mono text-[#94A3B8] shrink-0">Shift+L</span>
+                </button>
               )}
             </div>
           </motion.div>

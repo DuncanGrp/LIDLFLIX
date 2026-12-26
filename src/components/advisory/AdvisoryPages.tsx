@@ -132,14 +132,23 @@ export function AdvisoryHomeView({
                 <p className="text-xs text-slate-500 pt-1">
                   Pick-path compression &middot; Receiving cadence &middot; Pack-station layout
                 </p>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'services', focusSlug: 'warehouse-workflow' })}
-                  className="pt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F] hover:underline cursor-pointer"
-                >
-                  <span>View practice details</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
+                <div className="pt-2 flex flex-wrap items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate({ page: 'services', focusSlug: 'warehouse-workflow' })}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F] hover:underline cursor-pointer"
+                  >
+                    <span>View practice details</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate({ page: 'tools', activeTool: 'warehouse' })}
+                    className="text-xs font-semibold text-slate-600 hover:text-[#1E3A5F] hover:underline cursor-pointer"
+                  >
+                    Estimate ROI &rarr;
+                  </button>
+                </div>
               </div>
               <div className="sm:col-span-6">
                 <ResilientPhoto
@@ -164,9 +173,13 @@ export function AdvisoryHomeView({
                 </p>
               </div>
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
-                <p className="text-xs text-slate-500">
-                  Accessorial recovery &middot; Lane consolidation
-                </p>
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ page: 'tools', activeTool: 'freight' })}
+                  className="text-xs font-semibold text-slate-600 hover:text-[#1E3A5F] hover:underline whitespace-nowrap cursor-pointer"
+                >
+                  Freight ROI Calculator &rarr;
+                </button>
                 <button
                   type="button"
                   onClick={() => onNavigate({ page: 'services', focusSlug: 'freight-benchmarking' })}

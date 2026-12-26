@@ -330,8 +330,8 @@ export function WatchTogetherPanel({
 
   const isLiveConnected = Boolean(room && connectionStatus === 'connected');
   const containerClasses = isMobileSheet
-    ? `theater-dock-sheet ${isLiveConnected ? 'theater-dock-live ' : ''}rounded-t-3xl p-5 flex flex-col gap-4 max-h-[85vh] h-[600px]`
-    : `theater-dock-surface ${isLiveConnected ? 'theater-dock-live ' : ''}rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 h-[560px] lg:h-[620px]`;
+    ? `theater-dock-sheet ${isLiveConnected ? 'theater-dock-live ' : ''}rounded-t-3xl p-4 flex flex-col gap-3 max-h-[86vh] h-[620px]`
+    : `theater-dock-surface ${isLiveConnected ? 'theater-dock-live ' : ''}rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5 h-[580px] lg:h-[640px]`;
 
   // Room Setup View when no Watch Together room is active
   if (!room) {
@@ -587,68 +587,86 @@ export function WatchTogetherPanel({
         <div className="w-12 h-1 bg-white/30 rounded-full mx-auto -mt-1 mb-1 shrink-0" />
       )}
 
-      {/* Room Header & Shareable Code */}
-      <div className="space-y-2.5 border-b border-white/10 pb-3 shrink-0">
+      {/* Compact Room Header & Shareable Code */}
+      <div className="space-y-2 border-b border-white/10 pb-2.5 shrink-0">
         <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider">
-              <span
-                className={`inline-flex items-center gap-1.5 ${
-                  connectionStatus === 'connected' ? 'text-[#FFD100]' : 'text-[#FCA5A5]'
-                }`}
-              >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    connectionStatus === 'connected'
-                      ? 'bg-[#FFD100] animate-pulse'
-                      : 'bg-[#FCA5A5]'
-                  }`}
-                />
-                {connectionStatus === 'connected'
-                  ? 'Live Sync'
-                  : connectionStatus === 'reconnecting'
-                    ? 'Reconnecting'
-                    : 'Connecting'}
-              </span>
-              <span aria-hidden="true" className="text-[#64748B]">
-                ·
-              </span>
-              <span className="text-[#94A3B8]">{isHost ? 'Host' : 'Guest'}</span>
-            </div>
-            <p className="font-mono text-xl font-bold tracking-[0.18em] text-white tabular-nums mt-0.5">
+          <div className="min-w-0 flex items-baseline gap-2.5">
+            <p className="font-mono text-lg font-bold tracking-[0.16em] text-white tabular-nums">
               {room.code}
             </p>
+            <span
+              className={`text-[11px] font-mono uppercase tracking-wider truncate ${
+                connectionStatus === 'connected' ? 'text-[#FFD100]' : 'text-[#FCA5A5]'
+              }`}
+            >
+              {connectionStatus === 'connected'
+                ? 'Live'
+                : connectionStatus === 'reconnecting'
+                  ? 'Reconnecting'
+                  : 'Connecting'}{' '}
+              · {isHost ? 'Host' : 'Guest'}
+            </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleCopyCode()}
+              title="Copy Room Code"
+              className="min-h-[36px] px-2.5 py-1.5 rounded-xl glass-control hover:!border-[#FFD100]/80 text-[11px] font-semibold text-white inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+            >
+              {copiedType === 'code' ? (
+                <Check className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">{copiedType === 'code' ? 'Copied' : 'Code'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleCopyInviteLink()}
+              title="Copy Invite Link"
+              className="min-h-[36px] px-2.5 py-1.5 rounded-xl glass-cobalt text-[11px] font-semibold text-white inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-transform active:scale-95"
+            >
+              {copiedType === 'link' ? (
+                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+              <span>{copiedType === 'link' ? 'Copied' : 'Invite'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={leaveRoom}
+              title="Leave Watch Party"
+              aria-label="Leave Watch Party"
+              className="min-h-[36px] px-2.5 py-1.5 rounded-xl glass-control hover:!border-[#E61E2A] text-[11px] font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Leave</span>
+            </button>
+
             {isMobileSheet && onCloseMobileSheet && (
               <button
                 type="button"
                 onClick={onCloseMobileSheet}
-                className="w-8 h-8 rounded-xl glass-control text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-xl glass-control text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer"
                 aria-label="Minimize sheet"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={leaveRoom}
-              className="px-3 py-1.5 rounded-xl glass-control hover:!border-[#E61E2A] text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-            >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Leave</span>
-            </button>
           </div>
         </div>
 
         {/* Now Watching Mini Strip + Host Title Switcher Trigger */}
-        <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border border-white/10 bg-white/[0.03]">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-white/10 bg-white/[0.03]">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <div
               className={`${
-                room.mediaType === 'bodycam' ? 'w-12 h-8' : 'w-7 h-10'
+                room.mediaType === 'bodycam' ? 'w-11 h-7' : 'w-6 h-9'
               } rounded-md overflow-hidden bg-white/5 border border-white/10 shrink-0 flex items-center justify-center`}
             >
               {activePosterUrl ? (
@@ -678,7 +696,7 @@ export function WatchTogetherPanel({
             </div>
           </div>
 
-          {isHost && (
+          {isHost ? (
             <div className="flex items-center gap-1.5 shrink-0">
               {queueItems.length > 0 && (
                 <button
@@ -706,45 +724,17 @@ export function WatchTogetherPanel({
                 </button>
               )}
             </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onResyncGuest}
+              className="px-2.5 py-1.5 rounded-lg glass-gold text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-transform active:scale-95"
+              title="Resync playback to host"
+            >
+              <RefreshCw className="w-3 h-3" aria-hidden="true" />
+              <span>Resync</span>
+            </button>
           )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void handleCopyCode()}
-            className="flex-1 px-3 py-1.5 rounded-xl glass-control hover:!border-[#FFD100]/80 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-          >
-            {copiedType === 'code' ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
-                <span>Code Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
-                <span>Copy Code</span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleCopyInviteLink()}
-            className="flex-1 px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-transform active:scale-95"
-          >
-            {copiedType === 'link' ? (
-              <>
-                <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Link Copied</span>
-              </>
-            ) : (
-              <>
-                <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Invite Link</span>
-              </>
-            )}
-          </button>
         </div>
 
         {showManualInviteLink && inviteUrl && (
@@ -772,22 +762,6 @@ export function WatchTogetherPanel({
               aria-label="Watch Together invite link"
               className="w-full px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/15 text-[11px] font-mono text-white focus:outline-none focus:border-[#FFD100]"
             />
-          </div>
-        )}
-
-        {!isHost && (
-          <div className="flex items-center justify-between gap-2 glass-control rounded-xl px-3 py-2">
-            <span className="text-[11px] text-[#94A3B8]">
-              Host controls stream &amp; title
-            </span>
-            <button
-              type="button"
-              onClick={onResyncGuest}
-              className="px-2.5 py-1 rounded-lg glass-gold text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-transform active:scale-95"
-            >
-              <RefreshCw className="w-3 h-3" aria-hidden="true" />
-              <span>Resync</span>
-            </button>
           </div>
         )}
       </div>
@@ -840,7 +814,7 @@ export function WatchTogetherPanel({
             <button
               type="button"
               onClick={() => setActiveTab('chat')}
-              className={`py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+              className={`min-h-[38px] sm:min-h-0 py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                 activeTab === 'chat' ? 'glass-cobalt text-white' : 'text-[#94A3B8] hover:text-white'
               }`}
             >
@@ -851,7 +825,7 @@ export function WatchTogetherPanel({
             <button
               type="button"
               onClick={() => setActiveTab('queue')}
-              className={`py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+              className={`min-h-[38px] sm:min-h-0 py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                 activeTab === 'queue' ? 'glass-cobalt text-white' : 'text-[#94A3B8] hover:text-white'
               }`}
             >
@@ -862,7 +836,7 @@ export function WatchTogetherPanel({
             <button
               type="button"
               onClick={() => setActiveTab('viewers')}
-              className={`py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+              className={`min-h-[38px] sm:min-h-0 py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                 activeTab === 'viewers' ? 'glass-cobalt text-white' : 'text-[#94A3B8] hover:text-white'
               }`}
             >
@@ -974,13 +948,13 @@ export function WatchTogetherPanel({
 
               {/* Quick Emoji Reaction Strip & Chat Composer */}
               <div className="space-y-2 shrink-0 pt-1">
-                <div className="flex items-center justify-between gap-1 overflow-x-auto pb-0.5">
+                <div className="flex items-center justify-between gap-1.5 overflow-x-auto pb-0.5">
                   {QUICK_EMOJIS.map((emoji) => (
                     <button
                       key={emoji}
                       type="button"
                       onClick={() => sendReaction(emoji)}
-                      className="flex-1 min-w-[36px] py-1 rounded-lg glass-control hover:!border-[#FFD100]/80 flex items-center justify-center text-sm cursor-pointer transition-transform active:scale-95"
+                      className="flex-1 min-w-[40px] min-h-[40px] sm:min-h-[34px] py-1 rounded-xl glass-control hover:!border-[#FFD100]/80 flex items-center justify-center text-base sm:text-sm cursor-pointer transition-transform active:scale-95"
                       aria-label={`React ${emoji}`}
                     >
                       {emoji}
@@ -996,13 +970,13 @@ export function WatchTogetherPanel({
                     onChange={(e) => handleDraftChange(e.target.value)}
                     placeholder="Message room..."
                     aria-label="Send chat message"
-                    className="flex-1 min-w-0 px-3 py-2 rounded-xl glass-control focus:!border-[#2563EB] focus:outline-none text-xs text-white placeholder:text-[#64748B]"
+                    className="min-h-[42px] sm:min-h-0 flex-1 min-w-0 px-3.5 py-2 rounded-xl glass-control focus:!border-[#2563EB] focus:outline-none text-xs text-white placeholder:text-[#64748B]"
                   />
                   <button
                     type="submit"
                     disabled={!chatDraft.trim()}
                     aria-label="Send message"
-                    className="w-9 h-9 rounded-xl glass-gold flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40 transition-transform active:scale-95"
+                    className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl glass-gold flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40 transition-transform active:scale-95"
                   >
                     <Send className="w-4 h-4" />
                   </button>

@@ -60,6 +60,7 @@ const PRIMARY_NAV_ITEMS: Array<{
   matchPages: AdvisoryRoute['page'][];
 }> = [
   { label: 'Services', route: { page: 'services' }, matchPages: ['services'] },
+  { label: 'Tools', route: { page: 'tools' }, matchPages: ['tools'] },
   {
     label: 'Case Studies',
     route: { page: 'case-studies' },
@@ -71,7 +72,6 @@ const PRIMARY_NAV_ITEMS: Array<{
     matchPages: ['insights', 'insight-detail'],
   },
   { label: 'About', route: { page: 'about' }, matchPages: ['about', 'careers'] },
-  { label: 'Contact', route: { page: 'contact' }, matchPages: ['contact'] },
 ];
 
 export function AdvisoryHeader({
@@ -322,6 +322,15 @@ export function AdvisoryFooter({
           <div className="md:col-span-3 space-y-3">
             <p className="text-xs font-semibold text-slate-900">Client Resources</p>
             <ul className="space-y-2 text-sm text-slate-600">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ page: 'tools' })}
+                  className="hover:text-slate-900 transition-colors cursor-pointer text-left"
+                >
+                  Freight &amp; Warehouse ROI Calculators
+                </button>
+              </li>
               <li>
                 <button
                   type="button"

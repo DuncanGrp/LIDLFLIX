@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Play, Search, X } from 'lucide-react';
+import { ChevronRight, Play, Search, SlidersHorizontal, X } from 'lucide-react';
 import { PERSONALIZATION_GENRES } from '../components/AccountModal';
 import { BodyCamCarousel } from '../components/BodyCamCarousel';
 import { FeaturedHero } from '../components/FeaturedHero';
@@ -95,6 +95,7 @@ export function HomePage({
   const [errorMsg, setErrorMsg] = useState('');
   const [quickQuery, setQuickQuery] = useState('');
   const [feedLens, setFeedLens] = useState<FeedLens>('all');
+  const [showGenres, setShowGenres] = useState(false);
   const [topRatedTab, setTopRatedTab] = useState<'all' | 'movie' | 'tv'>('all');
   const [personalizedRecs, setPersonalizedRecs] = useState<TmdbMediaSummary[]>([]);
   const [recSubtitle, setRecSubtitle] = useState<string>('');
@@ -143,20 +144,23 @@ export function HomePage({
   useEffect(() => {
     if (!bundle) return;
     let cancelled = false;
+    let timerId: number | null = null;
 
-    const genreIds = favoriteGenresKey
-      ? favoriteGenresKey.split(',').map(Number).filter((n) => Number.isFinite(n) && n > 0)
-      : [];
+    const runFetch = () => {
+      if (cancelled) return;
+      const genreIds = favoriteGenresKey
+        ? favoriteGenresKey.split(',').map(Number).filter((n) => Number.isFinite(n) && n > 0)
+        : [];
 
-    if (genreIds.length > 0) {
-      const topGenres = genreIds.slice(0, 3);
-      const genreNames = topGenres
-        .map((id) => PERSONALIZATION_GENRES.find((g) => g.id === id)?.name)
-        .filter((n): n is string => Boolean(n));
+      if (genreIds.length > 0) {
+        const topGenres = genreIds.slice(0, 3);
+        const genreNames = topGenres
+          .map((id) => PERSONALIZATION_GENRES.find((g) => g.id === id)?.name)
+          .filter((n): n is string => Boolean(n));
 
-      (async () => {
-        try {
-          const requests = topGenres.flatMap((gid) => {
+        void (async () => {
+          try {
+            const requests = topGenres.flatMap((gid) => {
             const tvGid = MOVIE_TO_TV_GENRE_MAP[gid] ?? gid;
             return [
               discoverCatalog('movie', { genreIds: [gid], sortBy: 'popularity.desc', page: 1 })
@@ -189,63 +193,66 @@ export function HomePage({
             if (merged.length >= 24) break;
           }
 
-          if (merged.length > 0) {
-            setPersonalizedRecs(merged);
-            setRecSubtitle(genreNames.length > 0 ? genreNames.join(' · ') : '');
-            return;
+            if (merged.length > 0) {
+              setPersonalizedRecs(merged);
+              setRecSubtitle(genreNames.length > 0 ? genreNames.join(' · ') : '');
+              return;
+            }
+          } catch {
+            // Fall through to history/watchlist seed below
+          }
+        })();
+
+        return;
+      }
+
+      const seed = history[0]
+        ? { id: history[0].tmdbId, type: history[0].mediaType, title: history[0].title }
+        : watchlist[0]
+          ? { id: watchlist[0].tmdbId, type: watchlist[0].mediaType, title: watchlist[0].title }
+          : bundle.trendingMovies?.results?.[0]
+            ? {
+                id: bundle.trendingMovies.results[0].id,
+                type: 'movie' as MediaKind,
+                title: bundle.trendingMovies.results[0].title || 'Trending',
+              }
+            : null;
+
+      if (!seed) return;
+
+      void (async () => {
+        try {
+          if (seed.type === 'movie') {
+            const details = await getMovieDetails(seed.id);
+            if (!cancelled) {
+              const recs = details.recommendations?.results?.length
+                ? details.recommendations.results
+                : details.similar?.results || [];
+              setPersonalizedRecs(recs.map((r) => ({ ...r, media_type: 'movie' })));
+              setRecSubtitle(history[0] || watchlist[0] ? `Because you watched ${seed.title}` : '');
+            }
+          } else {
+            const details = await getTvDetails(seed.id);
+            if (!cancelled) {
+              const recs = details.recommendations?.results?.length
+                ? details.recommendations.results
+                : details.similar?.results || [];
+              setPersonalizedRecs(recs.map((r) => ({ ...r, media_type: 'tv' })));
+              setRecSubtitle(history[0] || watchlist[0] ? `Because you watched ${seed.title}` : '');
+            }
           }
         } catch {
-          // Fall through to history/watchlist seed below
+          // Silently fall back to trending movies
         }
       })();
+    };
 
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    const seed = history[0]
-      ? { id: history[0].tmdbId, type: history[0].mediaType, title: history[0].title }
-      : watchlist[0]
-        ? { id: watchlist[0].tmdbId, type: watchlist[0].mediaType, title: watchlist[0].title }
-        : bundle.trendingMovies?.results?.[0]
-          ? {
-              id: bundle.trendingMovies.results[0].id,
-              type: 'movie' as MediaKind,
-              title: bundle.trendingMovies.results[0].title || 'Trending',
-            }
-          : null;
-
-    if (!seed) return;
-
-    (async () => {
-      try {
-        if (seed.type === 'movie') {
-          const details = await getMovieDetails(seed.id);
-          if (!cancelled) {
-            const recs = details.recommendations?.results?.length
-              ? details.recommendations.results
-              : details.similar?.results || [];
-            setPersonalizedRecs(recs.map((r) => ({ ...r, media_type: 'movie' })));
-            setRecSubtitle(history[0] || watchlist[0] ? `Because you watched ${seed.title}` : '');
-          }
-        } else {
-          const details = await getTvDetails(seed.id);
-          if (!cancelled) {
-            const recs = details.recommendations?.results?.length
-              ? details.recommendations.results
-              : details.similar?.results || [];
-            setPersonalizedRecs(recs.map((r) => ({ ...r, media_type: 'tv' })));
-            setRecSubtitle(history[0] || watchlist[0] ? `Because you watched ${seed.title}` : '');
-          }
-        }
-      } catch {
-        // Silently fall back to trending movies
-      }
-    })();
+    // Defer non-critical personalization fetch slightly so Hero & Continue Watching paint immediately
+    timerId = window.setTimeout(runFetch, 350);
 
     return () => {
       cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
     };
   }, [bundle, favoriteGenresKey, history, watchlist]);
 
@@ -440,34 +447,51 @@ export function HomePage({
         onOpenSurprise={onOpenSurprise}
       />
 
-      <div className="relative z-20 -mt-5 sm:-mt-7 max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 space-y-11">
-        {/* 2. Clean Quick-Filter & Inline Search Bar */}
-        <div className="space-y-3">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <FlickRail
-              variant="strip"
-              ariaLabel="Feed filter"
-              className="min-w-0 flex-1"
-              trackClassName="gap-1.5 py-0.5"
-            >
-              {FEED_LENS_OPTIONS.map((opt) => {
-                const isActive = feedLens === opt.id;
-                return (
+      <div className="relative z-20 -mt-5 sm:-mt-7 max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 space-y-9">
+        {/* 2. Clean Quick-Filter, Collapsible Genres & Inline Search Bar */}
+        <div className="space-y-2.5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <FlickRail
+                variant="strip"
+                ariaLabel="Feed filter"
+                className="min-w-0 flex-1"
+                trackClassName="gap-1.5 py-0.5"
+              >
+                {FEED_LENS_OPTIONS.map((opt) => {
+                  const isActive = feedLens === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setFeedLens(opt.id)}
+                      className={`min-h-[40px] sm:min-h-0 px-4 py-2 rounded-full text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                        isActive
+                          ? 'glass-gold font-bold'
+                          : 'bg-[#11141C]/90 border border-white/[0.08] text-[#9CA3AF] hover:text-[#F8FAFC] hover:border-white/[0.2]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+                {(showAll || feedLens === 'movie' || feedLens === 'tv') && movieGenres.length > 0 && (
                   <button
-                    key={opt.id}
                     type="button"
-                    onClick={() => setFeedLens(opt.id)}
-                    className={`px-4 py-2 rounded-full text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
-                      isActive
-                        ? 'glass-gold font-bold'
+                    onClick={() => setShowGenres((prev) => !prev)}
+                    aria-expanded={showGenres}
+                    className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                      showGenres
+                        ? 'glass-cobalt !border-[#FFD100]/75 text-white'
                         : 'bg-[#11141C]/90 border border-white/[0.08] text-[#9CA3AF] hover:text-[#F8FAFC] hover:border-white/[0.2]'
                     }`}
                   >
-                    {opt.label}
+                    <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Genres</span>
                   </button>
-                );
-              })}
-            </FlickRail>
+                )}
+              </FlickRail>
+            </div>
 
             <form
               onSubmit={handleQuickSearchSubmit}
@@ -481,20 +505,16 @@ export function HomePage({
                 type="search"
                 value={quickQuery}
                 onChange={(e) => setQuickQuery(e.target.value)}
-                placeholder="Quick search..."
+                placeholder="Quick search... (press /)"
                 aria-label="Search movies, TV shows, or actors"
-                className="w-full pl-9 pr-4 py-2 rounded-full bg-[#11141C]/90 border border-white/[0.1] focus:border-[#FFD100]/70 focus:outline-none text-xs sm:text-sm text-[#F8FAFC] placeholder:text-[#6B7280] transition-colors"
+                className="min-h-[40px] sm:min-h-0 w-full pl-9 pr-4 py-2 rounded-full bg-[#11141C]/90 border border-white/[0.1] focus:border-[#FFD100]/70 focus:outline-none text-xs sm:text-sm text-[#F8FAFC] placeholder:text-[#6B7280] transition-colors"
               />
             </form>
           </div>
 
-          {/* Lightweight Flickable Genre Strip */}
-          {(showAll || feedLens === 'movie' || feedLens === 'tv') && movieGenres.length > 0 && (
-            <FlickRail
-              variant="strip"
-              ariaLabel="Genres"
-              trackClassName="gap-2 py-0.5"
-            >
+          {/* Expandable Genre Drawer (keeps Hero → Continue Watching clean above the fold) */}
+          {showGenres && (showAll || feedLens === 'movie' || feedLens === 'tv') && movieGenres.length > 0 && (
+            <div className="rounded-2xl bg-[#11141C]/85 border border-white/[0.08] p-3 flex flex-wrap gap-1.5">
               {movieGenres.slice(0, 14).map((genre) => (
                 <button
                   key={genre.id}
@@ -505,12 +525,12 @@ export function HomePage({
                       genre.id
                     )
                   }
-                  className="px-3.5 py-1.5 rounded-full bg-[#11141C]/70 border border-white/[0.07] hover:border-[#FFD100]/55 text-xs font-medium text-[#9CA3AF] hover:text-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:border-[#FFD100]/65 text-xs font-medium text-[#CBD5E1] hover:text-[#F8FAFC] whitespace-nowrap cursor-pointer transition-colors"
                 >
                   {genre.name}
                 </button>
               ))}
-            </FlickRail>
+            </div>
           )}
         </div>
 
@@ -577,14 +597,14 @@ export function HomePage({
                         />
                       </button>
 
-                      <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
+                      <div className="absolute top-2 right-2 z-10 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             void removeFromHistory(entry.mediaId);
                           }}
-                          className="w-8 h-8 rounded-full bg-[#090B10]/85 border border-white/20 text-[#CBD5E1] hover:text-white hover:border-[#E61E2A] flex items-center justify-center cursor-pointer"
+                          className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-[#090B10]/85 border border-white/20 text-[#CBD5E1] hover:text-white hover:border-[#E61E2A] flex items-center justify-center cursor-pointer"
                           title="Remove from Continue Watching"
                           aria-label={`Remove ${entry.title} from Continue Watching`}
                         >
@@ -602,7 +622,7 @@ export function HomePage({
                             entry.episodeNumber || undefined
                           )
                         }
-                        className="absolute bottom-3 right-2.5 z-10 w-9 h-9 rounded-full glass-gold flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity duration-150 active:scale-95 cursor-pointer"
+                        className="absolute bottom-3 right-2.5 z-10 w-10 h-10 sm:w-9 sm:h-9 rounded-full glass-gold flex items-center justify-center opacity-95 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity duration-150 active:scale-95 cursor-pointer"
                         title={`Resume ${entry.title}`}
                         aria-label={`Resume ${entry.title}`}
                       >

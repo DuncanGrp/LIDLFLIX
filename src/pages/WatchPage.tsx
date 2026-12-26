@@ -9,6 +9,8 @@ import {
   Minimize,
   Play,
   RotateCw,
+  Search,
+  SkipForward,
   Users,
   X,
 } from 'lucide-react';
@@ -69,6 +71,7 @@ import {
   getCineSrcServerById,
   getNextCineSrcServerId,
   readPreferredCineSrcServer,
+  type ServerHealthStatus,
   writePreferredCineSrcServer,
 } from '../utils/streamingServers';
 import { sanitizeIntroVideoUrlOrEmpty } from '../utils/introVideo';
@@ -323,6 +326,17 @@ export function WatchPage({
     exitFullscreen,
   } = usePlayerFullscreen(playerContainerRef);
   const [playerError, setPlayerError] = useState<string | null>(null);
+  const [serverHealth, setServerHealth] = useState<Record<string, ServerHealthStatus>>({});
+  const serverHealthRef = useRef(serverHealth);
+  serverHealthRef.current = serverHealth;
+  const [streamStalled, setStreamStalled] = useState(false);
+  const [stallBannerDismissed, setStallBannerDismissed] = useState(false);
+  const [menuToggleRequest, setMenuToggleRequest] = useState<{
+    menu: 'subtitles' | 'audio' | 'episodes';
+    nonce: number;
+  } | null>(null);
+  const [episodeSearchQuery, setEpisodeSearchQuery] = useState('');
+  const [lastSeenMobileChatCount, setLastSeenMobileChatCount] = useState(0);
 
   const historyEntry = getHistoryEntry(mediaType, tmdbId);
   const historyEntryRef = useRef(historyEntry);
@@ -1286,12 +1300,21 @@ export function WatchPage({
         case 'cinesrc:play': {
           cineSrcReadyRef.current = true;
           setPlayerReady(true);
+          setStreamStalled(false);
           if (holdingBehindPreRoll) {
             // Server resolved & stream warmed silently behind the pre-intro MP4: park until intro completes
             preRollWarmedRef.current = true;
             sendCineSrcCommand(iframeRef.current, 'setVolume', [0]);
             sendCineSrcCommand(iframeRef.current, 'pause');
             break;
+          }
+          const healthySrv =
+            activeCineSrcSourceIdRef.current ||
+            (selectedCineSrcServerRef.current !== 'auto' ? selectedCineSrcServerRef.current : null);
+          if (healthySrv) {
+            setServerHealth((prev) =>
+              prev[healthySrv] === 'ok' ? prev : { ...prev, [healthySrv]: 'ok' }
+            );
           }
           if (
             Date.now() < ignoreVolumeEventsUntilRef.current &&
@@ -1359,6 +1382,9 @@ export function WatchPage({
           if (parsed.currentTime !== undefined) {
             currentTimeRef.current = parsed.currentTime;
             setCurrentTime(parsed.currentTime);
+          }
+          if (nextTime > 0) {
+            setStreamStalled(false);
           }
           const finished = nextDur > 60 && nextTime / nextDur >= 0.94;
           persistProgressRef.current(nextTime, nextDur, finished, false);
@@ -1499,36 +1525,39 @@ export function WatchPage({
             nextTarget &&
             (!roomRef.current || isHostRef.current)
           ) {
-            if (roomRef.current && isHostRef.current) {
-              emitHostSyncRef.current({
-                action: 'change-media',
-                mediaType: 'tv',
-                tmdbId,
-                season: nextTarget.season,
-                episode: nextTarget.episode,
-                title: activeTitleRef.current,
-                playbackSeconds: 0,
-                isPlaying: true,
-              });
-            }
-            onChangeWatchTarget('tv', tmdbId, nextTarget.season, nextTarget.episode);
+            // Show the interactive Up Next countdown overlay with instant Play Now / Cancel
+            setUpNextEndedKey(currentEpisodeKeyRef.current);
           }
           break;
         }
         case 'cinesrc:error': {
+          const failedSrv =
+            activeCineSrcSourceIdRef.current ||
+            (selectedCineSrcServerRef.current !== 'auto' ? selectedCineSrcServerRef.current : null);
+          if (failedSrv) {
+            setServerHealth((prev) => ({ ...prev, [failedSrv]: 'failed' }));
+          }
           if (holdingBehindPreRoll && preRollAutoRetryCountRef.current < 2) {
-            // Silently switch to the next CineSRC server while the pre-intro MP4 is still playing
+            // Silently switch to the next healthy CineSRC server while the pre-intro MP4 is still playing
             preRollAutoRetryCountRef.current += 1;
             const currentSrv =
               selectedCineSrcServerRef.current === 'auto' && activeCineSrcSourceIdRef.current
                 ? activeCineSrcSourceIdRef.current
                 : selectedCineSrcServerRef.current;
-            const nextSrv = getNextCineSrcServerId(currentSrv, cineSrcServersRef.current);
+            const nextHealth = failedSrv
+              ? { ...serverHealthRef.current, [failedSrv]: 'failed' as ServerHealthStatus }
+              : serverHealthRef.current;
+            const nextSrv = getNextCineSrcServerId(
+              currentSrv,
+              cineSrcServersRef.current,
+              nextHealth
+            );
             if (nextSrv && nextSrv !== selectedCineSrcServerRef.current) {
               setSelectedCineSrcServer(nextSrv);
               setActiveCineSrcSourceId(null);
               setPlayerReady(false);
               setPlayerError(null);
+              setStreamStalled(false);
               cineSrcReadyRef.current = false;
               preRollWarmedRef.current = false;
               preRollRewoundRef.current = false;
@@ -1536,8 +1565,9 @@ export function WatchPage({
             }
           }
           setPlayerReady(true);
+          setStreamStalled(false);
           setPlayerError(
-            parsed.message || 'The video stream reported an error. You can retry or switch episodes.'
+            parsed.message || 'The video stream reported an error. Try the next server or retry.'
           );
           break;
         }
@@ -1795,12 +1825,17 @@ export function WatchPage({
     writeSavedPref(AUTO_SKIP_STORAGE_KEY, String(next));
   }, []);
 
-  // Netflix-style "Up Next" countdown card during closing credits / final 25 seconds of TV episodes
+  // Netflix-style "Up Next" countdown card during closing credits / final 30 seconds or right after playback ends
   const currentEpisodeKey = `${tmdbId}_${displayEpisodeMeta.season}_${displayEpisodeMeta.episode}`;
+  const currentEpisodeKeyRef = useRef(currentEpisodeKey);
+  currentEpisodeKeyRef.current = currentEpisodeKey;
   const [upNextDismissedKey, setUpNextDismissedKey] = useState<string>('');
+  const [upNextEndedKey, setUpNextEndedKey] = useState<string>('');
   const [upNextCountdown, setUpNextCountdown] = useState<number | null>(null);
   const [upNextTotalCountdown, setUpNextTotalCountdown] = useState<number>(15);
   const upNextFiredKeyRef = useRef<string>('');
+
+  const isEndedUpNext = upNextEndedKey === currentEpisodeKey;
 
   const shouldShowUpNext = Boolean(
     mediaType === 'tv' &&
@@ -1810,8 +1845,9 @@ export function WatchPage({
       !(room && !isHost) &&
       !playerError &&
       upNextDismissedKey !== currentEpisodeKey &&
-      (activeSkipSegment?.type === 'outro' ||
-        (duration > 180 && currentTime > 60 && duration - currentTime <= 25 && duration - currentTime > 0))
+      (isEndedUpNext ||
+        activeSkipSegment?.type === 'outro' ||
+        (duration > 180 && currentTime > 60 && duration - currentTime <= 30 && duration - currentTime > 0))
   );
 
   // Reset countdown when episode changes or user seeks back before credits
@@ -1826,17 +1862,21 @@ export function WatchPage({
     }
     setUpNextCountdown((prev) => {
       if (prev !== null) return prev;
-      const initial = Math.min(15, Math.max(5, Math.ceil(duration > currentTime ? duration - currentTime : 15)));
+      const initial = isEndedUpNext
+        ? 8
+        : Math.min(15, Math.max(5, Math.ceil(duration > currentTime ? duration - currentTime : 15)));
       setUpNextTotalCountdown(initial);
       return initial;
     });
-  }, [autoNext, currentEpisodeKey, currentTime, duration, shouldShowUpNext]);
+  }, [autoNext, currentEpisodeKey, currentTime, duration, isEndedUpNext, shouldShowUpNext]);
 
   useEffect(() => {
-    if (!shouldShowUpNext || !autoNext || !isPlaying || upNextCountdown === null) return;
+    if (!shouldShowUpNext || !autoNext || upNextCountdown === null) return;
+    if (!isPlaying && !isEndedUpNext) return;
     if (upNextCountdown <= 0) {
       if (nextEpisodeTarget && upNextFiredKeyRef.current !== currentEpisodeKey) {
         upNextFiredKeyRef.current = currentEpisodeKey;
+        setUpNextEndedKey('');
         handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode);
       }
       return;
@@ -1849,11 +1889,88 @@ export function WatchPage({
     autoNext,
     currentEpisodeKey,
     handleManualEpisodeChange,
+    isEndedUpNext,
     isPlaying,
     nextEpisodeTarget,
     shouldShowUpNext,
     upNextCountdown,
   ]);
+
+  // Flush Continue Watching position reliably on tab switch, mobile app switch, pagehide, or unmount
+  useEffect(() => {
+    const flushNow = () => {
+      const time = currentTimeRef.current;
+      const dur = durationRef.current;
+      if (time > 5) {
+        const finished = dur > 60 && time / dur >= 0.94;
+        persistProgressRef.current(time, dur, finished, true);
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushNow();
+      }
+    };
+    window.addEventListener('pagehide', flushNow);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', flushNow);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      flushNow();
+    };
+  }, [mediaType, tmdbId, displayEpisodeMeta.season, displayEpisodeMeta.episode]);
+
+  // Stream stall watchdog: if CineSRC hasn't confirmed playback/ready within 11s after pre-roll, suggest next healthy server
+  useEffect(() => {
+    setStreamStalled(false);
+    setStallBannerDismissed(false);
+    if (showPreRoll || isUsingBackupPlayer || playerError || isPlaying || currentTime > 1) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      if (!isPlayingRef.current && currentTimeRef.current <= 1 && !cineSrcReadyRef.current) {
+        setStreamStalled(true);
+        const srv =
+          activeCineSrcSourceIdRef.current ||
+          (selectedCineSrcServerRef.current !== 'auto' ? selectedCineSrcServerRef.current : null);
+        if (srv) {
+          setServerHealth((prev) => (prev[srv] ? prev : { ...prev, [srv]: 'slow' }));
+        }
+      }
+    }, 11000);
+    return () => window.clearTimeout(timer);
+  }, [
+    currentTime,
+    iframeTarget.episode,
+    iframeTarget.reloadNonce,
+    iframeTarget.season,
+    iframeTarget.tmdbId,
+    isPlaying,
+    isUsingBackupPlayer,
+    playerError,
+    selectedCineSrcServer,
+    showPreRoll,
+  ]);
+
+  // Reset mobile chat unread count when opening mobile sheet or changing rooms
+  const totalNonSystemChatCount = useMemo(
+    () => (room ? room.chatHistory.filter((m) => !m.system).length : 0),
+    [room]
+  );
+
+  useEffect(() => {
+    if (!room) {
+      setLastSeenMobileChatCount(0);
+      return;
+    }
+    if (showMobileSheet) {
+      setLastSeenMobileChatCount(totalNonSystemChatCount);
+    }
+  }, [room, showMobileSheet, totalNonSystemChatCount]);
+
+  const unreadMobileChatCount = showMobileSheet
+    ? 0
+    : Math.max(0, totalNonSystemChatCount - lastSeenMobileChatCount);
 
   const upNextEpisodeInfo: PlayerUpNextInfo | null = useMemo(() => {
     if (!shouldShowUpNext || !nextEpisodeTarget) return null;
@@ -1941,6 +2058,7 @@ export function WatchPage({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -1952,14 +2070,34 @@ export function WatchPage({
         return;
       }
 
-      if (e.key.toLowerCase() === 'f') {
+      const lower = e.key.toLowerCase();
+
+      // Up Next instant keyboard actions: Enter plays next, Escape cancels countdown
+      if (shouldShowUpNext && nextEpisodeTarget) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          upNextFiredKeyRef.current = currentEpisodeKey;
+          setUpNextEndedKey('');
+          handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setUpNextDismissedKey(currentEpisodeKey);
+          setUpNextEndedKey('');
+          setUpNextCountdown(null);
+          return;
+        }
+      }
+
+      if (lower === 'f') {
         handleFullscreen();
         return;
       }
 
       if (!hasOverlayControls) return;
 
-      if (e.key === ' ' || e.key.toLowerCase() === 'k') {
+      if (e.key === ' ' || lower === 'k') {
         e.preventDefault();
         handleTogglePlayPause();
       } else if (e.key === 'ArrowLeft' && duration > 0) {
@@ -1968,20 +2106,52 @@ export function WatchPage({
       } else if (e.key === 'ArrowRight' && duration > 0) {
         e.preventDefault();
         handleSeekTo(Math.min(duration, currentTimeRef.current + 10));
-      } else if (e.key.toLowerCase() === 'm') {
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        handleVolumeChange(Math.min(1, Number((volumeRef.current + 0.1).toFixed(2))));
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        handleVolumeChange(Math.max(0, Number((volumeRef.current - 0.1).toFixed(2))));
+      } else if (lower === 'm') {
         handleToggleMute();
+      } else if (lower === 's' && activeSkipSegment && !(room && !isHost)) {
+        e.preventDefault();
+        handleSkipSegment();
+      } else if (lower === 'n' && mediaType === 'tv' && nextEpisodeTarget && !(room && !isHost)) {
+        e.preventDefault();
+        handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode);
+      } else if (lower === 'p' && mediaType === 'tv' && prevEpisodeTarget && !(room && !isHost)) {
+        e.preventDefault();
+        handleManualEpisodeChange(prevEpisodeTarget.season, prevEpisodeTarget.episode);
+      } else if (lower === 'e' && mediaType === 'tv') {
+        e.preventDefault();
+        setMenuToggleRequest((prev) => ({ menu: 'episodes', nonce: (prev?.nonce ?? 0) + 1 }));
+      } else if (lower === 'c') {
+        e.preventDefault();
+        setMenuToggleRequest((prev) => ({ menu: 'subtitles', nonce: (prev?.nonce ?? 0) + 1 }));
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    activeSkipSegment,
+    currentEpisodeKey,
     duration,
     handleFullscreen,
+    handleManualEpisodeChange,
     handleSeekTo,
+    handleSkipSegment,
     handleToggleMute,
     handleTogglePlayPause,
+    handleVolumeChange,
     hasOverlayControls,
+    isHost,
+    mediaType,
+    nextEpisodeTarget,
+    prevEpisodeTarget,
+    room,
+    shouldShowUpNext,
   ]);
 
   const handleSelectSubtitle = useCallback((nextLang: string) => {
@@ -2251,7 +2421,8 @@ export function WatchPage({
                             selectedCineSrcServer === 'auto' && activeCineSrcSourceId
                               ? activeCineSrcSourceId
                               : selectedCineSrcServer,
-                            cineSrcServers
+                            cineSrcServers,
+                            serverHealth
                           )
                         )
                       }
@@ -2397,13 +2568,68 @@ export function WatchPage({
                 onPlayUpNext={() => {
                   if (!nextEpisodeTarget) return;
                   upNextFiredKeyRef.current = currentEpisodeKey;
+                  setUpNextEndedKey('');
                   handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode);
                 }}
                 onDismissUpNext={() => {
                   setUpNextDismissedKey(currentEpisodeKey);
+                  setUpNextEndedKey('');
                   setUpNextCountdown(null);
                 }}
+                menuToggleRequest={menuToggleRequest}
               />
+            )}
+
+            {/* Non-Blocking Stream Stall Quick-Switch Bar */}
+            {streamStalled && !stallBannerDismissed && !showPreRoll && !playerError && !isUsingBackupPlayer && (
+              <div className="absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-30 max-w-[92%]">
+                <div className="glass-elevated !border-[#FFD100]/65 rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-center gap-2.5 shadow-2xl">
+                  <span className="text-xs font-medium text-[#E2E8F0]">
+                    Stream taking a while?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const currentSrv =
+                        selectedCineSrcServer === 'auto' && activeCineSrcSourceId
+                          ? activeCineSrcSourceId
+                          : selectedCineSrcServer;
+                      const nextId = getNextCineSrcServerId(
+                        currentSrv,
+                        cineSrcServers,
+                        serverHealth
+                      );
+                      handleSelectCineSrcServer(nextId);
+                    }}
+                    className="px-3 py-1.5 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <SkipForward className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      Switch to{' '}
+                      {
+                        getCineSrcServerById(
+                          getNextCineSrcServerId(
+                            selectedCineSrcServer === 'auto' && activeCineSrcSourceId
+                              ? activeCineSrcSourceId
+                              : selectedCineSrcServer,
+                            cineSrcServers,
+                            serverHealth
+                          ),
+                          cineSrcServers
+                        ).name
+                      }
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStallBannerDismissed(true)}
+                    className="p-1 rounded-lg text-[#94A3B8] hover:text-white cursor-pointer"
+                    aria-label="Dismiss slow stream notice"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             )}
 
             {/* Sync Status Banner */}
@@ -2462,6 +2688,7 @@ export function WatchPage({
               servers={cineSrcServers}
               selectedServerId={selectedCineSrcServer}
               activeSourceId={activeCineSrcSourceId}
+              serverHealth={serverHealth}
               streamMenuUnlocked={streamMenuUnlocked}
               onToggleStreamMenu={() => setStreamMenuUnlocked((prev) => !prev)}
               onSelectServer={handleSelectCineSrcServer}
@@ -2567,13 +2794,13 @@ export function WatchPage({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     {(['❤️', '🔥', '😂', '🍿'] as const).map((emoji) => (
                       <button
                         key={emoji}
                         type="button"
                         onClick={() => sendReaction(emoji)}
-                        className="w-8 h-8 rounded-xl glass-control flex items-center justify-center text-sm cursor-pointer hover:scale-110 active:scale-95 transition-transform"
+                        className="w-10 h-10 rounded-xl glass-control flex items-center justify-center text-base cursor-pointer hover:scale-105 active:scale-95 transition-transform"
                         aria-label={`Send ${emoji} reaction`}
                       >
                         {emoji}
@@ -2584,9 +2811,16 @@ export function WatchPage({
                   <button
                     type="button"
                     onClick={() => setShowMobileSheet(true)}
-                    className="px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-white whitespace-nowrap cursor-pointer tabular-nums"
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl glass-cobalt text-xs font-semibold text-white whitespace-nowrap cursor-pointer tabular-nums inline-flex items-center gap-1.5"
                   >
-                    {room.queue.length > 0 ? `Chat & Queue (${room.queue.length})` : 'Chat & Queue'}
+                    <span>
+                      {room.queue.length > 0 ? `Chat & Queue (${room.queue.length})` : 'Chat & Queue'}
+                    </span>
+                    {unreadMobileChatCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-[#FFD100] text-[#090B10] text-[10px] font-mono font-bold">
+                        {unreadMobileChatCount > 9 ? '9+' : unreadMobileChatCount}
+                      </span>
+                    )}
                   </button>
                 </div>
               </motion.div>
@@ -2767,88 +3001,136 @@ export function WatchPage({
       {/* Season & Episode Selection for TV Shows */}
       {mediaType === 'tv' && tv && (
         <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-3">
-            <h2 className="font-display text-xl font-bold text-white">
-              Seasons &amp; Episodes
-            </h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
+            <div className="flex items-baseline gap-2.5">
+              <h2 className="font-display text-xl font-bold text-white">
+                Seasons &amp; Episodes
+              </h2>
+              <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
+                {episodes.length} {episodes.length === 1 ? 'episode' : 'episodes'}
+              </span>
+            </div>
 
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-              {regularSeasons.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setSelectedSeasonTab(s.season_number)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                    selectedSeasonTab === s.season_number
-                      ? 'glass-cobalt text-white'
-                      : 'glass-control text-[#CBD5E1] hover:text-white'
-                  }`}
-                >
-                  Season {s.season_number}
-                </button>
-              ))}
-              {selectedSeasonTab >= 1 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReportDefaultScope('season');
-                    setReportSeasonOverride(selectedSeasonTab);
-                    setShowReportModal(true);
-                  }}
-                  className="px-3.5 py-1.5 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-                >
-                  <Flag className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Report Season {selectedSeasonTab}</span>
-                </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {episodes.length > 8 && (
+                <div className="relative">
+                  <Search
+                    className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={episodeSearchQuery}
+                    onChange={(e) => setEpisodeSearchQuery(e.target.value)}
+                    placeholder="Filter episodes..."
+                    aria-label="Filter episodes in season"
+                    className="min-h-[40px] sm:min-h-0 pl-8 pr-3 py-1.5 w-44 rounded-xl glass-control focus:!border-[#FFD100]/70 focus:outline-none text-xs text-white placeholder:text-[#64748B]"
+                  />
+                </div>
               )}
+
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+                {regularSeasons.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedSeasonTab(s.season_number);
+                      setEpisodeSearchQuery('');
+                    }}
+                    className={`min-h-[40px] sm:min-h-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                      selectedSeasonTab === s.season_number
+                        ? 'glass-cobalt text-white'
+                        : 'glass-control text-[#CBD5E1] hover:text-white'
+                    }`}
+                  >
+                    S{s.season_number}
+                    <span className="hidden sm:inline"> · {s.episode_count} ep</span>
+                  </button>
+                ))}
+                {selectedSeasonTab >= 1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReportDefaultScope('season');
+                      setReportSeasonOverride(selectedSeasonTab);
+                      setShowReportModal(true);
+                    }}
+                    className="min-h-[40px] sm:min-h-0 px-3 py-1.5 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  >
+                    <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Report S{selectedSeasonTab}</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-            {episodes.map((ep) => {
-              const isCurrent =
-                ep.season_number === displayEpisodeMeta.season &&
-                ep.episode_number === displayEpisodeMeta.episode;
-              const still = getTmdbStillUrl(ep.still_path, 'w300');
+            {episodes
+              .filter((ep) => {
+                const q = episodeSearchQuery.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  ep.name.toLowerCase().includes(q) ||
+                  String(ep.episode_number).includes(q) ||
+                  `e${String(ep.episode_number).padStart(2, '0')}`.includes(q)
+                );
+              })
+              .map((ep) => {
+                const isCurrent =
+                  ep.season_number === displayEpisodeMeta.season &&
+                  ep.episode_number === displayEpisodeMeta.episode;
+                const still = getTmdbStillUrl(ep.still_path, 'w300');
 
-              return (
-                <button
-                  key={ep.id}
-                  type="button"
-                  disabled={Boolean(room && !isHost)}
-                  onClick={() => handleManualEpisodeChange(ep.season_number, ep.episode_number)}
-                  className={`text-left rounded-2xl overflow-hidden transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
-                    isCurrent
-                      ? 'glass-cobalt !border-[#FFD100]/80'
-                      : 'glass-surface-interactive'
-                  }`}
-                >
-                  {still && (
-                    <div className="aspect-video bg-black/40">
-                      <img
-                        src={still}
-                        alt={ep.name}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
+                return (
+                  <button
+                    key={ep.id}
+                    type="button"
+                    disabled={Boolean(room && !isHost)}
+                    onClick={() => handleManualEpisodeChange(ep.season_number, ep.episode_number)}
+                    className={`text-left rounded-2xl overflow-hidden transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                      isCurrent
+                        ? 'glass-cobalt !border-[#FFD100]/80'
+                        : 'glass-surface-interactive'
+                    }`}
+                  >
+                    {still && (
+                      <div className="relative aspect-video bg-black/40">
+                        <img
+                          src={still}
+                          alt={ep.name}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                        {isCurrent && (
+                          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#090B10]/85 text-[#FFD100] text-[10px] font-mono font-bold uppercase tracking-wider">
+                            Playing
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <div className="p-3 space-y-1">
+                      <div className="flex items-center justify-between text-xs font-mono text-[#94A3B8] tabular-nums">
+                        <span className={isCurrent ? 'text-[#FFD100] font-semibold' : ''}>
+                          S{String(ep.season_number).padStart(2, '0')}E
+                          {String(ep.episode_number).padStart(2, '0')}
+                        </span>
+                        {ep.runtime && <span>{ep.runtime}m</span>}
+                      </div>
+                      <p className="font-display text-sm font-semibold text-white truncate">
+                        {ep.name}
+                      </p>
+                      {ep.overview && (
+                        <p className="text-[11px] text-[#94A3B8] line-clamp-2 leading-relaxed">
+                          {ep.overview}
+                        </p>
+                      )}
                     </div>
-                  )}
-                  <div className="p-3 space-y-1">
-                    <div className="flex items-center justify-between text-xs font-mono text-[#94A3B8] tabular-nums">
-                      <span className={isCurrent ? 'text-[#FFD100] font-semibold' : ''}>
-                        S{String(ep.season_number).padStart(2, '0')}E
-                        {String(ep.episode_number).padStart(2, '0')}
-                      </span>
-                      {ep.runtime && <span>{ep.runtime}m</span>}
-                    </div>
-                    <p className="font-display text-sm font-semibold text-white truncate">
-                      {ep.name}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
           </div>
         </section>
       )}

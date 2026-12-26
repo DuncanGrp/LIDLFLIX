@@ -995,17 +995,19 @@ export function AdminPage({
               ? 'Backup Player Overrides'
               : activeTab === 'featured'
                 ? 'Homepage Featured Films'
-                : activeTab === 'site'
-                  ? 'Site & Announcements'
-                  : activeTab === 'maintenance'
-                    ? 'Scheduled Maintenance & Downtime'
-                    : activeTab === 'inbox'
-                      ? 'Requests & Feedback'
-                      : activeTab === 'messages'
-                        ? 'Direct Messages'
-                        : activeTab === 'catalog'
-                          ? 'Movies & TV Manager'
-                          : 'User Accounts';
+                : activeTab === 'bodycams'
+                  ? 'Body Cams Library'
+                  : activeTab === 'site'
+                    ? 'Site & Announcements'
+                    : activeTab === 'maintenance'
+                      ? 'Scheduled Maintenance & Downtime'
+                      : activeTab === 'inbox'
+                        ? 'Requests & Feedback'
+                        : activeTab === 'messages'
+                          ? 'Direct Messages'
+                          : activeTab === 'catalog'
+                            ? 'Movies & TV Manager'
+                            : 'User Accounts';
 
   // Locked View (Private Hidden Dashboard Sign-In via Firebase Auth)
   if (!isAdminAuthenticated) {
@@ -1018,40 +1020,60 @@ export function AdminPage({
     );
   }
 
-  const navItems: Array<{
+  type NavItem = {
     id: AdminTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     count?: number;
-  }> = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  };
+
+  const navGroups: Array<{ title: string; items: NavItem[] }> = [
     {
-      id: 'analytics',
-      label: 'Live & Popular',
-      icon: Activity,
-      count: liveTelemetry?.activeViewersCount,
+      title: 'Monitor',
+      items: [
+        { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+        {
+          id: 'analytics',
+          label: 'Live & Popular',
+          icon: Activity,
+          count: liveTelemetry?.activeViewersCount,
+        },
+        { id: 'charts', label: 'Analytics Charts', icon: BarChart3 },
+        { id: 'reports', label: 'Stream Reports', icon: AlertTriangle, count: openReportsCount },
+      ],
     },
     {
-      id: 'charts',
-      label: 'Analytics Charts',
-      icon: BarChart3,
+      title: 'Catalogue',
+      items: [
+        { id: 'featured', label: 'Featured Films', icon: Sparkles, count: featuredFilms.length },
+        { id: 'catalog', label: 'Movies & TV', icon: Film, count: customCatalog.length },
+        { id: 'bodycams', label: 'Body Cams', icon: ShieldAlert },
+        {
+          id: 'backup',
+          label: 'Backup Player',
+          icon: Server,
+          count: backupOverrides.filter((o) => o.enabled).length,
+        },
+      ],
     },
-    { id: 'reports', label: 'Stream Reports', icon: AlertTriangle, count: openReportsCount },
     {
-      id: 'backup',
-      label: 'Backup Player',
-      icon: Server,
-      count: backupOverrides.filter((o) => o.enabled).length,
+      title: 'Community',
+      items: [
+        { id: 'users', label: 'User Accounts', icon: Users, count: displayedTotalUsers },
+        { id: 'inbox', label: 'Requests & Feedback', icon: Inbox, count: feedbackList.length },
+        { id: 'messages', label: 'Direct Messages', icon: MessageSquare, count: sentMessages.length },
+      ],
     },
-    { id: 'featured', label: 'Featured Films', icon: Sparkles, count: featuredFilms.length },
-    { id: 'bodycams', label: 'Body Cams', icon: ShieldAlert },
-    { id: 'site', label: 'Site & Alerts', icon: Megaphone },
-    { id: 'maintenance', label: 'Maintenance', icon: Wrench },
-    { id: 'inbox', label: 'Requests & Feedback', icon: Inbox, count: feedbackList.length },
-    { id: 'messages', label: 'Direct Messages', icon: MessageSquare, count: sentMessages.length },
-    { id: 'catalog', label: 'Movies & TV', icon: Film, count: customCatalog.length },
-    { id: 'users', label: 'User Accounts', icon: Users, count: displayedTotalUsers },
+    {
+      title: 'Site',
+      items: [
+        { id: 'site', label: 'Site & Alerts', icon: Megaphone },
+        { id: 'maintenance', label: 'Maintenance', icon: Wrench },
+      ],
+    },
   ];
+
+  const navItems: NavItem[] = navGroups.flatMap((group) => group.items);
 
   // Unlocked Admin Dashboard Workspace
   return (
@@ -1077,35 +1099,42 @@ export function AdminPage({
             </div>
           </div>
 
-          <nav className="space-y-1" aria-label="Dashboard sections">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer whitespace-nowrap ${
-                    isActive
-                      ? 'glass-cobalt text-white'
-                      : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-2.5 min-w-0">
-                    <Icon
-                      className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#FFD100]' : 'text-[#94A3B8]'}`}
-                    />
-                    <span className="truncate">{item.label}</span>
-                  </span>
-                  {typeof item.count === 'number' && (
-                    <span className="text-xs font-mono tabular-nums text-[#FFD100]">
-                      {item.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+          <nav className="space-y-4" aria-label="Dashboard sections">
+            {navGroups.map((group) => (
+              <div key={group.title} className="space-y-1">
+                <p className="px-3 text-[10px] font-mono uppercase tracking-[0.16em] text-[#64748B]">
+                  {group.title}
+                </p>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`w-full px-3 py-2 rounded-xl text-[13px] font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer whitespace-nowrap ${
+                        isActive
+                          ? 'glass-cobalt text-white'
+                          : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5 min-w-0">
+                        <Icon
+                          className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#FFD100]' : 'text-[#94A3B8]'}`}
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {typeof item.count === 'number' && (
+                        <span className="text-xs font-mono tabular-nums text-[#FFD100]">
+                          {item.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
         </div>
 
@@ -1173,38 +1202,38 @@ export function AdminPage({
               </h1>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={toggleAdminDay1Preview}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`lg:hidden min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                   adminDay1Preview
                     ? 'glass-gold text-[#090B10]'
                     : 'glass-control text-[#F6D365] hover:!border-[#F6D365]/60'
                 }`}
-                title="Preview Day 1 Celestial Gold in this browser tab only (bless an account to sync across devices)"
+                title="Preview Day 1 Celestial Gold in this browser tab only"
               >
                 {adminDay1Preview ? (
                   <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
                 ) : (
                   <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
-                <span>{adminDay1Preview ? 'Day 1 Preview: ON' : 'Preview Day 1'}</span>
+                <span>{adminDay1Preview ? 'Day 1: ON' : 'Day 1'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onOpenKeysConsole()}
-                className="px-3.5 py-2 rounded-xl glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="lg:hidden min-h-[40px] px-3 py-2 rounded-xl glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Keys Console</span>
+                <span>Keys</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => void handleCopyHiddenLink()}
-                className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 title="Copy private dashboard link (#/admin)"
               >
                 {copiedLink ? (
@@ -1215,7 +1244,7 @@ export function AdminPage({
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
-                    <span>Copy Hidden Link</span>
+                    <span className="hidden sm:inline">Copy Admin Link</span>
                   </>
                 )}
               </button>
@@ -1224,7 +1253,7 @@ export function AdminPage({
                 type="button"
                 onClick={() => void loadDashboardData()}
                 disabled={dashboardLoading}
-                className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                className="min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${dashboardLoading ? 'animate-spin' : ''}`} />
                 <span>Refresh</span>
@@ -1233,7 +1262,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={onBackToSite}
-                className="lg:hidden px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#E2E8F0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="lg:hidden min-h-[40px] px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#E2E8F0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Site</span>
@@ -1242,7 +1271,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={() => void clearAdminSession()}
-                className="lg:hidden px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="lg:hidden min-h-[40px] px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Lock</span>
@@ -1260,7 +1289,7 @@ export function AdminPage({
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
                       ? 'glass-gold font-bold'
                       : 'glass-control text-[#CBD5E1]'

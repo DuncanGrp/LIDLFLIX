@@ -91,6 +91,8 @@ export function writePreferredCineSrcServer(serverId: string): void {
   }
 }
 
+export type ServerHealthStatus = 'ok' | 'slow' | 'failed';
+
 export function getCineSrcServerById(
   serverId?: string | null,
   servers: CineSrcServerOption[] = CINESRC_SERVERS
@@ -101,10 +103,32 @@ export function getCineSrcServerById(
 
 export function getNextCineSrcServerId(
   currentId: string,
-  servers: CineSrcServerOption[] = CINESRC_SERVERS
+  servers: CineSrcServerOption[] = CINESRC_SERVERS,
+  healthMap?: Record<string, ServerHealthStatus>
 ): string {
   if (servers.length === 0) return 'nebula';
   const idx = servers.findIndex((s) => s.id === currentId);
-  if (idx === -1) return servers[0].id;
-  return servers[(idx + 1) % servers.length].id;
+  const startIdx = idx === -1 ? 0 : (idx + 1) % servers.length;
+
+  if (healthMap && Object.keys(healthMap).length > 0) {
+    // First pass: prefer untried or healthy servers
+    for (let offset = 0; offset < servers.length; offset += 1) {
+      const candidate = servers[(startIdx + offset) % servers.length];
+      if (candidate.id === currentId && servers.length > 1) continue;
+      const status = healthMap[candidate.id];
+      if (status !== 'failed' && status !== 'slow') {
+        return candidate.id;
+      }
+    }
+    // Second pass: allow slow servers before retrying failed ones
+    for (let offset = 0; offset < servers.length; offset += 1) {
+      const candidate = servers[(startIdx + offset) % servers.length];
+      if (candidate.id === currentId && servers.length > 1) continue;
+      if (healthMap[candidate.id] !== 'failed') {
+        return candidate.id;
+      }
+    }
+  }
+
+  return servers[startIdx].id;
 }
