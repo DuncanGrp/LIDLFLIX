@@ -351,13 +351,20 @@ async function requireFirebaseAdmin(
 
 function isValidMp4Header(header: Buffer): boolean {
   if (header.length < 12) return false;
-  // ISO Base Media / MP4 container starts with an 'ftyp' box at bytes 4..7
-  return (
-    header[4] === 0x66 && // f
-    header[5] === 0x74 && // t
-    header[6] === 0x79 && // y
-    header[7] === 0x70 // p
-  );
+  // Standard ISO Base Media / MP4 containers begin with an 'ftyp' box at bytes 4..7,
+  // or occasionally another valid top-level ISO BMFF box ('free', 'skip', 'wide', 'moov', 'mdat')
+  const boxType = header.subarray(4, 8).toString('ascii');
+  if (
+    boxType === 'ftyp' ||
+    boxType === 'free' ||
+    boxType === 'skip' ||
+    boxType === 'wide' ||
+    boxType === 'moov' ||
+    boxType === 'mdat'
+  ) {
+    return true;
+  }
+  return header.includes(Buffer.from('ftyp', 'ascii'));
 }
 
 function resolvePlayableIntroFile(): string | null {
@@ -429,7 +436,7 @@ export function attachIntroVideoRoutes(app: Express): void {
       headers: {
         'Content-Type': 'video/mp4',
         'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': hasVersion ? 'public, max-age=31536000, immutable' : 'no-cache',
+        'Cache-Control': hasVersion ? 'public, max-age=31536000, immutable' : 'no-store',
       },
     });
   });
@@ -438,6 +445,8 @@ export function attachIntroVideoRoutes(app: Express): void {
   app.post(
     '/api/admin/intro-video',
     (req, res, next) => {
+      // Pause incoming binary stream BEFORE async Firebase token verification so no MP4 chunks are dropped
+      req.pause();
       void requireFirebaseAdmin(req, res, next);
     },
     (req: Request, res: Response) => {
@@ -462,6 +471,11 @@ export function attachIntroVideoRoutes(app: Express): void {
         res.status(413).json({
           error: 'MP4 file is too large. Please keep the intro video under 60 MB.',
         });
+        return;
+      }
+
+      if (req.aborted || req.readableEnded) {
+        res.status(400).json({ error: 'Upload stream closed before data could be saved. Please try again.' });
         return;
       }
 
@@ -500,7 +514,7 @@ export function attachIntroVideoRoutes(app: Express): void {
       const failUpload = (status: number, message: string) => {
         if (aborted) return;
         aborted = true;
-        req.unpipe(writeStream);
+        req.pause();
         writeStream.destroy();
         cleanupTemp();
         if (!res.headersSent) {
@@ -512,9 +526,9 @@ export function attachIntroVideoRoutes(app: Express): void {
         if (aborted) return;
         totalBytes += chunk.length;
 
-        if (headerBuf.length < 12) {
-          headerBuf = Buffer.concat([headerBuf, chunk]).subarray(0, 12);
-          if (headerBuf.length >= 12 && !isValidMp4Header(headerBuf)) {
+        if (headerBuf.length < 64) {
+          headerBuf = Buffer.concat([headerBuf, chunk]).subarray(0, 64);
+          if (headerBuf.length >= 64 && !isValidMp4Header(headerBuf)) {
             failUpload(
               400,
               'That file does not appear to be a valid MP4 video. Please select an .mp4 file.'
@@ -528,7 +542,24 @@ export function attachIntroVideoRoutes(app: Express): void {
             413,
             'MP4 file exceeds the 60 MB limit. Please compress the intro clip and try again.'
           );
+          return;
         }
+
+        const canContinue = writeStream.write(chunk);
+        if (!canContinue) {
+          req.pause();
+        }
+      });
+
+      writeStream.on('drain', () => {
+        if (!aborted) {
+          req.resume();
+        }
+      });
+
+      req.on('end', () => {
+        if (aborted) return;
+        writeStream.end();
       });
 
       req.on('aborted', () => {
@@ -557,6 +588,11 @@ export function attachIntroVideoRoutes(app: Express): void {
         try {
           // Atomically replace any previous custom intro MP4
           fs.renameSync(tempPath, finalPath);
+
+          if (!fs.existsSync(finalPath) || fs.statSync(finalPath).size < 12) {
+            res.status(500).json({ error: 'Uploaded MP4 file could not be verified on disk.' });
+            return;
+          }
 
           // Keep built dist/assets in sync when running in production mode
           if (fs.existsSync(DIST_ASSETS_DIR)) {
@@ -603,7 +639,8 @@ export function attachIntroVideoRoutes(app: Express): void {
         }
       });
 
-      req.pipe(writeStream);
+      // Resume request stream now that all listeners are attached
+      req.resume();
     }
   );
 

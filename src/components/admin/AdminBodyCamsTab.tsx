@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   Eye,
   EyeOff,
-  Plus,
   RefreshCw,
   RotateCcw,
   Save,
@@ -98,6 +97,28 @@ export function AdminBodyCamsTab() {
       );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Could not save default channels.');
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const handleSaveAllChannels = async () => {
+    setBusyId('save-all-channels');
+    setActionError('');
+    try {
+      const listToSave = hasSavedChannels ? channels : DEFAULT_BODYCAM_CHANNELS;
+      for (const ch of listToSave) {
+        await saveBodyCamChannelInFirestore({
+          id: ch.id,
+          name: ch.name,
+          handle: ch.handle,
+          enabled: ch.enabled,
+          defaultDiscretion: ch.defaultDiscretion,
+        });
+      }
+      showNotice(`Saved all ${listToSave.length} Body Cam channels.`);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not save channels.');
     } finally {
       setBusyId('');
     }
@@ -380,6 +401,15 @@ export function AdminBodyCamsTab() {
                 Save Defaults to Edit
               </button>
             )}
+            <button
+              type="button"
+              disabled={busyId === 'save-all-channels'}
+              onClick={() => void handleSaveAllChannels()}
+              className="px-3.5 py-1.5 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <Save className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{busyId === 'save-all-channels' ? 'Saving...' : 'Save All Channels'}</span>
+            </button>
           </div>
         </div>
 
@@ -491,8 +521,8 @@ export function AdminBodyCamsTab() {
               disabled={busyId === 'add-channel'}
               className="px-4 py-2 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Add Channel</span>
+              <Save className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{busyId === 'add-channel' ? 'Saving...' : 'Save Channel'}</span>
             </button>
           </div>
         </form>

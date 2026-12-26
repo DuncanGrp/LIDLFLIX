@@ -4,8 +4,10 @@ import {
   ArrowUp,
   Check,
   Film,
+  Loader2,
   Play,
   Plus,
+  Save,
   Search,
   Star,
   Trash2,
@@ -56,6 +58,24 @@ export function AdminFeaturedFilmsTab({
   const [results, setResults] = useState<TmdbMediaSummary[]>([]);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [savingAll, setSavingAll] = useState(false);
+  const [savedListNotice, setSavedListNotice] = useState(false);
+
+  const handleSaveAllFeatured = async () => {
+    if (savingAll || featuredFilms.length === 0) return;
+    setSavingAll(true);
+    setSavedListNotice(false);
+    try {
+      for (let i = 0; i < featuredFilms.length; i++) {
+        const film = featuredFilms[i];
+        await onUpdateFeaturedFilm(film, { order: i, spotlight: film.spotlight });
+      }
+      setSavedListNotice(true);
+      window.setTimeout(() => setSavedListNotice(false), 3500);
+    } finally {
+      setSavingAll(false);
+    }
+  };
 
   const existingIds = useMemo(() => {
     return new Set(featuredFilms.map((f) => f.id));
@@ -294,7 +314,7 @@ export function AdminFeaturedFilmsTab({
 
       {/* Currently Featured List */}
       <div className="space-y-4">
-        <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
           <div>
             <h2 className="font-display text-xl font-bold text-white">
               Active Homepage Featured Films
@@ -303,9 +323,34 @@ export function AdminFeaturedFilmsTab({
               Titles marked Hero Spotlight appear in the main top banner rotation; all titles appear in the Featured Films carousel.
             </p>
           </div>
-          <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
-            {featuredFilms.length} {featuredFilms.length === 1 ? 'film' : 'films'}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
+              {featuredFilms.length} {featuredFilms.length === 1 ? 'film' : 'films'}
+            </span>
+            {featuredFilms.length > 0 && (
+              <button
+                type="button"
+                disabled={savingAll || busyKey !== null}
+                onClick={() => void handleSaveAllFeatured()}
+                className="px-4 py-2 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+              >
+                {savingAll ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                ) : savedListNotice ? (
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {savingAll
+                    ? 'Saving...'
+                    : savedListNotice
+                      ? 'Saved!'
+                      : 'Save Featured List'}
+                </span>
+              </button>
+            )}
+          </div>
         </div>
 
         {featuredFilms.length === 0 ? (

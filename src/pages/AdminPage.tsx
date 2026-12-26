@@ -21,6 +21,7 @@ import {
   Play,
   Plus,
   RefreshCw,
+  Save,
   Search,
   Server,
   ShieldAlert,
@@ -871,6 +872,7 @@ export function AdminPage({
       );
     } catch (err) {
       handleAuthError(err);
+      throw err;
     }
   };
 
@@ -2110,8 +2112,8 @@ export function AdminPage({
                       disabled={submittingCustom}
                       className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl glass-gold text-sm font-bold cursor-pointer disabled:opacity-60"
                     >
-                      <Plus className="w-4 h-4" />
-                      <span>{submittingCustom ? 'Publishing...' : 'Publish to LIDLFLIX'}</span>
+                      <Save className="w-4 h-4" />
+                      <span>{submittingCustom ? 'Saving & Publishing...' : 'Save & Publish to LIDLFLIX'}</span>
                     </button>
                   </form>
                 )}
@@ -2601,9 +2603,10 @@ export function AdminPage({
                               <button
                                 type="submit"
                                 disabled={savingUserEdit}
-                                className="px-4 py-2 rounded-lg glass-gold disabled:opacity-60 text-xs font-bold cursor-pointer whitespace-nowrap"
+                                className="px-4 py-2 rounded-lg glass-gold disabled:opacity-60 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                               >
-                                {savingUserEdit ? 'Saving...' : 'Save Changes'}
+                                <Save className="w-3.5 h-3.5" />
+                                <span>{savingUserEdit ? 'Saving...' : 'Save Changes'}</span>
                               </button>
                             </div>
                           </form>

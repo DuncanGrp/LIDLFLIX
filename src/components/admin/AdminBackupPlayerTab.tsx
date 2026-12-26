@@ -4,9 +4,11 @@ import {
   CheckCircle2,
   Film,
   Loader2,
+  Pencil,
   Play,
   Plus,
   RefreshCw,
+  Save,
   Search,
   Server,
   Trash2,
@@ -71,6 +73,31 @@ export function AdminBackupPlayerTab({
   const [listQuery, setListQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [editingNoteText, setEditingNoteText] = useState('');
+
+  const handleSaveOverrideNote = async (item: BackupPlayerOverride) => {
+    setBusyId(item.id);
+    onError('');
+    try {
+      await saveBackupPlayerOverrideInFirestore({
+        mediaType: item.mediaType,
+        tmdbId: item.tmdbId,
+        seasonNumber: item.mediaType === 'tv' ? item.seasonNumber : 0,
+        episodeNumber: item.mediaType === 'tv' ? item.episodeNumber : 0,
+        title: item.title,
+        posterPath: item.posterPath,
+        enabled: item.enabled,
+        note: editingNoteText.trim(),
+      });
+      setEditingNoteId(null);
+      onStatusBanner(`Saved backup player settings for ${item.title}.`);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Unable to save override note.');
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const checkKeyStatus = useCallback(async () => {
     setCheckingStatus(true);
@@ -598,8 +625,8 @@ export function AdminBackupPlayerTab({
                 disabled={savingNew}
                 className="px-5 py-2 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
-                {savingNew ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Server className="w-3.5 h-3.5" />}
-                <span>{savingNew ? 'Enabling...' : 'Enable Backup Player'}</span>
+                {savingNew ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                <span>{savingNew ? 'Saving...' : 'Save & Enable Backup Player'}</span>
               </button>
             </div>
           </form>
@@ -718,13 +745,56 @@ export function AdminBackupPlayerTab({
                         · TMDB {item.tmdbId}
                         {item.updatedAtMs > 0 ? ` · Updated ${formatDate(item.updatedAtMs)}` : ''}
                       </p>
-                      {item.note && (
-                        <p className="text-xs text-[#CBD5E1] truncate">{item.note}</p>
+                      {editingNoteId === item.id ? (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <input
+                            type="text"
+                            maxLength={240}
+                            value={editingNoteText}
+                            onChange={(e) => setEditingNoteText(e.target.value)}
+                            placeholder="Admin note..."
+                            className="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg glass-control focus:border-[#FFD100] focus:outline-none text-xs text-white placeholder:text-[#64748B]"
+                          />
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleSaveOverrideNote(item)}
+                            className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-55"
+                          >
+                            <Save className="w-3 h-3" aria-hidden="true" />
+                            <span>{isBusy ? 'Saving...' : 'Save'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingNoteId(null)}
+                            className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#CBD5E1] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        item.note && (
+                          <p className="text-xs text-[#CBD5E1] truncate">{item.note}</p>
+                        )
                       )}
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => {
+                        setEditingNoteId(item.id);
+                        setEditingNoteText(item.note || '');
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-55"
+                      title="Edit note"
+                    >
+                      <Pencil className="w-3 h-3" aria-hidden="true" />
+                      <span>Edit Note</span>
+                    </button>
+
                     <button
                       type="button"
                       disabled={isBusy}

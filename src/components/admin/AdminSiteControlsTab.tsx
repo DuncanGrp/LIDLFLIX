@@ -32,6 +32,8 @@ interface AdminSiteControlsTabProps {
   onSaveSiteConfig: (next: Omit<SiteConfig, 'id' | 'updatedAtMs'>) => Promise<void>;
 }
 
+type SiteSectionId = 'announcement' | 'holiday' | 'intro' | 'maintenance' | 'all';
+
 function toLocalDatetimeInput(ms?: number): string {
   if (!ms || !Number.isFinite(ms)) return '';
   const d = new Date(ms);
@@ -94,7 +96,33 @@ export function AdminSiteControlsTab({
   const [uploadedIntroMeta, setUploadedIntroMeta] = useState<UploadedIntroVideoMeta | null>(null);
   const introFileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [saving, setSaving] = useState(false);
+  const [savingSection, setSavingSection] = useState<SiteSectionId | null>(null);
+  const [savedSection, setSavedSection] = useState<SiteSectionId | null>(null);
+  const [sectionError, setSectionError] = useState<{
+    section: SiteSectionId;
+    message: string;
+  } | null>(null);
+  const savedTimerRef = useRef<number | null>(null);
+
+  const saving = savingSection !== null;
+
+  const markSectionSaved = (section: SiteSectionId) => {
+    setSavedSection(section);
+    if (savedTimerRef.current) {
+      window.clearTimeout(savedTimerRef.current);
+    }
+    savedTimerRef.current = window.setTimeout(() => {
+      setSavedSection(null);
+    }, 4500);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+    };
+  }, []);
 
   const formatFileSizeMb = (bytes: number): string => {
     if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
@@ -115,6 +143,7 @@ export function AdminSiteControlsTab({
   }, []);
 
   useEffect(() => {
+    if (uploadingIntro || restoringDefaultIntro || savingSection !== null) return;
     setAnnouncementEnabled(siteConfig.announcementEnabled);
     setAnnouncementTitle(siteConfig.announcementTitle);
     setAnnouncementMessage(siteConfig.announcementMessage);
@@ -135,18 +164,23 @@ export function AdminSiteControlsTab({
     setIntroSkipAfterSeconds(
       String(siteConfig.introSkipAfterSeconds ?? DEFAULT_INTRO_SKIP_SECONDS)
     );
-  }, [siteConfig]);
+  }, [siteConfig, uploadingIntro, restoringDefaultIntro, savingSection]);
 
   const buildSiteConfigPayload = (overrides?: {
     introEnabled?: boolean;
     introVideoUrl?: string;
     introSkipAfterSeconds?: number;
+    bumpAnnouncementVersion?: boolean;
   }): Omit<SiteConfig, 'id' | 'updatedAtMs'> => {
     const parsedSkip = Number(introSkipAfterSeconds);
     const safeSkip = Number.isFinite(parsedSkip)
       ? Math.max(0, Math.min(60, Math.round(parsedSkip)))
       : DEFAULT_INTRO_SKIP_SECONDS;
-    const nextVersion = reshowToDismissed
+    const shouldBump =
+      overrides?.bumpAnnouncementVersion !== undefined
+        ? overrides.bumpAnnouncementVersion
+        : reshowToDismissed;
+    const nextVersion = shouldBump
       ? `v_${Date.now()}`
       : siteConfig.announcementVersion || 'v_1';
 
@@ -173,6 +207,50 @@ export function AdminSiteControlsTab({
     };
   };
 
+  const handleSaveSection = async (section: SiteSectionId) => {
+    if (saving || uploadingIntro || restoringDefaultIntro) return;
+
+    const trimmedIntroUrl = introVideoUrl.trim();
+    if (section === 'intro' || section === 'all') {
+      if (trimmedIntroUrl && !isValidIntroVideoUrl(trimmedIntroUrl)) {
+        setIntroUrlError(
+          'Upload an MP4 file, enter an https:// MP4 URL, or use a local /assets/...mp4 path.'
+        );
+        return;
+      }
+      if (introEnabled && !trimmedIntroUrl) {
+        setIntroUrlError('Upload an MP4 file or enter a video URL before enabling the intro.');
+        return;
+      }
+      setIntroUrlError('');
+    }
+
+    setSectionError(null);
+    setSavingSection(section);
+    try {
+      const payload = buildSiteConfigPayload({
+        introEnabled,
+        introVideoUrl: trimmedIntroUrl,
+        bumpAnnouncementVersion:
+          section === 'announcement' || section === 'all' ? reshowToDismissed : false,
+      });
+      await onSaveSiteConfig(payload);
+      markSectionSaved(section);
+      if (section === 'intro') {
+        setIntroUploadSuccess('Pre-roll intro video settings saved.');
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Unable to save settings. Please try again.';
+      setSectionError({ section, message: msg });
+      if (section === 'intro') {
+        setIntroUrlError(msg);
+      }
+    } finally {
+      setSavingSection(null);
+    }
+  };
+
   const handleUploadIntroFile = async (file: File | null | undefined) => {
     if (!file || uploadingIntro || restoringDefaultIntro) return;
 
@@ -190,15 +268,24 @@ export function AdminSiteControlsTab({
 
     setIntroUrlError('');
     setIntroUploadSuccess('');
+    setSectionError(null);
     setUploadingIntro(true);
     setUploadProgressPct(0);
     setUploadBytesInfo(`0 MB / ${formatFileSizeMb(file.size)}`);
+
+    let uploadedUrl = '';
+    let uploadedFilename = file.name;
+    let uploadedBytes = file.size;
 
     try {
       const uploaded = await uploadIntroVideoMp4(file, (pct, loaded, total) => {
         setUploadProgressPct(pct);
         setUploadBytesInfo(`${formatFileSizeMb(loaded)} / ${formatFileSizeMb(total)}`);
       });
+
+      uploadedUrl = uploaded.introVideoUrl;
+      uploadedFilename = uploaded.originalFilename;
+      uploadedBytes = uploaded.sizeBytes;
 
       setIntroVideoUrl(uploaded.introVideoUrl);
       setIntroEnabled(true);
@@ -211,21 +298,29 @@ export function AdminSiteControlsTab({
         version: uploaded.version,
       });
 
-      // Immediately persist the new uploaded MP4 URL to Firestore so it replaces the old intro live
+      // Persist the uploaded MP4 URL to Firestore right away
       await onSaveSiteConfig(
         buildSiteConfigPayload({
           introEnabled: true,
           introVideoUrl: uploaded.introVideoUrl,
+          bumpAnnouncementVersion: false,
         })
       );
 
+      markSectionSaved('intro');
       setIntroUploadSuccess(
-        `Uploaded "${uploaded.originalFilename}" (${formatFileSizeMb(uploaded.sizeBytes)}) and replaced the live intro video.`
+        `Uploaded & saved "${uploadedFilename}" (${formatFileSizeMb(uploadedBytes)}) as the live pre-roll intro video.`
       );
     } catch (err) {
-      setIntroUrlError(
-        err instanceof Error ? err.message : 'Unable to upload MP4 intro video. Please try again.'
-      );
+      const reason =
+        err instanceof Error ? err.message : 'Unable to upload MP4 intro video. Please try again.';
+      if (uploadedUrl) {
+        setIntroUrlError(
+          `Uploaded "${uploadedFilename}", but saving settings failed (${reason}). Click "Save Pre-Roll Intro" below to save it.`
+        );
+      } else {
+        setIntroUrlError(reason);
+      }
     } finally {
       setUploadingIntro(false);
       setUploadProgressPct(0);
@@ -240,6 +335,7 @@ export function AdminSiteControlsTab({
     if (uploadingIntro || restoringDefaultIntro) return;
     setIntroUrlError('');
     setIntroUploadSuccess('');
+    setSectionError(null);
     setRestoringDefaultIntro(true);
 
     try {
@@ -258,9 +354,11 @@ export function AdminSiteControlsTab({
         buildSiteConfigPayload({
           introEnabled: true,
           introVideoUrl: DEFAULT_INTRO_VIDEO_URL,
+          bumpAnnouncementVersion: false,
         })
       );
-      setIntroUploadSuccess('Restored the built-in LIDLFLIX intro video.');
+      markSectionSaved('intro');
+      setIntroUploadSuccess('Restored & saved the built-in LIDLFLIX intro video.');
     } catch (err) {
       setIntroUrlError(
         err instanceof Error ? err.message : 'Could not restore the default intro video.'
@@ -272,30 +370,7 @@ export function AdminSiteControlsTab({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmedIntroUrl = introVideoUrl.trim();
-    if (trimmedIntroUrl && !isValidIntroVideoUrl(trimmedIntroUrl)) {
-      setIntroUrlError(
-        'Upload an MP4 file, enter an https:// MP4 URL, or use a local /assets/...mp4 path.'
-      );
-      return;
-    }
-    if (introEnabled && !trimmedIntroUrl) {
-      setIntroUrlError('Upload an MP4 file or enter a video URL before enabling the intro.');
-      return;
-    }
-    setIntroUrlError('');
-
-    setSaving(true);
-    try {
-      await onSaveSiteConfig(
-        buildSiteConfigPayload({
-          introEnabled,
-          introVideoUrl: trimmedIntroUrl,
-        })
-      );
-    } finally {
-      setSaving(false);
-    }
+    await handleSaveSection('all');
   };
 
   const previewToneClasses =
@@ -450,10 +525,41 @@ export function AdminSiteControlsTab({
             </div>
           </div>
         )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
+          <div className="min-h-[20px] flex items-center gap-2 text-xs">
+            {savedSection === 'announcement' && (
+              <span className="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Announcement saved!</span>
+              </span>
+            )}
+            {sectionError?.section === 'announcement' && (
+              <span role="alert" className="text-[#FCA5A5] font-medium">
+                {sectionError.message}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={saving || uploadingIntro}
+            onClick={() => void handleSaveSection('announcement')}
+            className="px-5 py-2 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+          >
+            {savingSection === 'announcement' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>
+              {savingSection === 'announcement' ? 'Saving...' : 'Save Announcement'}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Seasonal Holiday Theme Toggle */}
-      <div className="glass-surface rounded-2xl p-6 space-y-3">
+      <div className="glass-surface rounded-2xl p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <div
@@ -493,6 +599,37 @@ export function AdminSiteControlsTab({
               {holidayThemeEnabled ? 'Holiday Theme ON' : 'Holiday Theme OFF'}
             </span>
           </label>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
+          <div className="min-h-[20px] flex items-center gap-2 text-xs">
+            {savedSection === 'holiday' && (
+              <span className="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Holiday theme saved!</span>
+              </span>
+            )}
+            {sectionError?.section === 'holiday' && (
+              <span role="alert" className="text-[#FCA5A5] font-medium">
+                {sectionError.message}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={saving || uploadingIntro}
+            onClick={() => void handleSaveSection('holiday')}
+            className="px-5 py-2 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+          >
+            {savingSection === 'holiday' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>
+              {savingSection === 'holiday' ? 'Saving...' : 'Save Holiday Theme'}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -592,13 +729,13 @@ export function AdminSiteControlsTab({
               <div className="min-w-0 space-y-1">
                 <p className="text-sm font-display font-bold text-white">
                   {uploadingIntro
-                    ? `Uploading & replacing intro... ${uploadProgressPct}%`
+                    ? `Uploading & saving intro... ${uploadProgressPct}%`
                     : 'Upload a New MP4 Intro (Replaces Current)'}
                 </p>
                 <p className="text-xs text-[#94A3B8]">
                   {uploadingIntro
-                    ? `${uploadBytesInfo} — saving and activating live automatically.`
-                    : 'Drop an .mp4 file here or choose one from your device (up to 60 MB). Replaces the old intro immediately.'}
+                    ? `${uploadBytesInfo} — saving and activating live.`
+                    : 'Drop an .mp4 file here or choose one from your device (up to 60 MB). Click Save Pre-Roll Intro below after editing any setting.'}
                 </p>
                 {!uploadingIntro && uploadedIntroMeta?.hasCustomUpload && (
                   <p className="text-[11px] font-mono text-emerald-300 truncate">
@@ -718,7 +855,7 @@ export function AdminSiteControlsTab({
         )}
 
         <p className="text-[11px] text-[#94A3B8]">
-          Upload any MP4 file above to replace the intro immediately, or paste a direct <span className="text-white font-mono">https://</span> MP4 link. Set Skip After to <span className="text-white font-mono">0</span> for instant skipping. Broken links auto-skip so playback is never blocked.
+          Upload any MP4 file above or paste a direct <span className="text-white font-mono">https://</span> MP4 link, then click <span className="text-white font-semibold">Save Pre-Roll Intro</span> to confirm. Set Skip After to <span className="text-white font-mono">0</span> for instant skipping.
         </p>
 
         {isValidIntroVideoUrl(introVideoUrl) && (
@@ -739,6 +876,32 @@ export function AdminSiteControlsTab({
             </div>
           </div>
         )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
+          <div className="min-h-[20px] flex items-center gap-2 text-xs">
+            {savedSection === 'intro' && (
+              <span className="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Pre-roll intro saved!</span>
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={saving || uploadingIntro || restoringDefaultIntro}
+            onClick={() => void handleSaveSection('intro')}
+            className="px-5 py-2.5 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+          >
+            {savingSection === 'intro' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>
+              {savingSection === 'intro' ? 'Saving...' : 'Save Pre-Roll Intro'}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Website Maintenance Mode */}
@@ -789,7 +952,7 @@ export function AdminSiteControlsTab({
           <div className="rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-4 py-3 flex items-center gap-2.5 text-xs text-[#FCA5A5]">
             <AlertOctagon className="w-4 h-4 shrink-0" />
             <span>
-              Non-admin visitors will immediately see the maintenance screen below once you click Save Site Settings.
+              Non-admin visitors will immediately see the maintenance screen below once you click Save Maintenance Settings.
             </span>
           </div>
         )}
@@ -860,20 +1023,62 @@ export function AdminSiteControlsTab({
           />
         </label>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-white/10">
+        {(savedSection === 'maintenance' || savedSection === 'all') && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3.5 py-2.5 text-xs text-emerald-200 font-medium"
+          >
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            <span>
+              {savedSection === 'all'
+                ? 'All site settings saved!'
+                : 'Maintenance settings saved!'}
+            </span>
+          </div>
+        )}
+
+        {(sectionError?.section === 'maintenance' || sectionError?.section === 'all') && (
+          <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
+            {sectionError.message}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-white/10">
           <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
             <ShieldAlert className="w-4 h-4 text-[#FFD100] shrink-0" />
             <span>Changes sync instantaneously to all connected browsers.</span>
           </div>
 
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-6 py-2.5 rounded-xl glass-gold text-sm font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
-          >
-            <Save className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : 'Save Site Settings'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={saving || uploadingIntro}
+              onClick={() => void handleSaveSection('maintenance')}
+              className="px-4 py-2.5 rounded-xl glass-control text-xs font-bold text-white hover:!border-[#FFD100] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+            >
+              {savingSection === 'maintenance' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Save className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+              )}
+              <span>
+                {savingSection === 'maintenance' ? 'Saving...' : 'Save Maintenance'}
+              </span>
+            </button>
+
+            <button
+              type="submit"
+              disabled={saving || uploadingIntro}
+              className="px-6 py-2.5 rounded-xl glass-gold text-sm font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+            >
+              {savingSection === 'all' ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Save className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{savingSection === 'all' ? 'Saving All...' : 'Save All Site Settings'}</span>
+            </button>
+          </div>
         </div>
       </div>
     </form>

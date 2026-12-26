@@ -372,6 +372,9 @@ export function AdminKeysPage({
         maintenanceEndsAtMs: siteConfig.maintenanceEndsAtMs,
         requireAccessKey: gateEnabled,
         accessGateMessage: gateMessage.trim(),
+        introEnabled: siteConfig.introEnabled,
+        introVideoUrl: siteConfig.introVideoUrl,
+        introSkipAfterSeconds: siteConfig.introSkipAfterSeconds,
       });
       setActionBanner(
         gateEnabled

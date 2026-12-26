@@ -3,6 +3,7 @@ import {
   AlertOctagon,
   Calendar,
   Check,
+  CheckCircle2,
   Clock,
   Copy,
   Download,
@@ -103,9 +104,14 @@ export function AdminMaintenanceTab({
     Boolean(startsMs && endsMs) && nowTick >= startsMs && nowTick <= endsMs;
   const isCurrentlyDown = maintenanceMode || isScheduledActive;
 
+  const [savedNotice, setSavedNotice] = useState('');
+  const [saveError, setSaveError] = useState('');
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    setSaveError('');
+    setSavedNotice('');
     try {
       await onSaveSiteConfig({
         announcementEnabled: siteConfig.announcementEnabled,
@@ -124,7 +130,13 @@ export function AdminMaintenanceTab({
         holidayThemeEnabled: siteConfig.holidayThemeEnabled,
         requireAccessKey: siteConfig.requireAccessKey,
         accessGateMessage: siteConfig.accessGateMessage,
+        introEnabled: siteConfig.introEnabled,
+        introVideoUrl: siteConfig.introVideoUrl,
+        introSkipAfterSeconds: siteConfig.introSkipAfterSeconds,
       });
+      setSavedNotice('Maintenance settings saved.');
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Unable to save maintenance settings.');
     } finally {
       setSaving(false);
     }
@@ -133,6 +145,8 @@ export function AdminMaintenanceTab({
   const handleQuickTrigger = async (on: boolean) => {
     setMaintenanceMode(on);
     setSaving(true);
+    setSaveError('');
+    setSavedNotice('');
     try {
       await onSaveSiteConfig({
         announcementEnabled: siteConfig.announcementEnabled,
@@ -151,7 +165,13 @@ export function AdminMaintenanceTab({
         holidayThemeEnabled: siteConfig.holidayThemeEnabled,
         requireAccessKey: siteConfig.requireAccessKey,
         accessGateMessage: siteConfig.accessGateMessage,
+        introEnabled: siteConfig.introEnabled,
+        introVideoUrl: siteConfig.introVideoUrl,
+        introSkipAfterSeconds: siteConfig.introSkipAfterSeconds,
       });
+      setSavedNotice(on ? 'Site locked and saved.' : 'Site brought online and saved.');
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Unable to update maintenance status.');
     } finally {
       setSaving(false);
     }
@@ -407,6 +427,22 @@ export function AdminMaintenanceTab({
             className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
           />
         </label>
+
+        {savedNotice && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3.5 py-2.5 text-xs text-emerald-200 font-medium"
+          >
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            <span>{savedNotice}</span>
+          </div>
+        )}
+
+        {saveError && (
+          <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
+            {saveError}
+          </p>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/10">
           <div className="flex items-center gap-2 text-xs text-[#94A3B8]">

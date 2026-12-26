@@ -697,7 +697,7 @@ export async function saveSiteConfigInFirestore(
     requireAccessKey:
       input.requireAccessKey === undefined ? true : Boolean(input.requireAccessKey),
     accessGateMessage: clampStr(input.accessGateMessage, 300),
-    introEnabled: Boolean(input.introEnabled),
+    introEnabled: input.introEnabled === undefined ? true : Boolean(input.introEnabled),
     introVideoUrl: sanitizeIntroVideoUrlOrEmpty(input.introVideoUrl, 500),
     introSkipAfterSeconds: Number.isFinite(Number(input.introSkipAfterSeconds))
       ? Math.max(0, Math.min(60, Math.round(Number(input.introSkipAfterSeconds))))
