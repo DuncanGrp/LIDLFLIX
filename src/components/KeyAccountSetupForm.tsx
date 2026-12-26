@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -9,34 +9,46 @@ import {
   KeyRound,
   Loader2,
   LogIn,
+  ShieldAlert,
   Sparkles,
   User,
 } from 'lucide-react';
 import { useAccount } from '../context/AccountContext';
 import {
   ACCESS_KEY_PREFIX,
+  checkAccessKeyBeforeSetup,
   formatAccessKeyInputAuto,
   isFullAccessKeyFormat,
   isValidStrictKeyUsername,
-  lookupKeySignInAccount,
   normalizeKeyCodeInput,
   normalizeStrictKeyUsername,
+  type AccessKeyPrecheckResult,
 } from '../services/firebaseAccount';
 import { formatAccessDuration } from '../services/firebaseAdmin';
 import type { UserAccessPass } from '../types/admin';
 
 interface KeyAccountSetupFormProps {
   onSuccess?: (result: { username: string; pass?: UserAccessPass }) => void;
+  onSwitchToSignIn?: () => void;
   compact?: boolean;
 }
 
-export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSetupFormProps) {
+export function KeyAccountSetupForm({
+  onSuccess,
+  onSwitchToSignIn,
+  compact = false,
+}: KeyAccountSetupFormProps) {
   const { registerWithAccessKey, login } = useAccount();
 
   const [step, setStep] = useState<'key' | 'profile' | 'signin'>('key');
   const [accessKey, setAccessKey] = useState(ACCESS_KEY_PREFIX);
   const [recognizedUsername, setRecognizedUsername] = useState('');
+  const [verifiedPassInfo, setVerifiedPassInfo] = useState<{
+    isLifetime: boolean;
+    durationHours: number;
+  } | null>(null);
   const [checkingKey, setCheckingKey] = useState(false);
+  const [keyCheckResult, setKeyCheckResult] = useState<AccessKeyPrecheckResult | null>(null);
 
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -53,6 +65,87 @@ export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSe
   const cleanUsernamePreview = normalizeStrictKeyUsername(username);
   const isUsernameValid = isValidStrictKeyUsername(username);
 
+  const getBlockedKeyMessage = (result: AccessKeyPrecheckResult): string => {
+    switch (result.state) {
+      case 'owned_standard_account':
+        return 'This access key is already owned by another account. If it belongs to you, sign in with your Email, Google, or Username on the Sign In tab.';
+      case 'revoked':
+        return 'This access key has been revoked by an administrator and can no longer be used.';
+      case 'not_found':
+        return 'That access key does not exist. Double-check the code and try again.';
+      default:
+        return '';
+    }
+  };
+
+  // Automatically check key ownership and validity as soon as all 12 characters are entered
+  useEffect(() => {
+    if (step !== 'key') return;
+    if (!isKeyFormatValid) {
+      setKeyCheckResult(null);
+      setCheckingKey(false);
+      return;
+    }
+
+    let cancelled = false;
+    setCheckingKey(true);
+    setKeyCheckResult(null);
+    setErrorMsg('');
+
+    void checkAccessKeyBeforeSetup(normalizedKey)
+      .then((result) => {
+        if (cancelled) return;
+        setKeyCheckResult(result);
+        const blockedMsg = getBlockedKeyMessage(result);
+        if (blockedMsg) {
+          setErrorMsg(blockedMsg);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setKeyCheckResult(null);
+        setErrorMsg('Could not verify this key right now. Please check your connection and try again.');
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setCheckingKey(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [step, isKeyFormatValid, normalizedKey]);
+
+  const applyCheckResultAndAdvance = (result: AccessKeyPrecheckResult) => {
+    setKeyCheckResult(result);
+
+    if (result.state === 'available') {
+      setRecognizedUsername('');
+      setVerifiedPassInfo({
+        isLifetime: result.isLifetime,
+        durationHours: result.durationHours,
+      });
+      setErrorMsg('');
+      setStep('profile');
+      return;
+    }
+
+    if (result.state === 'owned_key_account') {
+      setRecognizedUsername(result.username);
+      setVerifiedPassInfo(null);
+      setPassword('');
+      setConfirmPassword('');
+      setErrorMsg('');
+      setStep('signin');
+      return;
+    }
+
+    setRecognizedUsername('');
+    setVerifiedPassInfo(null);
+    setErrorMsg(getBlockedKeyMessage(result));
+  };
+
   const handleContinueFromKey = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isKeyFormatValid) {
@@ -60,24 +153,23 @@ export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSe
       return;
     }
 
-    setErrorMsg('');
-    setCheckingKey(true);
+    if (checkingKey) return;
+
     setAccessKey(normalizedKey);
 
+    if (keyCheckResult && keyCheckResult.keyId === normalizedKey) {
+      applyCheckResultAndAdvance(keyCheckResult);
+      return;
+    }
+
+    setErrorMsg('');
+    setCheckingKey(true);
     try {
-      const existing = await lookupKeySignInAccount(normalizedKey);
-      if (existing) {
-        setRecognizedUsername(existing.username);
-        setPassword('');
-        setConfirmPassword('');
-        setStep('signin');
-      } else {
-        setRecognizedUsername('');
-        setStep('profile');
-      }
+      const result = await checkAccessKeyBeforeSetup(normalizedKey);
+      applyCheckResultAndAdvance(result);
     } catch {
-      setRecognizedUsername('');
-      setStep('profile');
+      setKeyCheckResult(null);
+      setErrorMsg('Could not verify this key right now. Please check your connection and try again.');
     } finally {
       setCheckingKey(false);
     }
@@ -169,6 +261,20 @@ export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSe
   };
 
   if (step === 'key') {
+    const activeCheck =
+      keyCheckResult && keyCheckResult.keyId === normalizedKey ? keyCheckResult : null;
+    const isBlockedKey =
+      activeCheck?.state === 'owned_standard_account' ||
+      activeCheck?.state === 'revoked' ||
+      activeCheck?.state === 'not_found';
+
+    const availableDurationLabel =
+      activeCheck?.state === 'available'
+        ? activeCheck.isLifetime
+          ? 'Lifetime Pass'
+          : `${formatAccessDuration(activeCheck.durationHours, false)} Pass`
+        : '';
+
     return (
       <form
         onSubmit={(e) => void handleContinueFromKey(e)}
@@ -182,11 +288,11 @@ export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSe
               <span>Enter Your Access Key</span>
             </span>
             <span className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
-              New or returning
+              Auto-verified
             </span>
           </div>
           <p className="text-xs text-[#94A3B8] leading-relaxed">
-            New key? You&apos;ll create a username and password/PIN next. Already activated? Enter your key to sign right back in.
+            We check if your key is unused or already owned before opening account setup or sign-in.
           </p>
         </div>
 
@@ -216,29 +322,82 @@ export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSe
           />
           <div className="flex items-center justify-between text-[11px] px-0.5">
             <span className="text-[#94A3B8]">LIDL- and hyphens fill automatically</span>
-            <span
-              className={`font-mono font-semibold ${
-                isKeyFormatValid ? 'text-emerald-300' : 'text-[#94A3B8]'
-              }`}
-            >
-              {isKeyFormatValid ? 'Key ready' : '12 characters'}
-            </span>
+            {checkingKey ? (
+              <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#FFD100]">
+                <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                <span>Checking key...</span>
+              </span>
+            ) : activeCheck?.state === 'available' ? (
+              <span className="font-mono font-semibold text-emerald-300">
+                Available · {availableDurationLabel}
+              </span>
+            ) : activeCheck?.state === 'owned_key_account' ? (
+              <span className="font-mono font-semibold text-[#FFD100]">
+                Owned by @{activeCheck.username}
+              </span>
+            ) : isBlockedKey ? (
+              <span className="font-mono font-semibold text-red-400">
+                {activeCheck.state === 'owned_standard_account'
+                  ? 'Already owned'
+                  : activeCheck.state === 'revoked'
+                    ? 'Revoked'
+                    : 'Not found'}
+              </span>
+            ) : (
+              <span className="font-mono font-semibold text-[#94A3B8]">12 characters</span>
+            )}
           </div>
         </div>
+
+        {activeCheck?.state === 'available' && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-xl bg-emerald-500/12 border border-emerald-400/35 px-3.5 py-2.5 text-xs text-emerald-200"
+          >
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              Key verified and unused ({availableDurationLabel}). Continue to create your username and password/PIN.
+            </span>
+          </div>
+        )}
+
+        {activeCheck?.state === 'owned_key_account' && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-xl bg-[#FFD100]/10 border border-[#FFD100]/35 px-3.5 py-2.5 text-xs text-[#FEF08A]"
+          >
+            <ShieldAlert className="w-4 h-4 text-[#FFD100] shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              This key is already owned by <strong className="text-white">@{activeCheck.username}</strong>. Continue below to sign in with your password or PIN.
+            </span>
+          </div>
+        )}
 
         {errorMsg && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-red-200"
+            className="space-y-2 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-red-200"
           >
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>{errorMsg}</span>
+            <div className="flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{errorMsg}</span>
+            </div>
+            {activeCheck?.state === 'owned_standard_account' && onSwitchToSignIn && (
+              <button
+                type="button"
+                onClick={onSwitchToSignIn}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FFD100] hover:underline cursor-pointer pl-6"
+              >
+                <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Go to Sign In</span>
+              </button>
+            )}
           </div>
         )}
 
         <button
           type="submit"
-          disabled={!isKeyFormatValid || checkingKey}
+          disabled={!isKeyFormatValid || checkingKey || isBlockedKey}
           className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-50 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
         >
           {checkingKey ? (
@@ -246,9 +405,21 @@ export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSe
               <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
               <span>Checking Key...</span>
             </>
+          ) : activeCheck?.state === 'owned_key_account' ? (
+            <>
+              <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Continue to Sign In as @{activeCheck.username}</span>
+            </>
+          ) : activeCheck?.state === 'available' ? (
+            <>
+              <span>Continue to Account Setup</span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </>
+          ) : isBlockedKey ? (
+            <span>Key Cannot Be Used for New Setup</span>
           ) : (
             <>
-              <span>Continue</span>
+              <span>Check Key &amp; Continue</span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </>
           )}
@@ -364,8 +535,15 @@ export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSe
       {/* Selected Key Summary Chip */}
       <div className="flex items-center justify-between gap-3 rounded-2xl glass-control px-3.5 py-2.5 border border-[#FFD100]/35">
         <div className="min-w-0">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-[#94A3B8]">
-            Step 2 of 2 · Activating Key
+          <p className="text-[10px] font-mono uppercase tracking-wider text-emerald-300">
+            Step 2 of 2 · Verified Unused Key
+            {verifiedPassInfo
+              ? ` · ${
+                  verifiedPassInfo.isLifetime
+                    ? 'Lifetime Pass'
+                    : formatAccessDuration(verifiedPassInfo.durationHours, false)
+                }`
+              : ''}
           </p>
           <p className="text-xs sm:text-sm font-mono font-bold text-[#FFD100] tracking-wider truncate">
             {normalizedKey}

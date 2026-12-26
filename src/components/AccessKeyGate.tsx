@@ -276,7 +276,12 @@ export function AccessKeyGate({
               </div>
 
               {signedOutTab === 'key' ? (
-                <KeyAccountSetupForm />
+                <KeyAccountSetupForm
+                  onSwitchToSignIn={() => {
+                    setSignedOutTab('signin');
+                    setLoginError('');
+                  }}
+                />
               ) : (
                 <div className="space-y-4">
                   <button

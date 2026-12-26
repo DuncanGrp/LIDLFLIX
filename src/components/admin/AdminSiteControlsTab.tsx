@@ -1,19 +1,30 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertOctagon,
+  CheckCircle2,
   Film,
+  Loader2,
   Megaphone,
+  RotateCcw,
   Save,
   ShieldAlert,
   Snowflake,
   Sparkles,
+  Upload,
   Wrench,
 } from 'lucide-react';
 import type { AnnouncementTone, SiteConfig } from '../../types/admin';
 import {
   DEFAULT_INTRO_SKIP_SECONDS,
   DEFAULT_INTRO_VIDEO_URL,
+  MAX_INTRO_VIDEO_UPLOAD_BYTES,
+  deleteUploadedIntroVideo,
+  fetchUploadedIntroVideoMeta,
+  isUploadedIntroVideoUrl,
   isValidIntroVideoUrl,
+  resolveIntroVideoPlaybackUrl,
+  uploadIntroVideoMp4,
+  type UploadedIntroVideoMeta,
 } from '../../utils/introVideo';
 
 interface AdminSiteControlsTabProps {
@@ -74,8 +85,34 @@ export function AdminSiteControlsTab({
     String(siteConfig.introSkipAfterSeconds ?? DEFAULT_INTRO_SKIP_SECONDS)
   );
   const [introUrlError, setIntroUrlError] = useState('');
+  const [introUploadSuccess, setIntroUploadSuccess] = useState('');
+  const [uploadingIntro, setUploadingIntro] = useState(false);
+  const [uploadProgressPct, setUploadProgressPct] = useState(0);
+  const [uploadBytesInfo, setUploadBytesInfo] = useState('');
+  const [isDraggingIntro, setIsDraggingIntro] = useState(false);
+  const [restoringDefaultIntro, setRestoringDefaultIntro] = useState(false);
+  const [uploadedIntroMeta, setUploadedIntroMeta] = useState<UploadedIntroVideoMeta | null>(null);
+  const introFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [saving, setSaving] = useState(false);
+
+  const formatFileSizeMb = (bytes: number): string => {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
+    const mb = bytes / (1024 * 1024);
+    return mb >= 10 ? `${mb.toFixed(1)} MB` : `${mb.toFixed(2)} MB`;
+  };
+
+  useEffect(() => {
+    let active = true;
+    void fetchUploadedIntroVideoMeta().then((meta) => {
+      if (active && meta) {
+        setUploadedIntroMeta(meta);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     setAnnouncementEnabled(siteConfig.announcementEnabled);
@@ -100,51 +137,162 @@ export function AdminSiteControlsTab({
     );
   }, [siteConfig]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedIntroUrl = introVideoUrl.trim();
-    if (trimmedIntroUrl && !isValidIntroVideoUrl(trimmedIntroUrl)) {
-      setIntroUrlError('Enter an https:// MP4 URL or a local /assets/...mp4 path.');
-      return;
-    }
-    if (introEnabled && !trimmedIntroUrl) {
-      setIntroUrlError('Enter an MP4 video URL or local path before enabling the intro.');
-      return;
-    }
-    setIntroUrlError('');
-
+  const buildSiteConfigPayload = (overrides?: {
+    introEnabled?: boolean;
+    introVideoUrl?: string;
+    introSkipAfterSeconds?: number;
+  }): Omit<SiteConfig, 'id' | 'updatedAtMs'> => {
     const parsedSkip = Number(introSkipAfterSeconds);
     const safeSkip = Number.isFinite(parsedSkip)
       ? Math.max(0, Math.min(60, Math.round(parsedSkip)))
       : DEFAULT_INTRO_SKIP_SECONDS;
+    const nextVersion = reshowToDismissed
+      ? `v_${Date.now()}`
+      : siteConfig.announcementVersion || 'v_1';
+
+    return {
+      announcementEnabled,
+      announcementTitle,
+      announcementMessage,
+      announcementTone,
+      announcementCtaLabel,
+      announcementCtaUrl,
+      announcementVersion: nextVersion,
+      maintenanceMode,
+      maintenanceTitle,
+      maintenanceMessage,
+      maintenanceEta,
+      maintenanceStartsAtMs: fromLocalDatetimeInput(maintenanceStartsAt),
+      maintenanceEndsAtMs: fromLocalDatetimeInput(maintenanceEndsAt),
+      holidayThemeEnabled,
+      requireAccessKey: siteConfig.requireAccessKey,
+      accessGateMessage: siteConfig.accessGateMessage,
+      introEnabled: overrides?.introEnabled ?? introEnabled,
+      introVideoUrl: overrides?.introVideoUrl ?? introVideoUrl.trim(),
+      introSkipAfterSeconds: overrides?.introSkipAfterSeconds ?? safeSkip,
+    };
+  };
+
+  const handleUploadIntroFile = async (file: File | null | undefined) => {
+    if (!file || uploadingIntro || restoringDefaultIntro) return;
+
+    const lowerName = file.name.toLowerCase();
+    if (file.type !== 'video/mp4' && !lowerName.endsWith('.mp4')) {
+      setIntroUrlError('Please select a valid .mp4 video file.');
+      setIntroUploadSuccess('');
+      return;
+    }
+    if (file.size > MAX_INTRO_VIDEO_UPLOAD_BYTES) {
+      setIntroUrlError('MP4 file is too large. Please keep your intro clip under 50 MB.');
+      setIntroUploadSuccess('');
+      return;
+    }
+
+    setIntroUrlError('');
+    setIntroUploadSuccess('');
+    setUploadingIntro(true);
+    setUploadProgressPct(0);
+    setUploadBytesInfo(`0 MB / ${formatFileSizeMb(file.size)}`);
+
+    try {
+      const uploaded = await uploadIntroVideoMp4(file, (pct, loaded, total) => {
+        setUploadProgressPct(pct);
+        setUploadBytesInfo(`${formatFileSizeMb(loaded)} / ${formatFileSizeMb(total)}`);
+      });
+
+      setIntroVideoUrl(uploaded.introVideoUrl);
+      setIntroEnabled(true);
+      setUploadedIntroMeta({
+        hasCustomUpload: true,
+        introVideoUrl: uploaded.introVideoUrl,
+        originalFilename: uploaded.originalFilename,
+        sizeBytes: uploaded.sizeBytes,
+        updatedAtMs: uploaded.updatedAtMs,
+        version: uploaded.version,
+      });
+
+      // Immediately persist the new uploaded MP4 URL to Firestore so it replaces the old intro live
+      await onSaveSiteConfig(
+        buildSiteConfigPayload({
+          introEnabled: true,
+          introVideoUrl: uploaded.introVideoUrl,
+        })
+      );
+
+      setIntroUploadSuccess(
+        `Uploaded "${uploaded.originalFilename}" (${formatFileSizeMb(uploaded.sizeBytes)}) and replaced the live intro video.`
+      );
+    } catch (err) {
+      setIntroUrlError(
+        err instanceof Error ? err.message : 'Unable to upload MP4 intro video. Please try again.'
+      );
+    } finally {
+      setUploadingIntro(false);
+      setUploadProgressPct(0);
+      setUploadBytesInfo('');
+      if (introFileInputRef.current) {
+        introFileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleRestoreDefaultIntro = async () => {
+    if (uploadingIntro || restoringDefaultIntro) return;
+    setIntroUrlError('');
+    setIntroUploadSuccess('');
+    setRestoringDefaultIntro(true);
+
+    try {
+      if (uploadedIntroMeta?.hasCustomUpload || isUploadedIntroVideoUrl(introVideoUrl)) {
+        await deleteUploadedIntroVideo().catch(() => {
+          // Even if file was already removed, still reset siteConfig back to default
+        });
+      }
+      setUploadedIntroMeta({
+        hasCustomUpload: false,
+        defaultIntroVideoUrl: DEFAULT_INTRO_VIDEO_URL,
+      });
+      setIntroVideoUrl(DEFAULT_INTRO_VIDEO_URL);
+      setIntroEnabled(true);
+      await onSaveSiteConfig(
+        buildSiteConfigPayload({
+          introEnabled: true,
+          introVideoUrl: DEFAULT_INTRO_VIDEO_URL,
+        })
+      );
+      setIntroUploadSuccess('Restored the built-in LIDLFLIX intro video.');
+    } catch (err) {
+      setIntroUrlError(
+        err instanceof Error ? err.message : 'Could not restore the default intro video.'
+      );
+    } finally {
+      setRestoringDefaultIntro(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedIntroUrl = introVideoUrl.trim();
+    if (trimmedIntroUrl && !isValidIntroVideoUrl(trimmedIntroUrl)) {
+      setIntroUrlError(
+        'Upload an MP4 file, enter an https:// MP4 URL, or use a local /assets/...mp4 path.'
+      );
+      return;
+    }
+    if (introEnabled && !trimmedIntroUrl) {
+      setIntroUrlError('Upload an MP4 file or enter a video URL before enabling the intro.');
+      return;
+    }
+    setIntroUrlError('');
 
     setSaving(true);
     try {
-      const nextVersion = reshowToDismissed
-        ? `v_${Date.now()}`
-        : siteConfig.announcementVersion || 'v_1';
-
-      await onSaveSiteConfig({
-        announcementEnabled,
-        announcementTitle,
-        announcementMessage,
-        announcementTone,
-        announcementCtaLabel,
-        announcementCtaUrl,
-        announcementVersion: nextVersion,
-        maintenanceMode,
-        maintenanceTitle,
-        maintenanceMessage,
-        maintenanceEta,
-        maintenanceStartsAtMs: fromLocalDatetimeInput(maintenanceStartsAt),
-        maintenanceEndsAtMs: fromLocalDatetimeInput(maintenanceEndsAt),
-        holidayThemeEnabled,
-        requireAccessKey: siteConfig.requireAccessKey,
-        accessGateMessage: siteConfig.accessGateMessage,
-        introEnabled,
-        introVideoUrl: trimmedIntroUrl,
-        introSkipAfterSeconds: safeSkip,
-      });
+      await onSaveSiteConfig(
+        buildSiteConfigPayload({
+          introEnabled,
+          introVideoUrl: trimmedIntroUrl,
+        })
+      );
     } finally {
       setSaving(false);
     }
@@ -394,24 +542,133 @@ export function AdminSiteControlsTab({
           </label>
         </div>
 
+        {/* Upload & Replace MP4 Dropzone */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!uploadingIntro) setIsDraggingIntro(true);
+          }}
+          onDragLeave={(e) => {
+            e.preventDefault();
+            setIsDraggingIntro(false);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsDraggingIntro(false);
+            const dropped = e.dataTransfer.files?.[0];
+            if (dropped) {
+              void handleUploadIntroFile(dropped);
+            }
+          }}
+          className={`rounded-2xl border-2 border-dashed p-5 transition-all ${
+            isDraggingIntro
+              ? 'border-[#FFD100] bg-[#FFD100]/10'
+              : 'border-white/15 bg-white/[0.02] hover:border-white/30'
+          }`}
+        >
+          <input
+            ref={introFileInputRef}
+            type="file"
+            accept="video/mp4,.mp4"
+            disabled={uploadingIntro || restoringDefaultIntro}
+            onChange={(e) => {
+              const selected = e.target.files?.[0];
+              if (selected) {
+                void handleUploadIntroFile(selected);
+              }
+            }}
+            className="hidden"
+          />
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl glass-control flex items-center justify-center shrink-0">
+                {uploadingIntro ? (
+                  <Loader2 className="w-5 h-5 text-[#FFD100] animate-spin" aria-hidden="true" />
+                ) : (
+                  <Upload className="w-5 h-5 text-[#FFD100]" aria-hidden="true" />
+                )}
+              </div>
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-display font-bold text-white">
+                  {uploadingIntro
+                    ? `Uploading & replacing intro... ${uploadProgressPct}%`
+                    : 'Upload a New MP4 Intro (Replaces Current)'}
+                </p>
+                <p className="text-xs text-[#94A3B8]">
+                  {uploadingIntro
+                    ? `${uploadBytesInfo} — saving and activating live automatically.`
+                    : 'Drop an .mp4 file here or choose one from your device (up to 50 MB). Replaces the old intro immediately.'}
+                </p>
+                {!uploadingIntro && uploadedIntroMeta?.hasCustomUpload && (
+                  <p className="text-[11px] font-mono text-emerald-300 truncate">
+                    Current upload: {uploadedIntroMeta.originalFilename || 'custom-intro.mp4'}
+                    {uploadedIntroMeta.sizeBytes
+                      ? ` · ${formatFileSizeMb(uploadedIntroMeta.sizeBytes)}`
+                      : ''}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={uploadingIntro || restoringDefaultIntro}
+                onClick={() => introFileInputRef.current?.click()}
+                className="px-4 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              >
+                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  {uploadingIntro
+                    ? 'Uploading...'
+                    : uploadedIntroMeta?.hasCustomUpload
+                      ? 'Replace MP4'
+                      : 'Upload MP4'}
+                </span>
+              </button>
+
+              {(uploadedIntroMeta?.hasCustomUpload ||
+                introVideoUrl.trim() !== DEFAULT_INTRO_VIDEO_URL) && (
+                <button
+                  type="button"
+                  disabled={uploadingIntro || restoringDefaultIntro}
+                  onClick={() => void handleRestoreDefaultIntro()}
+                  className="px-3.5 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  {restoringDefaultIntro ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>Restore Default</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {uploadingIntro && (
+            <div className="mt-4 space-y-1.5">
+              <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full bg-[#FFD100] transition-all duration-150 ease-out"
+                  style={{ width: `${Math.max(4, uploadProgressPct)}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
           <div className="space-y-1.5 md:col-span-9">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="intro-video-url" className="text-xs font-semibold text-[#CBD5E1]">
-                MP4 Video URL or Bundled Asset Path
+                Active Intro Video Source (Uploaded MP4 or Direct HTTPS URL)
               </label>
-              {introVideoUrl.trim() !== DEFAULT_INTRO_VIDEO_URL && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIntroVideoUrl(DEFAULT_INTRO_VIDEO_URL);
-                    setIntroEnabled(true);
-                    if (introUrlError) setIntroUrlError('');
-                  }}
-                  className="text-[11px] font-semibold text-[#FFD100] hover:underline cursor-pointer"
-                >
-                  Use LIDLFLIX Intro
-                </button>
+              {isUploadedIntroVideoUrl(introVideoUrl) && (
+                <span className="text-[11px] font-mono text-emerald-300">
+                  Using uploaded MP4
+                </span>
               )}
             </div>
             <input
@@ -422,6 +679,7 @@ export function AdminSiteControlsTab({
               onChange={(e) => {
                 setIntroVideoUrl(e.target.value);
                 if (introUrlError) setIntroUrlError('');
+                if (introUploadSuccess) setIntroUploadSuccess('');
               }}
               placeholder={DEFAULT_INTRO_VIDEO_URL}
               className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
@@ -443,12 +701,24 @@ export function AdminSiteControlsTab({
           </label>
         </div>
 
+        {introUploadSuccess && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3.5 py-2.5 text-xs text-emerald-200 font-medium"
+          >
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            <span>{introUploadSuccess}</span>
+          </div>
+        )}
+
         {introUrlError && (
-          <p className="text-xs font-medium text-[#FCA5A5]">{introUrlError}</p>
+          <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
+            {introUrlError}
+          </p>
         )}
 
         <p className="text-[11px] text-[#94A3B8]">
-          Supports your built-in LIDLFLIX intro MP4 or any direct <span className="text-white font-mono">https://</span> MP4 link. Set Skip After to <span className="text-white font-mono">0</span> for instant skipping. If the browser blocks sound autoplay, viewers see a muted intro with an Unmute button. Broken links auto-skip so playback is never blocked.
+          Upload any MP4 file above to replace the intro immediately, or paste a direct <span className="text-white font-mono">https://</span> MP4 link. Set Skip After to <span className="text-white font-mono">0</span> for instant skipping. Broken links auto-skip so playback is never blocked.
         </p>
 
         {isValidIntroVideoUrl(introVideoUrl) && (
@@ -458,8 +728,8 @@ export function AdminSiteControlsTab({
             </p>
             <div className="max-w-md aspect-video rounded-xl overflow-hidden bg-black border border-white/15">
               <video
-                key={introVideoUrl.trim()}
-                src={introVideoUrl.trim()}
+                key={resolveIntroVideoPlaybackUrl(introVideoUrl)}
+                src={resolveIntroVideoPlaybackUrl(introVideoUrl)}
                 controls
                 muted
                 playsInline

@@ -154,6 +154,83 @@ export async function lookupKeySignInAccount(
   }
 }
 
+export type AccessKeyPrecheckResult =
+  | {
+      state: 'available';
+      keyId: string;
+      isLifetime: boolean;
+      durationHours: number;
+    }
+  | {
+      state: 'owned_key_account';
+      keyId: string;
+      username: string;
+      ownerUid: string;
+    }
+  | {
+      state: 'owned_standard_account';
+      keyId: string;
+    }
+  | {
+      state: 'revoked';
+      keyId: string;
+    }
+  | {
+      state: 'not_found';
+      keyId: string;
+    };
+
+export async function checkAccessKeyBeforeSetup(
+  rawKey: string
+): Promise<AccessKeyPrecheckResult> {
+  const keyId = normalizeKeyCodeInput(rawKey);
+  if (!ACCESS_KEY_CODE_REGEX.test(keyId)) {
+    return { state: 'not_found', keyId };
+  }
+
+  const [keySnap, lookupSnap] = await Promise.all([
+    getDoc(doc(db, 'accessKeys', keyId)),
+    getDoc(doc(db, 'keySignInLookup', keyId)).catch(() => null),
+  ]);
+
+  if (!keySnap.exists()) {
+    return { state: 'not_found', keyId };
+  }
+
+  const keyData = keySnap.data() as Record<string, unknown>;
+  const status = String(keyData.status || 'unused');
+
+  if (status === 'revoked') {
+    return { state: 'revoked', keyId };
+  }
+
+  if (status === 'redeemed') {
+    if (lookupSnap && lookupSnap.exists()) {
+      const lookupData = lookupSnap.data() as Record<string, unknown>;
+      const username = normalizeStrictKeyUsername(String(lookupData.username || ''));
+      const ownerUid = typeof lookupData.ownerUid === 'string' ? lookupData.ownerUid.trim() : '';
+      if (STRICT_USERNAME_REGEX.test(username) && ownerUid) {
+        return {
+          state: 'owned_key_account',
+          keyId,
+          username,
+          ownerUid,
+        };
+      }
+    }
+    return { state: 'owned_standard_account', keyId };
+  }
+
+  const isLifetime = Boolean(keyData.isLifetime);
+  const durationHours = isLifetime ? 0 : clampInt(Number(keyData.durationHours), 1, 87600, 24);
+  return {
+    state: 'available',
+    keyId,
+    isLifetime,
+    durationHours,
+  };
+}
+
 interface PendingProfileMeta {
   username: string;
   displayName: string;

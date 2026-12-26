@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { FastForward, Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
 import { usePlayerFullscreen } from '../hooks/usePlayerFullscreen';
+import { resolveIntroVideoPlaybackUrl } from '../utils/introVideo';
 
 interface PreRollIntroPlayerProps {
   src: string;
@@ -20,6 +21,7 @@ export function PreRollIntroPlayer({
   onBeforeComplete,
   onComplete,
 }: PreRollIntroPlayerProps) {
+  const resolvedSrc = resolveIntroVideoPlaybackUrl(src);
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const completedRef = useRef(false);
@@ -130,7 +132,7 @@ export function PreRollIntroPlayer({
     return () => {
       cancelled = true;
     };
-  }, [finish, src]);
+  }, [finish, resolvedSrc]);
 
   // Safety timeout if the MP4 URL hangs without loading metadata/playing
   useEffect(() => {
@@ -164,7 +166,7 @@ export function PreRollIntroPlayer({
     >
       <video
         ref={videoRef}
-        src={src}
+        src={resolvedSrc}
         playsInline
         preload="auto"
         onDoubleClick={handleToggleFullscreen}

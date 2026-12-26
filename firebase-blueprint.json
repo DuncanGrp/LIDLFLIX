@@ -518,7 +518,7 @@
         "introVideoUrl": {
           "type": "string",
           "maxLength": 500,
-          "pattern": "^(|https://.*|/assets/[a-zA-Z0-9_\\-./]+\\.mp4)$"
+          "pattern": "^(|https://.*|/assets/[a-zA-Z0-9_\\-./]+\\.mp4|/api/media/intro-video(\\?v=[0-9]{1,20})?)$"
         },
         "introSkipAfterSeconds": {
           "type": "number"

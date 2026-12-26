@@ -465,7 +465,10 @@ export function AuthModal() {
             </div>
 
             {isKeyMode ? (
-              <KeyAccountSetupForm compact />
+              <KeyAccountSetupForm
+                compact
+                onSwitchToSignIn={() => openAuthModal('login')}
+              />
             ) : (
             <>
             {/* Google Sign-In */}

@@ -1,11 +1,27 @@
+import { auth } from '../firebase';
+
 export const DEFAULT_INTRO_VIDEO_URL = '/assets/aistudio/Video_Project_2_18a8f9ba.mp4';
 export const DEFAULT_INTRO_SKIP_SECONDS = 3;
+export const MAX_INTRO_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
 
 const LOCAL_ASSET_MP4_PATTERN = /^\/assets\/[a-zA-Z0-9_\-./]+\.mp4$/;
+const UPLOADED_INTRO_API_PATTERN = /^\/api\/media\/intro-video(\?v=[0-9]{1,20})?$/;
+
+function getApiBaseUrl(): string {
+  const configured = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  return configured;
+}
+
+export function isUploadedIntroVideoUrl(raw: string): boolean {
+  return UPLOADED_INTRO_API_PATTERN.test(raw.trim());
+}
 
 export function isValidIntroVideoUrl(raw: string): boolean {
   const trimmed = raw.trim();
   if (!trimmed || trimmed.length > 500) return false;
+  if (UPLOADED_INTRO_API_PATTERN.test(trimmed)) {
+    return true;
+  }
   if (LOCAL_ASSET_MP4_PATTERN.test(trimmed) && !trimmed.includes('..')) {
     return true;
   }
@@ -22,4 +38,153 @@ export function sanitizeIntroVideoUrlOrEmpty(raw: unknown, maxLen = 500): string
   const trimmed = raw.trim().slice(0, maxLen);
   if (!trimmed) return '';
   return isValidIntroVideoUrl(trimmed) ? trimmed : '';
+}
+
+export function resolveIntroVideoPlaybackUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (UPLOADED_INTRO_API_PATTERN.test(trimmed)) {
+    const base = getApiBaseUrl();
+    return base ? `${base}${trimmed}` : trimmed;
+  }
+  return trimmed;
+}
+
+export interface UploadedIntroVideoMeta {
+  hasCustomUpload: boolean;
+  introVideoUrl?: string;
+  originalFilename?: string;
+  sizeBytes?: number;
+  updatedAtMs?: number;
+  version?: string;
+  defaultIntroVideoUrl?: string;
+}
+
+export async function fetchUploadedIntroVideoMeta(): Promise<UploadedIntroVideoMeta | null> {
+  try {
+    const base = getApiBaseUrl();
+    const res = await fetch(`${base}/api/media/intro-video/meta`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as UploadedIntroVideoMeta;
+  } catch {
+    return null;
+  }
+}
+
+export interface UploadIntroVideoResult {
+  introVideoUrl: string;
+  originalFilename: string;
+  sizeBytes: number;
+  updatedAtMs: number;
+  version: string;
+}
+
+export async function uploadIntroVideoMp4(
+  file: File,
+  onProgress?: (pct: number, loadedBytes: number, totalBytes: number) => void
+): Promise<UploadIntroVideoResult> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Please sign in as an admin before uploading an intro video.');
+  }
+
+  const lowerName = file.name.toLowerCase();
+  const isMp4Type = file.type === 'video/mp4' || lowerName.endsWith('.mp4');
+  if (!isMp4Type) {
+    throw new Error('Please select a valid .mp4 video file.');
+  }
+
+  if (file.size <= 0) {
+    throw new Error('The selected MP4 file is empty.');
+  }
+  if (file.size > MAX_INTRO_VIDEO_UPLOAD_BYTES) {
+    throw new Error('MP4 file is too large. Please choose a clip under 50 MB.');
+  }
+
+  const idToken = await currentUser.getIdToken();
+  const base = getApiBaseUrl();
+  const endpoint = `${base}/api/admin/intro-video`;
+  const cleanHeaderFilename = file.name.replace(/[^\x20-\x7E]/g, '').slice(0, 100) || 'intro.mp4';
+
+  return new Promise<UploadIntroVideoResult>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', endpoint, true);
+    xhr.setRequestHeader('Authorization', `Bearer ${idToken}`);
+    xhr.setRequestHeader('Content-Type', 'video/mp4');
+    xhr.setRequestHeader('X-Intro-Filename', cleanHeaderFilename);
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        const pct = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
+        onProgress?.(pct, ev.loaded, ev.total);
+      }
+    };
+
+    xhr.onload = () => {
+      let parsed: Record<string, unknown> = {};
+      try {
+        parsed = JSON.parse(xhr.responseText || '{}') as Record<string, unknown>;
+      } catch {
+        // Non-JSON response
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300 && typeof parsed.introVideoUrl === 'string') {
+        onProgress?.(100, file.size, file.size);
+        resolve({
+          introVideoUrl: parsed.introVideoUrl,
+          originalFilename:
+            typeof parsed.originalFilename === 'string'
+              ? parsed.originalFilename
+              : cleanHeaderFilename,
+          sizeBytes: typeof parsed.sizeBytes === 'number' ? parsed.sizeBytes : file.size,
+          updatedAtMs:
+            typeof parsed.updatedAtMs === 'number' ? parsed.updatedAtMs : Date.now(),
+          version: typeof parsed.version === 'string' ? parsed.version : String(Date.now()),
+        });
+        return;
+      }
+
+      const errorMessage =
+        typeof parsed.error === 'string' && parsed.error
+          ? parsed.error
+          : `Upload failed (HTTP ${xhr.status}). Please try again.`;
+      reject(new Error(errorMessage));
+    };
+
+    xhr.onerror = () => {
+      reject(
+        new Error(
+          'Could not reach the upload server. Check your connection or backend configuration and try again.'
+        )
+      );
+    };
+
+    xhr.onabort = () => {
+      reject(new Error('Upload was cancelled.'));
+    };
+
+    xhr.send(file);
+  });
+}
+
+export async function deleteUploadedIntroVideo(): Promise<void> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Please sign in as an admin first.');
+  }
+  const idToken = await currentUser.getIdToken();
+  const base = getApiBaseUrl();
+  const res = await fetch(`${base}/api/admin/intro-video`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      Accept: 'application/json',
+    },
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error || 'Could not remove uploaded intro video.');
+  }
 }

@@ -153,7 +153,10 @@ function applyTrustedCors(req: Request, res: Response, next: NextFunction): void
     res.setHeader('Vary', 'Origin');
   }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type, Authorization');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'Accept, Content-Type, Authorization, X-Intro-Filename'
+  );
   if (req.method === 'OPTIONS') {
     if (origin && !isAllowedOrigin(origin, req)) {
       res.status(403).end();

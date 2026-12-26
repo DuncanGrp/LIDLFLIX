@@ -66,7 +66,8 @@ service cloud.firestore {
       return url is string && url.size() <= maxLen && (
         url == '' ||
         url.matches('^https://.*') ||
-        (url.matches('^/assets/[a-zA-Z0-9_\\-./]+\\.mp4$') && !url.matches('.*\\.\\..*'))
+        (url.matches('^/assets/[a-zA-Z0-9_\\-./]+\\.mp4$') && !url.matches('.*\\.\\..*')) ||
+        url.matches('^/api/media/intro-video(\\?v=[0-9]{1,20})?$')
       );
     }
 
@@ -1174,7 +1175,7 @@ service cloud.firestore {
     }
 
     match /accessKeys/{keyId} {
-      allow get: if isValidAccessKeyFormat(keyId) && (isAdmin() || isVerified() || isKeyAccountEmail());
+      allow get: if isValidAccessKeyFormat(keyId);
       allow list: if isAdmin();
       allow create: if isAdmin()
         && isValidAccessKeyFormat(keyId)
