@@ -183,7 +183,7 @@ export function AdminSiteControlsTab({
       return;
     }
     if (file.size > MAX_INTRO_VIDEO_UPLOAD_BYTES) {
-      setIntroUrlError('MP4 file is too large. Please keep your intro clip under 50 MB.');
+      setIntroUrlError('MP4 file is too large. Please keep your intro clip under 60 MB.');
       setIntroUploadSuccess('');
       return;
     }
@@ -598,7 +598,7 @@ export function AdminSiteControlsTab({
                 <p className="text-xs text-[#94A3B8]">
                   {uploadingIntro
                     ? `${uploadBytesInfo} — saving and activating live automatically.`
-                    : 'Drop an .mp4 file here or choose one from your device (up to 50 MB). Replaces the old intro immediately.'}
+                    : 'Drop an .mp4 file here or choose one from your device (up to 60 MB). Replaces the old intro immediately.'}
                 </p>
                 {!uploadingIntro && uploadedIntroMeta?.hasCustomUpload && (
                   <p className="text-[11px] font-mono text-emerald-300 truncate">

@@ -2,7 +2,7 @@ import { auth } from '../firebase';
 
 export const DEFAULT_INTRO_VIDEO_URL = '/assets/aistudio/Video_Project_2_18a8f9ba.mp4';
 export const DEFAULT_INTRO_SKIP_SECONDS = 3;
-export const MAX_INTRO_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
+export const MAX_INTRO_VIDEO_UPLOAD_BYTES = 60 * 1024 * 1024; // 60 MB
 
 const LOCAL_ASSET_MP4_PATTERN = /^\/assets\/[a-zA-Z0-9_\-./]+\.mp4$/;
 const UPLOADED_INTRO_API_PATTERN = /^\/api\/media\/intro-video(\?v=[0-9]{1,20})?$/;
@@ -100,7 +100,7 @@ export async function uploadIntroVideoMp4(
     throw new Error('The selected MP4 file is empty.');
   }
   if (file.size > MAX_INTRO_VIDEO_UPLOAD_BYTES) {
-    throw new Error('MP4 file is too large. Please choose a clip under 50 MB.');
+    throw new Error('MP4 file is too large. Please choose a clip under 60 MB.');
   }
 
   const idToken = await currentUser.getIdToken();

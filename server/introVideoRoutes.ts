@@ -16,7 +16,7 @@ const DEFAULT_INTRO_REL = path.join('aistudio', 'Video_Project_2_18a8f9ba.mp4');
 const DEFAULT_INTRO_URL = '/assets/aistudio/Video_Project_2_18a8f9ba.mp4';
 
 const ADMIN_BOOTSTRAP_EMAIL = 'tylertroth2929@gmail.com';
-const MAX_INTRO_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB max MP4 intro
+const MAX_INTRO_VIDEO_BYTES = 60 * 1024 * 1024; // 60 MB max MP4 intro
 const GOOGLE_CERTS_URL =
   'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
@@ -460,7 +460,7 @@ export function attachIntroVideoRoutes(app: Express): void {
       const contentLengthHeader = Number(req.get('content-length') || 0);
       if (Number.isFinite(contentLengthHeader) && contentLengthHeader > MAX_INTRO_VIDEO_BYTES) {
         res.status(413).json({
-          error: 'MP4 file is too large. Please keep the intro video under 50 MB.',
+          error: 'MP4 file is too large. Please keep the intro video under 60 MB.',
         });
         return;
       }
@@ -526,7 +526,7 @@ export function attachIntroVideoRoutes(app: Express): void {
         if (totalBytes > MAX_INTRO_VIDEO_BYTES) {
           failUpload(
             413,
-            'MP4 file exceeds the 50 MB limit. Please compress the intro clip and try again.'
+            'MP4 file exceeds the 60 MB limit. Please compress the intro clip and try again.'
           );
         }
       });
