@@ -14,7 +14,12 @@ import {
 } from 'lucide-react';
 import { KeyAccountSetupForm } from './KeyAccountSetupForm';
 import { useAccount } from '../context/AccountContext';
-import { isValidStrictKeyUsername } from '../services/firebaseAccount';
+import {
+  ACCESS_KEY_PREFIX,
+  formatAccessKeyInputAuto,
+  isFullAccessKeyFormat,
+  isValidStrictKeyUsername,
+} from '../services/firebaseAccount';
 
 export function AuthModal() {
   const {
@@ -118,13 +123,20 @@ export function AuthModal() {
       }
     } else {
       const looksLikeEmail = cleanEmail.includes('@');
+      const looksLikeKey =
+        cleanEmail.toUpperCase().startsWith(ACCESS_KEY_PREFIX) || isFullAccessKeyFormat(cleanEmail);
       if (looksLikeEmail) {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
           setErrorMsg('Please enter a valid email address.');
           return;
         }
+      } else if (looksLikeKey) {
+        if (!isFullAccessKeyFormat(cleanEmail)) {
+          setErrorMsg('Enter all 12 characters of your access key (LIDL-XXXX-XXXX-XXXX).');
+          return;
+        }
       } else if (!isValidStrictKeyUsername(cleanEmail)) {
-        setErrorMsg('Enter your username (3–24 characters) or a valid email address.');
+        setErrorMsg('Enter your access key, username, or a valid email address.');
         return;
       }
     }
@@ -265,7 +277,7 @@ export function AuthModal() {
                     ? 'Activate an unused key to create your own username and password or PIN — no email required.'
                     : isRegister
                       ? 'Save your My List and Continue Watching so you can log in from any device.'
-                      : 'Sign in with your Key Account username, email, or Google from any device.'}
+                      : 'Sign in with your access key, username, email, or Google from any device.'}
             </p>
           </div>
 
@@ -486,18 +498,32 @@ export function AuthModal() {
 
             <div className="flex items-center gap-3 text-[11px] font-mono uppercase text-[#64748B]">
               <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
-              <span>{isRegister ? 'or use email & password' : 'or username / email'}</span>
+              <span>{isRegister ? 'or use email & password' : 'or key, username & email'}</span>
               <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div className="space-y-1.5">
-                <label
-                  htmlFor="lidlflix-auth-email"
-                  className="block text-xs font-semibold text-[#E2E8F0]"
-                >
-                  {isRegister ? 'Email Address' : 'Username or Email'}
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="lidlflix-auth-email"
+                    className="block text-xs font-semibold text-[#E2E8F0]"
+                  >
+                    {isRegister ? 'Email Address' : 'Access Key, Username, or Email'}
+                  </label>
+                  {!isRegister && !email.toUpperCase().startsWith(ACCESS_KEY_PREFIX) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmail(ACCESS_KEY_PREFIX);
+                        setErrorMsg('');
+                      }}
+                      className="text-[11px] font-mono font-semibold text-[#FFD100] hover:underline cursor-pointer"
+                    >
+                      Fill LIDL-
+                    </button>
+                  )}
+                </div>
                 <input
                   id="lidlflix-auth-email"
                   name={isRegister ? 'email' : 'username'}
@@ -506,9 +532,32 @@ export function AuthModal() {
                   autoCapitalize="none"
                   autoCorrect="off"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={isRegister ? 'you@example.com' : 'username or you@example.com'}
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    if (
+                      !isRegister &&
+                      (next.toUpperCase().startsWith(ACCESS_KEY_PREFIX) ||
+                        (email.toUpperCase().startsWith(ACCESS_KEY_PREFIX) &&
+                          next.length > ACCESS_KEY_PREFIX.length))
+                    ) {
+                      setEmail(
+                        next.length < ACCESS_KEY_PREFIX.length
+                          ? ''
+                          : formatAccessKeyInputAuto(next, email)
+                      );
+                    } else {
+                      setEmail(next);
+                    }
+                    setErrorMsg('');
+                  }}
+                  placeholder={
+                    isRegister ? 'you@example.com' : 'LIDL-XXXX-XXXX-XXXX, username, or email'
+                  }
+                  className={`w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] ${
+                    !isRegister && email.toUpperCase().startsWith(ACCESS_KEY_PREFIX)
+                      ? 'font-mono tracking-wider uppercase'
+                      : ''
+                  }`}
                 />
               </div>
 

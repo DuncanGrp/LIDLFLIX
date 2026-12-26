@@ -1130,6 +1130,34 @@
         "hidden",
         "updatedAt"
       ]
+    },
+    "KeySignInLookup": {
+      "title": "KeySignInLookup",
+      "description": "Non-PII exact-key lookup mapping a redeemed access key to its Key Account username for returning sign-in.",
+      "type": "object",
+      "properties": {
+        "keyId": {
+          "type": "string",
+          "pattern": "^LIDL-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[a-z0-9._]{3,24}$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["keyId", "ownerUid", "username", "updatedAt"]
     }
   },
   "firestore": {
@@ -1228,6 +1256,10 @@
     "/bodycamOverrides/{videoId}": {
       "schema": { "$ref": "BodyCamOverride" },
       "description": "Per-video admin overrides for viewer discretion warnings, agency, city, incident type, and visibility."
+    },
+    "/keySignInLookup/{keyId}": {
+      "schema": { "$ref": "KeySignInLookup" },
+      "description": "Exact-key non-PII lookup allowing Key Account users to sign back in using their access key."
     }
   }
 }

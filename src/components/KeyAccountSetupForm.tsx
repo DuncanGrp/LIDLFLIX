@@ -8,30 +8,36 @@ import {
   EyeOff,
   KeyRound,
   Loader2,
+  LogIn,
   Sparkles,
   User,
 } from 'lucide-react';
 import { useAccount } from '../context/AccountContext';
 import {
+  ACCESS_KEY_PREFIX,
+  formatAccessKeyInputAuto,
+  isFullAccessKeyFormat,
   isValidStrictKeyUsername,
+  lookupKeySignInAccount,
   normalizeKeyCodeInput,
   normalizeStrictKeyUsername,
 } from '../services/firebaseAccount';
 import { formatAccessDuration } from '../services/firebaseAdmin';
 import type { UserAccessPass } from '../types/admin';
 
-const ACCESS_KEY_FULL_REGEX = /^LIDL-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
-
 interface KeyAccountSetupFormProps {
-  onSuccess?: (result: { username: string; pass: UserAccessPass }) => void;
+  onSuccess?: (result: { username: string; pass?: UserAccessPass }) => void;
   compact?: boolean;
 }
 
 export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSetupFormProps) {
-  const { registerWithAccessKey } = useAccount();
+  const { registerWithAccessKey, login } = useAccount();
 
-  const [step, setStep] = useState<'key' | 'profile'>('key');
-  const [accessKey, setAccessKey] = useState('');
+  const [step, setStep] = useState<'key' | 'profile' | 'signin'>('key');
+  const [accessKey, setAccessKey] = useState(ACCESS_KEY_PREFIX);
+  const [recognizedUsername, setRecognizedUsername] = useState('');
+  const [checkingKey, setCheckingKey] = useState(false);
+
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
@@ -43,19 +49,62 @@ export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSe
   const [successMsg, setSuccessMsg] = useState('');
 
   const normalizedKey = normalizeKeyCodeInput(accessKey);
-  const isKeyFormatValid = ACCESS_KEY_FULL_REGEX.test(normalizedKey);
+  const isKeyFormatValid = isFullAccessKeyFormat(accessKey);
   const cleanUsernamePreview = normalizeStrictKeyUsername(username);
   const isUsernameValid = isValidStrictKeyUsername(username);
 
-  const handleContinueFromKey = (e: React.FormEvent) => {
+  const handleContinueFromKey = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isKeyFormatValid) {
-      setErrorMsg('Enter a valid access key in the format LIDL-XXXX-XXXX-XXXX.');
+      setErrorMsg('Enter all 12 characters of your access key (LIDL-XXXX-XXXX-XXXX).');
       return;
     }
-    setAccessKey(normalizedKey);
+
     setErrorMsg('');
-    setStep('profile');
+    setCheckingKey(true);
+    setAccessKey(normalizedKey);
+
+    try {
+      const existing = await lookupKeySignInAccount(normalizedKey);
+      if (existing) {
+        setRecognizedUsername(existing.username);
+        setPassword('');
+        setConfirmPassword('');
+        setStep('signin');
+      } else {
+        setRecognizedUsername('');
+        setStep('profile');
+      }
+    } catch {
+      setRecognizedUsername('');
+      setStep('profile');
+    } finally {
+      setCheckingKey(false);
+    }
+  };
+
+  const handleSignInWithRecognizedKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!password || password.length < 6) {
+      setErrorMsg('Enter your password or PIN (at least 6 characters).');
+      return;
+    }
+
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      const signedIn = await login({
+        email: normalizedKey,
+        password,
+      });
+      onSuccess?.({ username: signedIn.username });
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Incorrect password or PIN. Please try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleCompleteSetup = async (e: React.FormEvent) => {
@@ -63,7 +112,7 @@ export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSe
 
     if (!isKeyFormatValid) {
       setStep('key');
-      setErrorMsg('Enter a valid access key in the format LIDL-XXXX-XXXX-XXXX.');
+      setErrorMsg('Enter all 12 characters of your access key (LIDL-XXXX-XXXX-XXXX).');
       return;
     }
 
@@ -121,19 +170,23 @@ export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSe
 
   if (step === 'key') {
     return (
-      <form onSubmit={handleContinueFromKey} className={compact ? 'space-y-4' : 'space-y-5'} noValidate>
+      <form
+        onSubmit={(e) => void handleContinueFromKey(e)}
+        className={compact ? 'space-y-4' : 'space-y-5'}
+        noValidate
+      >
         <div className="rounded-2xl glass-control p-3.5 border border-white/10 space-y-1.5">
           <div className="flex items-center justify-between gap-2 text-xs font-semibold text-white">
             <span className="inline-flex items-center gap-1.5">
               <KeyRound className="w-3.5 h-3.5 text-[#FFD100] shrink-0" aria-hidden="true" />
-              <span>Step 1 of 2 · Enter Access Key</span>
+              <span>Enter Your Access Key</span>
             </span>
             <span className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
-              No email needed
+              New or returning
             </span>
           </div>
           <p className="text-xs text-[#94A3B8] leading-relaxed">
-            Paste your LIDLFLIX key below. Next, you&apos;ll choose your username and password or PIN to sign in on any device.
+            New key? You&apos;ll create a username and password/PIN next. Already activated? Enter your key to sign right back in.
           </p>
         </div>
 
@@ -155,23 +208,21 @@ export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSe
             maxLength={19}
             value={accessKey}
             onChange={(e) => {
-              setAccessKey(normalizeKeyCodeInput(e.target.value));
+              setAccessKey(formatAccessKeyInputAuto(e.target.value, accessKey));
               setErrorMsg('');
             }}
             placeholder="LIDL-XXXX-XXXX-XXXX"
             className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm sm:text-base font-mono uppercase tracking-[0.14em] text-white placeholder:text-[#64748B] bg-[#090B10] text-center"
           />
           <div className="flex items-center justify-between text-[11px] px-0.5">
-            <span className="text-[#94A3B8]">Single-use activation key</span>
-            {accessKey.length > 0 && (
-              <span
-                className={`font-mono font-semibold ${
-                  isKeyFormatValid ? 'text-emerald-300' : 'text-[#94A3B8]'
-                }`}
-              >
-                {isKeyFormatValid ? 'Valid format' : 'Format: LIDL-XXXX-XXXX-XXXX'}
-              </span>
-            )}
+            <span className="text-[#94A3B8]">LIDL- and hyphens fill automatically</span>
+            <span
+              className={`font-mono font-semibold ${
+                isKeyFormatValid ? 'text-emerald-300' : 'text-[#94A3B8]'
+              }`}
+            >
+              {isKeyFormatValid ? 'Key ready' : '12 characters'}
+            </span>
           </div>
         </div>
 
@@ -187,11 +238,122 @@ export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSe
 
         <button
           type="submit"
-          disabled={!isKeyFormatValid}
+          disabled={!isKeyFormatValid || checkingKey}
           className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-50 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
         >
-          <span>Continue to Make Username</span>
-          <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+          {checkingKey ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+              <span>Checking Key...</span>
+            </>
+          ) : (
+            <>
+              <span>Continue</span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </>
+          )}
+        </button>
+      </form>
+    );
+  }
+
+  if (step === 'signin') {
+    return (
+      <form
+        onSubmit={(e) => void handleSignInWithRecognizedKey(e)}
+        className="space-y-4"
+        noValidate
+      >
+        <div className="flex items-center justify-between gap-3 rounded-2xl glass-control px-3.5 py-3 border border-emerald-400/35">
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-[10px] font-mono uppercase tracking-wider text-emerald-300">
+              Key Recognized · Welcome Back
+            </p>
+            <p className="text-sm font-display font-bold text-white truncate">
+              @{recognizedUsername}
+            </p>
+            <p className="text-[11px] font-mono text-[#FFD100] tracking-wider truncate">
+              {normalizedKey}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => {
+              setStep('key');
+              setPassword('');
+              setErrorMsg('');
+            }}
+            className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Change</span>
+          </button>
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="lidlflix-key-signin-password"
+            className="block text-xs font-semibold text-[#E2E8F0]"
+          >
+            Enter Your Password or PIN
+          </label>
+          <div className="relative">
+            <input
+              id="lidlflix-key-signin-password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              maxLength={128}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setErrorMsg('');
+              }}
+              placeholder="Enter your password or PIN"
+              className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white p-1 cursor-pointer"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? (
+                <EyeOff className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Eye className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {errorMsg && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-red-200"
+          >
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
+        >
+          {submitting ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+              <span>Signing In...</span>
+            </>
+          ) : (
+            <>
+              <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Sign In as @{recognizedUsername}</span>
+            </>
+          )}
         </button>
       </form>
     );
@@ -266,7 +428,7 @@ export function KeyAccountSetupForm({ onSuccess, compact = false }: KeyAccountSe
           />
         </div>
         <p className="text-[11px] text-[#94A3B8]">
-          3–24 characters (letters, numbers, dots, or underscores). You&apos;ll use this to sign back in.
+          3–24 characters (letters, numbers, dots, or underscores). Sign back in anytime with your key or username.
         </p>
       </div>
 

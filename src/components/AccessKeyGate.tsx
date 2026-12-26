@@ -18,7 +18,13 @@ import {
 import { BrandMark } from './BrandMark';
 import { KeyAccountSetupForm } from './KeyAccountSetupForm';
 import { useAccount } from '../context/AccountContext';
-import { isValidStrictKeyUsername, normalizeKeyCodeInput } from '../services/firebaseAccount';
+import {
+  ACCESS_KEY_PREFIX,
+  formatAccessKeyInputAuto,
+  isFullAccessKeyFormat,
+  isValidStrictKeyUsername,
+  normalizeKeyCodeInput,
+} from '../services/firebaseAccount';
 import { formatAccessDuration } from '../services/firebaseAdmin';
 
 interface AccessKeyGateProps {
@@ -68,7 +74,7 @@ export function AccessKeyGate({
   const [loginError, setLoginError] = useState('');
 
   // Signed-in key redemption / renewal state
-  const [keyCode, setKeyCode] = useState('');
+  const [keyCode, setKeyCode] = useState(ACCESS_KEY_PREFIX);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [successNote, setSuccessNote] = useState('');
@@ -76,17 +82,42 @@ export function AccessKeyGate({
   const [resendingVerify, setResendingVerify] = useState(false);
   const [verifyMsg, setVerifyMsg] = useState('');
 
+  const handleLoginIdentifierChange = (raw: string) => {
+    const upper = raw.toUpperCase();
+    if (
+      upper.startsWith(ACCESS_KEY_PREFIX) ||
+      (loginIdentifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX) && raw.length > ACCESS_KEY_PREFIX.length)
+    ) {
+      if (raw.length < ACCESS_KEY_PREFIX.length) {
+        setLoginIdentifier('');
+      } else {
+        setLoginIdentifier(formatAccessKeyInputAuto(raw, loginIdentifier));
+      }
+    } else {
+      setLoginIdentifier(raw);
+    }
+    setLoginError('');
+  };
+
   const handleInlineSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     const identifier = loginIdentifier.trim();
     const isEmail = identifier.includes('@');
+    const looksLikeKey =
+      identifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX) || isFullAccessKeyFormat(identifier);
+
     if (isEmail) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
         setLoginError('Please enter a valid email address.');
         return;
       }
+    } else if (looksLikeKey) {
+      if (!isFullAccessKeyFormat(identifier)) {
+        setLoginError('Enter all 12 characters of your access key (LIDL-XXXX-XXXX-XXXX).');
+        return;
+      }
     } else if (!isValidStrictKeyUsername(identifier)) {
-      setLoginError('Enter your username (3–24 characters) or a valid email address.');
+      setLoginError('Enter your access key, username, or a valid email address.');
       return;
     }
 
@@ -120,18 +151,18 @@ export function AccessKeyGate({
 
   const handleRedeem = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = normalizeKeyCodeInput(keyCode);
-    if (!cleaned) {
-      setError('Enter your access key code (e.g. LIDL-XXXX-XXXX-XXXX).');
+    if (!isFullAccessKeyFormat(keyCode)) {
+      setError('Enter all 12 characters of your access key (LIDL-XXXX-XXXX-XXXX).');
       return;
     }
+    const cleaned = normalizeKeyCodeInput(keyCode);
 
     setError('');
     setSuccessNote('');
     setSubmitting(true);
     try {
       const pass = await redeemAccessKey(cleaned);
-      setKeyCode('');
+      setKeyCode(ACCESS_KEY_PREFIX);
       setSuccessNote(
         pass.isLifetime
           ? 'Lifetime access unlocked!'
@@ -277,18 +308,32 @@ export function AccessKeyGate({
 
                   <div className="flex items-center gap-3 text-[11px] font-mono uppercase text-[#64748B]">
                     <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
-                    <span>or username / email</span>
+                    <span>or key, username &amp; email</span>
                     <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
                   </div>
 
                   <form onSubmit={(e) => void handleInlineSignIn(e)} className="space-y-3.5" noValidate>
                     <div className="space-y-1.5">
-                      <label
-                        htmlFor="gate-login-identifier"
-                        className="block text-xs font-semibold text-[#E2E8F0]"
-                      >
-                        Username or Email
-                      </label>
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="gate-login-identifier"
+                          className="block text-xs font-semibold text-[#E2E8F0]"
+                        >
+                          Access Key, Username, or Email
+                        </label>
+                        {!loginIdentifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLoginIdentifier(ACCESS_KEY_PREFIX);
+                              setLoginError('');
+                            }}
+                            className="text-[11px] font-mono font-semibold text-[#FFD100] hover:underline cursor-pointer"
+                          >
+                            Fill LIDL-
+                          </button>
+                        )}
+                      </div>
                       <input
                         id="gate-login-identifier"
                         type="text"
@@ -296,12 +341,13 @@ export function AccessKeyGate({
                         autoCapitalize="none"
                         autoCorrect="off"
                         value={loginIdentifier}
-                        onChange={(e) => {
-                          setLoginIdentifier(e.target.value);
-                          setLoginError('');
-                        }}
-                        placeholder="username or you@example.com"
-                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+                        onChange={(e) => handleLoginIdentifierChange(e.target.value)}
+                        placeholder="LIDL-XXXX-XXXX-XXXX, username, or email"
+                        className={`w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10] ${
+                          loginIdentifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX)
+                            ? 'font-mono tracking-wider uppercase'
+                            : ''
+                        }`}
                       />
                     </div>
 
@@ -502,7 +548,7 @@ export function AccessKeyGate({
                     maxLength={19}
                     value={keyCode}
                     onChange={(e) => {
-                      setKeyCode(normalizeKeyCodeInput(e.target.value));
+                      setKeyCode(formatAccessKeyInputAuto(e.target.value, keyCode));
                       setError('');
                       setSuccessNote('');
                     }}
@@ -510,7 +556,7 @@ export function AccessKeyGate({
                     className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm sm:text-base font-mono uppercase tracking-[0.14em] text-white placeholder:text-[#64748B] bg-[#090B10] text-center"
                   />
                   <p className="text-[11px] text-[#94A3B8] text-center">
-                    Single-use key · Duration begins the moment you unlock
+                    LIDL- and hyphens fill automatically · Duration begins when you unlock
                   </p>
                 </div>
 
@@ -536,7 +582,7 @@ export function AccessKeyGate({
 
                 <button
                   type="submit"
-                  disabled={submitting || !keyCode.trim()}
+                  disabled={submitting || !isFullAccessKeyFormat(keyCode)}
                   className="w-full px-5 py-3 rounded-xl glass-gold disabled:opacity-50 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />

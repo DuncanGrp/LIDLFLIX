@@ -31,7 +31,12 @@ import { useAdmin } from '../context/AdminContext';
 import { useLibrary } from '../context/LibraryContext';
 import { useMessages } from '../context/MessagesContext';
 import { useProfile } from '../context/ProfileContext';
-import { normalizeKeyCodeInput } from '../services/firebaseAccount';
+import {
+  ACCESS_KEY_PREFIX,
+  formatAccessKeyInputAuto,
+  isFullAccessKeyFormat,
+  normalizeKeyCodeInput,
+} from '../services/firebaseAccount';
 import { formatAccessDuration } from '../services/firebaseAdmin';
 import type { AccountThemeId, UserPreferences } from '../types/account';
 import type { DirectMessageCategory } from '../types/admin';
@@ -118,7 +123,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
   const [markingAllRead, setMarkingAllRead] = useState(false);
 
   // Access Key Redemption state
-  const [redeemKeyInput, setRedeemKeyInput] = useState('');
+  const [redeemKeyInput, setRedeemKeyInput] = useState(ACCESS_KEY_PREFIX);
   const [redeemingKey, setRedeemingKey] = useState(false);
   const [redeemKeyError, setRedeemKeyError] = useState('');
   const [redeemKeySuccess, setRedeemKeySuccess] = useState('');
@@ -165,7 +170,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
     setProfileError('');
     setProfileSaved(false);
     setVerifyFeedback('');
-    setRedeemKeyInput('');
+    setRedeemKeyInput(ACCESS_KEY_PREFIX);
     setRedeemKeyError('');
     setRedeemKeySuccess('');
 
@@ -454,18 +459,18 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
 
   const handleRedeemAccessKey = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = normalizeKeyCodeInput(redeemKeyInput);
-    if (!cleaned) {
-      setRedeemKeyError('Enter your access key code.');
+    if (!isFullAccessKeyFormat(redeemKeyInput)) {
+      setRedeemKeyError('Enter all 12 characters of your access key (LIDL-XXXX-XXXX-XXXX).');
       return;
     }
+    const cleaned = normalizeKeyCodeInput(redeemKeyInput);
 
     setRedeemKeyError('');
     setRedeemKeySuccess('');
     setRedeemingKey(true);
     try {
       const activated = await redeemAccessKey(cleaned);
-      setRedeemKeyInput('');
+      setRedeemKeyInput(ACCESS_KEY_PREFIX);
       const label = activated.isLifetime
         ? 'Lifetime access activated!'
         : `Access activated (${formatAccessDuration(activated.durationHours, false)}).`;
@@ -773,7 +778,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                       maxLength={19}
                       value={redeemKeyInput}
                       onChange={(e) => {
-                        setRedeemKeyInput(normalizeKeyCodeInput(e.target.value));
+                        setRedeemKeyInput(formatAccessKeyInputAuto(e.target.value, redeemKeyInput));
                         setRedeemKeyError('');
                         setRedeemKeySuccess('');
                       }}
@@ -782,7 +787,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                     />
                     <button
                       type="submit"
-                      disabled={redeemingKey || !redeemKeyInput.trim()}
+                      disabled={redeemingKey || !isFullAccessKeyFormat(redeemKeyInput)}
                       className="px-3.5 py-2 rounded-xl glass-gold disabled:opacity-50 text-[#090B10] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {redeemingKey ? 'Activating...' : 'Redeem Key'}

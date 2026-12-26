@@ -64,19 +64,94 @@ export function buildKeyAccountSyntheticEmail(username: string): string {
   return `${clean}@${KEY_ACCOUNT_EMAIL_DOMAIN}`;
 }
 
+export const ACCESS_KEY_PREFIX = 'LIDL-';
+
+export function isFullAccessKeyFormat(raw: string): boolean {
+  return ACCESS_KEY_CODE_REGEX.test(normalizeKeyCodeInput(raw));
+}
+
 export function normalizeKeyCodeInput(raw: string): string {
-  const compact = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  let compact = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!compact) return '';
-  const body = compact.startsWith('LIDL') ? compact.slice(4) : compact;
-  const trimmedBody = body.slice(0, 12);
-  if (compact.length <= 4 && 'LIDL'.startsWith(compact)) {
-    return compact;
+  if (compact.startsWith('LIDL')) {
+    compact = compact.slice(4);
+    if (compact.startsWith('LIDL') && compact.length > 12) {
+      compact = compact.slice(4);
+    }
   }
+  const trimmedBody = compact.slice(0, 12);
+  if (!trimmedBody) return ACCESS_KEY_PREFIX;
   const chunks: string[] = [];
   for (let i = 0; i < trimmedBody.length; i += 4) {
     chunks.push(trimmedBody.slice(i, i + 4));
   }
-  return chunks.length > 0 ? `LIDL-${chunks.join('-')}` : 'LIDL';
+  return `${ACCESS_KEY_PREFIX}${chunks.join('-')}`;
+}
+
+export function formatAccessKeyInputAuto(
+  nextRaw: string,
+  prevValue = ACCESS_KEY_PREFIX
+): string {
+  const upper = nextRaw.toUpperCase();
+  const isDeleting = upper.length < prevValue.length;
+
+  let compact = upper.replace(/[^A-Z0-9]/g, '');
+  if (compact.startsWith('LIDL')) {
+    compact = compact.slice(4);
+    if (compact.startsWith('LIDL') && compact.length > 12) {
+      compact = compact.slice(4);
+    }
+  } else if (prevValue.startsWith(ACCESS_KEY_PREFIX) && upper.length < ACCESS_KEY_PREFIX.length) {
+    return ACCESS_KEY_PREFIX;
+  }
+
+  let body = compact.slice(0, 12);
+
+  if (
+    isDeleting &&
+    prevValue.endsWith('-') &&
+    prevValue.length > ACCESS_KEY_PREFIX.length &&
+    upper === prevValue.slice(0, -1) &&
+    body.length > 0 &&
+    body.length % 4 === 0
+  ) {
+    body = body.slice(0, -1);
+  }
+
+  if (!body) {
+    return ACCESS_KEY_PREFIX;
+  }
+
+  const chunks: string[] = [];
+  for (let i = 0; i < body.length; i += 4) {
+    chunks.push(body.slice(i, i + 4));
+  }
+
+  let formatted = `${ACCESS_KEY_PREFIX}${chunks.join('-')}`;
+  if (!isDeleting && (body.length === 4 || body.length === 8)) {
+    formatted += '-';
+  }
+  return formatted;
+}
+
+export async function lookupKeySignInAccount(
+  rawKey: string
+): Promise<{ keyId: string; username: string; ownerUid: string } | null> {
+  const keyId = normalizeKeyCodeInput(rawKey);
+  if (!ACCESS_KEY_CODE_REGEX.test(keyId)) {
+    return null;
+  }
+  try {
+    const snap = await getDoc(doc(db, 'keySignInLookup', keyId));
+    if (!snap.exists()) return null;
+    const data = snap.data() as Record<string, unknown>;
+    const username = normalizeStrictKeyUsername(String(data.username || ''));
+    const ownerUid = typeof data.ownerUid === 'string' ? data.ownerUid.trim() : '';
+    if (!STRICT_USERNAME_REGEX.test(username) || !ownerUid) return null;
+    return { keyId, username, ownerUid };
+  } catch {
+    return null;
+  }
 }
 
 interface PendingProfileMeta {
@@ -249,11 +324,17 @@ export async function ensureAccountUserProfiles(
   }
 
   const uid = firebaseUser.uid;
+  let activeKeyIdForBackfill = '';
   if (isKey) {
     try {
       const accessSnap = await getDoc(doc(db, 'userAccess', uid));
       if (!accessSnap.exists()) {
         return buildFallbackAccountUser(firebaseUser, { keyAccessVerified: false });
+      }
+      const accessData = accessSnap.data() as Record<string, unknown>;
+      const candidateKey = typeof accessData.activeKeyId === 'string' ? accessData.activeKeyId.trim() : '';
+      if (ACCESS_KEY_CODE_REGEX.test(candidateKey)) {
+        activeKeyIdForBackfill = candidateKey;
       }
     } catch {
       return buildFallbackAccountUser(firebaseUser, { keyAccessVerified: false });
@@ -413,6 +494,16 @@ export async function ensureAccountUserProfiles(
     }
 
     clearPendingProfileMeta(uid);
+    if (isKey && activeKeyIdForBackfill && STRICT_USERNAME_REGEX.test(username)) {
+      void setDoc(doc(db, 'keySignInLookup', activeKeyIdForBackfill), {
+        keyId: activeKeyIdForBackfill,
+        ownerUid: uid,
+        username,
+        updatedAt: serverTimestamp(),
+      }).catch(() => {
+        // Best-effort backfill for accounts created before keySignInLookup existed
+      });
+    }
     return {
       id: uid,
       uid,
@@ -705,6 +796,13 @@ export async function registerWithAccessKeyAccount(input: {
         updatedAt: serverTimestamp(),
       });
 
+      tx.set(doc(db, 'keySignInLookup', keyId), {
+        keyId,
+        ownerUid: uid,
+        username: cleanUsername,
+        updatedAt: serverTimestamp(),
+      });
+
       return {
         uid,
         activeKeyId: keyId,
@@ -765,11 +863,29 @@ export async function loginWithEmail(input: {
   let resolvedEmail = rawIdentifier;
 
   if (!rawIdentifier.includes('@')) {
-    const cleanUsername = normalizeStrictKeyUsername(rawIdentifier);
-    if (!STRICT_USERNAME_REGEX.test(cleanUsername)) {
-      throw new Error('Please enter a valid username or email address.');
+    const looksLikeKey =
+      rawIdentifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX) ||
+      isFullAccessKeyFormat(rawIdentifier);
+
+    if (looksLikeKey) {
+      const normalizedKey = normalizeKeyCodeInput(rawIdentifier);
+      if (!ACCESS_KEY_CODE_REGEX.test(normalizedKey)) {
+        throw new Error('Please enter a complete access key (LIDL-XXXX-XXXX-XXXX).');
+      }
+      const keyMatch = await lookupKeySignInAccount(normalizedKey);
+      if (!keyMatch) {
+        throw new Error(
+          'No Key Account was found for this key. If it is a brand-new key, switch to "Use Access Key" to activate it and create your username.'
+        );
+      }
+      resolvedEmail = buildKeyAccountSyntheticEmail(keyMatch.username);
+    } else {
+      const cleanUsername = normalizeStrictKeyUsername(rawIdentifier);
+      if (!STRICT_USERNAME_REGEX.test(cleanUsername)) {
+        throw new Error('Please enter a valid access key, username, or email address.');
+      }
+      resolvedEmail = buildKeyAccountSyntheticEmail(cleanUsername);
     }
-    resolvedEmail = buildKeyAccountSyntheticEmail(cleanUsername);
   }
 
   const cred = await signInWithEmailAndPassword(auth, resolvedEmail, input.password);

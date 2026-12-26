@@ -59,6 +59,7 @@ import {
   isKeyAccountEmail,
   isVerifiedAuthUser,
   mapFirebaseAuthError,
+  normalizeStrictKeyUsername,
   sanitizeAvatarUrl,
 } from './firebaseAccount';
 import { resolveApiBase } from './tmdb';
@@ -1779,6 +1780,25 @@ export async function grantAccessKeyToUserInFirestore(input: {
   const note = clampStr(input.note, 120);
   const nowMs = Date.now();
 
+  let targetIsKeyAccount = false;
+  let targetKeyUsername = normalizeStrictKeyUsername(targetUsername);
+  try {
+    const targetUserSnap = await getDoc(doc(db, 'users', targetUid));
+    if (targetUserSnap.exists()) {
+      const targetUserData = targetUserSnap.data() as Record<string, unknown>;
+      if (targetUserData.accountType === 'key') {
+        targetIsKeyAccount = true;
+        targetKeyUsername = normalizeStrictKeyUsername(
+          typeof targetUserData.username === 'string' ? targetUserData.username : targetUsername
+        );
+      }
+    }
+  } catch {
+    // Non-fatal
+  }
+  const canWriteKeyLookup =
+    targetIsKeyAccount && /^[a-z0-9._]{3,24}$/.test(targetKeyUsername);
+
   if (input.existingKeyId) {
     const keyId = normalizeAccessKeyCode(input.existingKeyId);
     if (!ACCESS_KEY_PATTERN.test(keyId)) {
@@ -1821,6 +1841,15 @@ export async function grantAccessKeyToUserInFirestore(input: {
         expiresAtMs,
         updatedAt: serverTimestamp(),
       });
+
+      if (canWriteKeyLookup) {
+        tx.set(doc(db, 'keySignInLookup', keyId), {
+          keyId,
+          ownerUid: targetUid,
+          username: targetKeyUsername,
+          updatedAt: serverTimestamp(),
+        });
+      }
 
       return {
         key: {
@@ -1890,6 +1919,15 @@ export async function grantAccessKeyToUserInFirestore(input: {
     updatedAt: serverTimestamp(),
   });
 
+  if (canWriteKeyLookup) {
+    batch.set(doc(db, 'keySignInLookup', keyId), {
+      keyId,
+      ownerUid: targetUid,
+      username: targetKeyUsername,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
   try {
     await batch.commit();
   } catch (error) {
@@ -1957,7 +1995,10 @@ export async function revokeAccessKeyInFirestore(key: AccessKeyItem): Promise<vo
 
 export async function deleteAccessKeyFromFirestore(keyId: string): Promise<void> {
   try {
-    await deleteDoc(doc(db, 'accessKeys', keyId));
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'accessKeys', keyId));
+    batch.delete(doc(db, 'keySignInLookup', keyId));
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `accessKeys/${keyId}`);
   }
@@ -2058,6 +2099,18 @@ export async function redeemAccessKeyForCurrentUser(
       expiresAtMs,
       updatedAt: serverTimestamp(),
     });
+
+    if (isKeyAccountEmail(current.email)) {
+      const keyUsername = normalizeStrictKeyUsername(current.email?.split('@')[0] || cleanUsername);
+      if (/^[a-z0-9._]{3,24}$/.test(keyUsername)) {
+        tx.set(doc(db, 'keySignInLookup', keyId), {
+          keyId,
+          ownerUid: uid,
+          username: keyUsername,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
 
     return {
       uid,

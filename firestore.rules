@@ -1236,6 +1236,43 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(userId);
     }
 
+    function isValidKeySignInLookup(data, keyId) {
+      return data.keys().hasAll(['keyId', 'ownerUid', 'username', 'updatedAt'])
+        && data.keys().hasOnly(['keyId', 'ownerUid', 'username', 'updatedAt'])
+        && data.keyId == keyId
+        && isValidAccessKeyFormat(data.keyId)
+        && isValidId(data.ownerUid)
+        && isValidUsername(data.username)
+        && data.updatedAt == request.time;
+    }
+
+    match /keySignInLookup/{keyId} {
+      allow get: if isValidAccessKeyFormat(keyId);
+      allow list: if false;
+      allow create, update: if isValidAccessKeyFormat(keyId)
+        && isValidKeySignInLookup(incoming(), keyId)
+        && (
+          isAdmin() ||
+          (
+            isKeyAccountEmail()
+            && incoming().ownerUid == request.auth.uid
+            && (incoming().username + '@key.lidlflix.local') == request.auth.token.email
+            && (
+              (
+                existsAfter(/databases/$(database)/documents/accessKeys/$(keyId))
+                && getAfter(/databases/$(database)/documents/accessKeys/$(keyId)).data.status == 'redeemed'
+                && getAfter(/databases/$(database)/documents/accessKeys/$(keyId)).data.redeemedByUid == request.auth.uid
+              ) || (
+                exists(/databases/$(database)/documents/accessKeys/$(keyId))
+                && get(/databases/$(database)/documents/accessKeys/$(keyId)).data.status == 'redeemed'
+                && get(/databases/$(database)/documents/accessKeys/$(keyId)).data.redeemedByUid == request.auth.uid
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidAccessKeyFormat(keyId);
+    }
+
     function isValidBodyCamChannelId(id) {
       return id is string && id.matches('^UC[a-zA-Z0-9_\\-]{22}$');
     }
