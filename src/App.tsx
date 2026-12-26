@@ -5,8 +5,8 @@ import {
   Ban,
   Coffee,
   ExternalLink,
+  LogIn,
   Megaphone,
-  ShieldCheck,
   Sparkles,
   Users,
   Wrench,
@@ -377,6 +377,7 @@ function LidlflixRouterShell() {
     accessChecking,
     authModalMode,
     hasActiveAccessKey,
+    openAuthModal,
     logout,
     updateThemePreference,
     markDay1BlessingSeen,
@@ -752,7 +753,11 @@ function LidlflixRouterShell() {
       />
       <AuthModal />
       <EmailLinkCompletionOverlay />
-      <AccountModal onOpenMyList={() => navigate({ view: 'mylist' })} />
+      <AccountModal
+        onOpenMyList={() => navigate({ view: 'mylist' })}
+        onOpenAdminDashboard={() => navigate({ view: 'admin' })}
+        onOpenAdminKeys={() => navigate({ view: 'keys' })}
+      />
       <DonateModal isOpen={isDonateOpen} onClose={() => setIsDonateOpen(false)} />
       <Day1BlessingModal
         isOpen={showDay1BlessingModal}
@@ -775,6 +780,17 @@ function LidlflixRouterShell() {
       navigate({ view: 'browse' }, true);
     }
   }, [authChecking, navigate, route.view, user]);
+
+  // Only verified admins can open the Admin Panel (#/admin) or Key Panel (#/keys)
+  useEffect(() => {
+    if (
+      (route.view === 'admin' || route.view === 'keys') &&
+      !adminAuthChecking &&
+      !isAdminAuthenticated
+    ) {
+      navigate({ view: 'browse' }, true);
+    }
+  }, [adminAuthChecking, isAdminAuthenticated, navigate, route.view]);
 
   const handleDismissAnnouncement = useCallback(() => {
     const ver = siteConfig.announcementVersion || 'v1';
@@ -995,17 +1011,20 @@ function LidlflixRouterShell() {
             </div>
           </div>
 
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={() => navigate({ view: 'admin' })}
-              className="text-xs font-semibold text-[#9CA3AF] hover:text-[#F8FAFC] inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
-              <span>Admin Access</span>
-            </button>
-          </div>
+          {!user && (
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => openAuthModal('login')}
+                className="text-xs font-semibold text-[#9CA3AF] hover:text-[#F8FAFC] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Sign In</span>
+              </button>
+            </div>
+          )}
         </div>
+        {globalModals}
       </div>
     );
   }
@@ -1038,6 +1057,14 @@ function LidlflixRouterShell() {
   }
 
   if (route.view === 'admin') {
+    if (adminAuthChecking || !isAdminAuthenticated) {
+      return (
+        <div className="min-h-screen relative flex items-center justify-center">
+          <div className="apple-glass-backdrop" aria-hidden="true" />
+          <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen relative text-[#F8FAFC] flex flex-col">
         <div className="apple-glass-backdrop" aria-hidden="true" />
@@ -1056,6 +1083,14 @@ function LidlflixRouterShell() {
   }
 
   if (route.view === 'keys') {
+    if (adminAuthChecking || !isAdminAuthenticated) {
+      return (
+        <div className="min-h-screen relative flex items-center justify-center">
+          <div className="apple-glass-backdrop" aria-hidden="true" />
+          <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen relative text-[#F8FAFC] flex flex-col">
         <div className="apple-glass-backdrop" aria-hidden="true" />
@@ -1099,11 +1134,7 @@ function LidlflixRouterShell() {
   if (isAccessKeyBlocked) {
     return (
       <>
-        <AccessKeyGate
-          customMessage={siteConfig.accessGateMessage}
-          onOpenAdminDashboard={() => navigate({ view: 'admin' })}
-          onOpenAdminKeys={() => navigate({ view: 'keys' })}
-        />
+        <AccessKeyGate customMessage={siteConfig.accessGateMessage} />
         {globalModals}
       </>
     );
@@ -1224,6 +1255,8 @@ function LidlflixRouterShell() {
         onLogoClick={() => navigate({ view: 'browse' })}
         onOpenActiveParty={() => room && handleJoinedPartyRoom(room)}
         onOpenProfiles={() => navigate({ view: 'profiles' })}
+        onOpenAdminDashboard={() => navigate({ view: 'admin' })}
+        onOpenAdminKeys={() => navigate({ view: 'keys' })}
       />
 
       {siteConfig.maintenanceMode && isAdminAuthenticated && (

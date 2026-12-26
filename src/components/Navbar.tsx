@@ -6,11 +6,13 @@ import {
   ChevronDown,
   Clapperboard,
   Home,
+  KeyRound,
   Layers,
   LayoutGrid,
   LogIn,
   Search,
   ShieldAlert,
+  ShieldCheck,
   Shuffle,
   Snowflake,
   Tv,
@@ -47,6 +49,8 @@ interface NavbarProps {
   onLogoClick?: () => void;
   onOpenActiveParty?: () => void;
   onOpenProfiles?: () => void;
+  onOpenAdminDashboard?: () => void;
+  onOpenAdminKeys?: () => void;
 }
 
 export function Navbar({
@@ -55,9 +59,11 @@ export function Navbar({
   onLogoClick,
   onOpenActiveParty,
   onOpenProfiles,
+  onOpenAdminDashboard,
+  onOpenAdminKeys,
 }: NavbarProps) {
   const { user, openAuthModal, openAccountModal } = useAccount();
-  const { adminDay1Preview } = useAdmin();
+  const { isAdminAuthenticated, adminDay1Preview } = useAdmin();
   const { unreadCount } = useMessages();
   const { room, openJoinModal } = useWatchParty();
   const { profiles, activeProfile, setActiveProfile } = useProfile();
@@ -197,6 +203,31 @@ export function Navbar({
 
         {/* Right Utility Cluster */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {isAdminAuthenticated && (
+            <div className="hidden md:flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onOpenAdminDashboard?.()}
+                className="px-2.5 py-1.5 rounded-full bg-[#FFD100]/12 border border-[#FFD100]/35 hover:border-[#FFD100]/70 text-[#FFD100] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                aria-label="Open Admin Panel"
+                title="Admin Panel"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden xl:inline">Admin</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenAdminKeys?.()}
+                className="px-2.5 py-1.5 rounded-full bg-[#FFD100]/12 border border-[#FFD100]/35 hover:border-[#FFD100]/70 text-[#FFD100] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                aria-label="Open Key Panel"
+                title="Key Panel"
+              >
+                <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden xl:inline">Keys</span>
+              </button>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => onNavigateTab('search')}
@@ -370,6 +401,33 @@ export function Navbar({
                         <span>{activeProfile.name}&#39;s My List</span>
                       </button>
                     </div>
+
+                    {isAdminAuthenticated && (
+                      <div className="border-t border-white/[0.08] pt-1 space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            onOpenAdminDashboard?.();
+                          }}
+                          className="w-full px-2.5 py-2 rounded-xl text-left text-[#FFD100] hover:bg-white/[0.08] flex items-center gap-2 cursor-pointer transition-colors font-semibold"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>Admin Panel</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            onOpenAdminKeys?.();
+                          }}
+                          className="w-full px-2.5 py-2 rounded-xl text-left text-[#FFD100] hover:bg-white/[0.08] flex items-center gap-2 cursor-pointer transition-colors font-semibold"
+                        >
+                          <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>Key Panel</span>
+                        </button>
+                      </div>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -477,6 +535,48 @@ export function Navbar({
                   </p>
                 </div>
               </button>
+
+              {isAdminAuthenticated && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreSheetOpen(false);
+                      onOpenAdminDashboard?.();
+                    }}
+                    className="p-3.5 rounded-2xl text-left flex items-center gap-3 transition-all active:scale-[0.97] cursor-pointer glass-control !border-[#FFD100]/45 text-white"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-[#FFD100]/15 text-[#FFD100] flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold truncate text-[#FFD100]">
+                        Admin Panel
+                      </p>
+                      <p className="text-[11px] text-[#94A3B8] truncate">Site dashboard</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreSheetOpen(false);
+                      onOpenAdminKeys?.();
+                    }}
+                    className="p-3.5 rounded-2xl text-left flex items-center gap-3 transition-all active:scale-[0.97] cursor-pointer glass-control !border-[#FFD100]/45 text-white"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-[#FFD100]/15 text-[#FFD100] flex items-center justify-center shrink-0">
+                      <KeyRound className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold truncate text-[#FFD100]">
+                        Key Panel
+                      </p>
+                      <p className="text-[11px] text-[#94A3B8] truncate">Access keys</p>
+                    </div>
+                  </button>
+                </>
+              )}
             </div>
           </motion.div>
         </motion.div>

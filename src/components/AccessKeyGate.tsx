@@ -13,7 +13,6 @@ import {
   Mail,
   QrCode,
   RefreshCw,
-  ShieldCheck,
   UserPlus,
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
@@ -31,8 +30,6 @@ import { formatAccessDuration } from '../services/firebaseAdmin';
 
 interface AccessKeyGateProps {
   customMessage?: string;
-  onOpenAdminDashboard: () => void;
-  onOpenAdminKeys: () => void;
 }
 
 function formatDateTime(ms: number): string {
@@ -47,11 +44,7 @@ function formatDateTime(ms: number): string {
   }
 }
 
-export function AccessKeyGate({
-  customMessage,
-  onOpenAdminDashboard,
-  onOpenAdminKeys,
-}: AccessKeyGateProps) {
+export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
   const {
     user,
     authChecking,
@@ -739,29 +732,6 @@ export function AccessKeyGate({
               </form>
             </div>
           )}
-        </div>
-
-        {/* Admin Access Footer */}
-        <div className="flex items-center justify-center gap-5 pt-1 text-xs text-[#94A3B8]">
-          <button
-            type="button"
-            onClick={onOpenAdminDashboard}
-            className="hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
-            <span>Admin Dashboard</span>
-          </button>
-          <span aria-hidden="true" className="text-[#475569]">
-            ·
-          </span>
-          <button
-            type="button"
-            onClick={onOpenAdminKeys}
-            className="hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <KeyRound className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
-            <span>Key Generator</span>
-          </button>
         </div>
       </div>
     </div>

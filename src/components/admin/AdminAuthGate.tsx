@@ -23,7 +23,7 @@ export function AdminAuthGate({
 }: AdminAuthGateProps) {
   const { adminUser, adminAuthChecking, clearAdminSession, refreshAdminStatus } = useAdmin();
 
-  const [emailInput, setEmailInput] = useState(ADMIN_BOOTSTRAP_EMAIL);
+  const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
   const [adminEmailMode, setAdminEmailMode] = useState<'signin' | 'signup'>('signin');
@@ -193,8 +193,7 @@ export function AdminAuthGate({
             <div className="space-y-4">
               <p className="text-xs text-[#FCA5A5] leading-relaxed">
                 Signed in as <span className="text-white font-semibold">{adminUser.email}</span>,
-                which does not have Admin access. Sign in with your Admin account (
-                <span className="font-mono text-[#FFD100]">{ADMIN_BOOTSTRAP_EMAIL}</span>) to
+                which does not have Admin access. Sign in with an authorized Admin account to
                 continue.
               </p>
               <button

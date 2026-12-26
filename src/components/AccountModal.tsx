@@ -13,6 +13,7 @@ import {
   Mail,
   MessageSquare,
   RefreshCw,
+  ShieldCheck,
   Sliders,
   Snowflake,
   Sparkles,
@@ -45,6 +46,8 @@ import { processAvatarFile } from '../utils/avatarUtils';
 
 interface AccountModalProps {
   onOpenMyList: () => void;
+  onOpenAdminDashboard?: () => void;
+  onOpenAdminKeys?: () => void;
 }
 
 function getDmCategoryLabel(category: DirectMessageCategory): string {
@@ -90,7 +93,11 @@ export const SUBTITLE_OPTIONS = [
   { code: 'pt', label: 'Portuguese (Português)' },
 ];
 
-export function AccountModal({ onOpenMyList }: AccountModalProps) {
+export function AccountModal({
+  onOpenMyList,
+  onOpenAdminDashboard,
+  onOpenAdminKeys,
+}: AccountModalProps) {
   const {
     user,
     isAccountModalOpen,
@@ -750,6 +757,33 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                   </span>
                 )}
               </div>
+
+              {isAdminAuthenticated && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeAccountModal();
+                      onOpenAdminDashboard?.();
+                    }}
+                    className="px-3.5 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#090B10] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Open Admin Panel</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeAccountModal();
+                      onOpenAdminKeys?.();
+                    }}
+                    className="px-3.5 py-2.5 rounded-xl glass-control !border-[#FFD100]/45 text-xs font-bold text-[#FFD100] hover:text-white inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Open Key Panel</span>
+                  </button>
+                </div>
+              )}
 
               {accessPass && (
                 <div className="text-xs text-[#CBD5E1] space-y-1">
