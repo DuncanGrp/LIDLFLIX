@@ -31,6 +31,7 @@ export function AuthModal() {
     closeAuthModal,
     login,
     loginWithGoogle,
+    sendEmailSignInLink,
     register,
     sendPasswordReset,
     resendVerificationEmail,
@@ -47,6 +48,8 @@ export function AuthModal() {
 
   const [resetMode, setResetMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [emailLinkMode, setEmailLinkMode] = useState(false);
+  const [emailLinkSent, setEmailLinkSent] = useState(false);
 
   const [pendingVerifyEmail, setPendingVerifyEmail] = useState<string | null>(null);
   const [verifyNotice, setVerifyNotice] = useState('');
@@ -62,6 +65,8 @@ export function AuthModal() {
       setVerifyNotice('');
       setResetMode(false);
       setResetSent(false);
+      setEmailLinkMode(false);
+      setEmailLinkSent(false);
       return;
     }
     setErrorMsg('');
@@ -70,6 +75,8 @@ export function AuthModal() {
     setShowPassword(false);
     setResetMode(false);
     setResetSent(false);
+    setEmailLinkMode(false);
+    setEmailLinkSent(false);
     setPendingVerifyEmail(null);
     setVerifyNotice('');
   }, [authModalMode]);
@@ -98,6 +105,26 @@ export function AuthModal() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = email.trim();
+
+    if (emailLinkMode) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        setErrorMsg('Enter your account email address to receive a no-password sign-in link.');
+        return;
+      }
+      setErrorMsg('');
+      setSubmitting(true);
+      try {
+        await sendEmailSignInLink(cleanEmail);
+        setEmailLinkSent(true);
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Unable to send sign-in link right now.'
+        );
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
 
     if (resetMode) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -263,28 +290,32 @@ export function AuthModal() {
             <h2 id="auth-modal-title" className="font-display text-2xl font-bold text-[#F8FAFC]">
               {showVerificationScreen
                 ? 'Verify Your Email'
-                : resetMode
-                  ? 'Reset Password'
-                  : isKeyMode
-                    ? 'Use Access Key'
-                    : isQrMode
-                      ? 'Scan QR to Sign In'
-                      : isRegister
-                        ? 'Create Your Account'
-                        : 'Sign In'}
+                : emailLinkMode
+                  ? 'Email Sign-In Link'
+                  : resetMode
+                    ? 'Reset Password'
+                    : isKeyMode
+                      ? 'Use Access Key'
+                      : isQrMode
+                        ? 'Scan QR to Sign In'
+                        : isRegister
+                          ? 'Create Your Account'
+                          : 'Sign In'}
             </h2>
             <p className="text-xs text-[#94A3B8]">
               {showVerificationScreen
                 ? 'One quick step so your saved list and comments sync securely across devices.'
-                : resetMode
-                  ? 'Enter your account email to receive a reset link. Key accounts can change their password/PIN in Account Settings.'
-                  : isKeyMode
-                    ? 'Activate an unused key to create your own username and password or PIN — no email required.'
-                    : isQrMode
-                      ? 'Scan with a phone that is already signed in to send your LIDLFLIX account to this device.'
-                      : isRegister
-                        ? 'Save your My List and Continue Watching so you can log in from any device.'
-                        : 'Sign in with your access key, username, email, or Google from any device.'}
+                : emailLinkMode
+                  ? 'We will email you a one-tap sign-in link — no password required. Works for email accounts.'
+                  : resetMode
+                    ? 'Enter your account email to receive a reset link. Key accounts can change their password/PIN in Account Settings.'
+                    : isKeyMode
+                      ? 'Activate an unused key to create your own username and password or PIN — no email required.'
+                      : isQrMode
+                        ? 'Scan with a phone that is already signed in to send your LIDLFLIX account to this device.'
+                        : isRegister
+                          ? 'Save your My List and Continue Watching so you can log in from any device.'
+                          : 'Sign in with your access key, username, email, or Google from any device.'}
             </p>
           </div>
 
@@ -360,6 +391,81 @@ export function AuthModal() {
               </button>
             </div>
           </div>
+        ) : emailLinkMode ? (
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="lidlflix-email-link-input"
+                className="block text-xs font-semibold text-[#E2E8F0]"
+              >
+                Email Address
+              </label>
+              <input
+                id="lidlflix-email-link-input"
+                name="email"
+                type="email"
+                autoComplete="email"
+                autoFocus
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setEmailLinkSent(false);
+                  setErrorMsg('');
+                }}
+                placeholder="you@example.com"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              />
+            </div>
+
+            {emailLinkSent && (
+              <div className="flex items-start gap-2 rounded-lg bg-emerald-500/15 border border-emerald-500/35 px-3 py-2.5 text-xs text-emerald-200 leading-relaxed">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  Sign-in link sent to <strong className="text-white">{email.trim()}</strong>! Check your inbox (and spam folder) and tap the link to sign in without a password.
+                </span>
+              </div>
+            )}
+
+            {errorMsg && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-3 py-2.5 text-xs text-red-200"
+              >
+                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-2.5 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                  <span>Sending Sign-In Link...</span>
+                </>
+              ) : (
+                <>
+                  <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{emailLinkSent ? 'Resend Sign-In Link' : 'Send No-Password Sign-In Link'}</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setEmailLinkMode(false);
+                setEmailLinkSent(false);
+                setErrorMsg('');
+              }}
+              className="w-full text-center text-xs text-[#94A3B8] hover:text-white cursor-pointer"
+            >
+              Back to Sign In
+            </button>
+          </form>
         ) : resetMode ? (
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div className="space-y-1.5">
@@ -737,6 +843,25 @@ export function AuthModal() {
                   </>
                 )}
               </button>
+
+              {!isRegister && (
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    setEmailLinkMode(true);
+                    setEmailLinkSent(false);
+                    setErrorMsg('');
+                    if (!email.includes('@')) {
+                      setEmail('');
+                    }
+                  }}
+                  className="w-full py-2 px-3 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-[#FFD100] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Email me a no-password sign-in link</span>
+                </button>
+              )}
             </form>
             </>
             )}

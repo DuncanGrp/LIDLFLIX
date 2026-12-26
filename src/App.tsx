@@ -18,6 +18,7 @@ import { AuthModal } from './components/AuthModal';
 import { BrandMark } from './components/BrandMark';
 import { Day1BlessingModal } from './components/Day1BlessingModal';
 import { DonateModal } from './components/DonateModal';
+import { EmailLinkCompletionOverlay } from './components/EmailLinkCompletionOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { JoinPartyModal } from './components/JoinPartyModal';
 import { LgbtqThemeParticles } from './components/LgbtqThemeParticles';
@@ -741,6 +742,7 @@ function LidlflixRouterShell() {
         onDismissInvite={handleDismissInvite}
       />
       <AuthModal />
+      <EmailLinkCompletionOverlay />
       <AccountModal onOpenMyList={() => navigate({ view: 'mylist' })} />
       <DonateModal isOpen={isDonateOpen} onClose={() => setIsDonateOpen(false)} />
       <Day1BlessingModal

@@ -2,14 +2,18 @@ import {
   EmailAuthProvider,
   createUserWithEmailAndPassword,
   deleteUser,
+  isSignInWithEmailLink,
   reauthenticateWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
+  sendSignInLinkToEmail,
   signInWithEmailAndPassword,
+  signInWithEmailLink,
   signInWithPopup,
   signOut,
   updatePassword,
   updateProfile,
+  type ActionCodeSettings,
   type User,
 } from 'firebase/auth';
 import {
@@ -36,6 +40,7 @@ import type { UserAccessPass } from '../types/admin';
 import type { HistoryRecord, WatchlistRecord } from '../types/tmdb';
 
 const PENDING_PROFILE_PREFIX = 'lidlflix_pending_profile_v1_';
+const EMAIL_LINK_STORAGE_KEY = 'lidlflix_email_link_signin_v1';
 export const KEY_ACCOUNT_EMAIL_DOMAIN = 'key.lidlflix.local';
 const KEY_ACCOUNT_EMAIL_REGEX = /^[a-z0-9._]{3,24}@key\.lidlflix\.local$/;
 const STRICT_USERNAME_REGEX = /^[a-z0-9._]{3,24}$/;
@@ -347,7 +352,12 @@ export function mapFirebaseAuthError(err: unknown): string {
     case 'auth/requires-recent-login':
       return 'Please sign out and sign back in before changing your password.';
     case 'auth/operation-not-allowed':
-      return 'Email & Password sign-in is not enabled yet in Firebase Console (Authentication -> Sign-in method -> Email/Password).';
+      return 'Email sign-in or Email Link (passwordless sign-in) is not enabled yet in Firebase Console (Authentication -> Sign-in method -> Email/Password).';
+    case 'auth/invalid-action-code':
+    case 'auth/expired-action-code':
+      return 'This sign-in link has expired or was already used. Request a fresh link to sign in.';
+    case 'auth/invalid-continue-uri':
+    case 'auth/unauthorized-continue-uri':
     case 'auth/unauthorized-domain': {
       const host =
         typeof window !== 'undefined' && window.location.hostname
@@ -982,6 +992,70 @@ export async function requestPasswordReset(email: string): Promise<void> {
     );
   }
   await sendPasswordResetEmail(auth, clean);
+}
+
+export function readStoredEmailLinkAddress(): string {
+  try {
+    return (window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function clearStoredEmailLinkAddress(): void {
+  try {
+    window.localStorage.removeItem(EMAIL_LINK_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function isCurrentUrlEmailSignInLink(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return isSignInWithEmailLink(auth, window.location.href);
+  } catch {
+    return false;
+  }
+}
+
+export async function requestEmailSignInLink(email: string): Promise<void> {
+  const clean = email.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) || isKeyAccountEmail(clean)) {
+    throw new Error(
+      'Enter a real email address (Key accounts sign in with their key/username and PIN instead).'
+    );
+  }
+  const baseUrl = `${window.location.origin}${window.location.pathname || '/'}`;
+  const actionCodeSettings: ActionCodeSettings = {
+    url: `${baseUrl}#/browse`,
+    handleCodeInApp: true,
+  };
+  await sendSignInLinkToEmail(auth, clean, actionCodeSettings);
+  try {
+    window.localStorage.setItem(EMAIL_LINK_STORAGE_KEY, clean);
+  } catch {
+    // Non-fatal: user can confirm their email when opening the link
+  }
+}
+
+export async function completeEmailSignInLink(emailInput: string): Promise<AccountUser> {
+  const clean = emailInput.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) || isKeyAccountEmail(clean)) {
+    throw new Error('Please enter the email address where you received the sign-in link.');
+  }
+  if (!isCurrentUrlEmailSignInLink()) {
+    throw new Error('This link is no longer valid. Please request a fresh sign-in link.');
+  }
+  const cred = await signInWithEmailLink(auth, clean, window.location.href);
+  clearStoredEmailLinkAddress();
+  try {
+    const cleanUrl = `${window.location.origin}${window.location.pathname || '/'}#/browse`;
+    window.history.replaceState(null, '', cleanUrl);
+  } catch {
+    // Non-fatal
+  }
+  return ensureAccountUserProfiles(cred.user);
 }
 
 export async function resendVerificationForCurrentUser(): Promise<void> {

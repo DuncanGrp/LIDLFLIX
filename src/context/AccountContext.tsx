@@ -5,16 +5,21 @@ import { auth, db } from '../firebase';
 import {
   buildFallbackAccountUser,
   changeFirebaseUserPassword,
+  clearStoredEmailLinkAddress,
+  completeEmailSignInLink,
   ensureAccountUserProfiles,
   fetchAccountProfileFromServer,
+  isCurrentUrlEmailSignInLink,
   loginWithEmail,
   loginWithGooglePopup,
   logoutFirebaseUser,
   mapFirebaseAuthError,
   markFirebaseDay1BlessingSeen,
+  readStoredEmailLinkAddress,
   registerWithAccessKeyAccount,
   registerWithEmail,
   reloadCurrentUserAndEnsureProfiles,
+  requestEmailSignInLink,
   requestPasswordReset,
   resendVerificationForCurrentUser,
   sanitizeAvatarUrl,
@@ -66,6 +71,11 @@ interface AccountContextValue {
   }) => Promise<{ user: AccountUser; pass: UserAccessPass }>;
   login: (input: { email: string; password: string }) => Promise<AccountUser>;
   loginWithGoogle: () => Promise<AccountUser>;
+  sendEmailSignInLink: (email: string) => Promise<void>;
+  emailLinkState: 'idle' | 'completing' | 'needs_email' | 'error';
+  emailLinkError: string;
+  completeEmailLinkSignIn: (email: string) => Promise<AccountUser>;
+  dismissEmailLinkPrompt: () => void;
   sendPasswordReset: (email: string) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
   checkEmailVerification: () => Promise<boolean>;
@@ -91,9 +101,44 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode | null>(null);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [accountModalTab, setAccountModalTab] = useState<AccountModalTab>('profile');
+  const [emailLinkState, setEmailLinkState] = useState<'idle' | 'completing' | 'needs_email' | 'error'>(
+    () => (isCurrentUrlEmailSignInLink() ? 'completing' : 'idle')
+  );
+  const [emailLinkError, setEmailLinkError] = useState('');
 
   const interactiveAuthRef = useRef(false);
   const keyRegistrationInProgressRef = useRef(false);
+  const emailLinkHandledRef = useRef(false);
+
+  // Detect and complete incoming Firebase passwordless email sign-in links on startup
+  useEffect(() => {
+    if (emailLinkHandledRef.current) return;
+    if (!isCurrentUrlEmailSignInLink()) return;
+    emailLinkHandledRef.current = true;
+
+    const storedEmail = readStoredEmailLinkAddress();
+    if (!storedEmail) {
+      setEmailLinkState('needs_email');
+      return;
+    }
+
+    setEmailLinkState('completing');
+    setEmailLinkError('');
+    interactiveAuthRef.current = true;
+
+    void completeEmailSignInLink(storedEmail)
+      .then((accountUser) => {
+        setUser(accountUser);
+        setAuthOrigin('interactive');
+        setAuthModalMode(null);
+        setEmailLinkState('idle');
+      })
+      .catch((err) => {
+        interactiveAuthRef.current = false;
+        setEmailLinkError(mapFirebaseAuthError(err));
+        setEmailLinkState('error');
+      });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -410,6 +455,46 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const sendEmailSignInLink = useCallback(async (email: string) => {
+    try {
+      await requestEmailSignInLink(email);
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    }
+  }, []);
+
+  const completeEmailLinkSignIn = useCallback(async (email: string) => {
+    interactiveAuthRef.current = true;
+    setEmailLinkState('completing');
+    setEmailLinkError('');
+    try {
+      const accountUser = await completeEmailSignInLink(email);
+      setUser(accountUser);
+      setAuthOrigin('interactive');
+      setAuthModalMode(null);
+      setEmailLinkState('idle');
+      return accountUser;
+    } catch (err) {
+      interactiveAuthRef.current = false;
+      const msg = mapFirebaseAuthError(err);
+      setEmailLinkError(msg);
+      setEmailLinkState('needs_email');
+      throw new Error(msg);
+    }
+  }, []);
+
+  const dismissEmailLinkPrompt = useCallback(() => {
+    clearStoredEmailLinkAddress();
+    setEmailLinkState('idle');
+    setEmailLinkError('');
+    try {
+      const cleanUrl = `${window.location.origin}${window.location.pathname || '/'}#/browse`;
+      window.history.replaceState(null, '', cleanUrl);
+    } catch {
+      // Non-fatal
+    }
+  }, []);
+
   const sendPasswordReset = useCallback(async (email: string) => {
     try {
       await requestPasswordReset(email);
@@ -591,6 +676,11 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         registerWithAccessKey,
         login,
         loginWithGoogle,
+        sendEmailSignInLink,
+        emailLinkState,
+        emailLinkError,
+        completeEmailLinkSignIn,
+        dismissEmailLinkPrompt,
         sendPasswordReset,
         resendVerificationEmail,
         checkEmailVerification,

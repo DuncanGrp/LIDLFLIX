@@ -60,6 +60,7 @@ export function AccessKeyGate({
     openAuthModal,
     login,
     loginWithGoogle,
+    sendEmailSignInLink,
     redeemAccessKey,
     resendVerificationEmail,
     checkEmailVerification,
@@ -74,6 +75,13 @@ export function AccessKeyGate({
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [loginError, setLoginError] = useState('');
+
+  // Inline passwordless email link state
+  const [emailLinkMode, setEmailLinkMode] = useState(false);
+  const [emailLinkInput, setEmailLinkInput] = useState('');
+  const [emailLinkSent, setEmailLinkSent] = useState(false);
+  const [emailLinkError, setEmailLinkError] = useState('');
+  const [sendingEmailLink, setSendingEmailLink] = useState(false);
 
   // Signed-in key redemption / renewal state
   const [keyCode, setKeyCode] = useState(ACCESS_KEY_PREFIX);
@@ -148,6 +156,25 @@ export function AccessKeyGate({
       setLoginError(err instanceof Error ? err.message : 'Unable to sign in with Google.');
     } finally {
       setSigningIn(false);
+    }
+  };
+
+  const handleSendGateEmailLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = emailLinkInput.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      setEmailLinkError('Enter a valid email address to receive a no-password sign-in link.');
+      return;
+    }
+    setEmailLinkError('');
+    setSendingEmailLink(true);
+    try {
+      await sendEmailSignInLink(clean);
+      setEmailLinkSent(true);
+    } catch (err) {
+      setEmailLinkError(err instanceof Error ? err.message : 'Unable to send sign-in link right now.');
+    } finally {
+      setSendingEmailLink(false);
     }
   };
 
@@ -437,7 +464,96 @@ export function AccessKeyGate({
                         </>
                       )}
                     </button>
+
+                    <button
+                      type="button"
+                      disabled={signingIn}
+                      onClick={() => {
+                        setEmailLinkMode((prev) => !prev);
+                        setEmailLinkSent(false);
+                        setEmailLinkError('');
+                        setLoginError('');
+                        if (loginIdentifier.includes('@')) {
+                          setEmailLinkInput(loginIdentifier.trim());
+                        }
+                      }}
+                      className="w-full py-2 px-3 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-[#FFD100] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        {emailLinkMode
+                          ? 'Hide email link sign-in'
+                          : 'Email me a no-password sign-in link'}
+                      </span>
+                    </button>
                   </form>
+
+                  {emailLinkMode && (
+                    <form
+                      onSubmit={(e) => void handleSendGateEmailLink(e)}
+                      className="rounded-2xl glass-control p-3.5 border border-[#FFD100]/30 space-y-3"
+                      noValidate
+                    >
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="gate-email-link-input"
+                          className="block text-xs font-semibold text-[#FFD100]"
+                        >
+                          No-Password Email Sign-In Link
+                        </label>
+                        <p className="text-[11px] text-[#94A3B8] leading-relaxed">
+                          Enter your email and tap the link we send to sign straight in without a password.
+                        </p>
+                      </div>
+                      <input
+                        id="gate-email-link-input"
+                        type="email"
+                        autoComplete="email"
+                        value={emailLinkInput}
+                        onChange={(e) => {
+                          setEmailLinkInput(e.target.value);
+                          setEmailLinkSent(false);
+                          setEmailLinkError('');
+                        }}
+                        placeholder="you@example.com"
+                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+                      />
+                      {emailLinkError && (
+                        <div
+                          role="alert"
+                          className="flex items-start gap-2 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3 py-2 text-xs text-red-200"
+                        >
+                          <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>{emailLinkError}</span>
+                        </div>
+                      )}
+                      {emailLinkSent && (
+                        <div className="flex items-start gap-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3 py-2 text-xs text-emerald-200 leading-relaxed">
+                          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>
+                            Sign-in link sent! Open it from your inbox (or spam folder) to sign in immediately.
+                          </span>
+                        </div>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={sendingEmailLink}
+                        className="w-full py-2.5 px-4 rounded-xl glass-cobalt disabled:opacity-60 font-display font-bold text-xs text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        {sendingEmailLink ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
+                            <span>Sending Link...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>{emailLinkSent ? 'Resend Sign-In Link' : 'Send Sign-In Link'}</span>
+                          </>
+                        )}
+                      </button>
+                    </form>
+                  )}
 
                   <div className="pt-1 border-t border-white/10 text-center">
                     <button

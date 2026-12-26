@@ -8,6 +8,7 @@ import {
   KeyRound,
   Loader2,
   LogIn,
+  Mail,
   QrCode,
   RefreshCw,
   Smartphone,
@@ -29,7 +30,7 @@ interface QrLoginPanelProps {
 }
 
 export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) {
-  const { login, loginWithGoogle } = useAccount();
+  const { login, loginWithGoogle, sendEmailSignInLink } = useAccount();
 
   const deviceLabel = useMemo(() => detectFriendlyDeviceLabel(), []);
   const [sessionId, setSessionId] = useState<string>(() => generateQrSessionId());
@@ -43,6 +44,8 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
   const [passwordInput, setPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [sendingEmailLink, setSendingEmailLink] = useState(false);
+  const [emailLinkSent, setEmailLinkSent] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const passwordRef = useRef<HTMLInputElement | null>(null);
@@ -59,6 +62,7 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
     setApprovedSession(null);
     setEmailInput('');
     setPasswordInput('');
+    setEmailLinkSent(false);
     setErrorMsg('');
     setSessionId(generateQrSessionId());
     setExpiresAtMs(Date.now() + QR_SESSION_TTL_MS);
@@ -181,6 +185,26 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
       );
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSendQrEmailLink = async () => {
+    const clean = emailInput.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      setErrorMsg('Enter your account email above first so we know where to send the sign-in link.');
+      return;
+    }
+    setErrorMsg('');
+    setSendingEmailLink(true);
+    try {
+      await sendEmailSignInLink(clean);
+      setEmailLinkSent(true);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to send sign-in link right now.'
+      );
+    } finally {
+      setSendingEmailLink(false);
     }
   };
 
@@ -363,9 +387,18 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
               </div>
             )}
 
+            {emailLinkSent && (
+              <div className="flex items-start gap-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3.5 py-2.5 text-xs text-emerald-200 leading-relaxed">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  Sign-in link sent! Open it from your inbox to sign straight in without a password.
+                </span>
+              </div>
+            )}
+
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || sendingEmailLink}
               className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
             >
               {submitting ? (
@@ -384,6 +417,31 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
                 </>
               )}
             </button>
+
+            {approvedSession.accountType === 'email' && (
+              <button
+                type="button"
+                disabled={submitting || sendingEmailLink}
+                onClick={() => void handleSendQrEmailLink()}
+                className="w-full py-2.5 px-3 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-[#FFD100] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60"
+              >
+                {sendingEmailLink ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
+                    <span>Sending Sign-In Link...</span>
+                  </>
+                ) : (
+                  <>
+                    <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {emailLinkSent
+                        ? 'Resend No-Password Sign-In Link'
+                        : 'Or email me a no-password sign-in link'}
+                    </span>
+                  </>
+                )}
+              </button>
+            )}
           </form>
         )}
       </div>
