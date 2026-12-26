@@ -31,6 +31,7 @@ import { useAdmin } from '../context/AdminContext';
 import { useLibrary } from '../context/LibraryContext';
 import { useMessages } from '../context/MessagesContext';
 import { useProfile } from '../context/ProfileContext';
+import { normalizeKeyCodeInput } from '../services/firebaseAccount';
 import { formatAccessDuration } from '../services/firebaseAdmin';
 import type { AccountThemeId, UserPreferences } from '../types/account';
 import type { DirectMessageCategory } from '../types/admin';
@@ -453,7 +454,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
 
   const handleRedeemAccessKey = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = redeemKeyInput.trim().toUpperCase();
+    const cleaned = normalizeKeyCodeInput(redeemKeyInput);
     if (!cleaned) {
       setRedeemKeyError('Enter your access key code.');
       return;
@@ -519,10 +520,18 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 {user.verified && <VerifiedBadge />}
                 {user.day1Blessed && <Day1Badge size="md" showLabel />}
               </div>
-              <p className="text-xs font-mono text-[#94A3B8] truncate">
-                @{user.username}
-                {user.email ? ` · ${user.email}` : ''}
-              </p>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-[#94A3B8]">
+                <span className="truncate">
+                  @{user.username}
+                  {user.email ? ` · ${user.email}` : ''}
+                </span>
+                {user.isKeyAccount && (
+                  <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-[#FFD100] shrink-0">
+                    <KeyRound className="w-3 h-3" aria-hidden="true" />
+                    <span>Key Account</span>
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -599,7 +608,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
         {activeTab === 'profile' && (
           <div className="space-y-6">
             {/* Email verification alert when pending */}
-            {!user.emailVerified && (
+            {!user.emailVerified && !user.isKeyAccount && (
               <div className="rounded-2xl glass-control !border-[#FFD100]/40 p-4 space-y-3">
                 <div className="flex items-start gap-2 text-xs text-[#FFD100] font-semibold">
                   <Mail className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
@@ -761,9 +770,10 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
+                      maxLength={19}
                       value={redeemKeyInput}
                       onChange={(e) => {
-                        setRedeemKeyInput(e.target.value.toUpperCase());
+                        setRedeemKeyInput(normalizeKeyCodeInput(e.target.value));
                         setRedeemKeyError('');
                         setRedeemKeySuccess('');
                       }}
@@ -1375,10 +1385,12 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
             <form onSubmit={handleSavePassword} className="space-y-3.5" noValidate>
               <div className="space-y-1">
                 <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono">
-                  Change Password
+                  {user.isKeyAccount ? 'Change Password or PIN' : 'Change Password'}
                 </h3>
                 <p className="text-xs text-[#94A3B8]">
-                  Ensure your account is protected with a strong, memorable password.
+                  {user.isKeyAccount
+                    ? `Sign in on any device using @${user.username} and this password or 6+ character PIN.`
+                    : 'Ensure your account is protected with a strong, memorable password.'}
                 </p>
               </div>
 
@@ -1387,7 +1399,7 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Current password"
+                placeholder={user.isKeyAccount ? 'Current password or PIN' : 'Current password'}
                 className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
               />
               <input
@@ -1395,7 +1407,11 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="New password (6+ characters)"
+                placeholder={
+                  user.isKeyAccount
+                    ? 'New password or PIN (6+ characters)'
+                    : 'New password (6+ characters)'
+                }
                 className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
               />
               <input
@@ -1403,7 +1419,9 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 autoComplete="new-password"
                 value={confirmNewPassword}
                 onChange={(e) => setConfirmNewPassword(e.target.value)}
-                placeholder="Confirm new password"
+                placeholder={
+                  user.isKeyAccount ? 'Confirm new password or PIN' : 'Confirm new password'
+                }
                 className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
               />
 
@@ -1416,7 +1434,11 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
               {passwordSaved && (
                 <p className="flex items-center gap-1.5 text-xs text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Password updated successfully.</span>
+                  <span>
+                    {user.isKeyAccount
+                      ? 'Password / PIN updated successfully.'
+                      : 'Password updated successfully.'}
+                  </span>
                 </p>
               )}
 
@@ -1425,7 +1447,11 @@ export function AccountModal({ onOpenMyList }: AccountModalProps) {
                 disabled={savingPassword}
                 className="px-4 py-2.5 rounded-xl glass-gold disabled:opacity-60 text-xs font-bold text-[#090B10] whitespace-nowrap cursor-pointer"
               >
-                {savingPassword ? 'Updating...' : 'Update Password'}
+                {savingPassword
+                  ? 'Updating...'
+                  : user.isKeyAccount
+                    ? 'Update Password / PIN'
+                    : 'Update Password'}
               </button>
             </form>
 

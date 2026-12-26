@@ -7,6 +7,7 @@ import {
   Clapperboard,
   Home,
   Layers,
+  LayoutGrid,
   LogIn,
   Search,
   ShieldAlert,
@@ -15,6 +16,7 @@ import {
   Tv,
   User,
   Users,
+  X,
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { Day1Badge } from './Day1Badge';
@@ -77,16 +79,21 @@ export function Navbar({
       user?.activeTheme === 'lgbtq'
   );
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
-  const activeMobileTabRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    activeMobileTabRef.current?.scrollIntoView({
-      inline: 'center',
-      block: 'nearest',
-      behavior: 'smooth',
-    });
+    setMoreSheetOpen(false);
   }, [activeTab]);
+
+  useEffect(() => {
+    if (!moreSheetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreSheetOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [moreSheetOpen]);
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -122,9 +129,18 @@ export function Navbar({
       />
     ) : null;
 
+  const isMoreTabActive =
+    moreSheetOpen ||
+    activeTab === 'movies' ||
+    activeTab === 'tv' ||
+    activeTab === 'coming-soon' ||
+    activeTab === 'bodycams' ||
+    activeTab === 'surprise';
+
   return (
+    <>
     <header className="sticky top-0 z-40 glass-bar border-b border-white/[0.07]">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-[64px] flex items-center justify-between gap-3 sm:gap-6">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-[60px] lg:h-[64px] flex items-center justify-between gap-3 sm:gap-6">
         {/* Modern LIDLFLIX Emblem & Wordmark */}
         <button
           type="button"
@@ -184,7 +200,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => onNavigateTab('search')}
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+            className={`hidden lg:flex w-9 h-9 rounded-full items-center justify-center transition-colors cursor-pointer ${
               activeTab === 'search'
                 ? 'bg-[#FFD100] text-[#090B10]'
                 : 'text-[#A1A8B8] hover:text-[#F8FAFC] hover:bg-white/[0.08]'
@@ -361,48 +377,177 @@ export function Navbar({
           )}
         </div>
       </div>
+    </header>
 
-      {/* Tablet & Mobile Navigation Strip */}
-      <nav
-        aria-label="Mobile navigation"
-        className="lg:hidden border-t border-white/[0.06] px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar mobile-nav-fade"
-      >
+    {/* Mobile Slide-Up Explore Sheet (Movies, TV, Coming Soon, Body Cams, Surprise Me, Watch Party) */}
+    <AnimatePresence>
+      {moreSheetOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          onClick={() => setMoreSheetOpen(false)}
+          className="lg:hidden mobile-bottom-nav fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-end"
+        >
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full rounded-t-3xl glass-elevated border-b-0 px-4 pt-3 pb-24 space-y-3.5 shadow-2xl"
+          >
+            <div className="w-10 h-1 rounded-full bg-white/20 mx-auto" aria-hidden="true" />
+            <div className="flex items-center justify-between px-1">
+              <h2 className="font-display text-base font-bold text-white">Browse LIDLFLIX</h2>
+              <button
+                type="button"
+                onClick={() => setMoreSheetOpen(false)}
+                className="w-8 h-8 rounded-xl glass-control text-[#CBD5E1] hover:text-white flex items-center justify-center cursor-pointer"
+                aria-label="Close browse menu"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {(
+                [
+                  { id: 'movies', label: 'Movies', desc: 'Feature films', icon: Clapperboard },
+                  { id: 'tv', label: 'TV Shows', desc: 'Series & seasons', icon: Tv },
+                  { id: 'coming-soon', label: 'Coming Soon', desc: 'Upcoming drops', icon: CalendarClock },
+                  { id: 'bodycams', label: 'Body Cams', desc: 'Real footage', icon: ShieldAlert },
+                  { id: 'surprise', label: 'Surprise Me', desc: 'Movie Tinder', icon: Shuffle },
+                ] as const
+              ).map(({ id, label, desc, icon: Icon }) => {
+                const isActive = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setMoreSheetOpen(false);
+                      onNavigateTab(id);
+                    }}
+                    className={`p-3.5 rounded-2xl text-left flex items-center gap-3 transition-all active:scale-[0.97] cursor-pointer ${
+                      isActive
+                        ? 'glass-cobalt !border-[#FFD100]/80 text-white'
+                        : 'glass-control text-white'
+                    }`}
+                  >
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        isActive ? 'bg-[#FFD100] text-[#090B10]' : 'bg-white/[0.06] text-[#FFD100]'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold truncate">{label}</p>
+                      <p className="text-[11px] text-[#94A3B8] truncate">{desc}</p>
+                    </div>
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreSheetOpen(false);
+                  if (room) {
+                    onOpenActiveParty?.();
+                  } else {
+                    openJoinModal();
+                  }
+                }}
+                className={`p-3.5 rounded-2xl text-left flex items-center gap-3 transition-all active:scale-[0.97] cursor-pointer ${
+                  room ? 'glass-cobalt text-white' : 'glass-control text-white'
+                }`}
+              >
+                <div className="w-10 h-10 rounded-xl bg-white/[0.06] text-[#60A5FA] flex items-center justify-center shrink-0">
+                  <Users className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-display text-sm font-bold truncate">
+                    {room ? `Room ${room.code}` : 'Watch Party'}
+                  </p>
+                  <p className="text-[11px] text-[#94A3B8] truncate">
+                    {room ? `${room.members.length} watching` : 'Watch together'}
+                  </p>
+                </div>
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+
+    {/* Native-Style Fixed Mobile Bottom Navigation Bar */}
+    <nav
+      aria-label="Mobile bottom navigation"
+      className="lg:hidden mobile-bottom-nav mobile-bottom-nav-safe fixed inset-x-0 bottom-0 z-40 glass-bar border-t border-white/[0.1]"
+    >
+      <div className="grid grid-cols-5 h-[58px] px-1.5 max-w-xl mx-auto">
         {(
           [
             { id: 'home', label: 'Home', icon: Home },
             { id: 'platforms', label: 'Platforms', icon: Layers },
-            { id: 'movies', label: 'Movies', icon: Clapperboard },
-            { id: 'tv', label: 'TV Shows', icon: Tv },
-            { id: 'coming-soon', label: 'Soon', icon: CalendarClock },
-            { id: 'bodycams', label: 'Body Cams', icon: ShieldAlert },
-            { id: 'surprise', label: 'Surprise', icon: Shuffle },
-            { id: 'mylist', label: 'My List', icon: Bookmark },
             { id: 'search', label: 'Search', icon: Search },
+            { id: 'mylist', label: 'My List', icon: Bookmark },
           ] as const
         ).map(({ id, label, icon: Icon }) => {
-          const isActive = activeTab === id;
+          const isActive = !moreSheetOpen && activeTab === id;
           return (
             <button
               key={id}
-              ref={isActive ? activeMobileTabRef : null}
               type="button"
-              onClick={() => onNavigateTab(id)}
+              onClick={() => {
+                setMoreSheetOpen(false);
+                onNavigateTab(id);
+              }}
               aria-current={isActive ? 'page' : undefined}
-              className={`min-h-[36px] text-xs font-semibold whitespace-nowrap shrink-0 py-1.5 px-3 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-all active:scale-[0.97] ${
-                isActive
-                  ? 'bg-[#FFD100] text-[#090B10] font-bold'
-                  : 'text-[#D1D5DB] bg-white/[0.05] border border-white/[0.08] hover:text-white'
+              className={`relative flex flex-col items-center justify-center gap-1 rounded-xl transition-colors active:scale-95 cursor-pointer ${
+                isActive ? 'text-[#FFD100]' : 'text-[#9CA3AF] hover:text-white'
               }`}
             >
-              <Icon
-                className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#090B10]' : 'text-[#60A5FA]'}`}
-                aria-hidden="true"
-              />
-              <span>{label}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="mobile-bottom-nav-pill"
+                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                  className="absolute top-0.5 w-7 h-[2.5px] rounded-full bg-[#FFD100]"
+                />
+              )}
+              <Icon className="w-[20px] h-[20px] shrink-0" aria-hidden="true" />
+              <span className="text-[10px] font-semibold tracking-tight leading-none">
+                {label}
+              </span>
             </button>
           );
         })}
-      </nav>
-    </header>
+
+        <button
+          type="button"
+          onClick={() => setMoreSheetOpen((prev) => !prev)}
+          aria-expanded={moreSheetOpen}
+          className={`relative flex flex-col items-center justify-center gap-1 rounded-xl transition-colors active:scale-95 cursor-pointer ${
+            isMoreTabActive ? 'text-[#FFD100]' : 'text-[#9CA3AF] hover:text-white'
+          }`}
+        >
+          {isMoreTabActive && (
+            <motion.span
+              layoutId="mobile-bottom-nav-pill"
+              transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+              className="absolute top-0.5 w-7 h-[2.5px] rounded-full bg-[#FFD100]"
+            />
+          )}
+          <LayoutGrid className="w-[20px] h-[20px] shrink-0" aria-hidden="true" />
+          <span className="text-[10px] font-semibold tracking-tight leading-none">
+            Browse
+          </span>
+        </button>
+      </div>
+    </nav>
+    </>
   );
 }

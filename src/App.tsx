@@ -1379,7 +1379,7 @@ function LidlflixRouterShell() {
         </motion.div>
       </main>
 
-      <footer className="relative z-10 glass-bar border-t border-[#FFFFFF]/[0.09] py-8 px-5 sm:px-6 lg:px-10">
+      <footer className="relative z-10 glass-bar border-t border-[#FFFFFF]/[0.09] pt-8 pb-24 lg:pb-8 px-5 sm:px-6 lg:px-10">
         <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#9CA3AF]">
           <div className="inline-flex items-center gap-2.5">
             <BrandMark size="sm" />

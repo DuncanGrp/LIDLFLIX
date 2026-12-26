@@ -13,7 +13,13 @@ import {
   X,
 } from 'lucide-react';
 import { CommentsSection } from '../components/CommentsSection';
-import { LidlflixPlayerControls, PlayerTrackOption } from '../components/LidlflixPlayerControls';
+import {
+  LidlflixPlayerControls,
+  PlayerEpisodeOption,
+  PlayerSeasonOption,
+  PlayerTrackOption,
+  PlayerUpNextInfo,
+} from '../components/LidlflixPlayerControls';
 import { MediaCarousel } from '../components/MediaCarousel';
 import { PreRollIntroPlayer } from '../components/PreRollIntroPlayer';
 import { QualityBadge } from '../components/QualityBadge';
@@ -190,6 +196,7 @@ export function WatchPage({
   const [movie, setMovie] = useState<TmdbMovieDetails | null>(null);
   const [tv, setTv] = useState<TmdbTvDetails | null>(null);
   const [seasonData, setSeasonData] = useState<TmdbSeasonDetails | null>(null);
+  const [seasonLoading, setSeasonLoading] = useState(false);
   const [selectedSeasonTab, setSelectedSeasonTab] = useState<number>(season);
   const [metaLoading, setMetaLoading] = useState(true);
 
@@ -675,6 +682,7 @@ export function WatchPage({
   useEffect(() => {
     if (mediaType !== 'tv') return;
     let cancelled = false;
+    setSeasonLoading(true);
 
     getTvSeasonDetails(tmdbId, selectedSeasonTab)
       .then((data) => {
@@ -682,6 +690,9 @@ export function WatchPage({
       })
       .catch(() => {
         if (!cancelled) setSeasonData(null);
+      })
+      .finally(() => {
+        if (!cancelled) setSeasonLoading(false);
       });
 
     return () => {
@@ -1776,6 +1787,125 @@ export function WatchPage({
     writeSavedPref(AUTO_SKIP_STORAGE_KEY, String(next));
   }, []);
 
+  // Netflix-style "Up Next" countdown card during closing credits / final 25 seconds of TV episodes
+  const currentEpisodeKey = `${tmdbId}_${displayEpisodeMeta.season}_${displayEpisodeMeta.episode}`;
+  const [upNextDismissedKey, setUpNextDismissedKey] = useState<string>('');
+  const [upNextCountdown, setUpNextCountdown] = useState<number | null>(null);
+  const [upNextTotalCountdown, setUpNextTotalCountdown] = useState<number>(15);
+  const upNextFiredKeyRef = useRef<string>('');
+
+  const shouldShowUpNext = Boolean(
+    mediaType === 'tv' &&
+      nextEpisodeTarget &&
+      !showPreRoll &&
+      hasOverlayControls &&
+      !(room && !isHost) &&
+      !playerError &&
+      upNextDismissedKey !== currentEpisodeKey &&
+      (activeSkipSegment?.type === 'outro' ||
+        (duration > 180 && currentTime > 60 && duration - currentTime <= 25 && duration - currentTime > 0))
+  );
+
+  // Reset countdown when episode changes or user seeks back before credits
+  useEffect(() => {
+    if (!shouldShowUpNext) {
+      setUpNextCountdown(null);
+      return;
+    }
+    if (!autoNext) {
+      setUpNextCountdown(null);
+      return;
+    }
+    setUpNextCountdown((prev) => {
+      if (prev !== null) return prev;
+      const initial = Math.min(15, Math.max(5, Math.ceil(duration > currentTime ? duration - currentTime : 15)));
+      setUpNextTotalCountdown(initial);
+      return initial;
+    });
+  }, [autoNext, currentEpisodeKey, currentTime, duration, shouldShowUpNext]);
+
+  useEffect(() => {
+    if (!shouldShowUpNext || !autoNext || !isPlaying || upNextCountdown === null) return;
+    if (upNextCountdown <= 0) {
+      if (nextEpisodeTarget && upNextFiredKeyRef.current !== currentEpisodeKey) {
+        upNextFiredKeyRef.current = currentEpisodeKey;
+        handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode);
+      }
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setUpNextCountdown((prev) => (prev !== null ? Math.max(0, prev - 1) : null));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [
+    autoNext,
+    currentEpisodeKey,
+    handleManualEpisodeChange,
+    isPlaying,
+    nextEpisodeTarget,
+    shouldShowUpNext,
+    upNextCountdown,
+  ]);
+
+  const upNextEpisodeInfo: PlayerUpNextInfo | null = useMemo(() => {
+    if (!shouldShowUpNext || !nextEpisodeTarget) return null;
+    const matched = episodes.find(
+      (ep) =>
+        ep.season_number === nextEpisodeTarget.season &&
+        ep.episode_number === nextEpisodeTarget.episode
+    );
+    const stillUrl =
+      getTmdbStillUrl(matched?.still_path, 'w300') ||
+      getTmdbStillUrl(backdropPath, 'w300') ||
+      undefined;
+    return {
+      seasonNumber: nextEpisodeTarget.season,
+      episodeNumber: nextEpisodeTarget.episode,
+      title:
+        matched?.name ||
+        (nextEpisodeTarget.season > displayEpisodeMeta.season
+          ? `Season ${nextEpisodeTarget.season} Premiere`
+          : `Episode ${nextEpisodeTarget.episode}`),
+      stillUrl,
+      runtime: matched?.runtime || undefined,
+      countdownSeconds: autoNext ? upNextCountdown : null,
+      totalCountdownSeconds: upNextTotalCountdown,
+    };
+  }, [
+    autoNext,
+    backdropPath,
+    displayEpisodeMeta.season,
+    episodes,
+    nextEpisodeTarget,
+    shouldShowUpNext,
+    upNextCountdown,
+    upNextTotalCountdown,
+  ]);
+
+  const drawerSeasons: PlayerSeasonOption[] = useMemo(
+    () =>
+      regularSeasons.map((s) => ({
+        seasonNumber: s.season_number,
+        name: s.name,
+        episodeCount: s.episode_count,
+      })),
+    [regularSeasons]
+  );
+
+  const drawerEpisodes: PlayerEpisodeOption[] = useMemo(
+    () =>
+      episodes.map((ep) => ({
+        id: ep.id,
+        seasonNumber: ep.season_number,
+        episodeNumber: ep.episode_number,
+        name: ep.name,
+        stillUrl: getTmdbStillUrl(ep.still_path, 'w300') || undefined,
+        runtime: ep.runtime || undefined,
+        overview: ep.overview || undefined,
+      })),
+    [episodes]
+  );
+
   const handleResyncGuest = useCallback(() => {
     if (!room) return;
     const elapsed = room.isPlaying ? Math.max(0, (Date.now() - room.updatedAtMs) / 1000) : 0;
@@ -2203,6 +2333,24 @@ export function WatchPage({
                   nextEpisodeTarget &&
                   handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode)
                 }
+                seasons={mediaType === 'tv' ? drawerSeasons : undefined}
+                selectedDrawerSeason={selectedSeasonTab}
+                onSelectDrawerSeason={setSelectedSeasonTab}
+                drawerEpisodes={mediaType === 'tv' ? drawerEpisodes : undefined}
+                drawerEpisodesLoading={seasonLoading}
+                currentSeason={displayEpisodeMeta.season}
+                currentEpisode={displayEpisodeMeta.episode}
+                onSelectEpisode={handleManualEpisodeChange}
+                upNextEpisode={upNextEpisodeInfo}
+                onPlayUpNext={() => {
+                  if (!nextEpisodeTarget) return;
+                  upNextFiredKeyRef.current = currentEpisodeKey;
+                  handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode);
+                }}
+                onDismissUpNext={() => {
+                  setUpNextDismissedKey(currentEpisodeKey);
+                  setUpNextCountdown(null);
+                }}
               />
             )}
 

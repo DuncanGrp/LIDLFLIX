@@ -2342,6 +2342,12 @@ export function AdminPage({
                               <span className="font-mono text-xs text-[#FFD100]">
                                 @{userItem.username}
                               </span>
+                              {userItem.accountType === 'key' && (
+                                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#93C5FD]">
+                                  <KeyRound className="w-3 h-3 text-[#FFD100]" aria-hidden="true" />
+                                  <span>Key Account</span>
+                                </span>
+                              )}
                               {userItem.suspended && (
                                 <span className="font-mono text-[11px] uppercase text-[#FCA5A5]">
                                   · Suspended

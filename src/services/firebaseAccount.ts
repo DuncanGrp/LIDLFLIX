@@ -1,6 +1,7 @@
 import {
   EmailAuthProvider,
   createUserWithEmailAndPassword,
+  deleteUser,
   reauthenticateWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -20,6 +21,7 @@ import {
   getDocs,
   limit,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -29,10 +31,53 @@ import {
 } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
-import type { AccountLibrarySnapshot, AccountThemeId, AccountUser } from '../types/account';
+import type { AccountLibrarySnapshot, AccountThemeId, AccountType, AccountUser } from '../types/account';
+import type { UserAccessPass } from '../types/admin';
 import type { HistoryRecord, WatchlistRecord } from '../types/tmdb';
 
 const PENDING_PROFILE_PREFIX = 'lidlflix_pending_profile_v1_';
+export const KEY_ACCOUNT_EMAIL_DOMAIN = 'key.lidlflix.local';
+const KEY_ACCOUNT_EMAIL_REGEX = /^[a-z0-9._]{3,24}@key\.lidlflix\.local$/;
+const STRICT_USERNAME_REGEX = /^[a-z0-9._]{3,24}$/;
+const ACCESS_KEY_CODE_REGEX = /^LIDL-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+
+export function isKeyAccountEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  return KEY_ACCOUNT_EMAIL_REGEX.test(email.trim().toLowerCase());
+}
+
+export function isVerifiedAuthUser(firebaseUser: User | null | undefined): boolean {
+  if (!firebaseUser) return false;
+  return Boolean(firebaseUser.emailVerified || isKeyAccountEmail(firebaseUser.email));
+}
+
+export function normalizeStrictKeyUsername(raw: string): string {
+  return raw.trim().replace(/^@+/, '').toLowerCase();
+}
+
+export function isValidStrictKeyUsername(raw: string): boolean {
+  return STRICT_USERNAME_REGEX.test(normalizeStrictKeyUsername(raw));
+}
+
+export function buildKeyAccountSyntheticEmail(username: string): string {
+  const clean = normalizeStrictKeyUsername(username);
+  return `${clean}@${KEY_ACCOUNT_EMAIL_DOMAIN}`;
+}
+
+export function normalizeKeyCodeInput(raw: string): string {
+  const compact = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!compact) return '';
+  const body = compact.startsWith('LIDL') ? compact.slice(4) : compact;
+  const trimmedBody = body.slice(0, 12);
+  if (compact.length <= 4 && 'LIDL'.startsWith(compact)) {
+    return compact;
+  }
+  const chunks: string[] = [];
+  for (let i = 0; i < trimmedBody.length; i += 4) {
+    chunks.push(trimmedBody.slice(i, i + 4));
+  }
+  return chunks.length > 0 ? `LIDL-${chunks.join('-')}` : 'LIDL';
+}
 
 interface PendingProfileMeta {
   username: string;
@@ -138,13 +183,13 @@ export function mapFirebaseAuthError(err: unknown): string {
     case 'auth/email-already-in-use':
       return 'An account with this email already exists. Try signing in instead.';
     case 'auth/invalid-email':
-      return 'Please enter a valid email address.';
+      return 'Please enter a valid username or email address.';
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Incorrect email or password.';
+      return 'Incorrect username/email or password.';
     case 'auth/weak-password':
-      return 'Password must be at least 6 characters.';
+      return 'Password or PIN must be at least 6 characters.';
     case 'auth/too-many-requests':
       return 'Too many attempts. Please wait a moment and try again.';
     case 'auth/requires-recent-login':
@@ -165,7 +210,11 @@ export function mapFirebaseAuthError(err: unknown): string {
   }
 }
 
-export function buildFallbackAccountUser(firebaseUser: User): AccountUser {
+export function buildFallbackAccountUser(
+  firebaseUser: User,
+  options?: { keyAccessVerified?: boolean }
+): AccountUser {
+  const isKey = isKeyAccountEmail(firebaseUser.email);
   const pending = readPendingProfileMeta(firebaseUser.uid);
   const emailPrefix = firebaseUser.email?.split('@')[0] || '';
   const username = sanitizeUsername(pending?.username || emailPrefix, firebaseUser.uid);
@@ -176,13 +225,15 @@ export function buildFallbackAccountUser(firebaseUser: User): AccountUser {
   return {
     id: firebaseUser.uid,
     uid: firebaseUser.uid,
-    email: firebaseUser.email || '',
+    email: isKey ? '' : firebaseUser.email || '',
     username,
     displayName,
     photoUrl: sanitizePhotoUrl(firebaseUser.photoURL) || undefined,
+    accountType: isKey ? 'key' : 'standard',
+    isKeyAccount: isKey,
     verified: false,
     suspended: false,
-    emailVerified: firebaseUser.emailVerified,
+    emailVerified: isKey ? Boolean(options?.keyAccessVerified) : firebaseUser.emailVerified,
     createdAtMs: Date.now(),
     updatedAtMs: Date.now(),
   };
@@ -192,11 +243,22 @@ export async function ensureAccountUserProfiles(
   firebaseUser: User,
   preferred?: { username?: string; displayName?: string }
 ): Promise<AccountUser> {
-  if (!firebaseUser.emailVerified) {
+  const isKey = isKeyAccountEmail(firebaseUser.email);
+  if (!isKey && !firebaseUser.emailVerified) {
     return buildFallbackAccountUser(firebaseUser);
   }
 
   const uid = firebaseUser.uid;
+  if (isKey) {
+    try {
+      const accessSnap = await getDoc(doc(db, 'userAccess', uid));
+      if (!accessSnap.exists()) {
+        return buildFallbackAccountUser(firebaseUser, { keyAccessVerified: false });
+      }
+    } catch {
+      return buildFallbackAccountUser(firebaseUser, { keyAccessVerified: false });
+    }
+  }
   const userPath = `users/${uid}`;
   const publicPath = `publicProfiles/${uid}`;
   const userRef = doc(db, 'users', uid);
@@ -266,9 +328,11 @@ export async function ensureAccountUserProfiles(
       'toMillis' in data.createdAt &&
       typeof (data.createdAt as Timestamp).toMillis === 'function';
 
+    const accountType: AccountType = isKey || data.accountType === 'key' ? 'key' : 'standard';
     const dataKeys = Object.keys(data);
     const allowedUserKeys = [
       ...REQUIRED_USER_KEYS,
+      'accountType',
       'suspended',
       'day1Blessed',
       'winterBlessed',
@@ -290,6 +354,7 @@ export async function ensureAccountUserProfiles(
         (data.photoUrl.length <= 500 && data.photoUrl.startsWith('https://')) ||
         (data.photoUrl.length <= 120_000 && AVATAR_DATA_URL_REGEX.test(data.photoUrl))) &&
       typeof data.verified === 'boolean' &&
+      (!('accountType' in data) || data.accountType === 'standard' || data.accountType === 'key') &&
       (!('suspended' in data) || typeof data.suspended === 'boolean') &&
       (!('day1Blessed' in data) || typeof data.day1Blessed === 'boolean') &&
       (!('winterBlessed' in data) || typeof data.winterBlessed === 'boolean') &&
@@ -314,6 +379,7 @@ export async function ensureAccountUserProfiles(
           displayName,
           photoUrl,
           verified,
+          accountType,
           suspended,
           day1Blessed,
           winterBlessed,
@@ -350,10 +416,12 @@ export async function ensureAccountUserProfiles(
     return {
       id: uid,
       uid,
-      email: firebaseUser.email || '',
+      email: isKey ? '' : firebaseUser.email || '',
       username,
       displayName,
       photoUrl: photoUrl || undefined,
+      accountType,
+      isKeyAccount: accountType === 'key',
       verified,
       suspended,
       day1Blessed,
@@ -368,6 +436,7 @@ export async function ensureAccountUserProfiles(
   }
 
   // Create both private and public profiles in a single atomic batch
+  const resolvedAccountType: AccountType = isKey ? 'key' : 'standard';
   const batch = writeBatch(db);
   batch.set(userRef, {
     uid,
@@ -375,6 +444,7 @@ export async function ensureAccountUserProfiles(
     displayName: fallbackDisplayName,
     photoUrl: sanitizePhotoUrl(firebaseUser.photoURL),
     verified: false,
+    accountType: resolvedAccountType,
     suspended: false,
     day1Blessed: false,
     winterBlessed: false,
@@ -406,10 +476,12 @@ export async function ensureAccountUserProfiles(
   return {
     id: uid,
     uid,
-    email: firebaseUser.email || '',
+    email: isKey ? '' : firebaseUser.email || '',
     username: fallbackUsername,
     displayName: fallbackDisplayName,
     photoUrl: sanitizePhotoUrl(firebaseUser.photoURL) || undefined,
+    accountType: resolvedAccountType,
+    isKeyAccount: isKey,
     verified: false,
     suspended: false,
     day1Blessed: false,
@@ -435,7 +507,7 @@ export async function fetchAccountProfileFromServer(uid: string): Promise<{
   day1BlessingSeen: boolean;
 } | null> {
   const current = auth.currentUser;
-  if (!current || current.uid !== uid || !current.emailVerified) {
+  if (!current || current.uid !== uid || !isVerifiedAuthUser(current)) {
     return null;
   }
 
@@ -518,11 +590,189 @@ export async function registerWithEmail(input: {
   };
 }
 
+export async function registerWithAccessKeyAccount(input: {
+  accessKey: string;
+  username: string;
+  displayName?: string;
+  password: string;
+}): Promise<{ user: AccountUser; pass: UserAccessPass }> {
+  const keyId = normalizeKeyCodeInput(input.accessKey);
+  if (!ACCESS_KEY_CODE_REGEX.test(keyId)) {
+    throw new Error('Please enter a valid access key (format: LIDL-XXXX-XXXX-XXXX).');
+  }
+
+  const cleanUsername = normalizeStrictKeyUsername(input.username);
+  if (!STRICT_USERNAME_REGEX.test(cleanUsername)) {
+    throw new Error('Username must be 3–24 characters using letters, numbers, dots, or underscores.');
+  }
+
+  if (!input.password || input.password.length < 6 || input.password.length > 128) {
+    throw new Error('Password or PIN must be at least 6 characters.');
+  }
+
+  const cleanDisplayName = sanitizeDisplayName(input.displayName || cleanUsername, cleanUsername);
+  const syntheticEmail = buildKeyAccountSyntheticEmail(cleanUsername);
+
+  let cred;
+  try {
+    cred = await createUserWithEmailAndPassword(auth, syntheticEmail, input.password);
+  } catch (err) {
+    const code =
+      err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
+    if (code === 'auth/email-already-in-use') {
+      throw new Error('That username is already taken. Please choose another username.');
+    }
+    throw new Error(mapFirebaseAuthError(err));
+  }
+
+  const uid = cred.user.uid;
+  try {
+    await updateProfile(cred.user, { displayName: cleanDisplayName });
+  } catch {
+    // Non-fatal
+  }
+
+  try {
+    const pass = await runTransaction(db, async (tx) => {
+      const keyRef = doc(db, 'accessKeys', keyId);
+      const keySnap = await tx.get(keyRef);
+      if (!keySnap.exists()) {
+        throw new Error('That access key does not exist. Double-check the code and try again.');
+      }
+
+      const keyData = keySnap.data() as Record<string, unknown>;
+      const status = String(keyData.status || 'unused');
+      if (status === 'redeemed') {
+        throw new Error('This access key has already been redeemed by an account.');
+      }
+      if (status === 'revoked') {
+        throw new Error('This access key has been revoked by an administrator.');
+      }
+
+      const isLifetime = Boolean(keyData.isLifetime);
+      const durationHours = isLifetime ? 0 : clampInt(Number(keyData.durationHours), 1, 87600, 24);
+      const note = clampStr(typeof keyData.note === 'string' ? keyData.note : '', 120);
+      const nowMs = Date.now();
+      const expiresAtMs = isLifetime ? 0 : nowMs + durationHours * 3600000;
+
+      tx.update(keyRef, {
+        status: 'redeemed',
+        redeemedByUid: uid,
+        redeemedByUsername: cleanUsername,
+        redeemedAt: serverTimestamp(),
+        expiresAtMs,
+      });
+
+      tx.set(doc(db, 'userAccess', uid), {
+        uid,
+        activeKeyId: keyId,
+        isLifetime,
+        durationHours,
+        note,
+        grantedByAdmin: false,
+        revoked: false,
+        activatedAt: serverTimestamp(),
+        expiresAtMs,
+        updatedAt: serverTimestamp(),
+      });
+
+      tx.set(doc(db, 'users', uid), {
+        uid,
+        username: cleanUsername,
+        displayName: cleanDisplayName,
+        photoUrl: '',
+        verified: false,
+        accountType: 'key',
+        suspended: false,
+        day1Blessed: false,
+        winterBlessed: false,
+        lgbtqBlessed: false,
+        activeTheme: 'default',
+        day1BlessingSeen: false,
+        watchlistCount: 0,
+        historyCount: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      tx.set(doc(db, 'publicProfiles', uid), {
+        uid,
+        username: cleanUsername,
+        displayName: cleanDisplayName,
+        verified: false,
+        suspended: false,
+        day1Blessed: false,
+        updatedAt: serverTimestamp(),
+      });
+
+      return {
+        uid,
+        activeKeyId: keyId,
+        isLifetime,
+        durationHours,
+        note,
+        grantedByAdmin: false,
+        revoked: false,
+        activatedAtMs: nowMs,
+        expiresAtMs,
+        updatedAtMs: nowMs,
+      } satisfies UserAccessPass;
+    });
+
+    clearPendingProfileMeta(uid);
+    const nowMs = Date.now();
+    const accountUser: AccountUser = {
+      id: uid,
+      uid,
+      email: '',
+      username: cleanUsername,
+      displayName: cleanDisplayName,
+      accountType: 'key',
+      isKeyAccount: true,
+      verified: false,
+      suspended: false,
+      day1Blessed: false,
+      winterBlessed: false,
+      lgbtqBlessed: false,
+      activeTheme: 'default',
+      day1BlessingSeen: false,
+      emailVerified: true,
+      createdAtMs: nowMs,
+      updatedAtMs: nowMs,
+    };
+
+    return { user: accountUser, pass };
+  } catch (err) {
+    // Roll back the temporary auth user so no orphaned account or burned username remains
+    try {
+      await deleteUser(cred.user);
+    } catch {
+      try {
+        await signOut(auth);
+      } catch {
+        // Ignore cleanup failure
+      }
+    }
+    throw err instanceof Error ? err : new Error('Unable to activate access key. Please try again.');
+  }
+}
+
 export async function loginWithEmail(input: {
   email: string;
   password: string;
 }): Promise<AccountUser> {
-  const cred = await signInWithEmailAndPassword(auth, input.email.trim(), input.password);
+  const rawIdentifier = input.email.trim();
+  let resolvedEmail = rawIdentifier;
+
+  if (!rawIdentifier.includes('@')) {
+    const cleanUsername = normalizeStrictKeyUsername(rawIdentifier);
+    if (!STRICT_USERNAME_REGEX.test(cleanUsername)) {
+      throw new Error('Please enter a valid username or email address.');
+    }
+    resolvedEmail = buildKeyAccountSyntheticEmail(cleanUsername);
+  }
+
+  const cred = await signInWithEmailAndPassword(auth, resolvedEmail, input.password);
   return ensureAccountUserProfiles(cred.user);
 }
 
@@ -532,13 +782,22 @@ export async function loginWithGooglePopup(): Promise<AccountUser> {
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
-  await sendPasswordResetEmail(auth, email.trim());
+  const clean = email.trim();
+  if (!clean.includes('@') || isKeyAccountEmail(clean)) {
+    throw new Error(
+      'Key accounts do not use email resets. Change your password/PIN in Account Settings, or contact an admin for help.'
+    );
+  }
+  await sendPasswordResetEmail(auth, clean);
 }
 
 export async function resendVerificationForCurrentUser(): Promise<void> {
   const current = auth.currentUser;
   if (!current) {
     throw new Error('Please sign in first.');
+  }
+  if (isKeyAccountEmail(current.email)) {
+    return;
   }
   await sendEmailVerification(current);
 }
@@ -559,7 +818,7 @@ export async function updateFirebaseDisplayName(
   if (!current || current.uid !== uid) {
     throw new Error('Please sign in first.');
   }
-  if (!current.emailVerified) {
+  if (!isVerifiedAuthUser(current)) {
     throw new Error('Please verify your email before editing your profile.');
   }
 
@@ -607,7 +866,7 @@ export async function updateFirebasePhotoUrl(
     }
   }
 
-  if (current.emailVerified) {
+  if (isVerifiedAuthUser(current)) {
     try {
       await updateDoc(doc(db, 'users', uid), {
         photoUrl: clean,
@@ -630,7 +889,7 @@ export async function updateFirebaseThemePreference(
   if (!current || current.uid !== uid) {
     throw new Error('Please sign in first.');
   }
-  if (!current.emailVerified) {
+  if (!isVerifiedAuthUser(current)) {
     throw new Error('Please verify your email before updating theme preferences.');
   }
 
@@ -660,7 +919,7 @@ export async function updateFirebaseThemePreference(
 
 export async function markFirebaseDay1BlessingSeen(uid: string): Promise<void> {
   const current = auth.currentUser;
-  if (!current || current.uid !== uid || !current.emailVerified) {
+  if (!current || current.uid !== uid || !isVerifiedAuthUser(current)) {
     return;
   }
 
@@ -680,7 +939,7 @@ export async function changeFirebaseUserPassword(
 ): Promise<void> {
   const current = auth.currentUser;
   if (!current || !current.email) {
-    throw new Error('Please sign in with your email and password first.');
+    throw new Error('Please sign in with your password first.');
   }
   const credential = EmailAuthProvider.credential(current.email, currentPassword);
   await reauthenticateWithCredential(current, credential);

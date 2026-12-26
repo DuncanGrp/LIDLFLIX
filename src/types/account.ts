@@ -7,6 +7,7 @@ export interface UserPreferences {
 }
 
 export type AccountThemeId = 'default' | 'day1' | 'winter' | 'lgbtq';
+export type AccountType = 'standard' | 'key';
 
 export interface AccountUser {
   id: string;
@@ -16,6 +17,8 @@ export interface AccountUser {
   displayName: string;
   photoUrl?: string;
   preferences?: UserPreferences;
+  accountType?: AccountType;
+  isKeyAccount?: boolean;
   verified: boolean;
   suspended?: boolean;
   day1Blessed?: boolean;

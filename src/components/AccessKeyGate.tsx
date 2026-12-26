@@ -3,7 +3,10 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
   KeyRound,
+  Loader2,
   Lock,
   LogIn,
   LogOut,
@@ -13,18 +16,15 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
+import { KeyAccountSetupForm } from './KeyAccountSetupForm';
 import { useAccount } from '../context/AccountContext';
+import { isValidStrictKeyUsername, normalizeKeyCodeInput } from '../services/firebaseAccount';
 import { formatAccessDuration } from '../services/firebaseAdmin';
 
 interface AccessKeyGateProps {
   customMessage?: string;
   onOpenAdminDashboard: () => void;
   onOpenAdminKeys: () => void;
-}
-
-function formatKeyInput(raw: string): string {
-  const clean = raw.toUpperCase().replace(/[^A-Z0-9-]/g, '');
-  return clean.slice(0, 24);
 }
 
 function formatDateTime(ms: number): string {
@@ -50,12 +50,24 @@ export function AccessKeyGate({
     accessPass,
     accessChecking,
     openAuthModal,
+    login,
+    loginWithGoogle,
     redeemAccessKey,
     resendVerificationEmail,
     checkEmailVerification,
     logout,
   } = useAccount();
 
+  const [signedOutTab, setSignedOutTab] = useState<'key' | 'signin'>('key');
+
+  // Inline returning Sign In state (supports Key Account Username + PIN or Email + Password)
+  const [loginIdentifier, setLoginIdentifier] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [loginError, setLoginError] = useState('');
+
+  // Signed-in key redemption / renewal state
   const [keyCode, setKeyCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -64,9 +76,51 @@ export function AccessKeyGate({
   const [resendingVerify, setResendingVerify] = useState(false);
   const [verifyMsg, setVerifyMsg] = useState('');
 
+  const handleInlineSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const identifier = loginIdentifier.trim();
+    const isEmail = identifier.includes('@');
+    if (isEmail) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+        setLoginError('Please enter a valid email address.');
+        return;
+      }
+    } else if (!isValidStrictKeyUsername(identifier)) {
+      setLoginError('Enter your username (3–24 characters) or a valid email address.');
+      return;
+    }
+
+    if (!loginPassword || loginPassword.length < 6) {
+      setLoginError('Enter your password or PIN (at least 6 characters).');
+      return;
+    }
+
+    setLoginError('');
+    setSigningIn(true);
+    try {
+      await login({ email: identifier, password: loginPassword });
+    } catch (err) {
+      setLoginError(err instanceof Error ? err.message : 'Unable to sign in right now.');
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setLoginError('');
+    setSigningIn(true);
+    try {
+      await loginWithGoogle();
+    } catch (err) {
+      setLoginError(err instanceof Error ? err.message : 'Unable to sign in with Google.');
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
   const handleRedeem = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = keyCode.trim().toUpperCase();
+    const cleaned = normalizeKeyCodeInput(keyCode);
     if (!cleaned) {
       setError('Enter your access key code (e.g. LIDL-XXXX-XXXX-XXXX).');
       return;
@@ -142,7 +196,7 @@ export function AccessKeyGate({
             </h1>
             <p className="text-sm text-[#CBD5E1] leading-relaxed">
               {customMessage?.trim() ||
-                'Sign in to your account and redeem a single-use LIDLFLIX access key to unlock the screening room.'}
+                'Use an access key to create your own LIDLFLIX username right away, or sign back in with your existing account.'}
             </p>
           </div>
         </div>
@@ -156,36 +210,179 @@ export function AccessKeyGate({
             </div>
           ) : !user ? (
             <div className="space-y-5">
-              <div className="rounded-2xl glass-control p-4 space-y-2 border border-white/10">
-                <p className="text-xs font-semibold text-white flex items-center gap-2">
-                  <KeyRound className="w-4 h-4 text-[#FFD100] shrink-0" aria-hidden="true" />
-                  <span>Step 1 · Sign in before redeeming your key</span>
-                </p>
-                <p className="text-xs text-[#94A3B8] leading-relaxed">
-                  Keys lock onto your verified account when activated and keep track of your remaining pass time across devices.
-                </p>
+              {/* Primary Mode Switcher: Use Key directly vs Returning Sign In */}
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl glass-control">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignedOutTab('key');
+                    setLoginError('');
+                  }}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                    signedOutTab === 'key'
+                      ? 'glass-gold text-[#090B10]'
+                      : 'text-[#CBD5E1] hover:text-white'
+                  }`}
+                >
+                  <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Use Access Key</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignedOutTab('signin');
+                    setLoginError('');
+                  }}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                    signedOutTab === 'signin'
+                      ? 'glass-cobalt text-white'
+                      : 'text-[#CBD5E1] hover:text-white'
+                  }`}
+                >
+                  <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Sign In</span>
+                </button>
               </div>
 
-              <div className="space-y-2.5">
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('login')}
-                  className="w-full px-5 py-3 rounded-xl glass-gold font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Sign In to Enter Key</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('register')}
-                  className="w-full px-5 py-3 rounded-xl glass-cobalt font-display font-bold text-sm text-white inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Create Account</span>
-                </button>
-              </div>
+              {signedOutTab === 'key' ? (
+                <KeyAccountSetupForm />
+              ) : (
+                <div className="space-y-4">
+                  <button
+                    type="button"
+                    disabled={signingIn}
+                    onClick={() => void handleGoogleSignIn()}
+                    className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F1F5F9] disabled:opacity-60 text-[#0F172A] font-display font-bold text-sm inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer transition-colors"
+                  >
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="#4285F4"
+                        d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.02 21.17 7.19 24 12 24z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.02 14.03c-.25-.74-.39-1.53-.39-2.35s.14-1.61.39-2.35V6.19H1.01C.37 7.47 0 8.9 0 11.68s.37 4.21 1.01 5.49l4.01-3.14z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.19 0 3.02 2.83 1.01 6.86l4.01 3.14c.98-2.95 3.73-5.25 6.98-5.25z"
+                      />
+                    </svg>
+                    <span>{signingIn ? 'Connecting...' : 'Continue with Google'}</span>
+                  </button>
+
+                  <div className="flex items-center gap-3 text-[11px] font-mono uppercase text-[#64748B]">
+                    <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
+                    <span>or username / email</span>
+                    <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
+                  </div>
+
+                  <form onSubmit={(e) => void handleInlineSignIn(e)} className="space-y-3.5" noValidate>
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="gate-login-identifier"
+                        className="block text-xs font-semibold text-[#E2E8F0]"
+                      >
+                        Username or Email
+                      </label>
+                      <input
+                        id="gate-login-identifier"
+                        type="text"
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        value={loginIdentifier}
+                        onChange={(e) => {
+                          setLoginIdentifier(e.target.value);
+                          setLoginError('');
+                        }}
+                        placeholder="username or you@example.com"
+                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="gate-login-password"
+                        className="block text-xs font-semibold text-[#E2E8F0]"
+                      >
+                        Password or PIN
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="gate-login-password"
+                          type={showLoginPassword ? 'text' : 'password'}
+                          autoComplete="current-password"
+                          value={loginPassword}
+                          onChange={(e) => {
+                            setLoginPassword(e.target.value);
+                            setLoginError('');
+                          }}
+                          placeholder="Enter your password or PIN"
+                          className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowLoginPassword((prev) => !prev)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white p-1 cursor-pointer"
+                          aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                        >
+                          {showLoginPassword ? (
+                            <EyeOff className="w-4 h-4" aria-hidden="true" />
+                          ) : (
+                            <Eye className="w-4 h-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {loginError && (
+                      <div
+                        role="alert"
+                        className="flex items-start gap-2 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-red-200"
+                      >
+                        <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>{loginError}</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={signingIn}
+                      className="w-full py-2.5 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      {signingIn ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                          <span>Signing In...</span>
+                        </>
+                      ) : (
+                        <>
+                          <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>Sign In</span>
+                        </>
+                      )}
+                    </button>
+                  </form>
+
+                  <div className="pt-1 border-t border-white/10 text-center">
+                    <button
+                      type="button"
+                      onClick={() => openAuthModal('register')}
+                      className="inline-flex items-center gap-1.5 text-xs text-[#94A3B8] hover:text-[#FFD100] font-semibold cursor-pointer transition-colors"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Create an email account instead</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-          ) : !user.emailVerified ? (
+          ) : !user.emailVerified && !user.isKeyAccount ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 text-xs">
                 <span className="font-mono text-[#CBD5E1] truncate">@{user.username}</span>
@@ -205,13 +402,12 @@ export function AccessKeyGate({
                   <span>Verify your email to redeem a key</span>
                 </p>
                 <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                  Open the verification link sent to <span className="text-white font-semibold">{user.email}</span>, then click below.
+                  Open the verification link sent to{' '}
+                  <span className="text-white font-semibold">{user.email}</span>, then click below.
                 </p>
               </div>
 
-              {verifyMsg && (
-                <p className="text-xs text-[#FFD100] font-medium">{verifyMsg}</p>
-              )}
+              {verifyMsg && <p className="text-xs text-[#FFD100] font-medium">{verifyMsg}</p>}
 
               <div className="space-y-2">
                 <button
@@ -238,7 +434,15 @@ export function AccessKeyGate({
               {/* Signed-in user bar */}
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-white truncate">{user.displayName}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs font-semibold text-white truncate">{user.displayName}</p>
+                    {user.isKeyAccount && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-[#FFD100] shrink-0">
+                        <KeyRound className="w-3 h-3" aria-hidden="true" />
+                        <span>Key Account</span>
+                      </span>
+                    )}
+                  </div>
                   <p className="text-[11px] font-mono text-[#94A3B8] truncate">
                     @{user.username}
                     {user.email ? ` · ${user.email}` : ''}
@@ -259,7 +463,10 @@ export function AccessKeyGate({
                 <div className="rounded-2xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 p-3.5 text-xs text-[#FCA5A5] flex items-start gap-2.5">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
-                    Your previous access pass ({accessPass.activeKeyId || 'account pass'}) was revoked by an administrator. Enter a new access key to restore access.
+                    Your previous access pass ({accessPass.activeKeyId || 'account pass'}) was revoked by an administrator.
+                    {user.isKeyAccount
+                      ? ' Your username, My List, and watch history are still saved — enter a new access key to restore access.'
+                      : ' Enter a new access key to restore access.'}
                   </span>
                 </div>
               )}
@@ -272,28 +479,30 @@ export function AccessKeyGate({
                     <span className="font-mono font-semibold text-white">
                       {formatDateTime(accessPass.expiresAtMs)}
                     </span>
-                    . Redeem a fresh key to continue watching.
+                    . Your @{user.username} profile, My List, and history are safely saved — redeem a fresh key to continue watching.
                   </span>
                 </div>
               )}
 
-              {/* Key Redemption Form */}
+              {/* Key Redemption / Renewal Form */}
               <form onSubmit={(e) => void handleRedeem(e)} className="space-y-4" noValidate>
                 <div className="space-y-1.5">
                   <label
                     htmlFor="visitor-access-key-input"
                     className="block text-xs font-semibold text-[#E2E8F0]"
                   >
-                    Enter Access Key
+                    {isExpiredPass || accessPass?.revoked ? 'Enter New Access Key' : 'Enter Access Key'}
                   </label>
                   <input
                     id="visitor-access-key-input"
                     type="text"
                     autoComplete="off"
+                    autoCapitalize="characters"
                     spellCheck={false}
+                    maxLength={19}
                     value={keyCode}
                     onChange={(e) => {
-                      setKeyCode(formatKeyInput(e.target.value));
+                      setKeyCode(normalizeKeyCodeInput(e.target.value));
                       setError('');
                       setSuccessNote('');
                     }}
@@ -328,7 +537,7 @@ export function AccessKeyGate({
                 <button
                   type="submit"
                   disabled={submitting || !keyCode.trim()}
-                  className="w-full px-5 py-3 rounded-xl glass-gold disabled:opacity-50 font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full px-5 py-3 rounded-xl glass-gold disabled:opacity-50 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{submitting ? 'Unlocking...' : 'Unlock LIDLFLIX'}</span>

@@ -45,6 +45,7 @@ export interface AdminUserSummary {
   id: string;
   username: string;
   displayName: string;
+  accountType?: 'standard' | 'key';
   verified: boolean;
   suspended: boolean;
   day1Blessed?: boolean;

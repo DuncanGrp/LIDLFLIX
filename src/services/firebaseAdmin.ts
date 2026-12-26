@@ -54,7 +54,13 @@ import type {
   UserAccessPass,
 } from '../types/admin';
 import { buildBackupOverrideId } from '../types/admin';
-import { ensureAccountUserProfiles, mapFirebaseAuthError, sanitizeAvatarUrl } from './firebaseAccount';
+import {
+  ensureAccountUserProfiles,
+  isKeyAccountEmail,
+  isVerifiedAuthUser,
+  mapFirebaseAuthError,
+  sanitizeAvatarUrl,
+} from './firebaseAccount';
 import { resolveApiBase } from './tmdb';
 import {
   DEFAULT_INTRO_SKIP_SECONDS,
@@ -169,7 +175,7 @@ export function mapSiteConfigDoc(data: Record<string, unknown> | undefined): Sit
 }
 
 export async function checkIsFirebaseAdmin(firebaseUser: User | null): Promise<boolean> {
-  if (!firebaseUser || !firebaseUser.emailVerified) {
+  if (!firebaseUser || !firebaseUser.emailVerified || isKeyAccountEmail(firebaseUser.email)) {
     return false;
   }
   if (firebaseUser.email?.toLowerCase() === ADMIN_BOOTSTRAP_EMAIL) {
@@ -462,6 +468,7 @@ export async function fetchAdminUsersFromFirestore(): Promise<AdminUserSummary[]
         id: String(data.uid || d.id),
         username: clampStr(data.username, 24) || 'viewer',
         displayName: clampStr(data.displayName, 40) || 'Viewer',
+        accountType: data.accountType === 'key' ? 'key' : 'standard',
         verified: Boolean(data.verified),
         suspended: Boolean(data.suspended),
         day1Blessed,
@@ -563,6 +570,8 @@ export async function updateAdminUserInFirestore(
     'toMillis' in currentData.createdAt &&
     typeof (currentData.createdAt as Timestamp).toMillis === 'function';
 
+  const nextAccountType = currentData.accountType === 'key' ? 'key' : 'standard';
+
   const batch = writeBatch(db);
   batch.set(userRef, {
     uid,
@@ -570,6 +579,7 @@ export async function updateAdminUserInFirestore(
     displayName: nextDisplayName,
     photoUrl: safePhotoUrl,
     verified: nextVerified,
+    accountType: nextAccountType,
     suspended: nextSuspended,
     day1Blessed: nextDay1Blessed,
     winterBlessed: nextWinterBlessed,
@@ -1994,7 +2004,7 @@ export async function redeemAccessKeyForCurrentUser(
   if (!current) {
     throw new Error('Please sign in before redeeming an access key.');
   }
-  if (!current.emailVerified) {
+  if (!isVerifiedAuthUser(current)) {
     throw new Error('Please verify your email address before redeeming an access key.');
   }
 

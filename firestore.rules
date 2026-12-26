@@ -11,8 +11,28 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isVerified() {
+    function isEmailVerified() {
       return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isKeyAccountEmail() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('^[a-z0-9._]{3,24}@key\\.lidlflix\\.local$');
+    }
+
+    function hasClaimedKeyAccount() {
+      return isKeyAccountEmail()
+        && exists(/databases/$(database)/documents/userAccess/$(request.auth.uid));
+    }
+
+    function isClaimingKeyAccount() {
+      return isKeyAccountEmail()
+        && existsAfter(/databases/$(database)/documents/userAccess/$(request.auth.uid));
+    }
+
+    function isVerified() {
+      return isEmailVerified() || hasClaimedKeyAccount();
     }
 
     function isOwner(userId) {
@@ -20,7 +40,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerified() && (
+      return isEmailVerified() && (
         request.auth.token.email == 'tylertroth2929@gmail.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
@@ -118,7 +138,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'uid', 'username', 'displayName', 'photoUrl',
-          'verified', 'suspended', 'day1Blessed', 'winterBlessed', 'lgbtqBlessed', 'activeTheme', 'day1BlessingSeen',
+          'verified', 'accountType', 'suspended', 'day1Blessed', 'winterBlessed', 'lgbtqBlessed', 'activeTheme', 'day1BlessingSeen',
           'watchlistCount', 'historyCount', 'createdAt', 'updatedAt'
         ])
         && data.uid == userId
@@ -128,6 +148,7 @@ service cloud.firestore {
         && data.displayName.size() <= 40
         && isValidAvatarOrEmpty(data.photoUrl)
         && data.verified is bool
+        && (!('accountType' in data) || data.accountType in ['standard', 'key'])
         && (!('suspended' in data) || data.suspended is bool)
         && (!('day1Blessed' in data) || data.day1Blessed is bool)
         && (!('winterBlessed' in data) || data.winterBlessed is bool)
@@ -788,10 +809,11 @@ service cloud.firestore {
     match /publicProfiles/{userId} {
       allow get: if isValidId(userId);
       allow list: if isAdmin();
-      allow create: if isVerified()
+      allow create: if (isVerified() || isClaimingKeyAccount())
         && isValidId(userId)
         && isOwner(userId)
         && isValidPublicProfile(incoming(), userId)
+        && (!isKeyAccountEmail() || (incoming().username + '@key.lidlflix.local') == request.auth.token.email)
         && (incoming().verified == false || isAdmin())
         && (!('suspended' in incoming()) || incoming().suspended == false || isAdmin())
         && (!('day1Blessed' in incoming()) || incoming().day1Blessed == false || isAdmin());
@@ -803,6 +825,7 @@ service cloud.firestore {
           (
             isVerified()
             && isOwner(userId)
+            && (!isKeyAccountEmail() || (incoming().username + '@key.lidlflix.local') == request.auth.token.email)
             && incoming().verified == (('verified' in existing() && existing().verified is bool) ? existing().verified : false)
             && (('suspended' in incoming() && incoming().suspended is bool) ? incoming().suspended : false) == (('suspended' in existing() && existing().suspended is bool) ? existing().suspended : false)
             && (('day1Blessed' in incoming() && incoming().day1Blessed is bool) ? incoming().day1Blessed : false) == (('day1Blessed' in existing() && existing().day1Blessed is bool) ? existing().day1Blessed : false)
@@ -816,11 +839,13 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
-      allow create: if isVerified()
+      allow create: if (isVerified() || isClaimingKeyAccount())
         && isValidId(userId)
         && isOwner(userId)
         && isValidUserProfile(incoming(), userId)
         && incoming().uid == request.auth.uid
+        && (!isKeyAccountEmail() || (incoming().username + '@key.lidlflix.local') == request.auth.token.email)
+        && (!('accountType' in incoming()) || (isKeyAccountEmail() ? incoming().accountType == 'key' : incoming().accountType == 'standard') || isAdmin())
         && incoming().verified == false
         && (!('suspended' in incoming()) || incoming().suspended == false)
         && (!('day1Blessed' in incoming()) || incoming().day1Blessed == false || isAdmin())
@@ -838,6 +863,9 @@ service cloud.firestore {
           (
             isVerified()
             && isOwner(userId)
+            && (!isKeyAccountEmail() || (incoming().username + '@key.lidlflix.local') == request.auth.token.email)
+            && (!('accountType' in existing()) || ('accountType' in incoming() && incoming().accountType == existing().accountType))
+            && (!('accountType' in incoming()) || (isKeyAccountEmail() ? incoming().accountType == 'key' : incoming().accountType == 'standard'))
             && incoming().verified == (('verified' in existing() && existing().verified is bool) ? existing().verified : false)
             && (('suspended' in incoming() && incoming().suspended is bool) ? incoming().suspended : false) == (('suspended' in existing() && existing().suspended is bool) ? existing().suspended : false)
             && (('day1Blessed' in incoming() && incoming().day1Blessed is bool) ? incoming().day1Blessed : false) == (('day1Blessed' in existing() && existing().day1Blessed is bool) ? existing().day1Blessed : false)
@@ -850,7 +878,7 @@ service cloud.firestore {
               || (incoming().activeTheme == 'lgbtq' && 'lgbtqBlessed' in existing() && existing().lgbtqBlessed == true))
             && incoming().diff(existing()).addedKeys().hasOnly([
               'uid', 'username', 'displayName', 'photoUrl',
-              'verified', 'suspended', 'day1Blessed', 'winterBlessed', 'lgbtqBlessed', 'activeTheme', 'day1BlessingSeen',
+              'verified', 'accountType', 'suspended', 'day1Blessed', 'winterBlessed', 'lgbtqBlessed', 'activeTheme', 'day1BlessingSeen',
               'watchlistCount', 'historyCount', 'createdAt', 'updatedAt'
             ])
             && incoming().diff(existing()).changedKeys().hasOnly([
@@ -1146,7 +1174,7 @@ service cloud.firestore {
     }
 
     match /accessKeys/{keyId} {
-      allow get: if isValidAccessKeyFormat(keyId) && (isAdmin() || isVerified());
+      allow get: if isValidAccessKeyFormat(keyId) && (isAdmin() || isVerified() || isKeyAccountEmail());
       allow list: if isAdmin();
       allow create: if isAdmin()
         && isValidAccessKeyFormat(keyId)
@@ -1167,7 +1195,7 @@ service cloud.firestore {
         && (
           isAdmin() ||
           (
-            isVerified()
+            (isVerified() || isKeyAccountEmail())
             && existing().status == 'unused'
             && incoming().status == 'redeemed'
             && incoming().redeemedByUid == request.auth.uid
@@ -1191,7 +1219,7 @@ service cloud.firestore {
         && (
           isAdmin() ||
           (
-            isVerified()
+            (isVerified() || isKeyAccountEmail())
             && isOwner(userId)
             && incoming().grantedByAdmin == false
             && incoming().revoked == false

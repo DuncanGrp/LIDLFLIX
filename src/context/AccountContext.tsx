@@ -12,6 +12,7 @@ import {
   logoutFirebaseUser,
   mapFirebaseAuthError,
   markFirebaseDay1BlessingSeen,
+  registerWithAccessKeyAccount,
   registerWithEmail,
   reloadCurrentUserAndEnsureProfiles,
   requestPasswordReset,
@@ -30,7 +31,7 @@ import {
 import type { AccountThemeId, AccountUser } from '../types/account';
 import type { UserAccessPass } from '../types/admin';
 
-export type AuthModalMode = 'login' | 'register';
+export type AuthModalMode = 'login' | 'register' | 'key';
 export type AuthOriginKind = 'interactive' | 'restored' | null;
 export type AccountModalTab = 'profile' | 'messages' | 'personalize' | 'security';
 
@@ -57,6 +58,12 @@ interface AccountContextValue {
     displayName?: string;
     password: string;
   }) => Promise<{ user: AccountUser; needsEmailVerification: boolean }>;
+  registerWithAccessKey: (input: {
+    accessKey: string;
+    username: string;
+    displayName?: string;
+    password: string;
+  }) => Promise<{ user: AccountUser; pass: UserAccessPass }>;
   login: (input: { email: string; password: string }) => Promise<AccountUser>;
   loginWithGoogle: () => Promise<AccountUser>;
   sendPasswordReset: (email: string) => Promise<void>;
@@ -86,12 +93,14 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [accountModalTab, setAccountModalTab] = useState<AccountModalTab>('profile');
 
   const interactiveAuthRef = useRef(false);
+  const keyRegistrationInProgressRef = useRef(false);
 
   useEffect(() => {
     let active = true;
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!active) return;
+      if (keyRegistrationInProgressRef.current) return;
 
       if (!firebaseUser) {
         setUser(null);
@@ -343,6 +352,34 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const registerWithAccessKey = useCallback(
+    async (input: {
+      accessKey: string;
+      username: string;
+      displayName?: string;
+      password: string;
+    }) => {
+      interactiveAuthRef.current = true;
+      keyRegistrationInProgressRef.current = true;
+      try {
+        const result = await registerWithAccessKeyAccount(input);
+        setUser(result.user);
+        setAccessPass(result.pass);
+        setAccessChecking(false);
+        setClockTick(Date.now());
+        setAuthOrigin('interactive');
+        setAuthModalMode(null);
+        return result;
+      } catch (err) {
+        interactiveAuthRef.current = false;
+        throw new Error(mapFirebaseAuthError(err));
+      } finally {
+        keyRegistrationInProgressRef.current = false;
+      }
+    },
+    []
+  );
+
   const login = useCallback(async (input: { email: string; password: string }) => {
     interactiveAuthRef.current = true;
     try {
@@ -551,6 +588,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         openAccountModal,
         closeAccountModal,
         register,
+        registerWithAccessKey,
         login,
         loginWithGoogle,
         sendPasswordReset,

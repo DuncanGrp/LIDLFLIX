@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  KeyRound,
   Loader2,
   LogIn,
   Mail,
@@ -11,7 +12,9 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { KeyAccountSetupForm } from './KeyAccountSetupForm';
 import { useAccount } from '../context/AccountContext';
+import { isValidStrictKeyUsername } from '../services/firebaseAccount';
 
 export function AuthModal() {
   const {
@@ -78,8 +81,9 @@ export function AuthModal() {
   if (!authModalMode) return null;
 
   const isRegister = authModalMode === 'register';
+  const isKeyMode = authModalMode === 'key';
   const showVerificationScreen = Boolean(
-    pendingVerifyEmail || (user && !user.emailVerified && authModalMode)
+    pendingVerifyEmail || (user && !user.emailVerified && !user.isKeyAccount && authModalMode)
   );
   const verifyTargetEmail = pendingVerifyEmail || user?.email || email;
 
@@ -87,12 +91,11 @@ export function AuthModal() {
     e.preventDefault();
     const cleanEmail = email.trim();
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setErrorMsg('Please enter a valid email address.');
-      return;
-    }
-
     if (resetMode) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        setErrorMsg('Enter your account email address to receive a password reset link.');
+        return;
+      }
       setErrorMsg('');
       setSubmitting(true);
       try {
@@ -108,6 +111,24 @@ export function AuthModal() {
       return;
     }
 
+    if (isRegister) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        setErrorMsg('Please enter a valid email address.');
+        return;
+      }
+    } else {
+      const looksLikeEmail = cleanEmail.includes('@');
+      if (looksLikeEmail) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+          setErrorMsg('Please enter a valid email address.');
+          return;
+        }
+      } else if (!isValidStrictKeyUsername(cleanEmail)) {
+        setErrorMsg('Enter your username (3–24 characters) or a valid email address.');
+        return;
+      }
+    }
+
     const cleanUsername = username.trim();
     if (isRegister && !/^[a-zA-Z0-9._]{3,24}$/.test(cleanUsername)) {
       setErrorMsg(
@@ -117,7 +138,7 @@ export function AuthModal() {
     }
 
     if (password.length < 6 || password.length > 128) {
-      setErrorMsg('Password must be at least 6 characters.');
+      setErrorMsg('Password or PIN must be at least 6 characters.');
       return;
     }
 
@@ -147,7 +168,7 @@ export function AuthModal() {
           email: cleanEmail,
           password,
         });
-        if (!signedIn.emailVerified) {
+        if (!signedIn.emailVerified && !signedIn.isKeyAccount) {
           setPendingVerifyEmail(signedIn.email || cleanEmail);
           setVerifyNotice(
             'Please verify your email address so your watchlist and comments sync across devices.'
@@ -229,18 +250,22 @@ export function AuthModal() {
                 ? 'Verify Your Email'
                 : resetMode
                   ? 'Reset Password'
-                  : isRegister
-                    ? 'Create Your Account'
-                    : 'Sign In'}
+                  : isKeyMode
+                    ? 'Use Access Key'
+                    : isRegister
+                      ? 'Create Your Account'
+                      : 'Sign In'}
             </h2>
             <p className="text-xs text-[#94A3B8]">
               {showVerificationScreen
                 ? 'One quick step so your saved list and comments sync securely across devices.'
                 : resetMode
-                  ? 'Enter your account email and we will send a password reset link.'
-                  : isRegister
-                    ? 'Save your My List and Continue Watching so you can log in from any device.'
-                    : 'Access your My List, Continue Watching, and profile anywhere.'}
+                  ? 'Enter your account email to receive a reset link. Key accounts can change their password/PIN in Account Settings.'
+                  : isKeyMode
+                    ? 'Activate an unused key to create your own username and password or PIN — no email required.'
+                    : isRegister
+                      ? 'Save your My List and Continue Watching so you can log in from any device.'
+                      : 'Sign in with your Key Account username, email, or Google from any device.'}
             </p>
           </div>
 
@@ -386,6 +411,51 @@ export function AuthModal() {
           </form>
         ) : (
           <>
+            {/* Mode switcher */}
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl glass-control">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => openAuthModal('login')}
+                className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  !isRegister && !isKeyMode
+                    ? 'glass-cobalt text-white'
+                    : 'text-[#94A3B8] hover:text-white'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => openAuthModal('key')}
+                className={`py-2 px-2.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isKeyMode
+                    ? 'glass-gold text-[#090B10]'
+                    : 'text-[#94A3B8] hover:text-white'
+                }`}
+              >
+                <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Use Key</span>
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => openAuthModal('register')}
+                className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isRegister
+                    ? 'glass-cobalt text-white'
+                    : 'text-[#94A3B8] hover:text-white'
+                }`}
+              >
+                Email Sign Up
+              </button>
+            </div>
+
+            {isKeyMode ? (
+              <KeyAccountSetupForm compact />
+            ) : (
+            <>
             {/* Google Sign-In */}
             <button
               type="button"
@@ -416,36 +486,8 @@ export function AuthModal() {
 
             <div className="flex items-center gap-3 text-[11px] font-mono uppercase text-[#64748B]">
               <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
-              <span>or use email &amp; password</span>
+              <span>{isRegister ? 'or use email & password' : 'or username / email'}</span>
               <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
-            </div>
-
-            {/* Mode switcher */}
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl glass-control">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => openAuthModal('login')}
-                className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  !isRegister
-                    ? 'glass-cobalt text-white'
-                    : 'text-[#94A3B8] hover:text-white'
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => openAuthModal('register')}
-                className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  isRegister
-                    ? 'glass-cobalt text-white'
-                    : 'text-[#94A3B8] hover:text-white'
-                }`}
-              >
-                Create Account
-              </button>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -454,18 +496,18 @@ export function AuthModal() {
                   htmlFor="lidlflix-auth-email"
                   className="block text-xs font-semibold text-[#E2E8F0]"
                 >
-                  Email Address
+                  {isRegister ? 'Email Address' : 'Username or Email'}
                 </label>
                 <input
                   id="lidlflix-auth-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
+                  name={isRegister ? 'email' : 'username'}
+                  type={isRegister ? 'email' : 'text'}
+                  autoComplete={isRegister ? 'email' : 'username'}
                   autoCapitalize="none"
                   autoCorrect="off"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder={isRegister ? 'you@example.com' : 'username or you@example.com'}
                   className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                 />
               </div>
@@ -525,7 +567,7 @@ export function AuthModal() {
                     htmlFor="lidlflix-auth-password"
                     className="block text-xs font-semibold text-[#E2E8F0]"
                   >
-                    Password
+                    {isRegister ? 'Password' : 'Password or PIN'}
                   </label>
                   {!isRegister && (
                     <button
@@ -549,7 +591,7 @@ export function AuthModal() {
                     maxLength={128}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={isRegister ? 'At least 6 characters' : 'Enter your password'}
+                    placeholder={isRegister ? 'At least 6 characters' : 'Enter your password or PIN'}
                     className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B]"
                   />
                   <button
@@ -622,6 +664,8 @@ export function AuthModal() {
                 )}
               </button>
             </form>
+            </>
+            )}
           </>
         )}
       </div>

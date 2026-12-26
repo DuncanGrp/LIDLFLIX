@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AudioLines,
   Captions,
   Check,
   ChevronLeft,
   ChevronRight,
+  ListVideo,
   Lock,
+  LockOpen,
   Maximize,
   Minimize,
   Pause,
@@ -23,6 +26,32 @@ import {
 export interface PlayerTrackOption {
   id: string;
   label: string;
+}
+
+export interface PlayerSeasonOption {
+  seasonNumber: number;
+  name?: string;
+  episodeCount: number;
+}
+
+export interface PlayerEpisodeOption {
+  id: number;
+  seasonNumber: number;
+  episodeNumber: number;
+  name: string;
+  stillUrl?: string;
+  runtime?: number;
+  overview?: string;
+}
+
+export interface PlayerUpNextInfo {
+  seasonNumber: number;
+  episodeNumber: number;
+  title: string;
+  stillUrl?: string;
+  runtime?: number;
+  countdownSeconds: number | null;
+  totalCountdownSeconds?: number;
 }
 
 export function formatPlayerClock(sec: number): string {
@@ -80,7 +109,7 @@ interface LidlflixPlayerControlsProps {
   onDismissSkipSegment?: () => void;
   autoSkipIntro?: boolean;
   onToggleAutoSkipIntro?: (next: boolean) => void;
-  // Optional TV episode controls
+  // Optional TV episode & binge-watching controls
   showEpisodeControls?: boolean;
   autoNext?: boolean;
   onToggleAutoNext?: (next: boolean) => void;
@@ -88,6 +117,19 @@ interface LidlflixPlayerControlsProps {
   hasNextEpisode?: boolean;
   onPrevEpisode?: () => void;
   onNextEpisode?: () => void;
+  // In-player Episode Drawer
+  seasons?: PlayerSeasonOption[];
+  selectedDrawerSeason?: number;
+  onSelectDrawerSeason?: (seasonNumber: number) => void;
+  drawerEpisodes?: PlayerEpisodeOption[];
+  drawerEpisodesLoading?: boolean;
+  currentSeason?: number;
+  currentEpisode?: number;
+  onSelectEpisode?: (seasonNumber: number, episodeNumber: number) => void;
+  // Up Next countdown overlay
+  upNextEpisode?: PlayerUpNextInfo | null;
+  onPlayUpNext?: () => void;
+  onDismissUpNext?: () => void;
 }
 
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -134,14 +176,43 @@ export function LidlflixPlayerControls({
   hasNextEpisode = false,
   onPrevEpisode,
   onNextEpisode,
+  seasons,
+  selectedDrawerSeason,
+  onSelectDrawerSeason,
+  drawerEpisodes,
+  drawerEpisodesLoading = false,
+  currentSeason,
+  currentEpisode,
+  onSelectEpisode,
+  upNextEpisode = null,
+  onPlayUpNext,
+  onDismissUpNext,
 }: LidlflixPlayerControlsProps) {
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isHoveringBar, setIsHoveringBar] = useState(false);
-  const [activeMenu, setActiveMenu] = useState<'subtitles' | 'audio' | null>(null);
-  const hideTimerRef = useRef<number | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [activeMenu, setActiveMenu] = useState<'subtitles' | 'audio' | 'episodes' | null>(null);
+  const [touchScreenLocked, setTouchScreenLocked] = useState(false);
+  const [unlockHintVisible, setUnlockHintVisible] = useState(false);
+  const [scrubTime, setScrubTime] = useState<number | null>(null);
+  const [skipFeedback, setSkipFeedback] = useState<{
+    side: 'left' | 'right';
+    seconds: number;
+    seq: number;
+  } | null>(null);
 
-  const shouldAutoHide = isPlaying && !isHoveringBar && !activeMenu;
+  const hideTimerRef = useRef<number | null>(null);
+  const unlockHintTimerRef = useRef<number | null>(null);
+  const skipFeedbackTimerRef = useRef<number | null>(null);
+  const singleTapTimerRef = useRef<number | null>(null);
+  const lastTapRef = useRef<{ time: number; zone: 'left' | 'center' | 'right' }>({
+    time: 0,
+    zone: 'center',
+  });
+  const lastPointerTypeRef = useRef<string>('mouse');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+
+  const shouldAutoHide = isPlaying && !isHoveringBar && !activeMenu && scrubTime === null;
 
   const clearHideTimer = useCallback(() => {
     if (hideTimerRef.current !== null) {
@@ -156,7 +227,7 @@ export function LidlflixPlayerControls({
     if (shouldAutoHide) {
       hideTimerRef.current = window.setTimeout(() => {
         setControlsVisible(false);
-      }, 2600);
+      }, 3000);
     }
   }, [clearHideTimer, shouldAutoHide]);
 
@@ -168,12 +239,17 @@ export function LidlflixPlayerControls({
     }
     hideTimerRef.current = window.setTimeout(() => {
       setControlsVisible(false);
-    }, 2600);
+    }, 3000);
     return clearHideTimer;
   }, [clearHideTimer, shouldAutoHide]);
 
   useEffect(() => {
-    return () => clearHideTimer();
+    return () => {
+      clearHideTimer();
+      if (unlockHintTimerRef.current !== null) window.clearTimeout(unlockHintTimerRef.current);
+      if (skipFeedbackTimerRef.current !== null) window.clearTimeout(skipFeedbackTimerRef.current);
+      if (singleTapTimerRef.current !== null) window.clearTimeout(singleTapTimerRef.current);
+    };
   }, [clearHideTimer]);
 
   useEffect(() => {
@@ -186,6 +262,13 @@ export function LidlflixPlayerControls({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [activeMenu]);
+
+  // Reset touch lock if stream menu is unlocked
+  useEffect(() => {
+    if (streamMenuUnlocked) {
+      setTouchScreenLocked(false);
+    }
+  }, [streamMenuUnlocked]);
 
   if (streamMenuUnlocked && onToggleStreamMenu) {
     return (
@@ -216,9 +299,9 @@ export function LidlflixPlayerControls({
     );
   }
 
-  const showOverlay = !isPlaying || controlsVisible || isHoveringBar || activeMenu !== null;
   const maxDuration = duration > 0 ? Math.floor(duration) : 0;
-  const clampedTime = maxDuration > 0 ? Math.min(Math.floor(currentTime), maxDuration) : 0;
+  const displayedTime = scrubTime !== null ? scrubTime : currentTime;
+  const clampedTime = maxDuration > 0 ? Math.min(Math.floor(displayedTime), maxDuration) : 0;
 
   const hasSubtitlesControl = Boolean(
     (subtitleOptions && subtitleOptions.length > 0 && onSelectSubtitle) || onUploadSubtitleFile
@@ -229,42 +312,220 @@ export function LidlflixPlayerControls({
       audioEmptyNote ||
       onToggleStreamMenu
   );
+  const hasEpisodeDrawer = Boolean(
+    showEpisodeControls && seasons && seasons.length > 0 && onSelectEpisode
+  );
 
   const subtitlesActive = selectedSubtitleId !== 'off';
+  const showOverlay =
+    !touchScreenLocked &&
+    (!isPlaying || controlsVisible || isHoveringBar || activeMenu !== null || scrubTime !== null);
 
-  const handleSurfaceClick = () => {
-    revealControls();
-    if (activeMenu) {
-      setActiveMenu(null);
+  const triggerSkipBy = (delta: number) => {
+    if (controlsLocked || maxDuration <= 0) return;
+    const side: 'left' | 'right' = delta < 0 ? 'left' : 'right';
+    const nextSec = Math.max(0, Math.min(maxDuration, currentTime + delta));
+    onSeekTo(nextSec);
+    setSkipFeedback((prev) => ({
+      side,
+      seconds: prev && prev.side === side ? prev.seconds + Math.abs(delta) : Math.abs(delta),
+      seq: (prev?.seq ?? 0) + 1,
+    }));
+    if (skipFeedbackTimerRef.current !== null) {
+      window.clearTimeout(skipFeedbackTimerRef.current);
+    }
+    skipFeedbackTimerRef.current = window.setTimeout(() => {
+      setSkipFeedback(null);
+    }, 780);
+  };
+
+  const flashUnlockHint = () => {
+    setUnlockHintVisible(true);
+    if (unlockHintTimerRef.current !== null) {
+      window.clearTimeout(unlockHintTimerRef.current);
+    }
+    unlockHintTimerRef.current = window.setTimeout(() => {
+      setUnlockHintVisible(false);
+    }, 2400);
+  };
+
+  const handleSurfacePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    lastPointerTypeRef.current = e.pointerType || 'mouse';
+  };
+
+  const handleSurfaceClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    // Locked mobile screen mode: ignore accidental gestures, show subtle Unlock button
+    if (touchScreenLocked) {
+      flashUnlockHint();
       return;
     }
-    if (!controlsLocked) {
-      onTogglePlayPause();
+
+    // If any menu or episode drawer is open, close it cleanly on tap outside
+    if (activeMenu) {
+      setActiveMenu(null);
+      revealControls();
+      return;
     }
+
+    const isTouch = lastPointerTypeRef.current !== 'mouse';
+
+    // Desktop mouse: crisp click-to-play/pause (double-click handled by onDoubleClick)
+    if (!isTouch) {
+      revealControls();
+      if (!controlsLocked) {
+        onTogglePlayPause();
+      }
+      return;
+    }
+
+    // Touch / iPhone ergonomics:
+    // - Double-tap left 35% -> rewind 10s (accumulates on rapid taps)
+    // - Double-tap right 35% -> forward 10s (accumulates on rapid taps)
+    // - Double-tap center 30% -> toggle fullscreen
+    // - Single tap -> smoothly toggle controls overlay WITHOUT accidentally pausing!
+    const rect = surfaceRef.current?.getBoundingClientRect();
+    const relX = rect && rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0.5;
+    const zone: 'left' | 'center' | 'right' =
+      relX < 0.35 ? 'left' : relX > 0.65 ? 'right' : 'center';
+    const now = Date.now();
+    const isRapidContinuation =
+      skipFeedback !== null &&
+      ((zone === 'left' && skipFeedback.side === 'left') ||
+        (zone === 'right' && skipFeedback.side === 'right')) &&
+      now - lastTapRef.current.time < 550;
+    const isDoubleTap =
+      zone === lastTapRef.current.zone && now - lastTapRef.current.time < 300;
+
+    lastTapRef.current = { time: now, zone };
+
+    if (singleTapTimerRef.current !== null) {
+      window.clearTimeout(singleTapTimerRef.current);
+      singleTapTimerRef.current = null;
+    }
+
+    if ((isDoubleTap || isRapidContinuation) && zone !== 'center' && maxDuration > 0 && !controlsLocked) {
+      triggerSkipBy(zone === 'left' ? -10 : 10);
+      return;
+    }
+
+    if (isDoubleTap && zone === 'center') {
+      revealControls();
+      onToggleFullscreen();
+      return;
+    }
+
+    // Wait briefly so a double-tap skip doesn't flash the HUD
+    singleTapTimerRef.current = window.setTimeout(() => {
+      singleTapTimerRef.current = null;
+      if (isPlaying && controlsVisible) {
+        clearHideTimer();
+        setControlsVisible(false);
+      } else {
+        revealControls();
+      }
+    }, 220);
   };
 
   const handleSurfaceDoubleClick = () => {
-    if (activeMenu) return;
+    if (touchScreenLocked || activeMenu) return;
+    if (lastPointerTypeRef.current !== 'mouse') return;
     revealControls();
     onToggleFullscreen();
   };
 
+  const upNextProgressPct =
+    upNextEpisode &&
+    upNextEpisode.countdownSeconds !== null &&
+    upNextEpisode.totalCountdownSeconds &&
+    upNextEpisode.totalCountdownSeconds > 0
+      ? Math.max(
+          0,
+          Math.min(
+            100,
+            ((upNextEpisode.totalCountdownSeconds - upNextEpisode.countdownSeconds) /
+              upNextEpisode.totalCountdownSeconds) *
+              100
+          )
+        )
+      : 0;
+
   return (
     <div
-      onMouseMove={revealControls}
-      onTouchStart={revealControls}
+      ref={surfaceRef}
+      onPointerDown={handleSurfacePointerDown}
+      onMouseMove={() => {
+        if (lastPointerTypeRef.current === 'mouse' && !touchScreenLocked) {
+          revealControls();
+        }
+      }}
       onMouseLeave={() => {
         setIsHoveringBar(false);
-        if (isPlaying && !activeMenu) {
+        if (lastPointerTypeRef.current === 'mouse' && isPlaying && !activeMenu && scrubTime === null) {
           setControlsVisible(false);
         }
       }}
       onClick={handleSurfaceClick}
       onDoubleClick={handleSurfaceDoubleClick}
       className={`absolute inset-0 z-10 flex flex-col justify-between select-none ${
-        showOverlay ? 'cursor-pointer' : 'cursor-none'
+        showOverlay || touchScreenLocked ? 'cursor-pointer' : 'cursor-none'
       }`}
     >
+      {/* Screen-Lock Unlock Pill (iPhone / Mobile accidental-touch protection) */}
+      <AnimatePresence>
+        {touchScreenLocked && unlockHintVisible && (
+          <motion.div
+            initial={{ opacity: 0, y: 12, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.94 }}
+            transition={{ duration: 0.18 }}
+            onClick={(e) => e.stopPropagation()}
+            className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setTouchScreenLocked(false);
+                setUnlockHintVisible(false);
+                revealControls();
+              }}
+              className="px-4 py-2.5 rounded-full glass-elevated !border-[#FFD100]/75 text-white text-xs font-bold inline-flex items-center gap-2 shadow-2xl cursor-pointer active:scale-95"
+            >
+              <LockOpen className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
+              <span>Tap to Unlock Controls</span>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Double-Tap Side Skip Ripple Feedback (-10s / +10s) */}
+      <AnimatePresence>
+        {skipFeedback && (
+          <motion.div
+            key={`${skipFeedback.side}-${skipFeedback.seq}`}
+            initial={{ opacity: 0, scale: 0.86 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.06 }}
+            transition={{ duration: 0.2 }}
+            className={`pointer-events-none absolute inset-y-0 z-20 flex items-center justify-center w-[38%] ${
+              skipFeedback.side === 'left'
+                ? 'left-0 rounded-r-full bg-white/[0.1] backdrop-blur-[2px]'
+                : 'right-0 rounded-l-full bg-white/[0.1] backdrop-blur-[2px]'
+            }`}
+          >
+            <div className="px-4 py-2.5 rounded-2xl glass-elevated !border-[#FFD100]/65 flex flex-col items-center gap-1 shadow-2xl">
+              {skipFeedback.side === 'left' ? (
+                <RotateCcw className="w-6 h-6 text-[#FFD100]" aria-hidden="true" />
+              ) : (
+                <RotateCw className="w-6 h-6 text-[#FFD100]" aria-hidden="true" />
+              )}
+              <span className="text-xs sm:text-sm font-mono font-bold text-white tabular-nums">
+                {skipFeedback.side === 'left' ? `-${skipFeedback.seconds}s` : `+${skipFeedback.seconds}s`}
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Top gradient + LIDLFLIX branding & title */}
       <div
         onClick={(e) => e.stopPropagation()}
@@ -292,76 +553,366 @@ export function LidlflixPlayerControls({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {controlsLocked && (
             <span className="px-2.5 py-1 rounded-xl glass-control text-[11px] font-semibold text-[#FFD100] shrink-0">
               Host controls playback
             </span>
           )}
 
+          {/* Touch Screen Lock Toggle (prevents accidental iPhone touches while watching) */}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveMenu(null);
+              setTouchScreenLocked(true);
+              flashUnlockHint();
+            }}
+            className="sm:hidden w-9 h-9 rounded-xl glass-control text-white flex items-center justify-center cursor-pointer active:scale-95"
+            title="Lock touch controls"
+            aria-label="Lock touch controls"
+          >
+            <Lock className="w-3.5 h-3.5 text-[#CBD5E1]" aria-hidden="true" />
+          </button>
+
           <button
             type="button"
             onClick={onToggleFullscreen}
-            className="sm:hidden w-8 h-8 rounded-xl glass-control text-white flex items-center justify-center cursor-pointer"
+            className="sm:hidden w-9 h-9 rounded-xl glass-control text-white flex items-center justify-center cursor-pointer active:scale-95"
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
             aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           >
-            {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5 text-[#FFD100]" />}
+            {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4 text-[#FFD100]" />}
           </button>
         </div>
       </div>
 
-      {/* Center Play Overlay when Paused */}
-      {!isPlaying && !hideCenterPlay && !activeMenu && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <button
-            type="button"
-            disabled={controlsLocked}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (!controlsLocked) onTogglePlayPause();
-            }}
-            aria-label="Play video"
-            className="pointer-events-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full glass-gold active:scale-95 flex items-center justify-center shadow-[0_0_44px_rgba(242,184,102,0.45)] transition-transform cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+      {/* Center Transport Controls: Always visible on mobile when HUD is open; visible on desktop when paused */}
+      {!hideCenterPlay && !activeMenu && (showOverlay || !isPlaying) && (
+        <div
+          className={`absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-200 ${
+            !isPlaying ? 'opacity-100' : showOverlay ? 'opacity-100 sm:opacity-0' : 'opacity-0'
+          }`}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            className={`flex items-center gap-5 sm:gap-7 ${
+              !isPlaying ? 'pointer-events-auto' : showOverlay ? 'pointer-events-auto sm:pointer-events-none' : 'pointer-events-none'
+            }`}
           >
-            <Play className="w-7 h-7 sm:w-9 sm:h-9 fill-current ml-1" />
-          </button>
+            {maxDuration > 0 && (
+              <button
+                type="button"
+                disabled={controlsLocked}
+                onClick={() => {
+                  revealControls();
+                  triggerSkipBy(-10);
+                }}
+                aria-label="Rewind 10 seconds"
+                className="sm:hidden w-12 h-12 rounded-full glass-player-hud text-white flex flex-col items-center justify-center active:scale-90 transition-transform cursor-pointer disabled:opacity-40"
+              >
+                <RotateCcw className="w-5 h-5" aria-hidden="true" />
+                <span className="text-[9px] font-mono font-bold leading-none mt-0.5">10</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={controlsLocked}
+              onClick={() => {
+                revealControls();
+                if (!controlsLocked) onTogglePlayPause();
+              }}
+              aria-label={isPlaying ? 'Pause video' : 'Play video'}
+              className="w-16 h-16 sm:w-20 sm:h-20 rounded-full glass-gold active:scale-95 flex items-center justify-center shadow-[0_0_44px_rgba(242,184,102,0.45)] transition-transform cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isPlaying ? (
+                <Pause className="w-7 h-7 sm:w-9 sm:h-9 fill-current" />
+              ) : (
+                <Play className="w-7 h-7 sm:w-9 sm:h-9 fill-current ml-1" />
+              )}
+            </button>
+
+            {maxDuration > 0 && (
+              <button
+                type="button"
+                disabled={controlsLocked}
+                onClick={() => {
+                  revealControls();
+                  triggerSkipBy(10);
+                }}
+                aria-label="Forward 10 seconds"
+                className="sm:hidden w-12 h-12 rounded-full glass-player-hud text-white flex flex-col items-center justify-center active:scale-90 transition-transform cursor-pointer disabled:opacity-40"
+              >
+                <RotateCw className="w-5 h-5" aria-hidden="true" />
+                <span className="text-[9px] font-mono font-bold leading-none mt-0.5">10</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 
       {/* Floating Skip Intro / Recap Action (stays clickable even while playback bar fades) */}
-      {activeSkipSegment && onSkipSegment && !controlsLocked && !hideCenterPlay && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          onDoubleClick={(e) => e.stopPropagation()}
-          className="absolute right-4 sm:right-6 bottom-24 sm:bottom-28 z-20 inline-flex items-center rounded-2xl overflow-hidden glass-elevated !border-[#FFD100]/80"
-        >
-          <button
-            type="button"
-            onClick={onSkipSegment}
-            className="px-4 py-2.5 text-xs sm:text-sm font-display font-bold text-white hover:bg-[#2563EB] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
-            title={
-              activeSkipSegment.isApproximate
-                ? 'Jump forward 85 seconds past opening credits'
-                : `Jump to ${formatPlayerClock(activeSkipSegment.endSeconds)}`
-            }
+      {activeSkipSegment &&
+        onSkipSegment &&
+        !controlsLocked &&
+        !hideCenterPlay &&
+        !upNextEpisode &&
+        activeMenu !== 'episodes' && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            className="absolute right-4 sm:right-6 bottom-24 sm:bottom-28 z-20 inline-flex items-center rounded-2xl overflow-hidden glass-elevated !border-[#FFD100]/80"
           >
-            <SkipForward className="w-4 h-4 text-[#FFD100] shrink-0" aria-hidden="true" />
-            <span>{activeSkipSegment.label}</span>
-          </button>
-          {onDismissSkipSegment && (
             <button
               type="button"
-              onClick={onDismissSkipSegment}
-              className="px-2.5 py-2.5 border-l border-white/15 text-[#94A3B8] hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
-              aria-label={`Dismiss ${activeSkipSegment.label}`}
-              title="Hide skip button"
+              onClick={onSkipSegment}
+              className="px-4 py-2.5 text-xs sm:text-sm font-display font-bold text-white hover:bg-[#2563EB] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+              title={
+                activeSkipSegment.isApproximate
+                  ? 'Jump forward 85 seconds past opening credits'
+                  : `Jump to ${formatPlayerClock(activeSkipSegment.endSeconds)}`
+              }
             >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
+              <SkipForward className="w-4 h-4 text-[#FFD100] shrink-0" aria-hidden="true" />
+              <span>{activeSkipSegment.label}</span>
             </button>
+            {onDismissSkipSegment && (
+              <button
+                type="button"
+                onClick={onDismissSkipSegment}
+                className="px-2.5 py-2.5 border-l border-white/15 text-[#94A3B8] hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
+                aria-label={`Dismiss ${activeSkipSegment.label}`}
+                title="Hide skip button"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
+
+      {/* Netflix-Style "Up Next" Binge-Watching Countdown Card */}
+      <AnimatePresence>
+        {upNextEpisode &&
+          onPlayUpNext &&
+          !controlsLocked &&
+          !hideCenterPlay &&
+          activeMenu !== 'episodes' && (
+            <motion.div
+              initial={{ opacity: 0, y: 18, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 14, scale: 0.96 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
+              className="absolute right-3 sm:right-6 bottom-24 sm:bottom-28 z-20 w-[268px] sm:w-[320px] rounded-2xl glass-elevated !border-[#FFD100]/65 overflow-hidden shadow-2xl"
+            >
+              <div className="p-3 sm:p-3.5 space-y-2.5">
+                <div className="flex items-start gap-2.5">
+                  {upNextEpisode.stillUrl && (
+                    <div className="w-20 sm:w-24 aspect-video rounded-xl overflow-hidden bg-black/60 border border-white/10 shrink-0">
+                      <img
+                        src={upNextEpisode.stillUrl}
+                        alt={upNextEpisode.title}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-[#FFD100]">
+                        {upNextEpisode.countdownSeconds !== null
+                          ? `Up Next in ${upNextEpisode.countdownSeconds}s`
+                          : 'Up Next'}
+                      </span>
+                      {onDismissUpNext && (
+                        <button
+                          type="button"
+                          onClick={onDismissUpNext}
+                          className="p-1 -mr-1 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/10 cursor-pointer"
+                          aria-label="Cancel Up Next"
+                          title="Cancel"
+                        >
+                          <X className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11px] font-mono text-[#94A3B8] tabular-nums">
+                      S{String(upNextEpisode.seasonNumber).padStart(2, '0')}E
+                      {String(upNextEpisode.episodeNumber).padStart(2, '0')}
+                      {upNextEpisode.runtime ? ` · ${upNextEpisode.runtime}m` : ''}
+                    </p>
+                    <p className="text-xs sm:text-sm font-display font-bold text-white truncate">
+                      {upNextEpisode.title}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={onPlayUpNext}
+                    className="flex-1 py-2 px-3 rounded-xl glass-gold text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                    <span>Play Now</span>
+                  </button>
+                  {onDismissUpNext && (
+                    <button
+                      type="button"
+                      onClick={onDismissUpNext}
+                      className="py-2 px-3 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer active:scale-95"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {upNextEpisode.countdownSeconds !== null && (
+                <div className="h-1 w-full bg-white/10">
+                  <div
+                    className="h-full bg-[#FFD100] transition-[width] duration-700 ease-linear"
+                    style={{ width: `${upNextProgressPct}%` }}
+                  />
+                </div>
+              )}
+            </motion.div>
           )}
-        </div>
-      )}
+      </AnimatePresence>
+
+      {/* In-Player Slide-Over Season & Episode Picker Drawer */}
+      <AnimatePresence>
+        {activeMenu === 'episodes' && hasEpisodeDrawer && seasons && onSelectEpisode && (
+          <motion.div
+            initial={{ x: '100%', opacity: 0.75 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: '100%', opacity: 0.75 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            onClick={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            className="player-drawer-safe absolute inset-y-0 right-0 z-30 w-full sm:w-[360px] md:w-[400px] bg-[#0B0E16]/96 backdrop-blur-2xl border-l border-white/15 flex flex-col shadow-2xl cursor-default"
+          >
+            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <ListVideo className="w-4 h-4 text-[#FFD100] shrink-0" aria-hidden="true" />
+                <span className="font-display text-sm font-bold text-white truncate">
+                  Seasons &amp; Episodes
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveMenu(null)}
+                className="w-8 h-8 rounded-xl glass-control text-[#CBD5E1] hover:text-white flex items-center justify-center cursor-pointer"
+                aria-label="Close episodes drawer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Season Tabs */}
+            <div className="px-4 py-2.5 border-b border-white/[0.08] flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+              {seasons.map((s) => {
+                const isSelected = (selectedDrawerSeason ?? currentSeason) === s.seasonNumber;
+                return (
+                  <button
+                    key={s.seasonNumber}
+                    type="button"
+                    onClick={() => onSelectDrawerSeason?.(s.seasonNumber)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'glass-gold font-bold'
+                        : 'glass-control text-[#CBD5E1] hover:text-white'
+                    }`}
+                  >
+                    Season {s.seasonNumber}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Episodes Scroll List */}
+            <div className="flex-1 overflow-y-auto p-3 space-y-2 overscroll-contain">
+              {drawerEpisodesLoading ? (
+                <div className="space-y-2.5">
+                  {Array.from({ length: 5 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="h-20 rounded-xl bg-white/[0.05] animate-pulse"
+                    />
+                  ))}
+                </div>
+              ) : drawerEpisodes && drawerEpisodes.length > 0 ? (
+                drawerEpisodes.map((ep) => {
+                  const isCurrent =
+                    ep.seasonNumber === currentSeason && ep.episodeNumber === currentEpisode;
+                  return (
+                    <button
+                      key={ep.id}
+                      type="button"
+                      disabled={controlsLocked}
+                      onClick={() => {
+                        onSelectEpisode(ep.seasonNumber, ep.episodeNumber);
+                        setActiveMenu(null);
+                      }}
+                      className={`w-full text-left p-2 rounded-xl flex items-center gap-3 transition-colors cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed ${
+                        isCurrent
+                          ? 'glass-cobalt !border-[#FFD100]/80'
+                          : 'bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.07]'
+                      }`}
+                    >
+                      <div className="relative w-24 aspect-video rounded-lg overflow-hidden bg-black/50 shrink-0">
+                        {ep.stillUrl ? (
+                          <img
+                            src={ep.stillUrl}
+                            alt={ep.name}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-[#94A3B8]">
+                            E{String(ep.episodeNumber).padStart(2, '0')}
+                          </div>
+                        )}
+                        {isCurrent && (
+                          <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-[#FFD100] text-[#090B10] text-[9px] font-extrabold uppercase tracking-wider">
+                            Playing
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#94A3B8] tabular-nums">
+                          <span className={isCurrent ? 'text-[#FFD100] font-bold' : ''}>
+                            S{String(ep.seasonNumber).padStart(2, '0')}E
+                            {String(ep.episodeNumber).padStart(2, '0')}
+                          </span>
+                          {ep.runtime ? <span>{ep.runtime}m</span> : null}
+                        </div>
+                        <p className="text-xs sm:text-sm font-display font-semibold text-white truncate">
+                          {ep.name}
+                        </p>
+                        {ep.overview && (
+                          <p className="text-[11px] text-[#94A3B8] line-clamp-1">
+                            {ep.overview}
+                          </p>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })
+              ) : (
+                <p className="text-xs text-[#94A3B8] text-center py-8">
+                  No episodes found for this season.
+                </p>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Bottom LIDLFLIX Floating Liquid Glass HUD + Popovers */}
       <div
@@ -370,316 +921,150 @@ export function LidlflixPlayerControls({
         onClick={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
         className={`player-hud-bottom relative px-3 sm:px-4 pb-3 pt-10 bg-gradient-to-t from-black/75 via-black/30 to-transparent transition-opacity duration-200 ${
-          showOverlay ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          showOverlay && activeMenu !== 'episodes' ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
         <div className="relative glass-player-hud rounded-2xl px-3.5 sm:px-5 py-3 space-y-2.5">
-        {/* Subtitles Popover */}
-        {activeMenu === 'subtitles' && hasSubtitlesControl && (
-          <div className="absolute right-0 bottom-full mb-2.5 w-64 max-h-72 overflow-y-auto rounded-2xl glass-elevated p-3 space-y-2 z-20 cursor-default">
-            <div className="flex items-center justify-between border-b border-white/10 pb-2">
-              <span className="text-xs font-display font-bold text-white flex items-center gap-1.5">
-                <Captions className="w-3.5 h-3.5 text-[#FFD100]" />
-                Subtitles
-              </span>
-              {onToggleStreamMenu && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveMenu(null);
-                    onToggleStreamMenu();
-                  }}
-                  className="text-[11px] font-semibold text-[#FFD100] hover:underline cursor-pointer"
-                >
-                  Stream Menu
-                </button>
-              )}
-            </div>
-
-            {subtitleOptions && onSelectSubtitle && (
-              <div className="space-y-1">
-                {subtitleOptions.map((opt) => {
-                  const selected = selectedSubtitleId === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        onSelectSubtitle(opt.id);
-                        setActiveMenu(null);
-                      }}
-                      className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center justify-between cursor-pointer transition-colors ${
-                        selected
-                          ? 'glass-cobalt text-white font-semibold'
-                          : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
-                      }`}
-                    >
-                      <span className="truncate">{opt.label}</span>
-                      {selected && <Check className="w-3.5 h-3.5 text-[#FFD100] shrink-0" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {onUploadSubtitleFile && (
-              <div className="pt-1 border-t border-white/10">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".vtt,.srt,text/vtt"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      onUploadSubtitleFile(file);
-                      setActiveMenu(null);
-                    }
-                    e.target.value = '';
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full px-2.5 py-2 rounded-xl glass-control hover:!border-[#FFD100]/80 text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Upload className="w-3.5 h-3.5 text-[#FFD100]" />
-                  <span>Load .VTT / .SRT File</span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Audio & Speed Popover */}
-        {activeMenu === 'audio' && hasAudioControl && (
-          <div className="absolute right-0 bottom-full mb-2.5 w-72 max-h-80 overflow-y-auto rounded-2xl glass-elevated p-3 space-y-3 z-20 cursor-default">
-            <div className="flex items-center justify-between border-b border-white/10 pb-2">
-              <span className="text-xs font-display font-bold text-white flex items-center gap-1.5">
-                <AudioLines className="w-3.5 h-3.5 text-[#FFD100]" />
-                Audio &amp; Playback
-              </span>
-              {onToggleStreamMenu && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveMenu(null);
-                    onToggleStreamMenu();
-                  }}
-                  className="text-[11px] font-semibold text-[#FFD100] hover:underline cursor-pointer"
-                >
-                  Stream Menu
-                </button>
-              )}
-            </div>
-
-            {/* Volume slider inside Audio menu (especially helpful on mobile) */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
-                <span>Volume</span>
-                <span className="font-mono tabular-nums text-white">
-                  {muted || volume === 0 ? 'Muted' : `${Math.round(volume * 100)}%`}
+          {/* Subtitles Sheet / Popover */}
+          {activeMenu === 'subtitles' && hasSubtitlesControl && (
+            <div className="absolute inset-x-0 sm:inset-x-auto sm:right-0 bottom-full mb-2.5 sm:w-64 max-h-64 sm:max-h-72 overflow-y-auto rounded-2xl glass-elevated p-3 space-y-2 z-20 cursor-default overscroll-contain">
+              <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                <span className="text-xs font-display font-bold text-white flex items-center gap-1.5">
+                  <Captions className="w-3.5 h-3.5 text-[#FFD100]" />
+                  Subtitles
                 </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onToggleMute}
-                  aria-label={muted ? 'Unmute' : 'Mute'}
-                  className="w-7 h-7 rounded-lg glass-control text-white flex items-center justify-center cursor-pointer shrink-0"
-                >
-                  {muted || volume === 0 ? (
-                    <VolumeX className="w-3.5 h-3.5 text-[#94A3B8]" />
-                  ) : (
-                    <Volume2 className="w-3.5 h-3.5 text-[#FFD100]" />
-                  )}
-                </button>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={muted ? 0 : volume}
-                  onChange={(e) => onVolumeChange(Number(e.target.value))}
-                  aria-label="Audio volume"
-                  className="w-full accent-[#FFD100] cursor-pointer"
-                />
-              </div>
-            </div>
-
-            {/* Audio Track / Language */}
-            {(audioOptions && audioOptions.length > 0 && onSelectAudio) ? (
-              <div className="space-y-1">
-                <p className="text-[11px] text-[#94A3B8] font-medium">Audio Track / Language</p>
-                {audioOptions.map((opt) => {
-                  const selected = selectedAudioId === opt.id;
-                  return (
+                <div className="flex items-center gap-2">
+                  {onToggleStreamMenu && (
                     <button
-                      key={opt.id}
                       type="button"
                       onClick={() => {
-                        onSelectAudio(opt.id);
                         setActiveMenu(null);
+                        onToggleStreamMenu();
                       }}
-                      className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center justify-between cursor-pointer transition-colors ${
-                        selected
-                          ? 'glass-cobalt text-white font-semibold'
-                          : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
-                      }`}
+                      className="text-[11px] font-semibold text-[#FFD100] hover:underline cursor-pointer"
                     >
-                      <span className="truncate">{opt.label}</span>
-                      {selected && <Check className="w-3.5 h-3.5 text-[#FFD100] shrink-0" />}
+                      Stream Menu
                     </button>
-                  );
-                })}
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveMenu(null)}
+                    className="sm:hidden p-1 rounded-lg text-[#94A3B8] hover:text-white cursor-pointer"
+                    aria-label="Close subtitles menu"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
-            ) : audioEmptyNote ? (
-              <p className="text-[11px] text-[#94A3B8] leading-relaxed">{audioEmptyNote}</p>
-            ) : null}
 
-            {/* Playback Speed */}
-            {onChangePlaybackRate && (
-              <div className="space-y-1.5 pt-1 border-t border-white/10">
-                <p className="text-[11px] text-[#94A3B8] font-medium flex items-center gap-1">
-                  <SlidersHorizontal className="w-3 h-3" />
-                  <span>Playback Speed</span>
-                </p>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {SPEED_OPTIONS.map((rate) => {
-                    const active = Math.abs(playbackRate - rate) < 0.01;
+              {subtitleOptions && onSelectSubtitle && (
+                <div className="space-y-1">
+                  {subtitleOptions.map((opt) => {
+                    const selected = selectedSubtitleId === opt.id;
                     return (
                       <button
-                        key={rate}
+                        key={opt.id}
                         type="button"
-                        disabled={controlsLocked}
-                        onClick={() => onChangePlaybackRate(rate)}
-                        className={`py-1 rounded-lg text-xs font-mono font-semibold cursor-pointer transition-colors disabled:opacity-45 ${
-                          active
-                            ? 'glass-gold font-bold'
-                            : 'glass-control text-[#CBD5E1] hover:text-white'
+                        onClick={() => {
+                          onSelectSubtitle(opt.id);
+                          setActiveMenu(null);
+                        }}
+                        className={`w-full px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium flex items-center justify-between cursor-pointer transition-colors ${
+                          selected
+                            ? 'glass-cobalt text-white font-semibold'
+                            : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
                         }`}
                       >
-                        {rate}x
+                        <span className="truncate">{opt.label}</span>
+                        {selected && <Check className="w-3.5 h-3.5 text-[#FFD100] shrink-0" />}
                       </button>
                     );
                   })}
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* Auto-Skip Intro Toggle */}
-            {onToggleAutoSkipIntro && (
-              <div className="pt-2 border-t border-white/10">
-                <label className="flex items-center justify-between gap-2 text-xs text-[#CBD5E1] cursor-pointer select-none">
-                  <span className="font-medium">Auto-Skip Verified Intros</span>
+              {onUploadSubtitleFile && (
+                <div className="pt-1 border-t border-white/10">
                   <input
-                    type="checkbox"
-                    checked={autoSkipIntro}
-                    disabled={controlsLocked}
-                    onChange={(e) => onToggleAutoSkipIntro(e.target.checked)}
-                    className="accent-[#FFD100] rounded"
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".vtt,.srt,text/vtt"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        onUploadSubtitleFile(file);
+                        setActiveMenu(null);
+                      }
+                      e.target.value = '';
+                    }}
                   />
-                </label>
-              </div>
-            )}
-          </div>
-        )}
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="w-full px-2.5 py-2 rounded-xl glass-control hover:!border-[#FFD100]/80 text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-[#FFD100]" />
+                    <span>Load .VTT / .SRT File</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
-        {/* Full-Width Seek Slider with optional Intro Marker Highlight */}
-            {maxDuration > 0 && (
-              <div className="relative flex items-center gap-3">
-                {introMarker &&
-                  introMarker.endSeconds > introMarker.startSeconds &&
-                  introMarker.endSeconds <= maxDuration && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-[#2563EB] ring-1 ring-[#FFD100]/70"
-                      style={{
-                        left: `${Math.max(0, Math.min(100, (introMarker.startSeconds / maxDuration) * 100))}%`,
-                        width: `${Math.max(
-                          0.8,
-                          Math.min(
-                            100,
-                            ((introMarker.endSeconds - introMarker.startSeconds) / maxDuration) * 100
-                          )
-                        )}%`,
+          {/* Audio & Speed Sheet / Popover */}
+          {activeMenu === 'audio' && hasAudioControl && (
+            <div className="absolute inset-x-0 sm:inset-x-auto sm:right-0 bottom-full mb-2.5 sm:w-72 max-h-72 sm:max-h-80 overflow-y-auto rounded-2xl glass-elevated p-3 space-y-3 z-20 cursor-default overscroll-contain">
+              <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                <span className="text-xs font-display font-bold text-white flex items-center gap-1.5">
+                  <AudioLines className="w-3.5 h-3.5 text-[#FFD100]" />
+                  Audio &amp; Playback
+                </span>
+                <div className="flex items-center gap-2">
+                  {onToggleStreamMenu && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveMenu(null);
+                        onToggleStreamMenu();
                       }}
-                    />
+                      className="text-[11px] font-semibold text-[#FFD100] hover:underline cursor-pointer"
+                    >
+                      Stream Menu
+                    </button>
                   )}
-                <input
-                  type="range"
-                  min={0}
-                  max={maxDuration}
-                  step={1}
-                  disabled={controlsLocked}
-                  value={clampedTime}
-                  onChange={(e) => onSeekTo(Number(e.target.value))}
-                  aria-label="Seek timeline"
-                  className="relative z-10 w-full h-1.5 accent-[#FFD100] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                />
+                  <button
+                    type="button"
+                    onClick={() => setActiveMenu(null)}
+                    className="sm:hidden p-1 rounded-lg text-[#94A3B8] hover:text-white cursor-pointer"
+                    aria-label="Close audio menu"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
-            )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-              {/* Left Controls: Play/Pause, +/-10s, Volume, Clock */}
-              <div className="flex items-center gap-1.5 sm:gap-2.5">
-                <button
-                  type="button"
-                  disabled={controlsLocked}
-                  onClick={onTogglePlayPause}
-                  title={controlsLocked ? 'Host controls playback' : isPlaying ? 'Pause' : 'Play'}
-                  aria-label={isPlaying ? 'Pause' : 'Play'}
-                  className="w-9 h-9 rounded-xl glass-gold flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition"
-                >
-                  {isPlaying ? (
-                    <Pause className="w-4 h-4 fill-current" />
-                  ) : (
-                    <Play className="w-4 h-4 fill-current ml-0.5" />
-                  )}
-                </button>
-
-                {maxDuration > 0 && (
-                  <>
-                    <button
-                      type="button"
-                      disabled={controlsLocked}
-                      onClick={() => onSeekTo(Math.max(0, currentTime - 10))}
-                      title="Rewind 10 seconds"
-                      aria-label="Rewind 10 seconds"
-                      className="hidden sm:inline-flex h-9 px-2.5 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>10s</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={controlsLocked}
-                      onClick={() => onSeekTo(Math.min(maxDuration, currentTime + 10))}
-                      title="Forward 10 seconds"
-                      aria-label="Forward 10 seconds"
-                      className="hidden sm:inline-flex h-9 px-2.5 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <RotateCw className="w-3.5 h-3.5" />
-                      <span>10s</span>
-                    </button>
-                  </>
-                )}
-
-                <div className="flex items-center gap-1.5 ml-0.5">
+              {/* Volume slider inside Audio menu (especially helpful on mobile) */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
+                  <span>Volume</span>
+                  <span className="font-mono tabular-nums text-white">
+                    {muted || volume === 0 ? 'Muted' : `${Math.round(volume * 100)}%`}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={onToggleMute}
                     aria-label={muted ? 'Unmute' : 'Mute'}
-                    className="w-9 h-9 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-8 h-8 rounded-lg glass-control text-white flex items-center justify-center cursor-pointer shrink-0"
                   >
                     {muted || volume === 0 ? (
-                      <VolumeX className="w-4 h-4 text-[#94A3B8]" />
+                      <VolumeX className="w-3.5 h-3.5 text-[#94A3B8]" />
                     ) : (
-                      <Volume2 className="w-4 h-4 text-[#FFD100]" />
+                      <Volume2 className="w-3.5 h-3.5 text-[#FFD100]" />
                     )}
                   </button>
-
                   <input
                     type="range"
                     min={0}
@@ -687,108 +1072,343 @@ export function LidlflixPlayerControls({
                     step={0.05}
                     value={muted ? 0 : volume}
                     onChange={(e) => onVolumeChange(Number(e.target.value))}
-                    aria-label="Volume"
-                    className="hidden sm:block w-20 accent-[#FFD100] cursor-pointer"
+                    aria-label="Audio volume"
+                    className="w-full accent-[#FFD100] cursor-pointer"
                   />
                 </div>
-
-                <span className="text-xs font-mono text-white/90 tabular-nums pl-1">
-                  {formatPlayerClock(currentTime)}
-                  {duration > 0 ? ` / ${formatPlayerClock(duration)}` : ''}
-                  {isSeeking ? ' · Seeking' : ''}
-                </span>
               </div>
 
-              {/* Right Controls: TV Episode Controls, Subtitles, Audio, Fullscreen */}
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                {showEpisodeControls && (
-                  <>
-                    {onToggleAutoNext && (
-                      <label className="hidden lg:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl glass-control text-xs text-[#CBD5E1] cursor-pointer select-none whitespace-nowrap shrink-0">
-                        <input
-                          type="checkbox"
-                          checked={autoNext}
+              {/* Audio Track / Language */}
+              {audioOptions && audioOptions.length > 0 && onSelectAudio ? (
+                <div className="space-y-1">
+                  <p className="text-[11px] text-[#94A3B8] font-medium">Audio Track / Language</p>
+                  {audioOptions.map((opt) => {
+                    const selected = selectedAudioId === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectAudio(opt.id);
+                          setActiveMenu(null);
+                        }}
+                        className={`w-full px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium flex items-center justify-between cursor-pointer transition-colors ${
+                          selected
+                            ? 'glass-cobalt text-white font-semibold'
+                            : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        <span className="truncate">{opt.label}</span>
+                        {selected && <Check className="w-3.5 h-3.5 text-[#FFD100] shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : audioEmptyNote ? (
+                <p className="text-[11px] text-[#94A3B8] leading-relaxed">{audioEmptyNote}</p>
+              ) : null}
+
+              {/* Playback Speed */}
+              {onChangePlaybackRate && (
+                <div className="space-y-1.5 pt-1 border-t border-white/10">
+                  <p className="text-[11px] text-[#94A3B8] font-medium flex items-center gap-1">
+                    <SlidersHorizontal className="w-3 h-3" />
+                    <span>Playback Speed</span>
+                  </p>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {SPEED_OPTIONS.map((rate) => {
+                      const active = Math.abs(playbackRate - rate) < 0.01;
+                      return (
+                        <button
+                          key={rate}
+                          type="button"
                           disabled={controlsLocked}
-                          onChange={(e) => onToggleAutoNext(e.target.checked)}
-                          className="accent-[#FFD100] rounded"
-                        />
-                        <span>Auto-Next</span>
-                      </label>
-                    )}
+                          onClick={() => onChangePlaybackRate(rate)}
+                          className={`py-1.5 sm:py-1 rounded-lg text-xs font-mono font-semibold cursor-pointer transition-colors disabled:opacity-45 ${
+                            active
+                              ? 'glass-gold font-bold'
+                              : 'glass-control text-[#CBD5E1] hover:text-white'
+                          }`}
+                        >
+                          {rate}x
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
-                    {onPrevEpisode && (
-                      <button
-                        type="button"
-                        disabled={!hasPrevEpisode || controlsLocked}
-                        onClick={onPrevEpisode}
-                        className="h-9 px-2.5 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                      >
-                        <ChevronLeft className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Prev Ep</span>
-                      </button>
-                    )}
+              {/* Auto-Next Episode Toggle (helpful on mobile where bottom bar hides checkbox) */}
+              {showEpisodeControls && onToggleAutoNext && (
+                <div className="pt-2 border-t border-white/10">
+                  <label className="flex items-center justify-between gap-2 text-xs text-[#CBD5E1] cursor-pointer select-none">
+                    <span className="font-medium">Auto-Play Next Episode</span>
+                    <input
+                      type="checkbox"
+                      checked={autoNext}
+                      disabled={controlsLocked}
+                      onChange={(e) => onToggleAutoNext(e.target.checked)}
+                      className="accent-[#FFD100] rounded"
+                    />
+                  </label>
+                </div>
+              )}
 
-                    {onNextEpisode && (
-                      <button
-                        type="button"
-                        disabled={!hasNextEpisode || controlsLocked}
-                        onClick={onNextEpisode}
-                        className="h-9 px-2.5 rounded-xl glass-cobalt text-xs font-bold text-white inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                      >
-                        <span className="hidden sm:inline">Next Ep</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </>
+              {/* Auto-Skip Intro Toggle */}
+              {onToggleAutoSkipIntro && (
+                <div className="pt-2 border-t border-white/10">
+                  <label className="flex items-center justify-between gap-2 text-xs text-[#CBD5E1] cursor-pointer select-none">
+                    <span className="font-medium">Auto-Skip Verified Intros</span>
+                    <input
+                      type="checkbox"
+                      checked={autoSkipIntro}
+                      disabled={controlsLocked}
+                      onChange={(e) => onToggleAutoSkipIntro(e.target.checked)}
+                      className="accent-[#FFD100] rounded"
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Full-Width Touch-Friendly Seek Slider with Live Scrubbing Preview */}
+          {maxDuration > 0 && (
+            <div className="relative flex items-center py-1">
+              {scrubTime !== null && (
+                <div className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-lg glass-elevated !border-[#FFD100]/70 text-[11px] font-mono font-bold text-[#FFD100] tabular-nums shadow-lg">
+                  {formatPlayerClock(scrubTime)}
+                </div>
+              )}
+              {introMarker &&
+                introMarker.endSeconds > introMarker.startSeconds &&
+                introMarker.endSeconds <= maxDuration && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-[#2563EB] ring-1 ring-[#FFD100]/70"
+                    style={{
+                      left: `${Math.max(0, Math.min(100, (introMarker.startSeconds / maxDuration) * 100))}%`,
+                      width: `${Math.max(
+                        0.8,
+                        Math.min(
+                          100,
+                          ((introMarker.endSeconds - introMarker.startSeconds) / maxDuration) * 100
+                        )
+                      )}%`,
+                    }}
+                  />
                 )}
+              <input
+                type="range"
+                min={0}
+                max={maxDuration}
+                step={1}
+                disabled={controlsLocked}
+                value={clampedTime}
+                onPointerDown={() => setScrubTime(currentTime)}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setScrubTime(val);
+                  onSeekTo(val);
+                }}
+                onPointerUp={() => setScrubTime(null)}
+                onTouchEnd={() => setScrubTime(null)}
+                onBlur={() => setScrubTime(null)}
+                aria-label="Seek timeline"
+                className="relative z-10 w-full h-2 sm:h-1.5 accent-[#FFD100] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              />
+            </div>
+          )}
 
-                {hasSubtitlesControl && (
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+            {/* Left Controls: Play/Pause, +/-10s, Volume, Clock */}
+            <div className="flex items-center gap-1.5 sm:gap-2.5">
+              <button
+                type="button"
+                disabled={controlsLocked}
+                onClick={onTogglePlayPause}
+                title={controlsLocked ? 'Host controls playback' : isPlaying ? 'Pause' : 'Play'}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+                className="w-9 h-9 rounded-xl glass-gold flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition"
+              >
+                {isPlaying ? (
+                  <Pause className="w-4 h-4 fill-current" />
+                ) : (
+                  <Play className="w-4 h-4 fill-current ml-0.5" />
+                )}
+              </button>
+
+              {maxDuration > 0 && (
+                <>
                   <button
                     type="button"
-                    onClick={() => setActiveMenu((prev) => (prev === 'subtitles' ? null : 'subtitles'))}
-                    title="Subtitles"
-                    aria-label="Subtitles"
-                    aria-expanded={activeMenu === 'subtitles'}
-                    className={`h-9 px-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                      activeMenu === 'subtitles' || subtitlesActive
-                        ? 'glass-cobalt !border-[#FFD100]/80 text-white'
-                        : 'glass-control hover:!border-[#FFD100]/80 text-white'
-                    }`}
+                    disabled={controlsLocked}
+                    onClick={() => triggerSkipBy(-10)}
+                    title="Rewind 10 seconds"
+                    aria-label="Rewind 10 seconds"
+                    className="hidden sm:inline-flex h-9 px-2.5 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
                   >
-                    <Captions className={`w-4 h-4 ${subtitlesActive ? 'text-[#FFD100]' : ''}`} />
-                    <span className="hidden md:inline">Subtitles</span>
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>10s</span>
                   </button>
-                )}
 
-                {hasAudioControl && (
                   <button
                     type="button"
-                    onClick={() => setActiveMenu((prev) => (prev === 'audio' ? null : 'audio'))}
-                    title="Audio & Speed"
-                    aria-label="Audio and playback speed"
-                    aria-expanded={activeMenu === 'audio'}
-                    className={`h-9 px-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                      activeMenu === 'audio'
-                        ? 'glass-cobalt !border-[#FFD100]/80 text-white'
-                        : 'glass-control hover:!border-[#FFD100]/80 text-white'
-                    }`}
+                    disabled={controlsLocked}
+                    onClick={() => triggerSkipBy(10)}
+                    title="Forward 10 seconds"
+                    aria-label="Forward 10 seconds"
+                    className="hidden sm:inline-flex h-9 px-2.5 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white text-[11px] font-mono font-semibold items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
                   >
-                    <AudioLines className="w-4 h-4 text-[#FFD100]" />
-                    <span className="hidden md:inline">Audio</span>
+                    <RotateCw className="w-3.5 h-3.5" />
+                    <span>10s</span>
                   </button>
-                )}
+                </>
+              )}
 
+              <div className="flex items-center gap-1.5 ml-0.5">
                 <button
                   type="button"
-                  onClick={onToggleFullscreen}
-                  className="w-9 h-9 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white flex items-center justify-center cursor-pointer transition-colors shrink-0"
-                  title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-                  aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                  onClick={onToggleMute}
+                  aria-label={muted ? 'Unmute' : 'Mute'}
+                  className="w-9 h-9 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white flex items-center justify-center cursor-pointer transition-colors"
                 >
-                  {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+                  {muted || volume === 0 ? (
+                    <VolumeX className="w-4 h-4 text-[#94A3B8]" />
+                  ) : (
+                    <Volume2 className="w-4 h-4 text-[#FFD100]" />
+                  )}
                 </button>
+
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={muted ? 0 : volume}
+                  onChange={(e) => onVolumeChange(Number(e.target.value))}
+                  aria-label="Volume"
+                  className="hidden sm:block w-20 accent-[#FFD100] cursor-pointer"
+                />
               </div>
+
+              <span className="text-xs font-mono text-white/90 tabular-nums pl-1">
+                {formatPlayerClock(displayedTime)}
+                {duration > 0 ? ` / ${formatPlayerClock(duration)}` : ''}
+                {isSeeking ? ' · Seeking' : ''}
+              </span>
             </div>
+
+            {/* Right Controls: Episodes Drawer, Prev/Next Ep, Subtitles, Audio, Fullscreen */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {showEpisodeControls && (
+                <>
+                  {onToggleAutoNext && (
+                    <label className="hidden xl:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl glass-control text-xs text-[#CBD5E1] cursor-pointer select-none whitespace-nowrap shrink-0">
+                      <input
+                        type="checkbox"
+                        checked={autoNext}
+                        disabled={controlsLocked}
+                        onChange={(e) => onToggleAutoNext(e.target.checked)}
+                        className="accent-[#FFD100] rounded"
+                      />
+                      <span>Auto-Next</span>
+                    </label>
+                  )}
+
+                  {hasEpisodeDrawer && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveMenu((prev) => (prev === 'episodes' ? null : 'episodes'))
+                      }
+                      title="Seasons & Episodes"
+                      aria-label="Seasons and Episodes"
+                      aria-expanded={activeMenu === 'episodes'}
+                      className="h-9 px-2.5 rounded-xl glass-control hover:!border-[#FFD100]/80 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <ListVideo className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
+                      <span className="hidden md:inline">Episodes</span>
+                    </button>
+                  )}
+
+                  {onPrevEpisode && (
+                    <button
+                      type="button"
+                      disabled={!hasPrevEpisode || controlsLocked}
+                      onClick={onPrevEpisode}
+                      title="Previous Episode"
+                      aria-label="Previous Episode"
+                      className="hidden sm:inline-flex h-9 px-2.5 rounded-xl glass-control text-xs font-semibold text-white items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span className="hidden lg:inline">Prev Ep</span>
+                    </button>
+                  )}
+
+                  {onNextEpisode && (
+                    <button
+                      type="button"
+                      disabled={!hasNextEpisode || controlsLocked}
+                      onClick={onNextEpisode}
+                      title="Next Episode"
+                      aria-label="Next Episode"
+                      className="h-9 px-2.5 rounded-xl glass-cobalt text-xs font-bold text-white inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span className="hidden lg:inline">Next Ep</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </>
+              )}
+
+              {hasSubtitlesControl && (
+                <button
+                  type="button"
+                  onClick={() => setActiveMenu((prev) => (prev === 'subtitles' ? null : 'subtitles'))}
+                  title="Subtitles"
+                  aria-label="Subtitles"
+                  aria-expanded={activeMenu === 'subtitles'}
+                  className={`h-9 px-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                    activeMenu === 'subtitles' || subtitlesActive
+                      ? 'glass-cobalt !border-[#FFD100]/80 text-white'
+                      : 'glass-control hover:!border-[#FFD100]/80 text-white'
+                  }`}
+                >
+                  <Captions className={`w-4 h-4 ${subtitlesActive ? 'text-[#FFD100]' : ''}`} />
+                  <span className="hidden md:inline">Subtitles</span>
+                </button>
+              )}
+
+              {hasAudioControl && (
+                <button
+                  type="button"
+                  onClick={() => setActiveMenu((prev) => (prev === 'audio' ? null : 'audio'))}
+                  title="Audio & Speed"
+                  aria-label="Audio and playback speed"
+                  aria-expanded={activeMenu === 'audio'}
+                  className={`h-9 px-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                    activeMenu === 'audio'
+                      ? 'glass-cobalt !border-[#FFD100]/80 text-white'
+                      : 'glass-control hover:!border-[#FFD100]/80 text-white'
+                  }`}
+                >
+                  <AudioLines className="w-4 h-4 text-[#FFD100]" />
+                  <span className="hidden md:inline">Audio</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={onToggleFullscreen}
+                className="w-9 h-9 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+              >
+                {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

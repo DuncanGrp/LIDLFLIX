@@ -29,6 +29,10 @@
         "verified": {
           "type": "boolean"
         },
+        "accountType": {
+          "type": "string",
+          "enum": ["standard", "key"]
+        },
         "suspended": {
           "type": "boolean"
         },
