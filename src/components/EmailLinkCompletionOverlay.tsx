@@ -1,12 +1,30 @@
 import React, { useState } from 'react';
-import { AlertCircle, Loader2, Mail, Sparkles, X } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  LogIn,
+  Mail,
+  MonitorSmartphone,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { useAccount } from '../context/AccountContext';
 import { BrandMark } from './BrandMark';
 
 export function EmailLinkCompletionOverlay() {
   const {
+    user,
+    authChecking,
+    authModalMode,
+    openAuthModal,
+    loginWithGoogle,
     emailLinkState,
     emailLinkError,
+    incomingCrossDeviceEmailLink,
+    approveCrossDeviceEmailLink,
+    switchEmailLinkToThisDevice,
     completeEmailLinkSignIn,
     dismissEmailLinkPrompt,
   } = useAccount();
@@ -16,10 +34,14 @@ export function EmailLinkCompletionOverlay() {
   const [localError, setLocalError] = useState('');
 
   if (emailLinkState === 'idle') return null;
+  // Let AuthModal sit cleanly on top when user taps "Sign In on This Phone"
+  if (authModalMode && emailLinkState === 'cross_device_approve') return null;
 
   const errorMessage = localError || emailLinkError;
+  const targetDevice = incomingCrossDeviceEmailLink?.deviceLabel || 'Another Device';
+  const canApproveOnPhone = Boolean(user && user.emailVerified && !user.isKeyAccount);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmitEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
@@ -33,6 +55,36 @@ export function EmailLinkCompletionOverlay() {
     } catch (err) {
       setLocalError(
         err instanceof Error ? err.message : 'Could not complete sign-in with this link.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleApproveOtherDevice = async () => {
+    setLocalError('');
+    setSubmitting(true);
+    try {
+      await approveCrossDeviceEmailLink();
+    } catch (err) {
+      setLocalError(
+        err instanceof Error
+          ? err.message
+          : 'Could not approve the other device right now. Request a fresh link and try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleQuickGoogleSignIn = async () => {
+    setLocalError('');
+    setSubmitting(true);
+    try {
+      await loginWithGoogle();
+    } catch (err) {
+      setLocalError(
+        err instanceof Error ? err.message : 'Unable to sign in with Google right now.'
       );
     } finally {
       setSubmitting(false);
@@ -56,9 +108,13 @@ export function EmailLinkCompletionOverlay() {
             >
               {emailLinkState === 'completing'
                 ? 'Signing You In...'
-                : emailLinkState === 'error'
-                  ? 'Sign-In Link Issue'
-                  : 'Confirm Your Email'}
+                : emailLinkState === 'cross_device_approve'
+                  ? `Sign In ${targetDevice}`
+                  : emailLinkState === 'cross_device_approved'
+                    ? `${targetDevice} Approved`
+                    : emailLinkState === 'error'
+                      ? 'Sign-In Link Issue'
+                      : 'Confirm Your Email'}
             </h2>
           </div>
 
@@ -81,6 +137,164 @@ export function EmailLinkCompletionOverlay() {
               Verifying your no-password sign-in link and loading your LIDLFLIX account...
             </p>
           </div>
+        ) : emailLinkState === 'cross_device_approved' ? (
+          <div className="text-center space-y-5">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/45 mx-auto flex items-center justify-center">
+              <CheckCircle2 className="w-7 h-7 text-emerald-300" aria-hidden="true" />
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-sm font-display font-bold text-white">
+                {targetDevice} is signing in automatically!
+              </p>
+              <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                Look back at <span className="text-white font-semibold">{targetDevice}</span> — it should log straight into your LIDLFLIX account within a second with no password needed.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={dismissEmailLinkPrompt}
+              className="w-full py-2.5 px-4 rounded-xl glass-gold font-display font-bold text-sm text-[#090B10] cursor-pointer"
+            >
+              Done
+            </button>
+          </div>
+        ) : emailLinkState === 'cross_device_approve' ? (
+          authChecking ? (
+            <div className="py-6 flex flex-col items-center justify-center gap-3 text-center">
+              <Loader2 className="w-7 h-7 text-[#FFD100] animate-spin" aria-hidden="true" />
+              <p className="text-xs text-[#CBD5E1]">Checking your account on this device...</p>
+            </div>
+          ) : canApproveOnPhone && user ? (
+            <div className="space-y-4">
+              <div className="rounded-2xl glass-control p-4 border border-white/10 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
+                    <MonitorSmartphone className="w-5 h-5 text-[#FFD100]" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-mono uppercase tracking-wider text-[#94A3B8]">
+                      Requested On
+                    </p>
+                    <p className="text-sm font-display font-bold text-white truncate">
+                      {targetDevice}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-2.5 border-t border-white/10 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-[#94A3B8]">Signed in here as</span>
+                  <span className="font-mono font-semibold text-[#FFD100] truncate">
+                    @{user.username}
+                  </span>
+                </div>
+              </div>
+
+              <p className="text-xs text-[#CBD5E1] leading-relaxed text-center">
+                Tap below to automatically log <span className="text-white font-semibold">{targetDevice}</span> into your LIDLFLIX account — no password needed.
+              </p>
+
+              {errorMessage && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-red-200"
+                >
+                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void handleApproveOtherDevice()}
+                className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                    <span>Signing In {targetDevice}...</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Approve &amp; Sign In {targetDevice}</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={switchEmailLinkToThisDevice}
+                className="w-full text-center text-xs text-[#94A3B8] hover:text-white cursor-pointer"
+              >
+                Sign in this device instead
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="rounded-2xl glass-control p-4 border border-white/10 space-y-2">
+                <div className="flex items-center gap-2.5">
+                  <MonitorSmartphone className="w-5 h-5 text-[#FFD100] shrink-0" aria-hidden="true" />
+                  <p className="text-sm font-display font-bold text-white">
+                    {targetDevice} is waiting to sign in
+                  </p>
+                </div>
+                <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                  {user?.isKeyAccount
+                    ? 'Email sign-in links can only approve standard Email or Google accounts. Sign in with your email/Google account here to approve, or use your Key Account on the other device.'
+                    : 'Your email app opened this link in a signed-out browser tab. Sign in on this phone once so you can approve the other device.'}
+                </p>
+              </div>
+
+              {errorMessage && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-red-200"
+                >
+                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void handleQuickGoogleSignIn()}
+                className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F1F5F9] disabled:opacity-60 text-[#0F172A] font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                    <span>Connecting...</span>
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Continue with Google to Approve</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => openAuthModal('login')}
+                className="w-full py-2.5 px-4 rounded-xl glass-control text-xs font-semibold text-white hover:border-[#FFD100]/60 cursor-pointer"
+              >
+                Sign In with Email on This Phone
+              </button>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={switchEmailLinkToThisDevice}
+                className="w-full text-center text-xs text-[#94A3B8] hover:text-white cursor-pointer"
+              >
+                Sign in this phone instead (without approving {targetDevice})
+              </button>
+            </div>
+          )
         ) : emailLinkState === 'error' ? (
           <div className="space-y-4">
             <div
@@ -103,11 +317,11 @@ export function EmailLinkCompletionOverlay() {
             </button>
           </div>
         ) : (
-          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
+          <form onSubmit={(e) => void handleSubmitEmail(e)} className="space-y-4" noValidate>
             <div className="rounded-2xl glass-control p-3.5 border border-white/10 text-xs text-[#CBD5E1] leading-relaxed flex items-start gap-2.5">
               <Sparkles className="w-4 h-4 text-[#FFD100] shrink-0 mt-0.5" aria-hidden="true" />
               <span>
-                You opened this sign-in link on a new device or browser. Enter your email address once to finish signing in with no password needed.
+                Enter your email address once to finish signing into this device with no password needed.
               </span>
             </div>
 

@@ -388,11 +388,18 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
             )}
 
             {emailLinkSent && (
-              <div className="flex items-start gap-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3.5 py-2.5 text-xs text-emerald-200 leading-relaxed">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>
-                  Sign-in link sent! Open it from your inbox to sign straight in without a password.
-                </span>
+              <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3.5 py-2.5 text-xs text-emerald-200 leading-relaxed space-y-1.5">
+                <div className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    Sign-in link sent! Tap it on your signed-in phone and hit{' '}
+                    <strong className="text-white">Approve</strong> — this device will sign in automatically with no password.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-[11px] font-mono text-[#FFD100] pl-6">
+                  <span className="w-2 h-2 rounded-full bg-[#FFD100] animate-pulse shrink-0" />
+                  <span>Waiting for approval from your phone...</span>
+                </div>
               </div>
             )}
 

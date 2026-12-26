@@ -3,19 +3,23 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import {
+  approveEmailLinkHandoffOnPhone,
   buildFallbackAccountUser,
   changeFirebaseUserPassword,
   clearStoredEmailLinkAddress,
   completeEmailSignInLink,
+  completeEmailSignInWithOobCode,
   ensureAccountUserProfiles,
   fetchAccountProfileFromServer,
   isCurrentUrlEmailSignInLink,
+  isValidEmailLinkHandoffId,
   loginWithEmail,
   loginWithGooglePopup,
   logoutFirebaseUser,
   mapFirebaseAuthError,
   markFirebaseDay1BlessingSeen,
-  readStoredEmailLinkAddress,
+  parseIncomingEmailLinkInfo,
+  readPendingEmailLinkRequest,
   registerWithAccessKeyAccount,
   registerWithEmail,
   reloadCurrentUserAndEnsureProfiles,
@@ -24,9 +28,11 @@ import {
   resendVerificationForCurrentUser,
   sanitizeAvatarUrl,
   sanitizeDisplayName,
+  subscribeToEmailLinkHandoff,
   updateFirebaseDisplayName,
   updateFirebasePhotoUrl,
   updateFirebaseThemePreference,
+  type PendingEmailLinkRequest,
 } from '../services/firebaseAccount';
 import {
   isUserAccessPassActive,
@@ -72,8 +78,23 @@ interface AccountContextValue {
   login: (input: { email: string; password: string }) => Promise<AccountUser>;
   loginWithGoogle: () => Promise<AccountUser>;
   sendEmailSignInLink: (email: string) => Promise<void>;
-  emailLinkState: 'idle' | 'completing' | 'needs_email' | 'error';
+  pendingEmailLink: PendingEmailLinkRequest | null;
+  cancelPendingEmailLink: () => void;
+  emailLinkState:
+    | 'idle'
+    | 'completing'
+    | 'needs_email'
+    | 'cross_device_approve'
+    | 'cross_device_approved'
+    | 'error';
   emailLinkError: string;
+  incomingCrossDeviceEmailLink: {
+    handoffId: string;
+    deviceLabel: string;
+    oobCode: string;
+  } | null;
+  approveCrossDeviceEmailLink: () => Promise<void>;
+  switchEmailLinkToThisDevice: () => void;
   completeEmailLinkSignIn: (email: string) => Promise<AccountUser>;
   dismissEmailLinkPrompt: () => void;
   sendPasswordReset: (email: string) => Promise<void>;
@@ -101,44 +122,114 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode | null>(null);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [accountModalTab, setAccountModalTab] = useState<AccountModalTab>('profile');
-  const [emailLinkState, setEmailLinkState] = useState<'idle' | 'completing' | 'needs_email' | 'error'>(
-    () => (isCurrentUrlEmailSignInLink() ? 'completing' : 'idle')
+  const [pendingEmailLink, setPendingEmailLink] = useState<PendingEmailLinkRequest | null>(() =>
+    isCurrentUrlEmailSignInLink() ? null : readPendingEmailLinkRequest()
   );
+  const [incomingCrossDeviceEmailLink, setIncomingCrossDeviceEmailLink] = useState<{
+    handoffId: string;
+    deviceLabel: string;
+    oobCode: string;
+  } | null>(null);
+  const [emailLinkState, setEmailLinkState] = useState<
+    | 'idle'
+    | 'completing'
+    | 'needs_email'
+    | 'cross_device_approve'
+    | 'cross_device_approved'
+    | 'error'
+  >(() => (isCurrentUrlEmailSignInLink() ? 'completing' : 'idle'));
   const [emailLinkError, setEmailLinkError] = useState('');
 
   const interactiveAuthRef = useRef(false);
   const keyRegistrationInProgressRef = useRef(false);
   const emailLinkHandledRef = useRef(false);
+  const consumedHandoffIdRef = useRef<string | null>(null);
 
-  // Detect and complete incoming Firebase passwordless email sign-in links on startup
+  // Detect and handle incoming Firebase passwordless email sign-in links on startup
   useEffect(() => {
     if (emailLinkHandledRef.current) return;
     if (!isCurrentUrlEmailSignInLink()) return;
     emailLinkHandledRef.current = true;
 
-    const storedEmail = readStoredEmailLinkAddress();
-    if (!storedEmail) {
-      setEmailLinkState('needs_email');
+    const info = parseIncomingEmailLinkInfo();
+    const pending = readPendingEmailLinkRequest();
+
+    // Case 1: Opened on the SAME device that requested the link -> auto sign in immediately
+    if (pending?.email && (!info?.handoffId || pending.handoffId === info.handoffId)) {
+      setEmailLinkState('completing');
+      setEmailLinkError('');
+      interactiveAuthRef.current = true;
+
+      void completeEmailSignInLink(pending.email)
+        .then((accountUser) => {
+          setUser(accountUser);
+          setAuthOrigin('interactive');
+          setAuthModalMode(null);
+          setPendingEmailLink(null);
+          setEmailLinkState('idle');
+        })
+        .catch((err) => {
+          interactiveAuthRef.current = false;
+          setEmailLinkError(mapFirebaseAuthError(err));
+          setEmailLinkState('error');
+        });
       return;
     }
 
-    setEmailLinkState('completing');
-    setEmailLinkError('');
-    interactiveAuthRef.current = true;
-
-    void completeEmailSignInLink(storedEmail)
-      .then((accountUser) => {
-        setUser(accountUser);
-        setAuthOrigin('interactive');
-        setAuthModalMode(null);
-        setEmailLinkState('idle');
-      })
-      .catch((err) => {
-        interactiveAuthRef.current = false;
-        setEmailLinkError(mapFirebaseAuthError(err));
-        setEmailLinkState('error');
+    // Case 2: Opened on ANOTHER device (e.g., user tapped email link on their phone) -> offer 1-tap approval to log in the requesting device!
+    if (info?.handoffId && info.oobCode) {
+      setIncomingCrossDeviceEmailLink({
+        handoffId: info.handoffId,
+        deviceLabel: info.deviceLabel,
+        oobCode: info.oobCode,
       });
+      setEmailLinkState('cross_device_approve');
+      setEmailLinkError('');
+      return;
+    }
+
+    // Case 3: Plain email link opened on another browser -> ask user to confirm email once
+    setEmailLinkState('needs_email');
   }, []);
+
+  // Waiting device listener: when a signed-in phone approves the email link, auto-login THIS device immediately!
+  useEffect(() => {
+    if (user || !pendingEmailLink || !isValidEmailLinkHandoffId(pendingEmailLink.handoffId)) {
+      return;
+    }
+    const { handoffId, email } = pendingEmailLink;
+    const unsubscribe = subscribeToEmailLinkHandoff(
+      handoffId,
+      (oobCode) => {
+        if (consumedHandoffIdRef.current === handoffId) return;
+        consumedHandoffIdRef.current = handoffId;
+        setEmailLinkState('completing');
+        setEmailLinkError('');
+        interactiveAuthRef.current = true;
+
+        void completeEmailSignInWithOobCode(email, oobCode, handoffId)
+          .then((accountUser) => {
+            setUser(accountUser);
+            setAuthOrigin('interactive');
+            setAuthModalMode(null);
+            setPendingEmailLink(null);
+            setEmailLinkState('idle');
+          })
+          .catch((err) => {
+            interactiveAuthRef.current = false;
+            setPendingEmailLink(null);
+            clearStoredEmailLinkAddress();
+            setEmailLinkError(mapFirebaseAuthError(err));
+            setEmailLinkState('error');
+          });
+      },
+      () => {
+        // Ignore transient offline listener errors
+      }
+    );
+
+    return () => unsubscribe();
+  }, [pendingEmailLink, user]);
 
   useEffect(() => {
     let active = true;
@@ -457,10 +548,40 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
 
   const sendEmailSignInLink = useCallback(async (email: string) => {
     try {
-      await requestEmailSignInLink(email);
+      const pending = await requestEmailSignInLink(email);
+      consumedHandoffIdRef.current = null;
+      setPendingEmailLink(pending);
     } catch (err) {
       throw new Error(mapFirebaseAuthError(err));
     }
+  }, []);
+
+  const cancelPendingEmailLink = useCallback(() => {
+    clearStoredEmailLinkAddress();
+    setPendingEmailLink(null);
+  }, []);
+
+  const approveCrossDeviceEmailLink = useCallback(async () => {
+    if (!incomingCrossDeviceEmailLink) {
+      throw new Error('No pending cross-device sign-in link was found.');
+    }
+    setEmailLinkError('');
+    try {
+      await approveEmailLinkHandoffOnPhone({
+        handoffId: incomingCrossDeviceEmailLink.handoffId,
+        oobCode: incomingCrossDeviceEmailLink.oobCode,
+      });
+      setEmailLinkState('cross_device_approved');
+    } catch (err) {
+      const msg = mapFirebaseAuthError(err);
+      setEmailLinkError(msg);
+      throw new Error(msg);
+    }
+  }, [incomingCrossDeviceEmailLink]);
+
+  const switchEmailLinkToThisDevice = useCallback(() => {
+    setEmailLinkError('');
+    setEmailLinkState('needs_email');
   }, []);
 
   const completeEmailLinkSignIn = useCallback(async (email: string) => {
@@ -472,6 +593,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       setUser(accountUser);
       setAuthOrigin('interactive');
       setAuthModalMode(null);
+      setPendingEmailLink(null);
+      setIncomingCrossDeviceEmailLink(null);
       setEmailLinkState('idle');
       return accountUser;
     } catch (err) {
@@ -485,6 +608,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
 
   const dismissEmailLinkPrompt = useCallback(() => {
     clearStoredEmailLinkAddress();
+    setPendingEmailLink(null);
+    setIncomingCrossDeviceEmailLink(null);
     setEmailLinkState('idle');
     setEmailLinkError('');
     try {
@@ -677,8 +802,13 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         login,
         loginWithGoogle,
         sendEmailSignInLink,
+        pendingEmailLink,
+        cancelPendingEmailLink,
         emailLinkState,
         emailLinkError,
+        incomingCrossDeviceEmailLink,
+        approveCrossDeviceEmailLink,
+        switchEmailLinkToThisDevice,
         completeEmailLinkSignIn,
         dismissEmailLinkPrompt,
         sendPasswordReset,

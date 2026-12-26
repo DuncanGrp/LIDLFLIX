@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   deleteUser,
   isSignInWithEmailLink,
+  parseActionCodeURL,
   reauthenticateWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -24,6 +25,7 @@ import {
   getDocFromServer,
   getDocs,
   limit,
+  onSnapshot,
   query,
   runTransaction,
   serverTimestamp,
@@ -32,9 +34,11 @@ import {
   where,
   writeBatch,
   type Timestamp,
+  type Unsubscribe,
 } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
+import { detectFriendlyDeviceLabel } from './firebaseQrLogin';
 import type { AccountLibrarySnapshot, AccountThemeId, AccountType, AccountUser } from '../types/account';
 import type { UserAccessPass } from '../types/admin';
 import type { HistoryRecord, WatchlistRecord } from '../types/tmdb';
@@ -994,12 +998,75 @@ export async function requestPasswordReset(email: string): Promise<void> {
   await sendPasswordResetEmail(auth, clean);
 }
 
-export function readStoredEmailLinkAddress(): string {
-  try {
-    return (window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY) || '').trim();
-  } catch {
-    return '';
+const EMAIL_LINK_HANDOFF_ID_REGEX = /^el_[A-Za-z0-9]{24,48}$/;
+const EMAIL_LINK_OOB_CODE_REGEX = /^[A-Za-z0-9_-]{10,256}$/;
+const EMAIL_LINK_HANDOFF_TTL_MS = 3 * 60 * 1000;
+const PENDING_EMAIL_LINK_MAX_AGE_MS = 15 * 60 * 1000;
+
+export interface PendingEmailLinkRequest {
+  email: string;
+  handoffId: string;
+  createdAtMs: number;
+}
+
+export interface IncomingEmailLinkInfo {
+  oobCode: string;
+  handoffId: string | null;
+  deviceLabel: string;
+}
+
+export function isValidEmailLinkHandoffId(id: string | null | undefined): id is string {
+  return typeof id === 'string' && EMAIL_LINK_HANDOFF_ID_REGEX.test(id);
+}
+
+function generateEmailLinkHandoffId(): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const bytes = new Uint8Array(32);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
   }
+  let token = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    token += alphabet[bytes[i] % alphabet.length];
+  }
+  return `el_${token}`;
+}
+
+export function readPendingEmailLinkRequest(): PendingEmailLinkRequest | null {
+  try {
+    const raw = (window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY) || '').trim();
+    if (!raw) return null;
+    if (raw.startsWith('{')) {
+      const parsed = JSON.parse(raw) as Partial<PendingEmailLinkRequest>;
+      const email = typeof parsed.email === 'string' ? parsed.email.trim() : '';
+      const handoffId = typeof parsed.handoffId === 'string' ? parsed.handoffId.trim() : '';
+      const createdAtMs =
+        typeof parsed.createdAtMs === 'number' && Number.isFinite(parsed.createdAtMs)
+          ? parsed.createdAtMs
+          : 0;
+      if (!email || !isValidEmailLinkHandoffId(handoffId)) return null;
+      if (createdAtMs > 0 && Date.now() - createdAtMs > PENDING_EMAIL_LINK_MAX_AGE_MS) {
+        clearStoredEmailLinkAddress();
+        return null;
+      }
+      return { email, handoffId, createdAtMs: createdAtMs || Date.now() };
+    }
+    // Backward compatibility with legacy plain-email storage
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
+      return { email: raw, handoffId: '', createdAtMs: Date.now() };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function readStoredEmailLinkAddress(): string {
+  return readPendingEmailLinkRequest()?.email || '';
 }
 
 export function clearStoredEmailLinkAddress(): void {
@@ -1019,24 +1086,163 @@ export function isCurrentUrlEmailSignInLink(): boolean {
   }
 }
 
-export async function requestEmailSignInLink(email: string): Promise<void> {
+export function parseIncomingEmailLinkInfo(): IncomingEmailLinkInfo | null {
+  if (!isCurrentUrlEmailSignInLink()) return null;
+  try {
+    const href = window.location.href;
+    const url = new URL(href);
+    const parsedAction = parseActionCodeURL(href);
+    const oobCode = (parsedAction?.code || url.searchParams.get('oobCode') || '').trim();
+
+    let rawHandoff = (url.searchParams.get('handoff') || '').trim();
+    let rawDevice = (url.searchParams.get('device') || '').trim();
+
+    if ((!rawHandoff || !rawDevice) && url.hash.includes('?')) {
+      const hashParams = new URLSearchParams(url.hash.slice(url.hash.indexOf('?') + 1));
+      if (!rawHandoff) rawHandoff = (hashParams.get('handoff') || '').trim();
+      if (!rawDevice) rawDevice = (hashParams.get('device') || '').trim();
+    }
+
+    if ((!rawHandoff || !rawDevice) && parsedAction?.continueUrl) {
+      try {
+        const cont = new URL(parsedAction.continueUrl);
+        if (!rawHandoff) rawHandoff = (cont.searchParams.get('handoff') || '').trim();
+        if (!rawDevice) rawDevice = (cont.searchParams.get('device') || '').trim();
+      } catch {
+        // Ignore invalid continueUrl
+      }
+    }
+
+    return {
+      oobCode,
+      handoffId: isValidEmailLinkHandoffId(rawHandoff) ? rawHandoff : null,
+      deviceLabel: rawDevice.slice(0, 60) || 'Another Device',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function requestEmailSignInLink(email: string): Promise<PendingEmailLinkRequest> {
   const clean = email.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) || isKeyAccountEmail(clean)) {
     throw new Error(
       'Enter a real email address (Key accounts sign in with their key/username and PIN instead).'
     );
   }
+  const handoffId = generateEmailLinkHandoffId();
+  const deviceLabel = detectFriendlyDeviceLabel();
   const baseUrl = `${window.location.origin}${window.location.pathname || '/'}`;
+  const qs = new URLSearchParams({
+    handoff: handoffId,
+    device: deviceLabel,
+  });
   const actionCodeSettings: ActionCodeSettings = {
-    url: `${baseUrl}#/browse`,
+    url: `${baseUrl}?${qs.toString()}#/browse`,
     handleCodeInApp: true,
   };
   await sendSignInLinkToEmail(auth, clean, actionCodeSettings);
+  const record: PendingEmailLinkRequest = {
+    email: clean,
+    handoffId,
+    createdAtMs: Date.now(),
+  };
   try {
-    window.localStorage.setItem(EMAIL_LINK_STORAGE_KEY, clean);
+    window.localStorage.setItem(EMAIL_LINK_STORAGE_KEY, JSON.stringify(record));
   } catch {
-    // Non-fatal: user can confirm their email when opening the link
+    // Non-fatal: user can still confirm email when opening the link
   }
+  return record;
+}
+
+export async function approveEmailLinkHandoffOnPhone(input: {
+  handoffId: string;
+  oobCode: string;
+}): Promise<void> {
+  const current = auth.currentUser;
+  if (!current || !current.emailVerified) {
+    throw new Error('Please sign in with a verified account on this device first to approve.');
+  }
+  if (!isValidEmailLinkHandoffId(input.handoffId)) {
+    throw new Error('This cross-device sign-in link is invalid or expired.');
+  }
+  const cleanCode = input.oobCode.trim();
+  if (!EMAIL_LINK_OOB_CODE_REGEX.test(cleanCode)) {
+    throw new Error('This sign-in link code is missing or expired. Request a new link.');
+  }
+
+  const path = `emailLinkHandoffs/${input.handoffId}`;
+  try {
+    await setDoc(doc(db, 'emailLinkHandoffs', input.handoffId), {
+      id: input.handoffId,
+      approvedByUid: current.uid,
+      oobCode: cleanCode,
+      expiresAtMs: Date.now() + EMAIL_LINK_HANDOFF_TTL_MS,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+
+  try {
+    const cleanUrl = `${window.location.origin}${window.location.pathname || '/'}#/browse`;
+    window.history.replaceState(null, '', cleanUrl);
+  } catch {
+    // Non-fatal
+  }
+}
+
+export function subscribeToEmailLinkHandoff(
+  handoffId: string,
+  onOobCode: (oobCode: string) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  if (!isValidEmailLinkHandoffId(handoffId)) {
+    return () => {};
+  }
+  const ref = doc(db, 'emailLinkHandoffs', handoffId);
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data() as Record<string, unknown>;
+      const oobCode = typeof data.oobCode === 'string' ? data.oobCode.trim() : '';
+      const expiresAtMs = typeof data.expiresAtMs === 'number' ? data.expiresAtMs : 0;
+      if (!EMAIL_LINK_OOB_CODE_REGEX.test(oobCode)) return;
+      if (expiresAtMs > 0 && expiresAtMs < Date.now()) return;
+      onOobCode(oobCode);
+    },
+    (err) => {
+      onError?.(err);
+    }
+  );
+}
+
+export async function completeEmailSignInWithOobCode(
+  emailInput: string,
+  oobCode: string,
+  handoffId?: string
+): Promise<AccountUser> {
+  const clean = emailInput.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) || isKeyAccountEmail(clean)) {
+    throw new Error('Please enter a valid email address.');
+  }
+  const cleanCode = oobCode.trim();
+  if (!EMAIL_LINK_OOB_CODE_REGEX.test(cleanCode)) {
+    throw new Error('This sign-in link has expired or is invalid. Request a fresh link.');
+  }
+  const apiKey = String(auth.app.options.apiKey || '');
+  const reconstructedLink = `${window.location.origin}${window.location.pathname || '/'}?apiKey=${encodeURIComponent(apiKey)}&oobCode=${encodeURIComponent(cleanCode)}&mode=signIn`;
+
+  const cred = await signInWithEmailLink(auth, clean, reconstructedLink);
+  clearStoredEmailLinkAddress();
+
+  if (isValidEmailLinkHandoffId(handoffId)) {
+    void deleteDoc(doc(db, 'emailLinkHandoffs', handoffId)).catch(() => {
+      // Best-effort cleanup
+    });
+  }
+  return ensureAccountUserProfiles(cred.user);
 }
 
 export async function completeEmailSignInLink(emailInput: string): Promise<AccountUser> {

@@ -1211,6 +1211,45 @@
         "expiresAtMs",
         "createdAt"
       ]
+    },
+    "EmailLinkHandoff": {
+      "title": "EmailLinkHandoff",
+      "description": "Short-lived, single-use handoff written by an authenticated phone so a waiting device can automatically complete Firebase passwordless email link sign-in using its locally held email address.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 27,
+          "maxLength": 51,
+          "pattern": "^el_[A-Za-z0-9]{24,48}$"
+        },
+        "approvedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "oobCode": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9_\\-]+$"
+        },
+        "expiresAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "approvedByUid",
+        "oobCode",
+        "expiresAtMs",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -1317,6 +1356,10 @@
     "/qrLoginSessions/{sessionId}": {
       "schema": { "$ref": "QrLoginSession" },
       "description": "Short-lived, single-use QR quick-login handoff created by a signed-in phone to prefill and speed up sign-in on another device."
+    },
+    "/emailLinkHandoffs/{handoffId}": {
+      "schema": { "$ref": "EmailLinkHandoff" },
+      "description": "Short-lived, single-use passwordless email-link handoff created by a signed-in phone so another waiting device logs in automatically."
     }
   }
 }

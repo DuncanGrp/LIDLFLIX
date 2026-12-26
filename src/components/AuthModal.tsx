@@ -32,6 +32,7 @@ export function AuthModal() {
     login,
     loginWithGoogle,
     sendEmailSignInLink,
+    pendingEmailLink,
     register,
     sendPasswordReset,
     resendVerificationEmail,
@@ -417,12 +418,23 @@ export function AuthModal() {
               />
             </div>
 
-            {emailLinkSent && (
-              <div className="flex items-start gap-2 rounded-lg bg-emerald-500/15 border border-emerald-500/35 px-3 py-2.5 text-xs text-emerald-200 leading-relaxed">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>
-                  Sign-in link sent to <strong className="text-white">{email.trim()}</strong>! Check your inbox (and spam folder) and tap the link to sign in without a password.
-                </span>
+            {(emailLinkSent || pendingEmailLink) && (
+              <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/35 px-3.5 py-3 text-xs text-emerald-200 leading-relaxed space-y-2">
+                <div className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    Sign-in link sent to{' '}
+                    <strong className="text-white">
+                      {pendingEmailLink?.email || email.trim()}
+                    </strong>
+                    ! Tap the link on your signed-in phone and hit{' '}
+                    <strong className="text-white">Approve</strong> (or open it on this device) — this screen will log in automatically.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-[11px] font-mono text-[#FFD100] pl-6">
+                  <span className="w-2 h-2 rounded-full bg-[#FFD100] animate-pulse shrink-0" />
+                  <span>Waiting for approval from your email link...</span>
+                </div>
               </div>
             )}
 

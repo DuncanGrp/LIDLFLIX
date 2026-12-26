@@ -1388,5 +1388,41 @@ service cloud.firestore {
           ((isVerified() || isKeyAccountEmail()) && existing().approvedByUid == request.auth.uid)
         );
     }
+
+    function isValidEmailLinkHandoffId(id) {
+      return id is string && id.size() >= 27 && id.size() <= 51 && id.matches('^el_[A-Za-z0-9]{24,48}$');
+    }
+
+    function isValidEmailLinkHandoff(data, handoffId) {
+      return data.keys().hasAll(['id', 'approvedByUid', 'oobCode', 'expiresAtMs', 'createdAt'])
+        && data.keys().hasOnly(['id', 'approvedByUid', 'oobCode', 'expiresAtMs', 'createdAt'])
+        && data.id == handoffId
+        && isValidEmailLinkHandoffId(data.id)
+        && isValidId(data.approvedByUid)
+        && data.oobCode is string
+        && data.oobCode.size() >= 10
+        && data.oobCode.size() <= 256
+        && data.oobCode.matches('^[A-Za-z0-9_\\-]+$')
+        && data.expiresAtMs is int
+        && data.expiresAtMs > 0
+        && data.expiresAtMs <= 9999999999999
+        && data.createdAt is timestamp;
+    }
+
+    match /emailLinkHandoffs/{handoffId} {
+      allow get: if isValidEmailLinkHandoffId(handoffId);
+      allow list: if false;
+      allow create: if isValidEmailLinkHandoffId(handoffId)
+        && isVerified()
+        && isValidEmailLinkHandoff(incoming(), handoffId)
+        && incoming().approvedByUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidEmailLinkHandoffId(handoffId)
+        && (
+          isAdmin() ||
+          (isVerified() && existing().approvedByUid == request.auth.uid)
+        );
+    }
   }
 }

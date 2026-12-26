@@ -721,11 +721,20 @@ function LidlflixRouterShell() {
     };
   }, [isDay1ThemeActive, isWinterThemeActive, isLgbtqThemeActive]);
 
+  useEffect(() => {
+    if (route.view === 'landing') {
+      document.title = 'Alder & Finch Advisory — Operations & Supply Chain Consulting';
+    } else {
+      document.title = 'LIDLFLIX — Modern Movies, TV Shows & Watch Parties';
+    }
+  }, [route.view]);
+
   const showDay1BlessingModal = Boolean(
     user?.emailVerified &&
       user?.day1Blessed &&
       !user?.day1BlessingSeen &&
       !user?.suspended &&
+      route.view !== 'landing' &&
       route.view !== 'admin' &&
       route.view !== 'keys' &&
       route.view !== 'qr-login' &&
@@ -850,6 +859,20 @@ function LidlflixRouterShell() {
       </div>
     </div>
   ) : null;
+
+  // Public decoy landing page — renders ahead of LIDLFLIX gates & banners so casual visitors only see the cover site
+  if (route.view === 'landing') {
+    return (
+      <>
+        <LandingPage
+          onEnterSite={() =>
+            navigate(user && !isAccessKeyBlocked ? { view: 'profiles' } : { view: 'browse' })
+          }
+        />
+        <EmailLinkCompletionOverlay />
+      </>
+    );
+  }
 
   // Website Maintenance Mode Gate (always allow #/admin and verified admins)
   if (isMaintenanceBlocked) {
@@ -1140,25 +1163,6 @@ function LidlflixRouterShell() {
     );
   }
 
-  if (route.view === 'landing') {
-    return (
-      <>
-        {announcementBannerEl}
-        <LandingPage
-          onStartWatching={() => navigate(user ? { view: 'profiles' } : { view: 'browse' })}
-          onJoinParty={() => openJoinModal()}
-          onSurpriseMe={() => navigate({ view: 'surprise' })}
-          onBrowseMovies={() => navigate({ view: 'movies', genreId: 0 })}
-          onBrowseTv={() => navigate({ view: 'tv', genreId: 0 })}
-          onOpenSearch={() => navigate({ view: 'search', query: '' })}
-          onOpenMyList={() => navigate({ view: 'mylist' })}
-          onOpenDonate={() => setIsDonateOpen(true)}
-        />
-        {globalModals}
-      </>
-    );
-  }
-
   if (route.view === 'profiles') {
     if (authChecking) {
       return (
@@ -1217,7 +1221,7 @@ function LidlflixRouterShell() {
       <Navbar
         activeTab={activeNavTab}
         onNavigateTab={handleNavigateTab}
-        onLogoClick={() => navigate({ view: 'landing' })}
+        onLogoClick={() => navigate({ view: 'browse' })}
         onOpenActiveParty={() => room && handleJoinedPartyRoom(room)}
         onOpenProfiles={() => navigate({ view: 'profiles' })}
       />
