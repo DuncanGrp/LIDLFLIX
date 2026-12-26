@@ -2,6 +2,8 @@ import crypto from 'crypto';
 import type { Express, NextFunction, Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
+import { Readable } from 'stream';
+import type { ReadableStream as WebReadableStream } from 'stream/web';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -12,12 +14,12 @@ const PUBLIC_ASSETS_DIR = path.resolve(ROOT_DIR, 'public', 'assets');
 const DIST_ASSETS_DIR = path.resolve(ROOT_DIR, 'dist', 'assets');
 const CUSTOM_INTRO_FILENAME = 'custom-intro.mp4';
 const CUSTOM_INTRO_META_FILENAME = 'custom-intro.meta.json';
-const DEFAULT_INTRO_REL = path.join('aistudio', 'Video_Project_2_18a8f9ba.mp4');
-const DEFAULT_INTRO_URL = '/assets/aistudio/Video_Project_2_18a8f9ba.mp4';
+const FALLBACK_LOCAL_INTRO_REL = path.join('aistudio', 'Video_Project_2_18a8f9ba.mp4');
+const DEFAULT_INTRO_URL =
+  'https://github.com/DuncanGrp/LIDLFLIX/releases/download/intro/Generated.video.1.mp4';
 
 const ADMIN_BOOTSTRAP_EMAIL = 'tylertroth2929@gmail.com';
 const MAX_INTRO_VIDEO_BYTES = 60 * 1024 * 1024; // 60 MB max MP4 intro
-const CLOUD_META_TTL_MS = 60_000;
 const GOOGLE_CERTS_URL =
   'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
@@ -33,29 +35,9 @@ interface CustomIntroMeta {
   version: string;
 }
 
-interface CloudIntroManifest extends CustomIntroMeta {
-  chunkCount: number;
-  chunkSizeBytes: number;
-  sha256: string;
-}
-
-interface FirestoreFieldValue {
-  stringValue?: string;
-  integerValue?: string;
-  doubleValue?: number;
-  bytesValue?: string;
-}
-
-interface FirestoreRestDoc {
-  fields?: Record<string, FirestoreFieldValue>;
-}
-
 let cachedFirebaseConfig: FirebaseAppletConfig | null = null;
 let cachedCerts: { certs: Record<string, string>; expiresAtMs: number } | null = null;
 const uploadIpAttempts = new Map<string, number[]>();
-
-let lastCloudSyncAtMs = 0;
-let syncInFlight: Promise<CustomIntroMeta | null> | null = null;
 
 function loadFirebaseConfig(): FirebaseAppletConfig {
   if (cachedFirebaseConfig) return cachedFirebaseConfig;
@@ -69,13 +51,14 @@ function loadFirebaseConfig(): FirebaseAppletConfig {
   return cachedFirebaseConfig;
 }
 
-function getFirestoreDocRestUrl(docPath: string): string | null {
-  const { projectId, firestoreDatabaseId } = loadFirebaseConfig();
-  if (!projectId) return null;
-  const dbId = firestoreDatabaseId || '(default)';
-  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
-    projectId
-  )}/databases/${encodeURIComponent(dbId)}/documents/${docPath}`;
+function getPersistentStorageDir(): string | null {
+  const configured = (process.env.INTRO_STORAGE_DIR || process.env.DATA_DIR || '').trim();
+  if (!configured) return null;
+  return path.resolve(configured);
+}
+
+function getPrimaryStorageDir(): string {
+  return getPersistentStorageDir() || PUBLIC_ASSETS_DIR;
 }
 
 function isConfinedPath(targetPath: string, baseDir: string): boolean {
@@ -84,325 +67,65 @@ function isConfinedPath(targetPath: string, baseDir: string): boolean {
   return resolvedTarget.startsWith(resolvedBase + path.sep);
 }
 
-function getCustomIntroPath(): string {
-  return path.resolve(PUBLIC_ASSETS_DIR, CUSTOM_INTRO_FILENAME);
+function getCustomIntroPath(baseDir = getPrimaryStorageDir()): string {
+  return path.resolve(baseDir, CUSTOM_INTRO_FILENAME);
 }
 
-function getCustomIntroMetaPath(): string {
-  return path.resolve(PUBLIC_ASSETS_DIR, CUSTOM_INTRO_META_FILENAME);
+function getCustomIntroMetaPath(baseDir = getPrimaryStorageDir()): string {
+  return path.resolve(baseDir, CUSTOM_INTRO_META_FILENAME);
 }
 
 function getDistCustomIntroPath(): string {
   return path.resolve(DIST_ASSETS_DIR, CUSTOM_INTRO_FILENAME);
 }
 
-function removeLocalCustomIntroFiles(): void {
-  const targets = [
-    { p: getCustomIntroPath(), base: PUBLIC_ASSETS_DIR },
-    { p: getCustomIntroMetaPath(), base: PUBLIC_ASSETS_DIR },
-    { p: getDistCustomIntroPath(), base: DIST_ASSETS_DIR },
-  ];
-  for (const { p, base } of targets) {
-    if (isConfinedPath(p, base) && fs.existsSync(p)) {
-      try {
-        fs.unlinkSync(p);
-      } catch {
-        // Non-fatal
-      }
-    }
-  }
+function getCandidateCustomDirs(): string[] {
+  const dirs: string[] = [];
+  const persistent = getPersistentStorageDir();
+  if (persistent) dirs.push(persistent);
+  if (!dirs.includes(PUBLIC_ASSETS_DIR)) dirs.push(PUBLIC_ASSETS_DIR);
+  return dirs;
 }
 
 function readCustomIntroMeta(): CustomIntroMeta | null {
-  const videoPath = getCustomIntroPath();
-  if (!fs.existsSync(videoPath)) return null;
+  for (const dir of getCandidateCustomDirs()) {
+    const videoPath = getCustomIntroPath(dir);
+    if (!fs.existsSync(videoPath)) continue;
 
-  try {
-    const stat = fs.statSync(videoPath);
-    if (stat.size < 12) return null;
-    const metaPath = getCustomIntroMetaPath();
-    if (fs.existsSync(metaPath)) {
-      const parsed = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as Partial<CustomIntroMeta>;
-      return {
-        originalFilename:
-          typeof parsed.originalFilename === 'string' && parsed.originalFilename.trim()
-            ? parsed.originalFilename.trim().slice(0, 120)
-            : CUSTOM_INTRO_FILENAME,
-        sizeBytes: stat.size,
-        updatedAtMs:
-          typeof parsed.updatedAtMs === 'number' && Number.isFinite(parsed.updatedAtMs)
-            ? parsed.updatedAtMs
-            : Math.round(stat.mtimeMs),
-        version:
-          typeof parsed.version === 'string' && /^\d{1,20}$/.test(parsed.version)
-            ? parsed.version
-            : String(Math.round(stat.mtimeMs)),
-      };
-    }
-    const mtime = Math.round(stat.mtimeMs);
-    return {
-      originalFilename: CUSTOM_INTRO_FILENAME,
-      sizeBytes: stat.size,
-      updatedAtMs: mtime,
-      version: String(mtime),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeLocalCustomIntroFromBuffer(buf: Buffer, meta: CustomIntroMeta): boolean {
-  try {
-    fs.mkdirSync(PUBLIC_ASSETS_DIR, { recursive: true });
-    const tempPath = path.resolve(
-      PUBLIC_ASSETS_DIR,
-      `.custom-intro-hydrate-${crypto.randomUUID()}.tmp`
-    );
-    const finalPath = getCustomIntroPath();
-    const metaPath = getCustomIntroMetaPath();
-
-    if (
-      !isConfinedPath(tempPath, PUBLIC_ASSETS_DIR) ||
-      !isConfinedPath(finalPath, PUBLIC_ASSETS_DIR) ||
-      !isConfinedPath(metaPath, PUBLIC_ASSETS_DIR)
-    ) {
-      return false;
-    }
-
-    fs.writeFileSync(tempPath, buf, { mode: 0o644 });
-    fs.renameSync(tempPath, finalPath);
-
-    if (fs.existsSync(DIST_ASSETS_DIR)) {
-      const distTarget = getDistCustomIntroPath();
-      if (isConfinedPath(distTarget, DIST_ASSETS_DIR)) {
-        try {
-          fs.copyFileSync(finalPath, distTarget);
-        } catch {
-          // Non-fatal
-        }
-      }
-    }
-
-    const tempMetaPath = path.resolve(
-      PUBLIC_ASSETS_DIR,
-      `.custom-intro-meta-${crypto.randomUUID()}.tmp`
-    );
-    if (isConfinedPath(tempMetaPath, PUBLIC_ASSETS_DIR)) {
-      fs.writeFileSync(tempMetaPath, JSON.stringify(meta, null, 2), 'utf8');
-      fs.renameSync(tempMetaPath, metaPath);
-    }
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function readFsInt(field: FirestoreFieldValue | undefined): number {
-  if (!field) return NaN;
-  if (typeof field.integerValue === 'string') return Number(field.integerValue);
-  if (typeof field.doubleValue === 'number') return field.doubleValue;
-  return NaN;
-}
-
-async function fetchCloudIntroManifest(): Promise<{
-  status: 'found' | 'missing' | 'error';
-  manifest?: CloudIntroManifest;
-}> {
-  const url = getFirestoreDocRestUrl('introMedia/active');
-  if (!url) return { status: 'error' };
-
-  try {
-    const res = await fetch(url, {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (res.status === 404) {
-      return { status: 'missing' };
-    }
-    if (!res.ok) {
-      return { status: 'error' };
-    }
-
-    const docData = (await res.json()) as FirestoreRestDoc;
-    const f = docData.fields || {};
-    const version = f.version?.stringValue || '';
-    const originalFilename = sanitizeDisplayFilename(f.originalFilename?.stringValue);
-    const sizeBytes = readFsInt(f.sizeBytes);
-    const chunkCount = readFsInt(f.chunkCount);
-    const chunkSizeBytes = readFsInt(f.chunkSizeBytes);
-    const updatedAtMs = readFsInt(f.updatedAtMs);
-    const sha256 = f.sha256?.stringValue || '';
-
-    if (
-      !/^\d{1,20}$/.test(version) ||
-      !Number.isFinite(sizeBytes) ||
-      sizeBytes < 12 ||
-      sizeBytes > MAX_INTRO_VIDEO_BYTES ||
-      !Number.isFinite(chunkCount) ||
-      chunkCount < 1 ||
-      chunkCount > 86 ||
-      !/^[a-f0-9]{64}$/.test(sha256)
-    ) {
-      return { status: 'error' };
-    }
-
-    return {
-      status: 'found',
-      manifest: {
-        version,
-        originalFilename,
-        sizeBytes,
-        chunkCount,
-        chunkSizeBytes: Number.isFinite(chunkSizeBytes) ? chunkSizeBytes : 750_000,
-        sha256,
-        updatedAtMs: Number.isFinite(updatedAtMs) ? updatedAtMs : Date.now(),
-      },
-    };
-  } catch {
-    return { status: 'error' };
-  }
-}
-
-async function hydrateLocalDiskFromCloud(manifest: CloudIntroManifest): Promise<CustomIntroMeta | null> {
-  const chunks: Array<Buffer | null> = Array.from({ length: manifest.chunkCount }, () => null);
-  let nextIdx = 0;
-  let failed = false;
-
-  const worker = async () => {
-    while (nextIdx < manifest.chunkCount && !failed) {
-      const idx = nextIdx;
-      nextIdx += 1;
-      const chunkUrl = getFirestoreDocRestUrl(`introMedia/active/chunks/chunk_${idx}`);
-      if (!chunkUrl) {
-        failed = true;
-        return;
-      }
-      try {
-        const res = await fetch(chunkUrl, {
-          headers: { Accept: 'application/json' },
-          signal: AbortSignal.timeout(15000),
-        });
-        if (!res.ok) {
-          failed = true;
-          return;
-        }
-        const docData = (await res.json()) as FirestoreRestDoc;
-        const f = docData.fields || {};
-        const chunkVersion = f.version?.stringValue || '';
-        const b64 = f.data?.bytesValue || '';
-        if (chunkVersion !== manifest.version || !b64) {
-          failed = true;
-          return;
-        }
-        chunks[idx] = Buffer.from(b64, 'base64');
-      } catch {
-        failed = true;
-        return;
-      }
-    }
-  };
-
-  await Promise.all(
-    Array.from({ length: Math.min(6, manifest.chunkCount) }, () => worker())
-  );
-
-  if (failed || chunks.some((c) => c === null)) {
-    return null;
-  }
-
-  const fullBuffer = Buffer.concat(chunks as Buffer[]);
-  if (fullBuffer.byteLength !== manifest.sizeBytes || !isValidMp4Header(fullBuffer)) {
-    return null;
-  }
-
-  const actualSha = crypto.createHash('sha256').update(fullBuffer).digest('hex');
-  if (actualSha !== manifest.sha256) {
-    return null;
-  }
-
-  const meta: CustomIntroMeta = {
-    originalFilename: manifest.originalFilename,
-    sizeBytes: fullBuffer.byteLength,
-    updatedAtMs: manifest.updatedAtMs,
-    version: manifest.version,
-  };
-
-  const wrote = writeLocalCustomIntroFromBuffer(fullBuffer, meta);
-  return wrote ? meta : null;
-}
-
-async function syncLocalIntroWithCloud(options?: {
-  force?: boolean;
-  requestedVersion?: string;
-}): Promise<CustomIntroMeta | null> {
-  const localMeta = readCustomIntroMeta();
-  const reqVer = options?.requestedVersion || '';
-
-  // Fast path: disk already holds the exact requested version -> zero Firestore reads
-  if (localMeta && reqVer && localMeta.version === reqVer) {
-    return localMeta;
-  }
-
-  // Fast path: disk holds a fresh custom file checked within TTL
-  if (
-    !options?.force &&
-    localMeta &&
-    Date.now() - lastCloudSyncAtMs < CLOUD_META_TTL_MS
-  ) {
-    return localMeta;
-  }
-
-  // Fast path: we recently checked Firestore and confirmed no custom upload exists
-  if (
-    !options?.force &&
-    !localMeta &&
-    !reqVer &&
-    lastCloudSyncAtMs > 0 &&
-    Date.now() - lastCloudSyncAtMs < CLOUD_META_TTL_MS
-  ) {
-    return null;
-  }
-
-  if (syncInFlight) {
-    return syncInFlight;
-  }
-
-  syncInFlight = (async () => {
     try {
-      const currentLocal = readCustomIntroMeta();
-      const cloud = await fetchCloudIntroManifest();
-
-      if (cloud.status === 'missing') {
-        lastCloudSyncAtMs = Date.now();
-        if (currentLocal) {
-          // Admin restored default on another instance; clear stale local cache
-          removeLocalCustomIntroFiles();
-        }
-        return null;
+      const stat = fs.statSync(videoPath);
+      if (stat.size < 12) continue;
+      const metaPath = getCustomIntroMetaPath(dir);
+      if (fs.existsSync(metaPath)) {
+        const parsed = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as Partial<CustomIntroMeta>;
+        return {
+          originalFilename:
+            typeof parsed.originalFilename === 'string' && parsed.originalFilename.trim()
+              ? parsed.originalFilename.trim().slice(0, 120)
+              : CUSTOM_INTRO_FILENAME,
+          sizeBytes: stat.size,
+          updatedAtMs:
+            typeof parsed.updatedAtMs === 'number' && Number.isFinite(parsed.updatedAtMs)
+              ? parsed.updatedAtMs
+              : Math.round(stat.mtimeMs),
+          version:
+            typeof parsed.version === 'string' && /^\d{1,20}$/.test(parsed.version)
+              ? parsed.version
+              : String(Math.round(stat.mtimeMs)),
+        };
       }
-
-      if (cloud.status === 'error' || !cloud.manifest) {
-        return currentLocal;
-      }
-
-      const manifest = cloud.manifest;
-      if (currentLocal && currentLocal.version === manifest.version) {
-        lastCloudSyncAtMs = Date.now();
-        return currentLocal;
-      }
-
-      const hydrated = await hydrateLocalDiskFromCloud(manifest);
-      if (hydrated) {
-        lastCloudSyncAtMs = Date.now();
-        return hydrated;
-      }
-      return currentLocal;
-    } finally {
-      syncInFlight = null;
+      const mtime = Math.round(stat.mtimeMs);
+      return {
+        originalFilename: CUSTOM_INTRO_FILENAME,
+        sizeBytes: stat.size,
+        updatedAtMs: mtime,
+        version: String(mtime),
+      };
+    } catch {
+      continue;
     }
-  })();
-
-  return syncInFlight;
+  }
+  return null;
 }
 
 function sanitizeDisplayFilename(raw: string | undefined): string {
@@ -474,7 +197,7 @@ function applyTrustedAdminUploadCors(req: Request, res: Response, next: NextFunc
   res.setHeader('Access-Control-Allow-Methods', 'POST, DELETE, OPTIONS');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'Accept, Content-Type, Authorization, X-Intro-Filename, X-Intro-Version'
+    'Accept, Content-Type, Authorization, X-Intro-Filename'
   );
   if (req.method === 'OPTIONS') {
     if (origin && !isAllowedOrigin(origin, req)) {
@@ -599,8 +322,12 @@ async function verifyIsFirebaseAdmin(
     return true;
   }
 
-  const docUrl = getFirestoreDocRestUrl(`admins/${encodeURIComponent(claims.uid)}`);
-  if (!docUrl) return false;
+  const { projectId, firestoreDatabaseId } = loadFirebaseConfig();
+  if (!projectId) return false;
+  const dbId = firestoreDatabaseId || '(default)';
+  const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    projectId
+  )}/databases/${encodeURIComponent(dbId)}/documents/admins/${encodeURIComponent(claims.uid)}`;
 
   try {
     const res = await fetch(docUrl, {
@@ -662,14 +389,26 @@ function isValidMp4Header(header: Buffer): boolean {
   return header.includes(Buffer.from('ftyp', 'ascii'));
 }
 
-function resolvePlayableIntroFile(): string | null {
-  const candidates = [
-    getCustomIntroPath(),
-    getDistCustomIntroPath(),
-    path.resolve(PUBLIC_ASSETS_DIR, DEFAULT_INTRO_REL),
-    path.resolve(DIST_ASSETS_DIR, DEFAULT_INTRO_REL),
+function resolveCustomIntroFile(): string | null {
+  for (const dir of getCandidateCustomDirs()) {
+    const p = getCustomIntroPath(dir);
+    if (fs.existsSync(p)) {
+      return p;
+    }
+  }
+  const distCustom = getDistCustomIntroPath();
+  if (fs.existsSync(distCustom)) {
+    return distCustom;
+  }
+  return null;
+}
+
+function resolveFallbackLocalIntroFile(): string | null {
+  const defaultCandidates = [
+    path.resolve(PUBLIC_ASSETS_DIR, FALLBACK_LOCAL_INTRO_REL),
+    path.resolve(DIST_ASSETS_DIR, FALLBACK_LOCAL_INTRO_REL),
   ];
-  for (const candidate of candidates) {
+  for (const candidate of defaultCandidates) {
     if (fs.existsSync(candidate)) {
       return candidate;
     }
@@ -677,16 +416,117 @@ function resolvePlayableIntroFile(): string | null {
   return null;
 }
 
-export function attachIntroVideoRoutes(app: Express): void {
-  // Proactively restore any persisted custom intro MP4 from Firestore right after server boot/rebuild
-  void syncLocalIntroWithCloud({ force: true });
+async function streamDefaultRemoteIntroMp4(
+  req: Request,
+  res: Response,
+  isExplicitDefault: boolean
+): Promise<boolean> {
+  const controller = new AbortController();
+  const headerTimer = setTimeout(() => controller.abort(), 20_000);
+  const abortUpstream = () => {
+    clearTimeout(headerTimer);
+    if (!controller.signal.aborted) {
+      controller.abort();
+    }
+  };
+  req.on('close', abortUpstream);
 
+  try {
+    const headers: Record<string, string> = {
+      Accept: '*/*',
+      'User-Agent': 'LIDLFLIX-Media-Proxy/1.0',
+    };
+    const rangeHeader = typeof req.headers.range === 'string' ? req.headers.range.trim() : '';
+    if (rangeHeader && /^bytes=\d*-\d*(,\s*\d*-\d*)*$/i.test(rangeHeader)) {
+      headers.Range = rangeHeader;
+    }
+
+    const upstream = await fetch(DEFAULT_INTRO_URL, {
+      method: req.method === 'HEAD' ? 'HEAD' : 'GET',
+      headers,
+      redirect: 'follow',
+      signal: controller.signal,
+    });
+    clearTimeout(headerTimer);
+
+    if (upstream.status === 416) {
+      const contentRange = upstream.headers.get('content-range');
+      if (contentRange) {
+        res.setHeader('Content-Range', contentRange);
+      }
+      res.status(416).end();
+      void upstream.body?.cancel().catch(() => {});
+      return true;
+    }
+
+    if (!upstream.ok && upstream.status !== 206) {
+      void upstream.body?.cancel().catch(() => {});
+      return false;
+    }
+
+    res.status(upstream.status);
+    res.setHeader('Content-Type', 'video/mp4');
+    res.setHeader('Content-Disposition', 'inline; filename="Generated.video.1.mp4"');
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Intro-Source', 'default');
+    res.setHeader(
+      'Cache-Control',
+      isExplicitDefault ? 'public, max-age=86400' : 'public, max-age=300'
+    );
+
+    const contentLength = upstream.headers.get('content-length');
+    if (contentLength) {
+      res.setHeader('Content-Length', contentLength);
+    }
+    const contentRange = upstream.headers.get('content-range');
+    if (contentRange) {
+      res.setHeader('Content-Range', contentRange);
+    }
+    const etag = upstream.headers.get('etag');
+    if (etag) {
+      res.setHeader('ETag', etag);
+    }
+    const lastModified = upstream.headers.get('last-modified');
+    if (lastModified) {
+      res.setHeader('Last-Modified', lastModified);
+    }
+
+    if (req.method === 'HEAD' || !upstream.body) {
+      res.end();
+      void upstream.body?.cancel().catch(() => {});
+      return true;
+    }
+
+    const nodeStream = Readable.fromWeb(upstream.body as unknown as WebReadableStream);
+    nodeStream.on('error', () => {
+      if (!res.writableEnded) {
+        res.end();
+      }
+    });
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        abortUpstream();
+      }
+      nodeStream.destroy();
+    });
+    nodeStream.pipe(res);
+    return true;
+  } catch {
+    clearTimeout(headerTimer);
+    return false;
+  } finally {
+    req.off('close', abortUpstream);
+  }
+}
+
+export function attachIntroVideoRoutes(app: Express): void {
   // Public read-only CORS for streaming the active intro MP4 & reading its non-sensitive metadata
   app.use('/api/media/intro-video', (req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Accept, Range');
-    res.setHeader('Access-Control-Expose-Headers', 'X-Intro-Source');
+    res.setHeader('Access-Control-Expose-Headers', 'X-Intro-Source, Content-Range, Accept-Ranges');
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     if (req.method === 'OPTIONS') {
       res.status(204).end();
@@ -698,10 +538,10 @@ export function attachIntroVideoRoutes(app: Express): void {
   // Strict origin-checked CORS for authenticated Admin intro upload/delete endpoints
   app.use('/api/admin/intro-video', applyTrustedAdminUploadCors);
 
-  // Public: metadata for currently uploaded custom intro (auto-hydrates from Firestore after restarts)
-  app.get('/api/media/intro-video/meta', async (_req: Request, res: Response) => {
+  // Public: metadata for currently uploaded custom intro (if any)
+  app.get('/api/media/intro-video/meta', (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
-    const meta = await syncLocalIntroWithCloud();
+    const meta = readCustomIntroMeta();
     if (!meta) {
       res.json({
         hasCustomUpload: false,
@@ -721,49 +561,57 @@ export function attachIntroVideoRoutes(app: Express): void {
 
   // Public: stream active intro MP4 with full HTTP Range / 206 Partial Content support (iPhone/Safari compatible)
   app.get('/api/media/intro-video', async (req: Request, res: Response) => {
-    const versionParam = typeof req.query.v === 'string' ? req.query.v.trim() : '';
-    const hasVersion = /^\d{1,20}$/.test(versionParam);
+    const forceDefault = req.query.source === 'default';
+    const customFile = forceDefault ? null : resolveCustomIntroFile();
 
-    let customMeta = readCustomIntroMeta();
-    const needsSync =
-      !customMeta ||
-      (hasVersion && customMeta.version !== versionParam) ||
-      Date.now() - lastCloudSyncAtMs >= CLOUD_META_TTL_MS;
+    if (customFile) {
+      const versionParam = typeof req.query.v === 'string' ? req.query.v.trim() : '';
+      const hasVersion = /^\d{1,20}$/.test(versionParam);
+      const customMeta = readCustomIntroMeta();
+      const isMatchingCustom = Boolean(
+        !hasVersion || (customMeta && customMeta.version === versionParam)
+      );
 
-    if (needsSync) {
-      customMeta = await syncLocalIntroWithCloud({
-        force: !customMeta || (hasVersion && customMeta.version !== versionParam),
-        requestedVersion: hasVersion ? versionParam : undefined,
+      res.sendFile(customFile, {
+        acceptRanges: true,
+        headers: {
+          'Content-Type': 'video/mp4',
+          'Content-Disposition': 'inline',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Intro-Source': 'custom',
+          'Cache-Control':
+            hasVersion && isMatchingCustom ? 'public, max-age=31536000, immutable' : 'no-store',
+        },
       });
-    }
-
-    const filePath = resolvePlayableIntroFile();
-    if (!filePath) {
-      res.status(404).json({ error: 'Intro video file not found.' });
       return;
     }
 
-    const resolvedPath = path.resolve(filePath);
-    const isCustomPath =
-      resolvedPath === path.resolve(getCustomIntroPath()) ||
-      resolvedPath === path.resolve(getDistCustomIntroPath());
-    const isMatchingCustom = Boolean(
-      isCustomPath && (!hasVersion || (customMeta && customMeta.version === versionParam))
-    );
+    // Stream permanent default intro MP4 hosted on GitHub Releases with proper video/mp4 & Range headers
+    const streamedRemote = await streamDefaultRemoteIntroMp4(req, res, forceDefault);
+    if (streamedRemote || res.headersSent) {
+      return;
+    }
 
-    res.sendFile(filePath, {
+    // Offline fallback to bundled local MP4 only if GitHub Releases is unreachable
+    const fallbackLocal = resolveFallbackLocalIntroFile();
+    if (!fallbackLocal) {
+      res.status(502).json({ error: 'Intro video is temporarily unavailable.' });
+      return;
+    }
+
+    res.sendFile(fallbackLocal, {
       acceptRanges: true,
       headers: {
         'Content-Type': 'video/mp4',
+        'Content-Disposition': 'inline',
         'X-Content-Type-Options': 'nosniff',
-        'X-Intro-Source': isMatchingCustom ? 'custom' : 'default',
-        'Cache-Control':
-          hasVersion && isMatchingCustom ? 'public, max-age=31536000, immutable' : 'no-store',
+        'X-Intro-Source': 'default-fallback',
+        'Cache-Control': 'no-store',
       },
     });
   });
 
-  // Protected: upload a new MP4 and atomically replace any existing uploaded intro video on local disk cache
+  // Protected: upload a new MP4 and atomically replace any existing uploaded intro video
   app.post(
     '/api/admin/intro-video',
     (req, res, next) => {
@@ -803,18 +651,16 @@ export function attachIntroVideoRoutes(app: Express): void {
         return;
       }
 
-      fs.mkdirSync(PUBLIC_ASSETS_DIR, { recursive: true });
-      const tempPath = path.resolve(
-        PUBLIC_ASSETS_DIR,
-        `.custom-intro-${crypto.randomUUID()}.tmp`
-      );
-      const finalPath = getCustomIntroPath();
-      const metaPath = getCustomIntroMetaPath();
+      const targetDir = getPrimaryStorageDir();
+      fs.mkdirSync(targetDir, { recursive: true });
+      const tempPath = path.resolve(targetDir, `.custom-intro-${crypto.randomUUID()}.tmp`);
+      const finalPath = getCustomIntroPath(targetDir);
+      const metaPath = getCustomIntroMetaPath(targetDir);
 
       if (
-        !isConfinedPath(tempPath, PUBLIC_ASSETS_DIR) ||
-        !isConfinedPath(finalPath, PUBLIC_ASSETS_DIR) ||
-        !isConfinedPath(metaPath, PUBLIC_ASSETS_DIR)
+        !isConfinedPath(tempPath, targetDir) ||
+        !isConfinedPath(finalPath, targetDir) ||
+        !isConfinedPath(metaPath, targetDir)
       ) {
         res.status(500).json({ error: 'Invalid upload destination.' });
         return;
@@ -917,6 +763,17 @@ export function attachIntroVideoRoutes(app: Express): void {
             return;
           }
 
+          if (targetDir !== PUBLIC_ASSETS_DIR && fs.existsSync(PUBLIC_ASSETS_DIR)) {
+            const pubTarget = getCustomIntroPath(PUBLIC_ASSETS_DIR);
+            if (isConfinedPath(pubTarget, PUBLIC_ASSETS_DIR)) {
+              try {
+                fs.copyFileSync(finalPath, pubTarget);
+              } catch {
+                // Non-fatal
+              }
+            }
+          }
+
           if (fs.existsSync(DIST_ASSETS_DIR)) {
             const distTarget = getDistCustomIntroPath();
             if (isConfinedPath(distTarget, DIST_ASSETS_DIR)) {
@@ -929,10 +786,7 @@ export function attachIntroVideoRoutes(app: Express): void {
           }
 
           const updatedAtMs = Date.now();
-          const requestedVersionHeader = (req.get('x-intro-version') || '').trim();
-          const version = /^\d{1,20}$/.test(requestedVersionHeader)
-            ? requestedVersionHeader
-            : String(updatedAtMs);
+          const version = String(updatedAtMs);
           const originalFilename = sanitizeDisplayFilename(req.get('x-intro-filename'));
           const meta: CustomIntroMeta = {
             originalFilename,
@@ -942,15 +796,13 @@ export function attachIntroVideoRoutes(app: Express): void {
           };
 
           const tempMetaPath = path.resolve(
-            PUBLIC_ASSETS_DIR,
+            targetDir,
             `.custom-intro-meta-${crypto.randomUUID()}.tmp`
           );
-          if (isConfinedPath(tempMetaPath, PUBLIC_ASSETS_DIR)) {
+          if (isConfinedPath(tempMetaPath, targetDir)) {
             fs.writeFileSync(tempMetaPath, JSON.stringify(meta, null, 2), 'utf8');
             fs.renameSync(tempMetaPath, metaPath);
           }
-
-          lastCloudSyncAtMs = Date.now();
 
           res.status(201).json({
             ok: true,
@@ -971,15 +823,32 @@ export function attachIntroVideoRoutes(app: Express): void {
     }
   );
 
-  // Protected: delete uploaded custom intro MP4 cache so site reverts cleanly to the built-in default
+  // Protected: delete uploaded custom intro MP4 so site reverts cleanly to the built-in default
   app.delete(
     '/api/admin/intro-video',
     (req, res, next) => {
       void requireFirebaseAdmin(req, res, next);
     },
     (_req: Request, res: Response) => {
-      removeLocalCustomIntroFiles();
-      lastCloudSyncAtMs = Date.now();
+      const targets: Array<{ p: string; base: string }> = [
+        { p: getDistCustomIntroPath(), base: DIST_ASSETS_DIR },
+      ];
+      for (const dir of getCandidateCustomDirs()) {
+        targets.push(
+          { p: getCustomIntroPath(dir), base: dir },
+          { p: getCustomIntroMetaPath(dir), base: dir }
+        );
+      }
+
+      for (const { p, base } of targets) {
+        if (isConfinedPath(p, base) && fs.existsSync(p)) {
+          try {
+            fs.unlinkSync(p);
+          } catch {
+            // Non-fatal
+          }
+        }
+      }
 
       res.json({
         ok: true,

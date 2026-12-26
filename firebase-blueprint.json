@@ -1250,98 +1250,6 @@
         "expiresAtMs",
         "createdAt"
       ]
-    },
-    "IntroMediaManifest": {
-      "title": "IntroMediaManifest",
-      "description": "Durable manifest for the admin-uploaded pre-roll MP4 intro stored across chunk documents so it survives server rebuilds and restarts.",
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "enum": ["active"]
-        },
-        "version": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 20,
-          "pattern": "^[0-9]{1,20}$"
-        },
-        "originalFilename": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "sizeBytes": {
-          "type": "number"
-        },
-        "chunkCount": {
-          "type": "number"
-        },
-        "chunkSizeBytes": {
-          "type": "number"
-        },
-        "sha256": {
-          "type": "string",
-          "minLength": 64,
-          "maxLength": 64,
-          "pattern": "^[a-f0-9]{64}$"
-        },
-        "updatedAtMs": {
-          "type": "number"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "version",
-        "originalFilename",
-        "sizeBytes",
-        "chunkCount",
-        "chunkSizeBytes",
-        "sha256",
-        "updatedAtMs",
-        "updatedAt"
-      ]
-    },
-    "IntroMediaChunk": {
-      "title": "IntroMediaChunk",
-      "description": "Binary slice of the admin-uploaded pre-roll MP4 intro hydrated onto server disk cache on boot.",
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 7,
-          "maxLength": 9,
-          "pattern": "^chunk_[0-9]{1,3}$"
-        },
-        "version": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 20,
-          "pattern": "^[0-9]{1,20}$"
-        },
-        "index": {
-          "type": "number"
-        },
-        "data": {
-          "type": "string",
-          "format": "byte"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "version",
-        "index",
-        "data",
-        "updatedAt"
-      ]
     }
   },
   "firestore": {
@@ -1452,14 +1360,6 @@
     "/emailLinkHandoffs/{handoffId}": {
       "schema": { "$ref": "EmailLinkHandoff" },
       "description": "Short-lived, single-use passwordless email-link handoff created by a signed-in phone so another waiting device logs in automatically."
-    },
-    "/introMedia/{docId}": {
-      "schema": { "$ref": "IntroMediaManifest" },
-      "description": "Durable manifest for the active admin-uploaded pre-roll MP4 intro."
-    },
-    "/introMedia/{docId}/chunks/{chunkId}": {
-      "schema": { "$ref": "IntroMediaChunk" },
-      "description": "Binary chunks of the active admin-uploaded pre-roll MP4 intro."
     }
   }
 }

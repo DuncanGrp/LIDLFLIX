@@ -135,8 +135,12 @@ export function AdminSiteControlsTab({
   useEffect(() => {
     let active = true;
     void fetchUploadedIntroVideoMeta(siteConfig.introVideoUrl).then((meta) => {
-      if (active && meta) {
-        setUploadedIntroMeta(meta);
+      if (!active || !meta) return;
+      setUploadedIntroMeta(meta);
+      if (!meta.hasCustomUpload && isUploadedIntroVideoUrl(siteConfig.introVideoUrl || '')) {
+        setIntroVideoUrl((current) =>
+          isUploadedIntroVideoUrl(current) ? DEFAULT_INTRO_VIDEO_URL : current
+        );
       }
     });
     return () => {
@@ -263,7 +267,7 @@ export function AdminSiteControlsTab({
       return;
     }
     if (file.size > MAX_INTRO_VIDEO_UPLOAD_BYTES) {
-      setIntroUrlError('MP4 file is too large. Please keep your intro clip under 60 MB so it saves permanently.');
+      setIntroUrlError('MP4 file is too large. Please keep your intro clip under 60 MB.');
       setIntroUploadSuccess('');
       return;
     }
@@ -736,8 +740,8 @@ export function AdminSiteControlsTab({
                 </p>
                 <p className="text-xs text-[#94A3B8]">
                   {uploadingIntro
-                    ? `${uploadBytesInfo} — saving permanently to cloud storage and activating live.`
-                    : 'Drop an .mp4 file here or choose one from your device (up to 60 MB). Stored permanently in cloud storage so it survives server reloads and rebuilds.'}
+                    ? `${uploadBytesInfo} — uploading to server and activating live.`
+                    : 'Drop an .mp4 file here or choose one from your device (up to 60 MB). For hosts that wipe disk on redeploy (like Render free tier), paste a permanent direct https:// MP4 URL below or mount a persistent disk via INTRO_STORAGE_DIR.'}
                 </p>
                 {!uploadingIntro && uploadedIntroMeta?.hasCustomUpload && (
                   <p className="text-[11px] font-mono text-emerald-300 truncate">
@@ -804,11 +808,15 @@ export function AdminSiteControlsTab({
               <label htmlFor="intro-video-url" className="text-xs font-semibold text-[#CBD5E1]">
                 Active Intro Video Source (Uploaded MP4 or Direct HTTPS URL)
               </label>
-              {isUploadedIntroVideoUrl(introVideoUrl) && (
+              {uploadedIntroMeta?.hasCustomUpload && isUploadedIntroVideoUrl(introVideoUrl) ? (
                 <span className="text-[11px] font-mono text-emerald-300">
                   Using uploaded MP4
                 </span>
-              )}
+              ) : introVideoUrl.trim() === DEFAULT_INTRO_VIDEO_URL ? (
+                <span className="text-[11px] font-mono text-[#FFD100]">
+                  Default LIDLFLIX intro
+                </span>
+              ) : null}
             </div>
             <input
               id="intro-video-url"
