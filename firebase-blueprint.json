@@ -1158,6 +1158,59 @@
         }
       },
       "required": ["keyId", "ownerUid", "username", "updatedAt"]
+    },
+    "QrLoginSession": {
+      "title": "QrLoginSession",
+      "description": "Short-lived, single-use, non-PII cross-device QR quick-login handoff created by an already signed-in phone.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^qr_[A-Za-z0-9]{24,48}$"
+        },
+        "approvedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["key", "google", "email"]
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9._]{3,24}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "loginHint": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "expiresAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "approvedByUid",
+        "accountType",
+        "username",
+        "displayName",
+        "loginHint",
+        "expiresAtMs",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -1260,6 +1313,10 @@
     "/keySignInLookup/{keyId}": {
       "schema": { "$ref": "KeySignInLookup" },
       "description": "Exact-key non-PII lookup allowing Key Account users to sign back in using their access key."
+    },
+    "/qrLoginSessions/{sessionId}": {
+      "schema": { "$ref": "QrLoginSession" },
+      "description": "Short-lived, single-use QR quick-login handoff created by a signed-in phone to prefill and speed up sign-in on another device."
     }
   }
 }

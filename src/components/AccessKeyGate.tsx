@@ -11,12 +11,14 @@ import {
   LogIn,
   LogOut,
   Mail,
+  QrCode,
   RefreshCw,
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { KeyAccountSetupForm } from './KeyAccountSetupForm';
+import { QrLoginPanel } from './QrLoginPanel';
 import { useAccount } from '../context/AccountContext';
 import {
   ACCESS_KEY_PREFIX,
@@ -64,7 +66,7 @@ export function AccessKeyGate({
     logout,
   } = useAccount();
 
-  const [signedOutTab, setSignedOutTab] = useState<'key' | 'signin'>('key');
+  const [signedOutTab, setSignedOutTab] = useState<'key' | 'signin' | 'qr'>('key');
 
   // Inline returning Sign In state (supports Key Account Username + PIN or Email + Password)
   const [loginIdentifier, setLoginIdentifier] = useState('');
@@ -241,22 +243,22 @@ export function AccessKeyGate({
             </div>
           ) : !user ? (
             <div className="space-y-5">
-              {/* Primary Mode Switcher: Use Key directly vs Returning Sign In */}
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl glass-control">
+              {/* Primary Mode Switcher: Use Key, Returning Sign In, or QR Code */}
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl glass-control">
                 <button
                   type="button"
                   onClick={() => {
                     setSignedOutTab('key');
                     setLoginError('');
                   }}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`py-2.5 px-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                     signedOutTab === 'key'
                       ? 'glass-gold text-[#090B10]'
                       : 'text-[#CBD5E1] hover:text-white'
                   }`}
                 >
                   <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Use Access Key</span>
+                  <span>Use Key</span>
                 </button>
                 <button
                   type="button"
@@ -264,7 +266,7 @@ export function AccessKeyGate({
                     setSignedOutTab('signin');
                     setLoginError('');
                   }}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`py-2.5 px-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                     signedOutTab === 'signin'
                       ? 'glass-cobalt text-white'
                       : 'text-[#CBD5E1] hover:text-white'
@@ -272,6 +274,21 @@ export function AccessKeyGate({
                 >
                   <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>Sign In</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignedOutTab('qr');
+                    setLoginError('');
+                  }}
+                  className={`py-2.5 px-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                    signedOutTab === 'qr'
+                      ? 'glass-cobalt text-white'
+                      : 'text-[#CBD5E1] hover:text-white'
+                  }`}
+                >
+                  <QrCode className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>QR Code</span>
                 </button>
               </div>
 
@@ -282,6 +299,8 @@ export function AccessKeyGate({
                     setLoginError('');
                   }}
                 />
+              ) : signedOutTab === 'qr' ? (
+                <QrLoginPanel />
               ) : (
                 <div className="space-y-4">
                   <button

@@ -1343,5 +1343,50 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow delete: if isAdmin() && isValidYouTubeVideoId(videoId);
     }
+
+    function isValidQrSessionId(id) {
+      return id is string && id.size() >= 27 && id.size() <= 51 && id.matches('^qr_[A-Za-z0-9]{24,48}$');
+    }
+
+    function isValidQrLoginSession(data, sessionId) {
+      return data.keys().hasAll([
+          'id', 'approvedByUid', 'accountType', 'username',
+          'displayName', 'loginHint', 'expiresAtMs', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'approvedByUid', 'accountType', 'username',
+          'displayName', 'loginHint', 'expiresAtMs', 'createdAt'
+        ])
+        && data.id == sessionId
+        && isValidQrSessionId(data.id)
+        && isValidId(data.approvedByUid)
+        && data.accountType in ['key', 'google', 'email']
+        && isValidUsername(data.username)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && data.loginHint is string
+        && data.loginHint.size() <= 80
+        && data.expiresAtMs is int
+        && data.expiresAtMs > 0
+        && data.expiresAtMs <= 9999999999999
+        && data.createdAt is timestamp;
+    }
+
+    match /qrLoginSessions/{sessionId} {
+      allow get: if isValidQrSessionId(sessionId);
+      allow list: if false;
+      allow create: if isValidQrSessionId(sessionId)
+        && (isVerified() || isKeyAccountEmail())
+        && isValidQrLoginSession(incoming(), sessionId)
+        && incoming().approvedByUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidQrSessionId(sessionId)
+        && (
+          isAdmin() ||
+          ((isVerified() || isKeyAccountEmail()) && existing().approvedByUid == request.auth.uid)
+        );
+    }
   }
 }

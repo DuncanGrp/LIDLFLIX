@@ -8,11 +8,13 @@ import {
   Loader2,
   LogIn,
   Mail,
+  QrCode,
   RefreshCw,
   UserPlus,
   X,
 } from 'lucide-react';
 import { KeyAccountSetupForm } from './KeyAccountSetupForm';
+import { QrLoginPanel } from './QrLoginPanel';
 import { useAccount } from '../context/AccountContext';
 import {
   ACCESS_KEY_PREFIX,
@@ -87,6 +89,7 @@ export function AuthModal() {
 
   const isRegister = authModalMode === 'register';
   const isKeyMode = authModalMode === 'key';
+  const isQrMode = authModalMode === 'qr';
   const showVerificationScreen = Boolean(
     pendingVerifyEmail || (user && !user.emailVerified && !user.isKeyAccount && authModalMode)
   );
@@ -264,9 +267,11 @@ export function AuthModal() {
                   ? 'Reset Password'
                   : isKeyMode
                     ? 'Use Access Key'
-                    : isRegister
-                      ? 'Create Your Account'
-                      : 'Sign In'}
+                    : isQrMode
+                      ? 'Scan QR to Sign In'
+                      : isRegister
+                        ? 'Create Your Account'
+                        : 'Sign In'}
             </h2>
             <p className="text-xs text-[#94A3B8]">
               {showVerificationScreen
@@ -275,9 +280,11 @@ export function AuthModal() {
                   ? 'Enter your account email to receive a reset link. Key accounts can change their password/PIN in Account Settings.'
                   : isKeyMode
                     ? 'Activate an unused key to create your own username and password or PIN — no email required.'
-                    : isRegister
-                      ? 'Save your My List and Continue Watching so you can log in from any device.'
-                      : 'Sign in with your access key, username, email, or Google from any device.'}
+                    : isQrMode
+                      ? 'Scan with a phone that is already signed in to send your LIDLFLIX account to this device.'
+                      : isRegister
+                        ? 'Save your My List and Continue Watching so you can log in from any device.'
+                        : 'Sign in with your access key, username, email, or Google from any device.'}
             </p>
           </div>
 
@@ -424,13 +431,13 @@ export function AuthModal() {
         ) : (
           <>
             {/* Mode switcher */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl glass-control">
+            <div className="grid grid-cols-4 gap-1 p-1 rounded-xl glass-control">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => openAuthModal('login')}
-                className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  !isRegister && !isKeyMode
+                className={`py-2 px-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  !isRegister && !isKeyMode && !isQrMode
                     ? 'glass-cobalt text-white'
                     : 'text-[#94A3B8] hover:text-white'
                 }`}
@@ -441,26 +448,39 @@ export function AuthModal() {
                 type="button"
                 disabled={submitting}
                 onClick={() => openAuthModal('key')}
-                className={`py-2 px-2.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`py-2 px-2 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isKeyMode
                     ? 'glass-gold text-[#090B10]'
                     : 'text-[#94A3B8] hover:text-white'
                 }`}
               >
                 <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Use Key</span>
+                <span>Key</span>
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => openAuthModal('qr')}
+                className={`py-2 px-2 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isQrMode
+                    ? 'glass-cobalt text-white'
+                    : 'text-[#94A3B8] hover:text-white'
+                }`}
+              >
+                <QrCode className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>QR</span>
               </button>
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => openAuthModal('register')}
-                className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`py-2 px-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isRegister
                     ? 'glass-cobalt text-white'
                     : 'text-[#94A3B8] hover:text-white'
                 }`}
               >
-                Email Sign Up
+                Sign Up
               </button>
             </div>
 
@@ -469,6 +489,8 @@ export function AuthModal() {
                 compact
                 onSwitchToSignIn={() => openAuthModal('login')}
               />
+            ) : isQrMode ? (
+              <QrLoginPanel compact onSuccess={closeAuthModal} />
             ) : (
             <>
             {/* Google Sign-In */}
