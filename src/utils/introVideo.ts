@@ -1,15 +1,23 @@
+import { useEffect, useState } from 'react';
 import { auth } from '../firebase';
+import { STATIC_BACKEND_FALLBACK, resolveApiBase } from '../services/tmdb';
 
 export const DEFAULT_INTRO_VIDEO_URL = '/assets/aistudio/Video_Project_2_18a8f9ba.mp4';
 export const DEFAULT_INTRO_SKIP_SECONDS = 3;
 export const MAX_INTRO_VIDEO_UPLOAD_BYTES = 60 * 1024 * 1024; // 60 MB
 
 const LOCAL_ASSET_MP4_PATTERN = /^\/assets\/[a-zA-Z0-9_\-./]+\.mp4$/;
-const UPLOADED_INTRO_API_PATTERN = /^\/api\/media\/intro-video(\?v=[0-9]{1,20})?$/;
+const UPLOADED_INTRO_API_PATTERN = /^\/api\/media\/intro-video(\?v=([0-9]{1,20}))?$/;
+
+const resolvedOriginCache = new Map<string, string>();
+
+function extractIntroVersion(raw: string): string {
+  const match = raw.trim().match(UPLOADED_INTRO_API_PATTERN);
+  return match && match[2] ? match[2] : '';
+}
 
 function getApiBaseUrl(): string {
-  const configured = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
-  return configured;
+  return resolveApiBase();
 }
 
 export function isUploadedIntroVideoUrl(raw: string): boolean {
@@ -44,6 +52,10 @@ export function resolveIntroVideoPlaybackUrl(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return '';
   if (UPLOADED_INTRO_API_PATTERN.test(trimmed)) {
+    const cachedOrigin = resolvedOriginCache.get(trimmed);
+    if (cachedOrigin !== undefined) {
+      return cachedOrigin ? `${cachedOrigin}${trimmed}` : trimmed;
+    }
     const base = getApiBaseUrl();
     return base ? `${base}${trimmed}` : trimmed;
   }
@@ -58,19 +70,88 @@ export interface UploadedIntroVideoMeta {
   updatedAtMs?: number;
   version?: string;
   defaultIntroVideoUrl?: string;
+  sourceBaseUrl?: string;
 }
 
-export async function fetchUploadedIntroVideoMeta(): Promise<UploadedIntroVideoMeta | null> {
+async function fetchIntroMetaFromBase(base: string): Promise<UploadedIntroVideoMeta | null> {
   try {
-    const base = getApiBaseUrl();
     const res = await fetch(`${base}/api/media/intro-video/meta`, {
       headers: { Accept: 'application/json' },
+      cache: 'no-store',
     });
     if (!res.ok) return null;
-    return (await res.json()) as UploadedIntroVideoMeta;
+    const data = (await res.json()) as UploadedIntroVideoMeta;
+    return {
+      ...data,
+      sourceBaseUrl: base,
+    };
   } catch {
     return null;
   }
+}
+
+export async function fetchUploadedIntroVideoMeta(
+  expectedUrl?: string
+): Promise<UploadedIntroVideoMeta | null> {
+  const expectedVersion = expectedUrl ? extractIntroVersion(expectedUrl) : '';
+  const primaryBase = getApiBaseUrl();
+  const primaryMeta = await fetchIntroMetaFromBase(primaryBase);
+
+  const primaryMatches = Boolean(
+    primaryMeta?.hasCustomUpload && (!expectedVersion || primaryMeta.version === expectedVersion)
+  );
+  if (primaryMatches && primaryMeta) {
+    if (primaryMeta.introVideoUrl) {
+      resolvedOriginCache.set(primaryMeta.introVideoUrl, primaryBase);
+    }
+    return primaryMeta;
+  }
+
+  // If this server (e.g. AI Studio preview container) does not hold the uploaded MP4 locally,
+  // check the configured live backend fallback so the real uploaded video still previews & plays.
+  if (primaryBase !== STATIC_BACKEND_FALLBACK) {
+    const fallbackMeta = await fetchIntroMetaFromBase(STATIC_BACKEND_FALLBACK);
+    const fallbackMatches = Boolean(
+      fallbackMeta?.hasCustomUpload &&
+        (!expectedVersion || fallbackMeta.version === expectedVersion)
+    );
+    if (fallbackMatches && fallbackMeta) {
+      if (fallbackMeta.introVideoUrl) {
+        resolvedOriginCache.set(fallbackMeta.introVideoUrl, STATIC_BACKEND_FALLBACK);
+      }
+      return fallbackMeta;
+    }
+  }
+
+  return primaryMeta;
+}
+
+export function useResolvedIntroVideoUrl(raw: string): string {
+  const trimmed = raw.trim();
+  const [resolved, setResolved] = useState(() => resolveIntroVideoPlaybackUrl(trimmed));
+
+  useEffect(() => {
+    const initial = resolveIntroVideoPlaybackUrl(trimmed);
+    setResolved(initial);
+
+    if (!isUploadedIntroVideoUrl(trimmed)) return;
+    if (resolvedOriginCache.has(trimmed)) return;
+
+    let active = true;
+    void fetchUploadedIntroVideoMeta(trimmed).then((meta) => {
+      if (!active || !meta?.hasCustomUpload) return;
+      const origin = meta.sourceBaseUrl || '';
+      const targetUrl = origin ? `${origin}${trimmed}` : trimmed;
+      resolvedOriginCache.set(trimmed, origin);
+      setResolved(targetUrl);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [trimmed]);
+
+  return resolved;
 }
 
 export interface UploadIntroVideoResult {
@@ -131,6 +212,7 @@ export async function uploadIntroVideoMp4(
       }
 
       if (xhr.status >= 200 && xhr.status < 300 && typeof parsed.introVideoUrl === 'string') {
+        resolvedOriginCache.set(parsed.introVideoUrl, base);
         onProgress?.(100, file.size, file.size);
         resolve({
           introVideoUrl: parsed.introVideoUrl,

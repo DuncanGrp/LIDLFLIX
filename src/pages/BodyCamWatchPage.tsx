@@ -165,10 +165,62 @@ export function BodyCamWatchPage({
       safePreRollUrl &&
       completedPreRollKey !== preRollKey
   );
+  const showPreRollRef = useRef(showPreRoll);
+  showPreRollRef.current = showPreRoll;
+  const preRollHandoffDoneRef = useRef(false);
+  const ytVolumeRampTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    preRollHandoffDoneRef.current = false;
+    ytVolumeRampTimersRef.current.forEach((id) => window.clearTimeout(id));
+    ytVolumeRampTimersRef.current = [];
+    return () => {
+      ytVolumeRampTimersRef.current.forEach((id) => window.clearTimeout(id));
+      ytVolumeRampTimersRef.current = [];
+    };
+  }, [preRollKey]);
+
+  const handlePreRollHandoff = useCallback(() => {
+    if (preRollHandoffDoneRef.current) return;
+    preRollHandoffDoneRef.current = true;
+    const player = ytPlayerRef.current;
+    if (!player) return;
+
+    ytVolumeRampTimersRef.current.forEach((id) => window.clearTimeout(id));
+    ytVolumeRampTimersRef.current = [];
+
+    try {
+      player.unMute?.();
+      player.setVolume?.(0);
+      player.playVideo();
+      const steps = [
+        { delayMs: 90, vol: 18 },
+        { delayMs: 220, vol: 40 },
+        { delayMs: 360, vol: 66 },
+        { delayMs: 510, vol: 86 },
+        { delayMs: 650, vol: 100 },
+      ];
+      ytVolumeRampTimersRef.current = steps.map(({ delayMs, vol }) =>
+        window.setTimeout(() => {
+          try {
+            ytPlayerRef.current?.setVolume?.(vol);
+          } catch {
+            // Ignore volume ramp error
+          }
+        }, delayMs)
+      );
+    } catch {
+      // Ignore YT API handoff error
+    }
+  }, []);
 
   const handlePreRollComplete = useCallback(() => {
     setCompletedPreRollKey(preRollKey);
-  }, [preRollKey]);
+    const player = ytPlayerRef.current;
+    if (player && !preRollHandoffDoneRef.current) {
+      handlePreRollHandoff();
+    }
+  }, [handlePreRollHandoff, preRollKey]);
 
   const activeTitle = video?.title || 'Police Body Cam Video';
   const activeThumb =
@@ -288,12 +340,11 @@ export function BodyCamWatchPage({
     videoId,
   ]);
 
-  // Mount YouTube IFrame Player API when allowed (after metadata check, discretion warning & pre-roll)
+  // Mount YouTube IFrame Player API once discretion check clears (preloads silently behind pre-roll for instant cross-dissolve)
   const shouldMountPlayer =
     isValidVideoId &&
     !waitingForVideoMeta &&
     !needsWarning &&
-    !showPreRoll &&
     !usePlainIframeFallback &&
     !embedError;
 
@@ -313,9 +364,10 @@ export function BodyCamWatchPage({
     mountEl.appendChild(innerTarget);
 
     const autoStart =
-      acknowledgedVideoIdRef.current === videoId ||
-      completedPreRollKeyRef.current === preRollKeyRef.current ||
-      Boolean(roomRef.current?.isPlaying);
+      !showPreRollRef.current &&
+      (acknowledgedVideoIdRef.current === videoId ||
+        completedPreRollKeyRef.current === preRollKeyRef.current ||
+        Boolean(roomRef.current?.isPlaying));
 
     const playerVars: Record<string, string | number> = {
       rel: 0,
@@ -372,7 +424,17 @@ export function BodyCamWatchPage({
               setPlayerReady(true);
 
               const activeRoom = roomRef.current;
-              if (
+              const waitingBehindPreRoll =
+                showPreRollRef.current && !preRollHandoffDoneRef.current;
+
+              if (waitingBehindPreRoll) {
+                try {
+                  player.setVolume?.(0);
+                  player.pauseVideo?.();
+                } catch {
+                  // Ignore YT API pre-roll hold errors
+                }
+              } else if (
                 activeRoom &&
                 !isHostRef.current &&
                 activeRoom.mediaType === 'bodycam' &&
@@ -397,6 +459,14 @@ export function BodyCamWatchPage({
                       // Ignore state query errors
                     }
                   }, 1200);
+                }
+              } else if (preRollHandoffDoneRef.current) {
+                try {
+                  player.unMute?.();
+                  player.setVolume?.(100);
+                  player.playVideo();
+                } catch {
+                  // Ignore late YT API auto-start errors
                 }
               }
             },
@@ -942,46 +1012,54 @@ export function BodyCamWatchPage({
                   </div>
                 </div>
               </div>
-            ) : showPreRoll ? (
-              <PreRollIntroPlayer
-                key={preRollKey}
-                src={safePreRollUrl}
-                skipAfterSeconds={siteConfig.introSkipAfterSeconds ?? 5}
-                isFullscreen={isFullscreen}
-                onToggleFullscreen={handleFullscreen}
-                onComplete={handlePreRollComplete}
-              />
-            ) : embedError ? (
-              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center gap-4 bg-[#090B10]">
-                <ShieldAlert className="w-9 h-9 text-[#FCA5A5]" aria-hidden="true" />
-                <div className="space-y-1 max-w-md">
-                  <p className="font-display text-lg font-bold text-white">Playback Unavailable Here</p>
-                  <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">{embedError}</p>
-                </div>
-                {watchExternalUrl && (
-                  <a
-                    href={watchExternalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-5 py-2.5 rounded-xl glass-gold text-xs sm:text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap"
-                  >
-                    <span>Watch on YouTube</span>
-                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                  </a>
-                )}
-              </div>
-            ) : usePlainIframeFallback ? (
-              <iframe
-                key={`fallback-${videoId}`}
-                src={fallbackEmbedUrl}
-                title={activeTitle}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
-                className="w-full h-full border-0"
-              />
             ) : (
-              <div ref={playerHostRef} className="w-full h-full" />
+              <>
+                {showPreRoll && (
+                  <PreRollIntroPlayer
+                    key={preRollKey}
+                    src={safePreRollUrl}
+                    skipAfterSeconds={siteConfig.introSkipAfterSeconds ?? 5}
+                    isFullscreen={isFullscreen}
+                    targetReady={playerReady || usePlainIframeFallback}
+                    leadOutSeconds={0.95}
+                    onToggleFullscreen={handleFullscreen}
+                    onBeforeComplete={handlePreRollHandoff}
+                    onComplete={handlePreRollComplete}
+                  />
+                )}
+                {embedError ? (
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center gap-4 bg-[#090B10]">
+                    <ShieldAlert className="w-9 h-9 text-[#FCA5A5]" aria-hidden="true" />
+                    <div className="space-y-1 max-w-md">
+                      <p className="font-display text-lg font-bold text-white">Playback Unavailable Here</p>
+                      <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">{embedError}</p>
+                    </div>
+                    {watchExternalUrl && (
+                      <a
+                        href={watchExternalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-5 py-2.5 rounded-xl glass-gold text-xs sm:text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap"
+                      >
+                        <span>Watch on YouTube</span>
+                        <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                ) : usePlainIframeFallback ? (
+                  <iframe
+                    key={`fallback-${videoId}`}
+                    src={fallbackEmbedUrl}
+                    title={activeTitle}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    className="w-full h-full border-0"
+                  />
+                ) : (
+                  <div ref={playerHostRef} className="w-full h-full" />
+                )}
+              </>
             )}
 
             {isPseudoFullscreen && !showPreRoll && (

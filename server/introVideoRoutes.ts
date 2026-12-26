@@ -388,6 +388,7 @@ export function attachIntroVideoRoutes(app: Express): void {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Accept, Range');
+    res.setHeader('Access-Control-Expose-Headers', 'X-Intro-Source');
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     if (req.method === 'OPTIONS') {
       res.status(204).end();
@@ -430,13 +431,23 @@ export function attachIntroVideoRoutes(app: Express): void {
 
     const versionParam = typeof req.query.v === 'string' ? req.query.v.trim() : '';
     const hasVersion = /^\d{1,20}$/.test(versionParam);
+    const customMeta = readCustomIntroMeta();
+    const resolvedPath = path.resolve(filePath);
+    const isCustomPath =
+      resolvedPath === path.resolve(getCustomIntroPath()) ||
+      resolvedPath === path.resolve(getDistCustomIntroPath());
+    const isMatchingCustom = Boolean(
+      isCustomPath && (!hasVersion || (customMeta && customMeta.version === versionParam))
+    );
 
     res.sendFile(filePath, {
       acceptRanges: true,
       headers: {
         'Content-Type': 'video/mp4',
         'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': hasVersion ? 'public, max-age=31536000, immutable' : 'no-store',
+        'X-Intro-Source': isMatchingCustom ? 'custom' : 'default',
+        'Cache-Control':
+          hasVersion && isMatchingCustom ? 'public, max-age=31536000, immutable' : 'no-store',
       },
     });
   });

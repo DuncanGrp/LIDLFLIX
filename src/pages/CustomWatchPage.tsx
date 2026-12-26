@@ -96,6 +96,9 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   }, [safeStreamUrl]);
 
   const [completedPreRollKey, setCompletedPreRollKey] = useState('');
+  const [directVideoReady, setDirectVideoReady] = useState(false);
+  const directAudioRampRafRef = useRef<number | null>(null);
+  const preRollHandoffStartedRef = useRef(false);
 
   const safePreRollUrl = useMemo(
     () =>
@@ -117,16 +120,59 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
     preferNativeVideoFullscreen: isDirectVideo && !showPreRoll,
   });
 
+  const handlePreRollHandoff = useCallback(() => {
+    if (preRollHandoffStartedRef.current) return;
+    preRollHandoffStartedRef.current = true;
+    if (!isDirectVideo) return;
+    const video = videoRef.current;
+    if (!video) return;
+
+    const targetVol = muted ? 0 : Math.max(0.05, volume || 1);
+    try {
+      video.muted = targetVol === 0;
+      video.volume = 0;
+    } catch {
+      // Ignore read-only volume on iOS Safari
+    }
+
+    void video.play().catch(() => undefined);
+
+    if (targetVol <= 0) return;
+    if (directAudioRampRafRef.current !== null) {
+      window.cancelAnimationFrame(directAudioRampRafRef.current);
+    }
+    const startAt = performance.now();
+    const rampMs = 720;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startAt) / rampMs);
+      const eased = 1 - Math.pow(1 - t, 2);
+      try {
+        if (videoRef.current) {
+          videoRef.current.volume = Math.min(1, Math.max(0, targetVol * eased));
+        }
+      } catch {
+        directAudioRampRafRef.current = null;
+        return;
+      }
+      if (t < 1) {
+        directAudioRampRafRef.current = window.requestAnimationFrame(step);
+      } else {
+        directAudioRampRafRef.current = null;
+      }
+    };
+    directAudioRampRafRef.current = window.requestAnimationFrame(step);
+  }, [isDirectVideo, muted, volume]);
+
   const handlePreRollComplete = useCallback(() => {
     setCompletedPreRollKey(preRollKey);
-    if (isDirectVideo) {
-      window.setTimeout(() => {
-        void videoRef.current?.play().catch(() => undefined);
-      }, 0);
+    if (isDirectVideo && videoRef.current?.paused) {
+      void videoRef.current.play().catch(() => undefined);
     }
   }, [isDirectVideo, preRollKey]);
 
   useEffect(() => {
+    preRollHandoffStartedRef.current = false;
+    setDirectVideoReady(false);
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
@@ -135,6 +181,12 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
     setIntroDismissed(false);
     setSelectedSubtitleId('off');
     setSelectedAudioId('default');
+    return () => {
+      if (directAudioRampRafRef.current !== null) {
+        window.cancelAnimationFrame(directAudioRampRafRef.current);
+        directAudioRampRafRef.current = null;
+      }
+    };
   }, [safeStreamUrl]);
 
   useEffect(() => {
@@ -430,7 +482,10 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
             src={safePreRollUrl}
             skipAfterSeconds={siteConfig.introSkipAfterSeconds ?? 5}
             isFullscreen={isFullscreen}
+            targetReady={isDirectVideo ? directVideoReady : true}
+            leadOutSeconds={0.95}
             onToggleFullscreen={handleFullscreen}
+            onBeforeComplete={handlePreRollHandoff}
             onComplete={handlePreRollComplete}
           />
         )}
@@ -441,9 +496,12 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
               src={safeStreamUrl}
               poster={poster || undefined}
               playsInline
+              preload="auto"
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
               onEnded={() => setIsPlaying(false)}
+              onLoadedData={() => setDirectVideoReady(true)}
+              onCanPlay={() => setDirectVideoReady(true)}
               onLoadedMetadata={(e) => {
                 const dur = e.currentTarget.duration;
                 if (Number.isFinite(dur) && dur > 0) setDuration(dur);
@@ -499,6 +557,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
                 volume={volume}
                 muted={muted}
                 isFullscreen={isFullscreen}
+                startQuiet={Boolean(safePreRollUrl && completedPreRollKey === preRollKey)}
                 onTogglePlayPause={handleTogglePlayPause}
                 onSeekTo={handleSeekTo}
                 onVolumeChange={handleVolumeChange}

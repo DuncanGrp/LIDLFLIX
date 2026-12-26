@@ -78,6 +78,8 @@ interface LidlflixPlayerControlsProps {
   isFullscreen: boolean;
   controlsLocked?: boolean;
   hideCenterPlay?: boolean;
+  /** Keep controls hidden right after a pre-roll finishes so the bumper flows seamlessly into the movie/show. */
+  startQuiet?: boolean;
   onTogglePlayPause: () => void;
   onSeekTo: (seconds: number) => void;
   onVolumeChange: (volume: number) => void;
@@ -146,6 +148,7 @@ export function LidlflixPlayerControls({
   isFullscreen,
   controlsLocked = false,
   hideCenterPlay = false,
+  startQuiet = false,
   onTogglePlayPause,
   onSeekTo,
   onVolumeChange,
@@ -188,7 +191,8 @@ export function LidlflixPlayerControls({
   onPlayUpNext,
   onDismissUpNext,
 }: LidlflixPlayerControlsProps) {
-  const [controlsVisible, setControlsVisible] = useState(true);
+  const [controlsVisible, setControlsVisible] = useState(!startQuiet);
+  const [quietGraceActive, setQuietGraceActive] = useState(startQuiet);
   const [isHoveringBar, setIsHoveringBar] = useState(false);
   const [activeMenu, setActiveMenu] = useState<'subtitles' | 'audio' | 'episodes' | null>(null);
   const [touchScreenLocked, setTouchScreenLocked] = useState(false);
@@ -201,6 +205,7 @@ export function LidlflixPlayerControls({
   } | null>(null);
 
   const hideTimerRef = useRef<number | null>(null);
+  const quietGraceTimerRef = useRef<number | null>(null);
   const unlockHintTimerRef = useRef<number | null>(null);
   const skipFeedbackTimerRef = useRef<number | null>(null);
   const singleTapTimerRef = useRef<number | null>(null);
@@ -222,6 +227,7 @@ export function LidlflixPlayerControls({
   }, []);
 
   const revealControls = useCallback(() => {
+    setQuietGraceActive(false);
     setControlsVisible(true);
     clearHideTimer();
     if (shouldAutoHide) {
@@ -231,21 +237,59 @@ export function LidlflixPlayerControls({
     }
   }, [clearHideTimer, shouldAutoHide]);
 
+  // Brief quiet grace window when taking over directly from a pre-roll so HUD never slams over opening frames
+  useEffect(() => {
+    if (!startQuiet) {
+      setQuietGraceActive(false);
+      return;
+    }
+    setQuietGraceActive(true);
+    setControlsVisible(false);
+    if (quietGraceTimerRef.current !== null) {
+      window.clearTimeout(quietGraceTimerRef.current);
+    }
+    quietGraceTimerRef.current = window.setTimeout(() => {
+      setQuietGraceActive(false);
+      quietGraceTimerRef.current = null;
+    }, 2000);
+    return () => {
+      if (quietGraceTimerRef.current !== null) {
+        window.clearTimeout(quietGraceTimerRef.current);
+        quietGraceTimerRef.current = null;
+      }
+    };
+  }, [startQuiet]);
+
+  // Once playback confirms active during the quiet window, keep controls cleanly hidden until user moves/taps
+  useEffect(() => {
+    if (isPlaying && quietGraceActive) {
+      setQuietGraceActive(false);
+      if (quietGraceTimerRef.current !== null) {
+        window.clearTimeout(quietGraceTimerRef.current);
+        quietGraceTimerRef.current = null;
+      }
+    }
+  }, [isPlaying, quietGraceActive]);
+
   useEffect(() => {
     if (!shouldAutoHide) {
       clearHideTimer();
-      setControlsVisible(true);
+      if (!quietGraceActive) {
+        setControlsVisible(true);
+      }
       return;
     }
+    if (!controlsVisible) return;
     hideTimerRef.current = window.setTimeout(() => {
       setControlsVisible(false);
     }, 3000);
     return clearHideTimer;
-  }, [clearHideTimer, shouldAutoHide]);
+  }, [clearHideTimer, controlsVisible, quietGraceActive, shouldAutoHide]);
 
   useEffect(() => {
     return () => {
       clearHideTimer();
+      if (quietGraceTimerRef.current !== null) window.clearTimeout(quietGraceTimerRef.current);
       if (unlockHintTimerRef.current !== null) window.clearTimeout(unlockHintTimerRef.current);
       if (skipFeedbackTimerRef.current !== null) window.clearTimeout(skipFeedbackTimerRef.current);
       if (singleTapTimerRef.current !== null) window.clearTimeout(singleTapTimerRef.current);
@@ -588,7 +632,7 @@ export function LidlflixPlayerControls({
       </div>
 
       {/* Center Transport Controls: Always visible on mobile when HUD is open; visible on desktop when paused */}
-      {!hideCenterPlay && !activeMenu && (showOverlay || !isPlaying) && (
+      {!hideCenterPlay && !quietGraceActive && !activeMenu && (showOverlay || !isPlaying) && (
         <div
           className={`absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-200 ${
             !isPlaying ? 'opacity-100' : showOverlay ? 'opacity-100 sm:opacity-0' : 'opacity-0'

@@ -22,8 +22,8 @@ import {
   fetchUploadedIntroVideoMeta,
   isUploadedIntroVideoUrl,
   isValidIntroVideoUrl,
-  resolveIntroVideoPlaybackUrl,
   uploadIntroVideoMp4,
+  useResolvedIntroVideoUrl,
   type UploadedIntroVideoMeta,
 } from '../../utils/introVideo';
 
@@ -130,9 +130,11 @@ export function AdminSiteControlsTab({
     return mb >= 10 ? `${mb.toFixed(1)} MB` : `${mb.toFixed(2)} MB`;
   };
 
+  const resolvedIntroPreviewUrl = useResolvedIntroVideoUrl(introVideoUrl);
+
   useEffect(() => {
     let active = true;
-    void fetchUploadedIntroVideoMeta().then((meta) => {
+    void fetchUploadedIntroVideoMeta(siteConfig.introVideoUrl).then((meta) => {
       if (active && meta) {
         setUploadedIntroMeta(meta);
       }
@@ -140,7 +142,7 @@ export function AdminSiteControlsTab({
     return () => {
       active = false;
     };
-  }, []);
+  }, [siteConfig.introVideoUrl]);
 
   useEffect(() => {
     if (uploadingIntro || restoringDefaultIntro || savingSection !== null) return;
@@ -865,8 +867,8 @@ export function AdminSiteControlsTab({
             </p>
             <div className="max-w-md aspect-video rounded-xl overflow-hidden bg-black border border-white/15">
               <video
-                key={resolveIntroVideoPlaybackUrl(introVideoUrl)}
-                src={resolveIntroVideoPlaybackUrl(introVideoUrl)}
+                key={resolvedIntroPreviewUrl}
+                src={resolvedIntroPreviewUrl}
                 controls
                 muted
                 playsInline

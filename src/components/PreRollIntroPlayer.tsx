@@ -1,35 +1,60 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { FastForward, Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
 import { usePlayerFullscreen } from '../hooks/usePlayerFullscreen';
-import { resolveIntroVideoPlaybackUrl } from '../utils/introVideo';
+import { useResolvedIntroVideoUrl } from '../utils/introVideo';
 
 interface PreRollIntroPlayerProps {
   src: string;
   skipAfterSeconds?: number;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  /** Whether the underlying movie/show stream is already loaded and ready to reveal cleanly. */
+  targetReady?: boolean;
+  /** Seconds before the end of the pre-roll to start the underlying stream & begin the cinema cross-dissolve. */
+  leadOutSeconds?: number;
   onBeforeComplete?: () => void;
   onComplete: () => void;
 }
+
+type TransitionPhase = 'playing' | 'bridging' | 'dissolving';
+
+const CINEMA_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export function PreRollIntroPlayer({
   src,
   skipAfterSeconds = 5,
   isFullscreen: controlledFullscreen,
   onToggleFullscreen,
+  targetReady = true,
+  leadOutSeconds = 0.95,
   onBeforeComplete,
   onComplete,
 }: PreRollIntroPlayerProps) {
-  const resolvedSrc = resolveIntroVideoPlaybackUrl(src);
+  const resolvedSrc = useResolvedIntroVideoUrl(src);
+  const prefersReducedMotion = useReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const transitionStartedRef = useRef(false);
   const completedRef = useRef(false);
+  const dissolveTimerRef = useRef<number | null>(null);
+  const bridgeCapTimerRef = useRef<number | null>(null);
+  const audioFadeRafRef = useRef<number | null>(null);
+  const hudTimerRef = useRef<number | null>(null);
+  const targetReadyRef = useRef(targetReady);
+  targetReadyRef.current = targetReady;
+  const onBeforeCompleteRef = useRef(onBeforeComplete);
+  onBeforeCompleteRef.current = onBeforeComplete;
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
   const [muted, setMuted] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [duration, setDuration] = useState(0);
   const [started, setStarted] = useState(false);
-  const [leaving, setLeaving] = useState(false);
+  const [phase, setPhase] = useState<TransitionPhase>('playing');
+  const [transitionDurationMs, setTransitionDurationMs] = useState(880);
+  const [hudVisible, setHudVisible] = useState(true);
 
   const {
     isFullscreen: localFullscreen,
@@ -48,6 +73,57 @@ export function PreRollIntroPlayer({
   const canSkip = remainingToSkip === 0;
   const progressPct =
     duration > 0 ? Math.min(100, Math.max(0, (elapsed / duration) * 100)) : 0;
+
+  const effectiveLeadOut =
+    duration > 0 ? Math.min(leadOutSeconds, Math.max(0.35, duration * 0.28)) : leadOutSeconds;
+  const remainingSeconds = duration > 0 ? Math.max(0, duration - elapsed) : Infinity;
+  // Fade all pre-roll chrome away smoothly just before the final dissolve so the bumper feels baked into the film
+  const inClosingWindow =
+    phase !== 'playing' || (duration > 1.8 && remainingSeconds <= effectiveLeadOut + 0.65);
+
+  const clearTimers = useCallback(() => {
+    if (dissolveTimerRef.current !== null) {
+      window.clearTimeout(dissolveTimerRef.current);
+      dissolveTimerRef.current = null;
+    }
+    if (bridgeCapTimerRef.current !== null) {
+      window.clearTimeout(bridgeCapTimerRef.current);
+      bridgeCapTimerRef.current = null;
+    }
+    if (audioFadeRafRef.current !== null) {
+      window.cancelAnimationFrame(audioFadeRafRef.current);
+      audioFadeRafRef.current = null;
+    }
+    if (hudTimerRef.current !== null) {
+      window.clearTimeout(hudTimerRef.current);
+      hudTimerRef.current = null;
+    }
+  }, []);
+
+  const revealHudTemporarily = useCallback(() => {
+    setHudVisible(true);
+    if (hudTimerRef.current !== null) {
+      window.clearTimeout(hudTimerRef.current);
+    }
+    hudTimerRef.current = window.setTimeout(() => {
+      setHudVisible(false);
+      hudTimerRef.current = null;
+    }, 3200);
+  }, []);
+
+  // Briefly show Skip button when skip unlocks, then tuck HUD away for uninterrupted cinema
+  const prevCanSkipRef = useRef(canSkip);
+  useEffect(() => {
+    if (canSkip && !prevCanSkipRef.current && phase === 'playing') {
+      revealHudTemporarily();
+    }
+    prevCanSkipRef.current = canSkip;
+  }, [canSkip, phase, revealHudTemporarily]);
+
+  useEffect(() => {
+    if (!started || phase !== 'playing') return;
+    revealHudTemporarily();
+  }, [phase, revealHudTemporarily, started]);
 
   const handleToggleFullscreen = useCallback(() => {
     if (onToggleFullscreen) {
@@ -80,35 +156,142 @@ export function PreRollIntroPlayer({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleToggleFullscreen, onToggleFullscreen]);
 
-  const finish = useCallback(() => {
+  const fadeOutIntroAudio = useCallback((fadeMs: number) => {
+    const video = videoRef.current;
+    if (!video || video.muted) return;
+    const startVol = Number.isFinite(video.volume) ? video.volume : 1;
+    if (startVol <= 0.01) return;
+
+    if (audioFadeRafRef.current !== null) {
+      window.cancelAnimationFrame(audioFadeRafRef.current);
+      audioFadeRafRef.current = null;
+    }
+
+    const startAt = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startAt) / Math.max(120, fadeMs));
+      // Smooth ease-out curve so audio melts out organically into the movie soundtrack
+      const eased = 1 - Math.pow(1 - t, 2.2);
+      const nextVol = Math.max(0, startVol * (1 - eased));
+      try {
+        if (videoRef.current) {
+          videoRef.current.volume = nextVol;
+        }
+      } catch {
+        // Ignore volume errors on restricted platforms (e.g. iOS Safari)
+        audioFadeRafRef.current = null;
+        return;
+      }
+      if (t < 1) {
+        audioFadeRafRef.current = window.requestAnimationFrame(step);
+      } else {
+        audioFadeRafRef.current = null;
+      }
+    };
+    audioFadeRafRef.current = window.requestAnimationFrame(step);
+  }, []);
+
+  const finalizeComplete = useCallback(() => {
     if (completedRef.current) return;
     completedRef.current = true;
-    setLeaving(true);
+    clearTimers();
     try {
       videoRef.current?.pause();
     } catch {
       // Ignore pause errors on unmount
     }
-    onBeforeComplete?.();
-    window.setTimeout(() => {
-      onComplete();
-    }, 220);
-  }, [onBeforeComplete, onComplete]);
+    onCompleteRef.current();
+  }, [clearTimers]);
+
+  const enterDissolve = useCallback(
+    (dissolveMs: number) => {
+      if (completedRef.current) return;
+      if (bridgeCapTimerRef.current !== null) {
+        window.clearTimeout(bridgeCapTimerRef.current);
+        bridgeCapTimerRef.current = null;
+      }
+      setTransitionDurationMs(dissolveMs);
+      setPhase('dissolving');
+      if (dissolveTimerRef.current !== null) {
+        window.clearTimeout(dissolveTimerRef.current);
+      }
+      dissolveTimerRef.current = window.setTimeout(() => {
+        finalizeComplete();
+      }, dissolveMs);
+    },
+    [finalizeComplete]
+  );
+
+  const beginTransition = useCallback(
+    (isSkip = false) => {
+      if (transitionStartedRef.current || completedRef.current) return;
+      transitionStartedRef.current = true;
+
+      // Immediately wake and start the underlying movie/show while the pre-roll is still smoothly playing
+      onBeforeCompleteRef.current?.();
+
+      const naturalDissolveMs = prefersReducedMotion ? 360 : 880;
+      const skipDissolveMs = prefersReducedMotion ? 260 : 460;
+      const dissolveMs = isSkip ? skipDissolveMs : naturalDissolveMs;
+
+      // Gently fade pre-roll audio out without hard-pausing the picture (prevents freeze-frame cuts)
+      fadeOutIntroAudio(isSkip ? 340 : Math.max(520, dissolveMs - 100));
+
+      if (targetReadyRef.current) {
+        enterDissolve(dissolveMs);
+        return;
+      }
+
+      // Underlying stream is still warming up: fade the bumper smoothly into deep theatre black
+      // and hold briefly until the first frame is ready (capped so it never stalls).
+      setTransitionDurationMs(isSkip ? 340 : 540);
+      setPhase('bridging');
+      bridgeCapTimerRef.current = window.setTimeout(() => {
+        enterDissolve(isSkip ? 320 : 540);
+      }, 1150);
+    },
+    [enterDissolve, fadeOutIntroAudio, prefersReducedMotion]
+  );
+
+  const beginTransitionRef = useRef(beginTransition);
+  beginTransitionRef.current = beginTransition;
+
+  // As soon as the underlying movie/show finishes warming up during a black cinema bridge, dissolve right into it
+  useEffect(() => {
+    if (phase === 'bridging' && targetReady) {
+      enterDissolve(prefersReducedMotion ? 280 : 560);
+    }
+  }, [enterDissolve, phase, prefersReducedMotion, targetReady]);
+
+  // Always clear timers on component unmount
+  useEffect(() => {
+    return () => {
+      clearTimers();
+    };
+  }, [clearTimers]);
 
   // Attempt autoplay with audio first; fall back smoothly to muted autoplay if blocked by browser policy
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    // Never restart playback if this pre-roll has already begun transitioning or finished
+    if (transitionStartedRef.current || completedRef.current) return;
 
     let cancelled = false;
-    completedRef.current = false;
-    setLeaving(false);
+    setPhase('playing');
+    setTransitionDurationMs(880);
     setElapsed(0);
     setDuration(0);
     setStarted(false);
+    setHudVisible(true);
 
     const startPlayback = async () => {
       video.muted = false;
+      try {
+        video.volume = 1;
+      } catch {
+        // Ignore on mobile Safari where volume is read-only
+      }
       setMuted(false);
       try {
         await video.play();
@@ -122,7 +305,7 @@ export function PreRollIntroPlayer({
           if (!cancelled) setStarted(true);
         } catch {
           // If both unmuted and muted autoplay are blocked, don't trap the viewer
-          if (!cancelled) finish();
+          if (!cancelled) beginTransitionRef.current(true);
         }
       }
     };
@@ -132,16 +315,16 @@ export function PreRollIntroPlayer({
     return () => {
       cancelled = true;
     };
-  }, [finish, resolvedSrc]);
+  }, [resolvedSrc]);
 
   // Safety timeout if the MP4 URL hangs without loading metadata/playing
   useEffect(() => {
     if (started) return;
     const t = window.setTimeout(() => {
-      finish();
-    }, 6000);
+      beginTransitionRef.current(true);
+    }, 10000);
     return () => window.clearTimeout(t);
-  }, [finish, started]);
+  }, [resolvedSrc, started]);
 
   const toggleMute = () => {
     const video = videoRef.current;
@@ -152,48 +335,94 @@ export function PreRollIntroPlayer({
     if (!nextMuted && video.paused) {
       void video.play().catch(() => undefined);
     }
+    revealHudTemporarily();
   };
+
+  const isDissolving = phase === 'dissolving';
+  const isBridging = phase === 'bridging';
+  const showChrome = hudVisible && !inClosingWindow;
+  const dissolveSec = transitionDurationMs / 1000;
 
   return (
     <motion.div
       ref={rootRef}
       initial={{ opacity: 1 }}
-      animate={{ opacity: leaving ? 0 : 1 }}
-      transition={{ duration: 0.22, ease: 'easeOut' }}
+      animate={{ opacity: isDissolving ? 0 : 1 }}
+      transition={{ duration: dissolveSec, ease: CINEMA_EASE }}
+      onMouseMove={() => {
+        if (phase === 'playing') revealHudTemporarily();
+      }}
+      onTouchStart={() => {
+        if (phase === 'playing') revealHudTemporarily();
+      }}
       className={`absolute inset-0 z-40 bg-black flex items-center justify-center overflow-hidden ${
-        !onToggleFullscreen && localPseudoFullscreen ? 'player-pseudo-fullscreen-box' : ''
-      }`}
+        isDissolving ? 'pointer-events-none' : ''
+      } ${!onToggleFullscreen && localPseudoFullscreen ? 'player-pseudo-fullscreen-box' : ''}`}
     >
-      <video
-        ref={videoRef}
-        src={resolvedSrc}
-        playsInline
-        preload="auto"
-        onDoubleClick={handleToggleFullscreen}
-        onLoadedMetadata={(e) => {
-          const dur = e.currentTarget.duration;
-          if (Number.isFinite(dur) && dur > 0) setDuration(dur);
+      {/* Pre-roll video layer with subtle optical push & exposure settle during cross-dissolve */}
+      <motion.div
+        initial={{ opacity: 1, scale: 1 }}
+        animate={{
+          opacity: isBridging ? 0 : 1,
+          scale:
+            !prefersReducedMotion && (isDissolving || isBridging)
+              ? 1.016
+              : 1,
         }}
-        onPlaying={() => setStarted(true)}
-        onTimeUpdate={(e) => {
-          setElapsed(e.currentTarget.currentTime);
-          const dur = e.currentTarget.duration;
-          if (Number.isFinite(dur) && dur > 0) setDuration(dur);
-        }}
-        onEnded={finish}
-        onError={finish}
-        className="w-full h-full object-contain bg-black"
+        transition={{ duration: dissolveSec, ease: CINEMA_EASE }}
+        className="w-full h-full flex items-center justify-center will-change-transform"
+      >
+        <video
+          ref={videoRef}
+          src={resolvedSrc}
+          playsInline
+          preload="auto"
+          onDoubleClick={handleToggleFullscreen}
+          onLoadedMetadata={(e) => {
+            const dur = e.currentTarget.duration;
+            if (Number.isFinite(dur) && dur > 0) setDuration(dur);
+          }}
+          onPlaying={() => setStarted(true)}
+          onTimeUpdate={(e) => {
+            const current = e.currentTarget.currentTime;
+            const dur = e.currentTarget.duration;
+            setElapsed(current);
+            if (Number.isFinite(dur) && dur > 0) {
+              setDuration(dur);
+              const lead = Math.min(leadOutSeconds, Math.max(0.35, dur * 0.28));
+              if (dur > 1.2 && dur - current <= lead && !transitionStartedRef.current) {
+                beginTransition(false);
+              }
+            }
+          }}
+          onEnded={() => beginTransition(false)}
+          onError={() => beginTransition(true)}
+          className="w-full h-full object-contain bg-black"
+        />
+      </motion.div>
+
+      {/* Soft cinema edge vignette during cross-dissolve to mask any aspect-ratio seam */}
+      <motion.div
+        aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: isDissolving || isBridging ? 0.55 : 0 }}
+        transition={{ duration: Math.min(0.45, dissolveSec * 0.6), ease: 'easeOut' }}
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_48%,rgba(0,0,0,0.88)_100%)]"
       />
 
-      {/* Loading shimmer before first frame */}
-      {!started && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/80 pointer-events-none">
-          <div className="w-9 h-9 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
+      {/* Quiet loading indicator before the first pre-roll frame paints */}
+      {!started && phase === 'playing' && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/90 pointer-events-none">
+          <div className="w-8 h-8 rounded-full border-2 border-[#FFD100]/80 border-t-transparent animate-spin" />
         </div>
       )}
 
-      {/* Subtle corner controls */}
-      <div className="player-preroll-left absolute bottom-5 left-5 z-10">
+      {/* Subtle corner controls — auto-hide for pure cinema & dissolve away before the feature starts */}
+      <div
+        className={`player-preroll-left absolute bottom-5 left-5 z-10 transition-opacity duration-300 ease-out ${
+          showChrome ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+      >
         <button
           type="button"
           onClick={toggleMute}
@@ -214,11 +443,15 @@ export function PreRollIntroPlayer({
         </button>
       </div>
 
-      <div className="player-preroll-right absolute bottom-5 right-5 z-10 flex items-center gap-2">
+      <div
+        className={`player-preroll-right absolute bottom-5 right-5 z-10 flex items-center gap-2 transition-opacity duration-300 ease-out ${
+          showChrome ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+      >
         <button
           type="button"
           disabled={!canSkip}
-          onClick={finish}
+          onClick={() => beginTransition(true)}
           className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
             canSkip
               ? 'glass-gold cursor-pointer active:scale-95'
@@ -244,10 +477,14 @@ export function PreRollIntroPlayer({
         </button>
       </div>
 
-      {/* Slim bottom progress line */}
-      <div className="absolute inset-x-0 bottom-0 h-1 bg-white/15 pointer-events-none">
+      {/* Slim bottom progress line — fades out smoothly ahead of the feature transition */}
+      <div
+        className={`absolute inset-x-0 bottom-0 h-[3px] bg-white/10 pointer-events-none transition-opacity duration-500 ease-out ${
+          inClosingWindow ? 'opacity-0' : 'opacity-100'
+        }`}
+      >
         <div
-          className="h-full bg-[#FFD100] transition-[width] duration-150 ease-linear"
+          className="h-full bg-[#FFD100]/90 transition-[width] duration-150 ease-linear"
           style={{ width: `${progressPct}%` }}
         />
       </div>

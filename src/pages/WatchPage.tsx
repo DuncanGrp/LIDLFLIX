@@ -242,6 +242,7 @@ export function WatchPage({
   const preRollAutoRetryCountRef = useRef(0);
   const preRollLastHoldAtRef = useRef(0);
   const preRollHandoffTimerRef = useRef<number | null>(null);
+  const preRollVolumeRampTimersRef = useRef<number[]>([]);
   const ignoreVolumeEventsUntilRef = useRef(0);
   const restoreVolumeTargetRef = useRef(1);
   const isUsingBackupPlayer = isBackupPlayerEnabled(
@@ -521,11 +522,15 @@ export function WatchPage({
       window.clearTimeout(preRollHandoffTimerRef.current);
       preRollHandoffTimerRef.current = null;
     }
+    preRollVolumeRampTimersRef.current.forEach((id) => window.clearTimeout(id));
+    preRollVolumeRampTimersRef.current = [];
     return () => {
       if (preRollHandoffTimerRef.current !== null) {
         window.clearTimeout(preRollHandoffTimerRef.current);
         preRollHandoffTimerRef.current = null;
       }
+      preRollVolumeRampTimersRef.current.forEach((id) => window.clearTimeout(id));
+      preRollVolumeRampTimersRef.current = [];
     };
   }, [preRollKey]);
 
@@ -1288,7 +1293,10 @@ export function WatchPage({
             sendCineSrcCommand(iframeRef.current, 'pause');
             break;
           }
-          if (Date.now() < ignoreVolumeEventsUntilRef.current) {
+          if (
+            Date.now() < ignoreVolumeEventsUntilRef.current &&
+            preRollVolumeRampTimersRef.current.length === 0
+          ) {
             sendCineSrcCommand(iframeRef.current, 'setVolume', [restoreVolumeTargetRef.current]);
           }
           autoPlayAfterPreRollRef.current = false;
@@ -1915,6 +1923,8 @@ export function WatchPage({
   const handleVolumeChange = useCallback(
     (nextVol: number) => {
       if (!hasOverlayControls) return;
+      preRollVolumeRampTimersRef.current.forEach((id) => window.clearTimeout(id));
+      preRollVolumeRampTimersRef.current = [];
       ignoreVolumeEventsUntilRef.current = 0;
       restoreVolumeTargetRef.current = nextVol;
       setVolume(nextVol);
@@ -2037,14 +2047,44 @@ export function WatchPage({
 
     const targetVol = mutedRef.current ? 0 : Math.max(0.05, volumeRef.current || 1);
     restoreVolumeTargetRef.current = targetVol;
-    ignoreVolumeEventsUntilRef.current = Date.now() + 1200;
+    ignoreVolumeEventsUntilRef.current = Date.now() + 1400;
     setVolume(targetVol);
     setMuted(targetVol === 0);
+
+    preRollVolumeRampTimersRef.current.forEach((id) => window.clearTimeout(id));
+    preRollVolumeRampTimersRef.current = [];
+
+    const startSmoothAudioRamp = () => {
+      if (targetVol <= 0 || !iframeRef.current) {
+        sendCineSrcCommand(iframeRef.current, 'setVolume', [0]);
+        return;
+      }
+      // Smooth 6-step audio fade-in synchronized with the pre-roll's cinema cross-dissolve
+      const steps: Array<{ delayMs: number; factor: number }> = [
+        { delayMs: 90, factor: 0.14 },
+        { delayMs: 210, factor: 0.32 },
+        { delayMs: 340, factor: 0.54 },
+        { delayMs: 470, factor: 0.76 },
+        { delayMs: 600, factor: 0.92 },
+        { delayMs: 720, factor: 1 },
+      ];
+      sendCineSrcCommand(iframeRef.current, 'setVolume', [0]);
+      preRollVolumeRampTimersRef.current = steps.map(({ delayMs, factor }, idx) =>
+        window.setTimeout(() => {
+          if (idx === steps.length - 1) {
+            preRollVolumeRampTimersRef.current = [];
+          }
+          if (!iframeRef.current) return;
+          const nextVol = Math.min(1, Math.max(0, Number((targetVol * factor).toFixed(3))));
+          sendCineSrcCommand(iframeRef.current, 'setVolume', [nextVol]);
+        }, delayMs)
+      );
+    };
 
     const activeRoom = roomRef.current;
 
     if (activeRoom && !isHostRef.current) {
-      sendCineSrcCommand(iframeRef.current, 'setVolume', [targetVol]);
+      startSmoothAudioRamp();
       const elapsed = activeRoom.isPlaying
         ? Math.max(0, (Date.now() - activeRoom.updatedAtMs) / 1000)
         : 0;
@@ -2059,7 +2099,7 @@ export function WatchPage({
       setCurrentTime(startTarget);
     }
 
-    sendCineSrcCommand(iframeRef.current, 'setVolume', [targetVol]);
+    startSmoothAudioRamp();
     sendCineSrcCommand(iframeRef.current, 'play');
 
     if (preRollHandoffTimerRef.current !== null) {
@@ -2068,12 +2108,15 @@ export function WatchPage({
     preRollHandoffTimerRef.current = window.setTimeout(() => {
       preRollHandoffTimerRef.current = null;
       if (!iframeRef.current) return;
-      sendCineSrcCommand(iframeRef.current, 'setVolume', [targetVol]);
       if (!isPlayingRef.current && autoPlayAfterPreRollRef.current) {
         sendCineSrcCommand(iframeRef.current, 'play');
       }
-    }, 280);
+    }, 260);
   }, [applyRemoteStateToIframe, isUsingBackupPlayer]);
+
+  const handlePreRollComplete = useCallback(() => {
+    setCompletedPreRollKey(preRollKey);
+  }, [preRollKey]);
 
   const saved = isInWatchlist(mediaType, tmdbId);
   const recommendations =
@@ -2162,15 +2205,21 @@ export function WatchPage({
                 src={safePreRollUrl}
                 skipAfterSeconds={siteConfig.introSkipAfterSeconds ?? 5}
                 isFullscreen={isFullscreen}
+                targetReady={
+                  isUsingBackupPlayer
+                    ? playerReady
+                    : playerReady && (isPlaying || preRollWarmedRef.current)
+                }
+                leadOutSeconds={0.95}
                 onToggleFullscreen={handleFullscreen}
                 onBeforeComplete={handlePreRollHandoff}
-                onComplete={() => setCompletedPreRollKey(preRollKey)}
+                onComplete={handlePreRollComplete}
               />
             )}
 
             {!showPreRoll && !playerReady && !playerError && (
-              <div className="absolute inset-0 z-20 bg-[#05070E]/85 backdrop-blur-md flex flex-col items-center justify-center gap-3 pointer-events-none">
-                <div className="w-10 h-10 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
+              <div className="absolute inset-0 z-20 bg-black/90 flex flex-col items-center justify-center gap-3 pointer-events-none transition-opacity duration-500">
+                <div className="w-9 h-9 rounded-full border-2 border-[#FFD100]/80 border-t-transparent animate-spin" />
                 <p className="text-xs font-mono text-[#CBD5E1]">
                   Loading video player...
                 </p>
@@ -2230,7 +2279,9 @@ export function WatchPage({
                 ref={iframeRef}
                 src={iframeSrc}
                 title={`LIDLFLIX Player — ${activeTitle}`}
-                className={`w-full h-full border-0 ${
+                className={`w-full h-full border-0 transition-opacity duration-500 ease-out ${
+                  playerReady || !showPreRoll ? 'opacity-100' : 'opacity-0'
+                } ${
                   showPreRoll
                     ? 'pointer-events-none select-none'
                     : !hasOverlayControls || streamMenuUnlocked
@@ -2299,6 +2350,7 @@ export function WatchPage({
                 isFullscreen={isFullscreen}
                 controlsLocked={Boolean(room && !isHost)}
                 hideCenterPlay={!playerReady || Boolean(playerError) || (isUsingBackupPlayer && backupStreamState.loading)}
+                startQuiet={Boolean(safePreRollUrl && completedPreRollKey === preRollKey)}
                 onTogglePlayPause={handleTogglePlayPause}
                 onSeekTo={handleSeekTo}
                 onVolumeChange={handleVolumeChange}
