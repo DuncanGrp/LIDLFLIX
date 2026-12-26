@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, Play, ShieldAlert } from 'lucide-react';
 import type { BodyCamVideo } from '../types/bodycam';
+import { formatUkDate } from '../utils/ukFormat';
 
 interface BodyCamCardProps {
   video: BodyCamVideo;
@@ -10,16 +11,7 @@ interface BodyCamCardProps {
 }
 
 export function formatBodyCamDate(publishedAtMs: number): string {
-  if (!publishedAtMs) return '';
-  try {
-    return new Date(publishedAtMs).toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  } catch {
-    return '';
-  }
+  return formatUkDate(publishedAtMs, '');
 }
 
 export function BodyCamCard({

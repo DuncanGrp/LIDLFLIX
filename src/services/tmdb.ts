@@ -67,7 +67,7 @@ export function inferMediaKind(item: TmdbMediaSummary, fallback: MediaKind = 'mo
 
 export function getMovieAgeRating(movie: TmdbMovieDetails): string {
   const results = movie.release_dates?.results || [];
-  const preferredCountries = ['US', 'GB', 'DE', 'CA'];
+  const preferredCountries = ['GB', 'US', 'DE', 'CA'];
   for (const country of preferredCountries) {
     const entry = results.find((r) => r.iso_3166_1 === country);
     const cert = entry?.release_dates?.find((d) => d.certification?.trim().length > 0)?.certification;
@@ -82,7 +82,7 @@ export function getMovieAgeRating(movie: TmdbMovieDetails): string {
 
 export function getTvAgeRating(tv: TmdbTvDetails): string {
   const results = tv.content_ratings?.results || [];
-  const preferredCountries = ['US', 'GB', 'DE', 'CA'];
+  const preferredCountries = ['GB', 'US', 'DE', 'CA'];
   for (const country of preferredCountries) {
     const match = results.find((r) => r.iso_3166_1 === country && r.rating?.trim().length > 0);
     if (match) return match.rating.trim();
@@ -187,7 +187,7 @@ async function apiGet<T>(url: string, ttlMs = 3 * 60 * 1000): Promise<T> {
   }
 
   if (!payload || typeof payload !== 'object') {
-    throw new Error('Catalog service returned an invalid response. Please try again.');
+    throw new Error('Catalogue service returned an invalid response. Please try again.');
   }
 
   const shouldCache =
@@ -215,7 +215,7 @@ export async function getTmdbHomeBundle(): Promise<TmdbHomeBundle> {
     !Array.isArray(bundle.popularMovies?.results)
   ) {
     clientCache.delete('/api/tmdb/home');
-    throw new Error('Catalog response was incomplete. Please retry.');
+    throw new Error('Catalogue response was incomplete. Please retry.');
   }
   return bundle;
 }
@@ -708,11 +708,12 @@ export interface ComingSoonResponse {
 async function buildComingSoonWeekFallback(startDate: string): Promise<ComingSoonResponse> {
   const [yearNum, monthNum, dayNum] = startDate.split('-').map(Number);
   const baseUtcMs = Date.UTC(yearNum, monthNum - 1, dayNum);
-  const weekdayFmt = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' });
-  const shortWeekdayFmt = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
-  const dateFmt = new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
+  const weekdayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' });
+  const shortWeekdayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' });
+  const dateFmt = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
     timeZone: 'UTC',
   });
 

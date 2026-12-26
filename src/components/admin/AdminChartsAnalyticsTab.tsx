@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { formatUkNumber, formatUkTime } from '../../utils/ukFormat';
 import {
   Activity,
   BarChart3,
@@ -92,7 +93,7 @@ function GlassChartTooltip({
               <span>{entry.name}</span>
             </span>
             <span className="font-mono font-bold text-white tabular-nums">
-              {typeof entry.value === 'number' ? entry.value.toLocaleString() : entry.value}
+              {typeof entry.value === 'number' ? formatUkNumber(entry.value) : entry.value}
             </span>
           </div>
         ))}
@@ -214,7 +215,7 @@ export function AdminChartsAnalyticsTab({
       { name: 'Streaming Movies', value: watchingMovies },
       { name: 'Streaming TV', value: watchingTv },
       { name: 'Watch Party', value: inParty },
-      { name: 'Browsing Catalog', value: browsing },
+      { name: 'Browsing Catalogue', value: browsing },
     ].filter((slice) => slice.value > 0);
   }, [telemetry?.activeViewers]);
 
@@ -246,11 +247,7 @@ export function AdminChartsAnalyticsTab({
         ? [
             {
               timestampMs: telemetry.serverTimeMs,
-              timeLabel: new Date(telemetry.serverTimeMs).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-              }),
+              timeLabel: formatUkTime(telemetry.serverTimeMs),
               activeViewers: telemetry.activeViewersCount,
               activeStreaming: telemetry.activeWatchingCount,
               activeRooms: telemetry.activeRooms.length,
@@ -336,7 +333,7 @@ export function AdminChartsAnalyticsTab({
             <Film className="w-4 h-4 text-[#60A5FA]" aria-hidden="true" />
           </div>
           <p className="font-display text-3xl font-extrabold text-white tabular-nums">
-            {totalTrackedPlays.toLocaleString()}
+            {formatUkNumber(totalTrackedPlays)}
           </p>
         </div>
 

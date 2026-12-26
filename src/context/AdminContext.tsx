@@ -3,6 +3,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '../firebase';
 import {
   checkIsFirebaseAdmin,
+  checkIsSiteOwner,
   fetchCustomCatalogFromFirestore,
   signOutFirebaseAdmin,
 } from '../services/firebaseAdmin';
@@ -47,6 +48,7 @@ interface AdminContextValue {
   adminUser: User | null;
   adminAuthChecking: boolean;
   isAdminAuthenticated: boolean;
+  isSiteOwner: boolean;
   adminDay1Preview: boolean;
   setAdminDay1Preview: (enabled: boolean) => void;
   toggleAdminDay1Preview: () => void;
@@ -187,6 +189,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         adminUser,
         adminAuthChecking,
         isAdminAuthenticated,
+        isSiteOwner: checkIsSiteOwner(adminUser),
         adminDay1Preview: isAdminAuthenticated && adminDay1Preview,
         setAdminDay1Preview,
         toggleAdminDay1Preview,

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatUkDateTime } from '../utils/ukFormat';
 import {
   AlertCircle,
   CheckCircle2,
@@ -33,15 +34,7 @@ interface AccessKeyGateProps {
 }
 
 function formatDateTime(ms: number): string {
-  if (!ms) return '';
-  try {
-    return new Date(ms).toLocaleString(undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
-  } catch {
-    return '';
-  }
+  return formatUkDateTime(ms, { fallback: '' });
 }
 
 export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {

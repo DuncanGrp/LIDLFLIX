@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { formatUkDateTime } from '../utils/ukFormat';
 import {
   AlertCircle,
   Bookmark,
@@ -57,14 +58,7 @@ function getDmCategoryLabel(category: DirectMessageCategory): string {
 }
 
 function formatMessageTime(ms: number): string {
-  try {
-    return new Date(ms).toLocaleString(undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
-  } catch {
-    return '';
-  }
+  return formatUkDateTime(ms, { fallback: '' });
 }
 
 export const PERSONALIZATION_GENRES = [
@@ -1297,7 +1291,7 @@ export function AccountModal({
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-[#E2E8F0] flex items-center gap-1.5">
                   <Film className="w-3.5 h-3.5 text-[#FFD100]" />
-                  <span>Favorite Genres</span>
+                  <span>Favourite Genres</span>
                 </label>
                 <span className="text-[11px] font-mono text-[#94A3B8]">
                   {favoriteGenres.length} selected

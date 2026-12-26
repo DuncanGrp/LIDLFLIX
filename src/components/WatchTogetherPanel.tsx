@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { formatUkTime } from '../utils/ukFormat';
 import {
   ArrowDown,
   ArrowUp,
@@ -62,11 +63,7 @@ interface WatchTogetherPanelProps {
 }
 
 function formatMessageTime(ms: number): string {
-  try {
-    return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  } catch {
-    return '';
-  }
+  return formatUkTime(ms, false, '');
 }
 
 function getAvatarInitial(name: string): string {

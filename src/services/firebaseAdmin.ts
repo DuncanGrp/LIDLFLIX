@@ -175,11 +175,18 @@ export function mapSiteConfigDoc(data: Record<string, unknown> | undefined): Sit
   };
 }
 
+export function checkIsSiteOwner(firebaseUser: User | null): boolean {
+  if (!firebaseUser || !firebaseUser.emailVerified || isKeyAccountEmail(firebaseUser.email)) {
+    return false;
+  }
+  return firebaseUser.email?.trim().toLowerCase() === ADMIN_BOOTSTRAP_EMAIL;
+}
+
 export async function checkIsFirebaseAdmin(firebaseUser: User | null): Promise<boolean> {
   if (!firebaseUser || !firebaseUser.emailVerified || isKeyAccountEmail(firebaseUser.email)) {
     return false;
   }
-  if (firebaseUser.email?.toLowerCase() === ADMIN_BOOTSTRAP_EMAIL) {
+  if (checkIsSiteOwner(firebaseUser)) {
     return true;
   }
   try {
@@ -187,6 +194,54 @@ export async function checkIsFirebaseAdmin(firebaseUser: User | null): Promise<b
     return adminSnap.exists();
   } catch {
     return false;
+  }
+}
+
+export async function fetchAdminUidsFromFirestore(): Promise<string[]> {
+  if (!checkIsSiteOwner(auth.currentUser)) {
+    return [];
+  }
+  try {
+    const snap = await getDocs(query(collection(db, 'admins'), limit(100)));
+    return snap.docs.map((d) => d.id);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'admins');
+  }
+}
+
+export async function grantAdminRoleInFirestore(uid: string): Promise<void> {
+  if (!checkIsSiteOwner(auth.currentUser)) {
+    throw new Error('Only the site owner can grant admin access.');
+  }
+  const cleanUid = uid.trim();
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanUid)) {
+    throw new Error('Invalid user ID.');
+  }
+  try {
+    await setDoc(doc(db, 'admins', cleanUid), {
+      uid: cleanUid,
+      grantedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `admins/${cleanUid}`);
+  }
+}
+
+export async function revokeAdminRoleInFirestore(uid: string): Promise<void> {
+  if (!checkIsSiteOwner(auth.currentUser)) {
+    throw new Error('Only the site owner can revoke admin access.');
+  }
+  const cleanUid = uid.trim();
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanUid)) {
+    throw new Error('Invalid user ID.');
+  }
+  if (auth.currentUser?.uid === cleanUid) {
+    throw new Error('You cannot remove admin access from your own owner account.');
+  }
+  try {
+    await deleteDoc(doc(db, 'admins', cleanUid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `admins/${cleanUid}`);
   }
 }
 

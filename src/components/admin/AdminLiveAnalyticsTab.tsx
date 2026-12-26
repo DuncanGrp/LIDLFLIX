@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatUkNumber } from '../../utils/ukFormat';
 import {
   Activity,
   Film,
@@ -60,7 +61,7 @@ function formatViewLabel(view: string): string {
     case 'coming-soon':
       return 'Browsing Coming Soon';
     case 'search':
-      return 'Searching Catalog';
+      return 'Searching Catalogue';
     case 'details':
       return 'Viewing Details';
     case 'watch':
@@ -427,7 +428,7 @@ export function AdminLiveAnalyticsTab({
 
                     <div className="flex items-center gap-2.5 shrink-0">
                       <span className="font-mono text-xs font-bold text-white tabular-nums">
-                        {item.watchCount.toLocaleString()}{' '}
+                        {formatUkNumber(item.watchCount)}{' '}
                         <span className="text-[#94A3B8] font-normal">plays</span>
                       </span>
                       <button
@@ -515,7 +516,7 @@ export function AdminLiveAnalyticsTab({
 
                     <div className="flex items-center gap-2.5 shrink-0">
                       <span className="font-mono text-xs font-bold text-white tabular-nums">
-                        {item.watchCount.toLocaleString()}{' '}
+                        {formatUkNumber(item.watchCount)}{' '}
                         <span className="text-[#94A3B8] font-normal">plays</span>
                       </span>
                       <button

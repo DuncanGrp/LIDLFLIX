@@ -86,7 +86,7 @@ async function fetchTmdb(
   }
 
   const searchParams = new URLSearchParams();
-  searchParams.set('language', 'en-US');
+  searchParams.set('language', 'en-GB');
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined && v !== '') {
       searchParams.set(k, v);
@@ -296,9 +296,16 @@ async function startServer() {
     '/api/tmdb/coming-soon',
     asyncRoute(async (req, res) => {
       const requestedStart = parseIsoDate(req.query.startDate);
-      const todayIso = requestedStart || new Date().toISOString().slice(0, 10);
+      const londonParts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Europe/London',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(new Date());
+      const ukToday = `${londonParts.find((p) => p.type === 'year')?.value || '2026'}-${londonParts.find((p) => p.type === 'month')?.value || '01'}-${londonParts.find((p) => p.type === 'day')?.value || '01'}`;
+      const todayIso = requestedStart || ukToday;
 
-      const routeCacheKey = `coming-soon:v1:${todayIso}`;
+      const routeCacheKey = `coming-soon:v2-gb:${todayIso}`;
       const cached = getFromCache(routeCacheKey);
       if (cached !== null) {
         res.json(cached);
@@ -314,11 +321,12 @@ async function startServer() {
         formattedDate: string;
       }> = [];
 
-      const weekdayFmt = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' });
-      const shortWeekdayFmt = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
-      const dateFmt = new Intl.DateTimeFormat('en-US', {
-        month: 'short',
-        day: 'numeric',
+      const weekdayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' });
+      const shortWeekdayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' });
+      const dateFmt = new Intl.DateTimeFormat('en-GB', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
         timeZone: 'UTC',
       });
 

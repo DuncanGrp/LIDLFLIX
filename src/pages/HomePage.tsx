@@ -350,15 +350,15 @@ export function HomePage({
       <div className="max-w-2xl mx-auto px-6 py-20 text-center space-y-5">
         <div className="glass-surface border-[#E61E2A]/40 rounded-3xl p-8 space-y-4">
           <h1 className="font-display text-2xl font-bold text-[#F8FAFC]">
-            {isServerUnreachable ? 'Catalog Server Reconnecting' : 'Catalog Connection Needed'}
+            {isServerUnreachable ? 'Catalogue Server Reconnecting' : 'Catalogue Connection Needed'}
           </h1>
           <p className="text-sm text-[#CBD5E1] leading-relaxed">
-            {errorMsg || 'Could not load catalog.'}
+            {errorMsg || 'Could not load catalogue.'}
           </p>
           <p className="text-xs text-[#9CA3AF] leading-relaxed">
             {looksLikeStaticHost ? (
               <>
-                Static hosts such as GitHub Pages do not run the backend catalog proxy. Set the repository variable <span className="font-mono text-[#FFD100]">VITE_API_BASE_URL</span> in GitHub Actions to your deployed LIDLFLIX backend URL and re-run the deploy workflow.
+                Static hosts such as GitHub Pages do not run the backend catalogue proxy. Set the repository variable <span className="font-mono text-[#FFD100]">VITE_API_BASE_URL</span> in GitHub Actions to your deployed LIDLFLIX backend URL and re-run the deploy workflow.
               </>
             ) : isServerUnreachable ? (
               <>

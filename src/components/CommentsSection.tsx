@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { formatUkDate } from '../utils/ukFormat';
 import {
   AlertCircle,
   Loader2,
@@ -36,15 +37,7 @@ function formatCommentTime(ms: number): string {
   if (diffHr < 24) return `${diffHr}h ago`;
   const diffDays = Math.floor(diffHr / 24);
   if (diffDays < 7) return `${diffDays}d ago`;
-  try {
-    return new Date(ms).toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  } catch {
-    return '';
-  }
+  return formatUkDate(ms, '');
 }
 
 export function CommentsSection({

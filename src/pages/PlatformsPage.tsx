@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { formatUkNumber } from '../utils/ukFormat';
 import { ChevronLeft, ChevronRight, Globe, Info, RotateCcw } from 'lucide-react';
 import { FlickRail } from '../components/FlickRail';
 import { PlatformLogo } from '../components/PlatformLogo';
@@ -470,8 +471,8 @@ export function PlatformsPage({
 
           {!loading && !errorMsg && (
             <p className="text-xs font-mono text-[#94A3B8] tabular-nums whitespace-nowrap">
-              {totalResults.toLocaleString()} {effectiveKind === 'tv' ? 'series' : 'movies'} ·{' '}
-              {isTvExclusives ? 'Original series' : `${effectiveRegion} catalog`}
+              {formatUkNumber(totalResults)} {effectiveKind === 'tv' ? 'series' : 'movies'} ·{' '}
+              {isTvExclusives ? 'Original series' : `${effectiveRegion} catalogue`}
             </p>
           )}
         </div>
@@ -481,7 +482,7 @@ export function PlatformsPage({
             <div className="flex items-center gap-2">
               <Info className="w-4 h-4 text-[#FFD100] shrink-0" aria-hidden="true" />
               <span>
-                Showing the <strong className="text-white">US catalog</strong> because{' '}
+                Showing the <strong className="text-white">US catalogue</strong> because{' '}
                 {activePlatform.name} does not operate natively in {selectedRegionLabel}. All titles stream directly on LIDLFLIX.
               </span>
             </div>

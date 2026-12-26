@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { formatUkDateTime } from '../utils/ukFormat';
 import {
   ArrowLeft,
   Ban,
@@ -58,15 +59,7 @@ type GrantMode = 'new' | 'existing';
 type CustomUnit = 'hours' | 'days';
 
 function formatDateTime(ms: number): string {
-  if (!ms) return '—';
-  try {
-    return new Date(ms).toLocaleString(undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
-  } catch {
-    return '—';
-  }
+  return formatUkDateTime(ms);
 }
 
 function resolveDurationHours(

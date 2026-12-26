@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { formatUkDateTime } from '../../utils/ukFormat';
 import {
   AlertOctagon,
   Calendar,
@@ -294,7 +295,7 @@ export function AdminMaintenanceTab({
                 : isScheduledActive
                   ? 'Automated scheduled maintenance window is currently active.'
                   : startsMs > nowTick
-                    ? `Scheduled to begin on ${new Date(startsMs).toLocaleString()}`
+                    ? `Scheduled to begin on ${formatUkDateTime(startsMs)}`
                     : 'Set a start and end time below to automate site downtime.'}
             </p>
           </div>
@@ -410,7 +411,7 @@ export function AdminMaintenanceTab({
               maxLength={80}
               value={maintenanceEta}
               onChange={(e) => setMaintenanceEta(e.target.value)}
-              placeholder="e.g. Back online at 11:30 PM UTC"
+              placeholder="e.g. Back online at 23:30 GMT"
               className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
           </label>
@@ -537,7 +538,7 @@ export function AdminMaintenanceTab({
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-sm font-medium text-white truncate">{item.email}</p>
                   <p className="text-[11px] font-mono text-[#94A3B8]">
-                    {new Date(item.createdAtMs).toLocaleString()}
+                    {formatUkDateTime(item.createdAtMs)}
                   </p>
                 </div>
 

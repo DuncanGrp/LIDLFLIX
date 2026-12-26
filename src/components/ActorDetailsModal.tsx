@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { formatUkIsoDate } from '../utils/ukFormat';
 import { Film, Play, Tv, User as UserIcon, X } from 'lucide-react';
 import {
   getMediaTitle,
@@ -37,13 +38,7 @@ const SELF_ROLE_PATTERN = /^(self|himself|herself|themselves|archive footage|gue
 
 function formatBirthday(birthday: string | null | undefined): string {
   if (!birthday) return '';
-  const parsed = new Date(`${birthday}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return birthday;
-  return parsed.toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  return formatUkIsoDate(birthday, birthday);
 }
 
 function calculateAge(birthday: string | null | undefined): number | null {

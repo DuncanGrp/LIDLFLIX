@@ -63,10 +63,13 @@ import {
   fetchAdminFeedbackFromFirestore,
   fetchAdminLiveTelemetry,
   fetchAdminSentMessagesFromFirestore,
+  fetchAdminUidsFromFirestore,
   fetchAdminUsersFromFirestore,
   fetchStreamReportsFromFirestore,
   fetchTopWatchedMediaFromFirestore,
   fetchTotalRegisteredUsersCount,
+  grantAdminRoleInFirestore,
+  revokeAdminRoleInFirestore,
   saveBackupPlayerOverrideInFirestore,
   saveSiteConfigInFirestore,
   updateAdminUserInFirestore,
@@ -74,6 +77,7 @@ import {
   updateFeedbackStatusInFirestore,
   updateStreamReportStatusInFirestore,
 } from '../services/firebaseAdmin';
+import { formatUkDateTime, formatUkNumber, formatUkTime } from '../utils/ukFormat';
 import {
   getGenres,
   getMediaTitle,
@@ -146,14 +150,7 @@ const CUSTOM_GENRE_OPTIONS = [
 ];
 
 function formatDate(ms: number): string {
-  try {
-    return new Date(ms).toLocaleString(undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
-  } catch {
-    return '';
-  }
+  return formatUkDateTime(ms, { fallback: '' });
 }
 
 function getHiddenDashboardUrl(): string {
@@ -169,7 +166,9 @@ export function AdminPage({
   onBackToSite,
 }: AdminPageProps) {
   const {
+    adminUser,
     isAdminAuthenticated,
+    isSiteOwner,
     adminDay1Preview,
     toggleAdminDay1Preview,
     clearAdminSession,
@@ -244,6 +243,8 @@ export function AdminPage({
   const [editWinterBlessed, setEditWinterBlessed] = useState(false);
   const [editLgbtqBlessed, setEditLgbtqBlessed] = useState(false);
   const [editActiveTheme, setEditActiveTheme] = useState<AccountThemeId>('default');
+  const [adminUids, setAdminUids] = useState<Set<string>>(() => new Set());
+  const [editIsAdmin, setEditIsAdmin] = useState(false);
   const [savingUserEdit, setSavingUserEdit] = useState(false);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
 
@@ -260,11 +261,7 @@ export function AdminPage({
       const ts = data.serverTimeMs || Date.now();
       const snap: TelemetrySnapshot = {
         timestampMs: ts,
-        timeLabel: new Date(ts).toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        }),
+        timeLabel: formatUkTime(ts),
         activeViewers: data.activeViewersCount,
         activeStreaming: data.activeWatchingCount,
         activeRooms: data.activeRooms.length,
@@ -290,6 +287,7 @@ export function AdminPage({
         moviesLeaderboard,
         showsLeaderboard,
         sentDmHistory,
+        adminUidList,
       ] = await Promise.all([
         fetchAdminFeedbackFromFirestore(),
         fetchAdminUsersFromFirestore(),
@@ -298,6 +296,7 @@ export function AdminPage({
         fetchTopWatchedMediaFromFirestore('movie', 12),
         fetchTopWatchedMediaFromFirestore('tv', 12),
         fetchAdminSentMessagesFromFirestore(),
+        isSiteOwner ? fetchAdminUidsFromFirestore().catch(() => []) : Promise.resolve([]),
         refreshCustomCatalog(),
         refreshFeaturedFilms(),
         loadTelemetry(),
@@ -309,6 +308,11 @@ export function AdminPage({
       setTopMovies(moviesLeaderboard);
       setTopShows(showsLeaderboard);
       setSentMessages(sentDmHistory);
+      if (isSiteOwner) {
+        setAdminUids(new Set(adminUidList));
+      } else {
+        setAdminUids(new Set());
+      }
     } catch (err) {
       handleAuthError(err);
     } finally {
@@ -317,6 +321,7 @@ export function AdminPage({
   }, [
     handleAuthError,
     isAdminAuthenticated,
+    isSiteOwner,
     loadTelemetry,
     refreshCustomCatalog,
     refreshFeaturedFilms,
@@ -588,6 +593,7 @@ export function AdminPage({
     setEditWinterBlessed(Boolean(u.winterBlessed));
     setEditLgbtqBlessed(Boolean(u.lgbtqBlessed));
     setEditActiveTheme(u.activeTheme || 'default');
+    setEditIsAdmin(adminUids.has(u.id));
     setConfirmDeleteUserId(null);
     setActionError('');
   };
@@ -634,40 +640,73 @@ export function AdminPage({
       if (editActiveTheme !== (userItem.activeTheme || 'default')) {
         payload.activeTheme = editActiveTheme;
       }
-      if (
-        payload.displayName === undefined &&
-        payload.verified === undefined &&
-        payload.suspended === undefined &&
-        payload.day1Blessed === undefined &&
-        payload.winterBlessed === undefined &&
-        payload.lgbtqBlessed === undefined &&
-        payload.activeTheme === undefined
-      ) {
+      const hasProfileChanges =
+        payload.displayName !== undefined ||
+        payload.verified !== undefined ||
+        payload.suspended !== undefined ||
+        payload.day1Blessed !== undefined ||
+        payload.winterBlessed !== undefined ||
+        payload.lgbtqBlessed !== undefined ||
+        payload.activeTheme !== undefined;
+
+      const isSelfOwner = isSiteOwner && adminUser?.uid === userItem.id;
+      const canToggleAdmin = isSiteOwner && !isSelfOwner && userItem.accountType !== 'key';
+      const currentlyAdmin = adminUids.has(userItem.id);
+      const adminRoleChanged = canToggleAdmin && editIsAdmin !== currentlyAdmin;
+
+      if (!hasProfileChanges && !adminRoleChanged) {
         setEditingUserId(null);
         setSavingUserEdit(false);
         return;
       }
 
-      const updated = await updateAdminUserInFirestore(userItem.id, payload);
-      setUsersList((prev) =>
-        prev.map((u) =>
-          u.id === userItem.id
-            ? {
-                ...u,
-                displayName: updated.displayName,
-                verified: Boolean(updated.verified),
-                suspended: Boolean(updated.suspended),
-                day1Blessed: Boolean(updated.day1Blessed),
-                winterBlessed: Boolean(updated.winterBlessed),
-                lgbtqBlessed: Boolean(updated.lgbtqBlessed),
-                activeTheme: updated.activeTheme,
-                updatedAtMs: Date.now(),
-              }
-            : u
-        )
-      );
+      if (hasProfileChanges) {
+        const updated = await updateAdminUserInFirestore(userItem.id, payload);
+        setUsersList((prev) =>
+          prev.map((u) =>
+            u.id === userItem.id
+              ? {
+                  ...u,
+                  displayName: updated.displayName,
+                  verified: Boolean(updated.verified),
+                  suspended: Boolean(updated.suspended),
+                  day1Blessed: Boolean(updated.day1Blessed),
+                  winterBlessed: Boolean(updated.winterBlessed),
+                  lgbtqBlessed: Boolean(updated.lgbtqBlessed),
+                  activeTheme: updated.activeTheme,
+                  updatedAtMs: Date.now(),
+                }
+              : u
+          )
+        );
+      }
+
+      if (adminRoleChanged) {
+        if (editIsAdmin) {
+          await grantAdminRoleInFirestore(userItem.id);
+          setAdminUids((prev) => {
+            const next = new Set(prev);
+            next.add(userItem.id);
+            return next;
+          });
+        } else {
+          await revokeAdminRoleInFirestore(userItem.id);
+          setAdminUids((prev) => {
+            const next = new Set(prev);
+            next.delete(userItem.id);
+            return next;
+          });
+        }
+      }
+
       setEditingUserId(null);
-      setActionBanner(`Updated account settings for @${userItem.username}.`);
+      setActionBanner(
+        adminRoleChanged
+          ? editIsAdmin
+            ? `Granted Admin access and saved changes for @${userItem.username}.`
+            : `Removed Admin access and saved changes for @${userItem.username}.`
+          : `Updated account settings for @${userItem.username}.`
+      );
     } catch (err) {
       handleAuthError(err);
     } finally {
@@ -1354,7 +1393,7 @@ export function AdminPage({
                     <Users className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
                   </div>
                   <p className="font-display text-3xl font-extrabold text-white tabular-nums">
-                    {displayedTotalUsers.toLocaleString()}
+                    {formatUkNumber(displayedTotalUsers)}
                   </p>
                   <p className="text-xs text-[#94A3B8] tabular-nums">
                     {verifiedUsersCount} verified · {suspendedUsersCount} suspended
@@ -1853,7 +1892,7 @@ export function AdminPage({
                       }`}
                     >
                       <Search className="w-3.5 h-3.5" />
-                      <span>Search Catalog</span>
+                      <span>Search Catalogue</span>
                     </button>
                     <button
                       type="button"
@@ -2137,7 +2176,7 @@ export function AdminPage({
                 {customCatalog.length === 0 ? (
                   <div className="glass-surface rounded-2xl p-8 text-center">
                     <p className="text-sm text-[#94A3B8]">
-                      No movies or TV shows added by Admin yet. Use Search Catalog or Custom Stream Link above.
+                      No movies or TV shows added by Admin yet. Use Search Catalogue or Custom Stream Link above.
                     </p>
                   </div>
                 ) : (
@@ -2173,7 +2212,7 @@ export function AdminPage({
                           <div className="flex-1 min-w-0 space-y-1">
                             <p className="text-[11px] font-mono text-[#94A3B8] tabular-nums truncate">
                               <span className="text-[#FFD100] uppercase">
-                                {item.source === 'custom' ? 'Custom' : 'Catalog'}
+                                {item.source === 'custom' ? 'Custom' : 'Catalogue'}
                               </span>{' '}
                               · {item.mediaType === 'tv' ? 'TV' : 'Movie'} · {item.year || 'TBA'} ·{' '}
                               {item.genre}
@@ -2333,6 +2372,18 @@ export function AdminPage({
                                 {userItem.displayName}
                               </span>
                               {userItem.verified && <VerifiedBadge />}
+                              {isSiteOwner && adminUser?.uid === userItem.id && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFD100]/15 border border-[#FFD100]/45 text-[10px] font-mono font-bold uppercase tracking-wider text-[#FFD100]">
+                                  <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                                  <span>Site Owner</span>
+                                </span>
+                              )}
+                              {isSiteOwner && adminUser?.uid !== userItem.id && adminUids.has(userItem.id) && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2563EB]/25 border border-[#60A5FA]/45 text-[10px] font-mono font-bold uppercase tracking-wider text-[#93C5FD]">
+                                  <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                                  <span>Admin</span>
+                                </span>
+                              )}
                               {userItem.day1Blessed && <Day1Badge size="sm" showLabel />}
                               {userItem.winterBlessed && (
                                 <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[#FBCFE8]">
@@ -2591,6 +2642,42 @@ export function AdminPage({
                                 </div>
                               )}
                             </div>
+
+                            {isSiteOwner && (
+                              <div className="pt-3 border-t border-white/10 space-y-2.5">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-xs font-bold uppercase tracking-wider font-mono text-[#FFD100] inline-flex items-center gap-1.5">
+                                    <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>Administrator Access (Owner Only)</span>
+                                  </span>
+                                  <span className="text-[11px] font-mono text-[#94A3B8]">
+                                    Only you can grant or revoke admin access
+                                  </span>
+                                </div>
+
+                                {adminUser?.uid === userItem.id ? (
+                                  <p className="text-xs text-[#CBD5E1]">
+                                    This is your <span className="text-[#FFD100] font-semibold">Site Owner</span> account. Owner admin privileges are permanent and cannot be removed.
+                                  </p>
+                                ) : userItem.accountType === 'key' ? (
+                                  <p className="text-xs text-[#94A3B8]">
+                                    Key-only accounts (<code className="font-mono">@key.lidlflix.local</code>) cannot be promoted to admin. Admin access requires a verified email or Google account.
+                                  </p>
+                                ) : (
+                                  <label className="inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2.5 rounded-xl glass-control border border-[#FFD100]/25 hover:border-[#FFD100]/60 transition-colors">
+                                    <input
+                                      type="checkbox"
+                                      checked={editIsAdmin}
+                                      onChange={(e) => setEditIsAdmin(e.target.checked)}
+                                      className="w-4 h-4 accent-[#FFD100] rounded cursor-pointer"
+                                    />
+                                    <span className="text-xs sm:text-sm font-semibold text-white">
+                                      Grant Admin Access (Admin Panel &amp; Keys Console)
+                                    </span>
+                                  </label>
+                                )}
+                              </div>
+                            )}
 
                             <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
                               <button

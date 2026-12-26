@@ -39,9 +39,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isSiteOwner() {
+      return isEmailVerified() && request.auth.token.email == 'tylertroth2929@gmail.com';
+    }
+
     function isAdmin() {
-      return isEmailVerified() && (
-        request.auth.token.email == 'tylertroth2929@gmail.com' ||
+      return isSiteOwner() || (
+        isEmailVerified() &&
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -800,11 +804,27 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidAdminRoleMarker(data, userId) {
+      return data.keys().hasAll(['uid', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'grantedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.grantedAt is timestamp;
+    }
+
     // 4. Collection Match Blocks
     match /admins/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if false;
-      allow create, update, delete: if false;
+      allow list: if isSiteOwner();
+      allow create: if isSiteOwner()
+        && isValidId(userId)
+        && isValidAdminRoleMarker(incoming(), userId)
+        && incoming().grantedAt == request.time;
+      allow update: if false;
+      allow delete: if isSiteOwner()
+        && isValidId(userId)
+        && userId != request.auth.uid;
     }
 
     match /publicProfiles/{userId} {

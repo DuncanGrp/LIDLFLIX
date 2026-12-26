@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatUkIsoDate } from '../utils/ukFormat';
 import { ArrowLeft, Bookmark, Check, Play, Tv, User as UserIcon } from 'lucide-react';
 import { ActorDetailsModal } from '../components/ActorDetailsModal';
 import { MediaCarousel } from '../components/MediaCarousel';
@@ -385,7 +386,7 @@ export function TvDetailsPage({
                         {ep.air_date && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span>{ep.air_date}</span>
+                            <span>{formatUkIsoDate(ep.air_date)}</span>
                           </>
                         )}
                         {isLastWatched && (

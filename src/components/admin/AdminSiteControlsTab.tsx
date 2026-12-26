@@ -979,7 +979,7 @@ export function AdminSiteControlsTab({
               maxLength={80}
               value={maintenanceEta}
               onChange={(e) => setMaintenanceEta(e.target.value)}
-              placeholder="e.g. Back online at 9:00 PM UTC"
+              placeholder="e.g. Back online at 21:00 GMT"
               className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
             />
           </label>

@@ -370,7 +370,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                 {isCreating ? 'Add Family Profile' : 'Edit Profile'}
               </h2>
               <p className="text-xs text-[#94A3B8]">
-                Personalize this profile&#39;s name, avatar icon, and favorite color.
+                Personalise this profile&#39;s name, avatar icon, and favourite colour.
               </p>
             </div>
 
@@ -469,10 +469,10 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                 {formError && <p className="text-xs text-[#E61E2A] font-medium">{formError}</p>}
               </div>
 
-              {/* Color Selector */}
+              {/* Colour Selector */}
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-[#CBD5E1]">
-                  Avatar Color
+                  Avatar Colour
                 </label>
                 <div className="flex flex-wrap items-center gap-2.5">
                   {PROFILE_COLORS.map((c) => (
@@ -485,7 +485,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                         backgroundColor: c,
                         borderColor: formColor === c ? '#FFF' : 'transparent',
                       }}
-                      aria-label={`Select color ${c}`}
+                      aria-label={`Select colour ${c}`}
                     >
                       {formColor === c && <Check className="w-4 h-4 text-white drop-shadow-md" />}
                     </button>
