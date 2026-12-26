@@ -53,9 +53,14 @@ import { submitMaintenanceSignupToFirestore } from './services/firebaseAdmin';
 import { MediaKind } from './types/tmdb';
 import type { WatchPartyRoomState } from './types/watchParty';
 import { WATCH_REGIONS, WatchRegionCode } from './utils/streamingPlatforms';
+import {
+  advisoryRouteToHash,
+  parsePathnameToAdvisoryRoute,
+  type AdvisoryRoute,
+} from './components/advisory/advisoryData';
 
 type AppRoute =
-  | { view: 'landing' }
+  | { view: 'landing'; advisoryRoute: AdvisoryRoute }
   | { view: 'profiles' }
   | { view: 'browse' }
   | {
@@ -294,13 +299,18 @@ function parseLocationToRoute(): AppRoute {
     return { view: 'party-invite', partyCode: queryPartyCode };
   }
 
-  return { view: 'landing' };
+  const parsedAdvisory = parsePathnameToAdvisoryRoute(pathname, params);
+  if (parsedAdvisory) {
+    return { view: 'landing', advisoryRoute: parsedAdvisory };
+  }
+
+  return { view: 'landing', advisoryRoute: { page: 'home' } };
 }
 
 function routeToHash(route: AppRoute): string {
   switch (route.view) {
     case 'landing':
-      return '#/';
+      return advisoryRouteToHash(route.advisoryRoute);
     case 'profiles':
       return '#/profiles';
     case 'browse':
@@ -418,6 +428,7 @@ function LidlflixRouterShell() {
   const isMountedRef = useRef(true);
   const autoJoiningCodeRef = useRef<string | null>(null);
   const promptedInviteCodeRef = useRef<string | null>(null);
+  const lastUnlockedRouteRef = useRef<AppRoute | null>(null);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -723,12 +734,58 @@ function LidlflixRouterShell() {
   }, [isDay1ThemeActive, isWinterThemeActive, isLgbtqThemeActive]);
 
   useEffect(() => {
-    if (route.view === 'landing') {
-      document.title = 'Alder & Finch Advisory — Operations & Supply Chain Consulting';
-    } else {
+    if (route.view !== 'landing') {
       document.title = 'LIDLFLIX — Modern Movies, TV Shows & Watch Parties';
     }
   }, [route.view]);
+
+  // Global discreet Shift + L toggle: unlock from Alder & Finch, or instantly lock back to the cover site
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      const isEditing =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (
+        isEditing ||
+        !e.shiftKey ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.key.toLowerCase() !== 'l'
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+
+      if (route.view === 'landing') {
+        const resumeRoute =
+          lastUnlockedRouteRef.current && lastUnlockedRouteRef.current.view !== 'landing'
+            ? lastUnlockedRouteRef.current
+            : user && !isAccessKeyBlocked
+              ? ({ view: 'profiles' } as AppRoute)
+              : ({ view: 'browse' } as AppRoute);
+        navigate(resumeRoute);
+        return;
+      }
+
+      lastUnlockedRouteRef.current = route;
+      document.documentElement.classList.remove('player-pseudo-fullscreen');
+      if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+        void document.exitFullscreen().catch(() => {});
+      }
+      navigate({ view: 'landing', advisoryRoute: { page: 'home' } }, true);
+      window.scrollTo({ top: 0 });
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAccessKeyBlocked, navigate, route, user]);
 
   const showDay1BlessingModal = Boolean(
     user?.emailVerified &&
@@ -876,11 +933,13 @@ function LidlflixRouterShell() {
     </div>
   ) : null;
 
-  // Public decoy landing page — renders ahead of LIDLFLIX gates & banners so casual visitors only see the cover site
+  // Public decoy corporate website — renders ahead of LIDLFLIX gates & banners so casual visitors explore a real multi-page site
   if (route.view === 'landing') {
     return (
       <>
         <LandingPage
+          route={route.advisoryRoute}
+          onNavigate={(advisoryRoute) => navigate({ view: 'landing', advisoryRoute })}
           onEnterSite={() =>
             navigate(user && !isAccessKeyBlocked ? { view: 'profiles' } : { view: 'browse' })
           }
@@ -1210,7 +1269,7 @@ function LidlflixRouterShell() {
           <div className="relative z-10">
             <ProfilesPage
               onSelectProfile={() => navigate({ view: 'browse' })}
-              onBackToLanding={() => navigate({ view: 'landing' })}
+              onBackToLanding={() => navigate({ view: 'landing', advisoryRoute: { page: 'home' } })}
             />
           </div>
           {globalModals}
