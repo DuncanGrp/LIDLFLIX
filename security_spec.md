@@ -21,3 +21,5 @@
 10. **Watch Count Tampering**: Client updating `/mediaStats/movie_550` with `watchCount: 99999` instead of `existing().watchCount + 1` -> `PERMISSION_DENIED`.
 11. **Backdated Timestamp Spoofing**: Submitting client-chosen `createdAt` or `addedAt` instead of `request.time` -> `PERMISSION_DENIED`.
 12. **ID Poisoning & Payload Bloat**: Submitting an invalid document ID `../../hack` or a 5,000-character comment `text` -> `PERMISSION_DENIED`.
+13. **Persistent Pre-Roll Media Integrity**: `/introMedia/active` and `/introMedia/active/chunks/{chunkId}` only allow `isAdmin()` to create, update, or delete validated manifests (`sizeBytes <= 62914560`, `chunkCount <= 86`, valid SHA-256) and bounded binary chunks (`chunk_0`..`chunk_85`, `bytes` size `<= 800000`), while exposing single-document read-only `get` so servers can hydrate the intro MP4 across restarts without IAM.
+
