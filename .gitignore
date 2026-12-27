@@ -1,3 +1,14 @@
+public/data/
+
+# Android / Fire TV build artifacts & local toolchain
+.toolchain/
+*.apk
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore/
+android/keystore.properties
 node_modules/
 build/
 dist/

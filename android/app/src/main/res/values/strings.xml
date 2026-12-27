@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LIDLFLIX</string>
+    <string name="title_activity_main">LIDLFLIX</string>
+    <string name="package_name">com.lidlflix.app</string>
+    <string name="custom_url_scheme">com.lidlflix.app</string>
+</resources>
