@@ -42,7 +42,11 @@ function keyDurationLabel(tier: Pick<ReferralTier, 'keyDurationHours' | 'keyIsLi
   return formatAccessDuration(tier.keyDurationHours, tier.keyIsLifetime);
 }
 
-export function ReferFriendPanel() {
+interface ReferFriendPanelProps {
+  showHeader?: boolean;
+}
+
+export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
   const { user } = useAccount();
   const { showToast } = useLibrary();
 
@@ -161,18 +165,20 @@ export function ReferFriendPanel() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-start gap-3">
-        <span className="w-9 h-9 rounded-xl glass-gold text-[#141414] flex items-center justify-center shrink-0">
-          <Gift className="w-4 h-4" aria-hidden="true" />
-        </span>
-        <div className="space-y-0.5 min-w-0">
-          <h3 className="font-display text-sm font-bold text-[#FFFFFF]">Refer a Friend</h3>
-          <p className="text-xs text-[#B3B3B3] leading-relaxed">
-            Generate access keys to share with friends. Every {REFERRAL_WINDOW_DAYS} days your
-            allowance resets — and the more hours you watch, the more keys and the longer they last.
-          </p>
+      {showHeader && (
+        <div className="flex items-start gap-3">
+          <span className="w-9 h-9 rounded-xl glass-gold text-[#141414] flex items-center justify-center shrink-0">
+            <Gift className="w-4 h-4" aria-hidden="true" />
+          </span>
+          <div className="space-y-0.5 min-w-0">
+            <h3 className="font-display text-sm font-bold text-[#FFFFFF]">Refer a Friend</h3>
+            <p className="text-xs text-[#B3B3B3] leading-relaxed">
+              Generate access keys to share with friends. Every {REFERRAL_WINDOW_DAYS} days your
+              allowance resets — and the more hours you watch, the more keys and the longer they last.
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Eligibility / sync notice */}
       {!canEarn && (

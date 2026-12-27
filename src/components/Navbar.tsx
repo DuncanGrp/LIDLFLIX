@@ -5,6 +5,7 @@ import {
   CalendarClock,
   ChevronDown,
   Clapperboard,
+  Gift,
   Home,
   KeyRound,
   Layers,
@@ -41,7 +42,8 @@ export type NavTab =
   | 'bodycams'
   | 'surprise'
   | 'search'
-  | 'mylist';
+  | 'mylist'
+  | 'refer';
 
 interface NavbarProps {
   activeTab: NavTab;
@@ -207,12 +209,14 @@ export function Navbar({
     activeTab === 'tv' ||
     activeTab === 'coming-soon' ||
     activeTab === 'bodycams' ||
-    activeTab === 'surprise';
+    activeTab === 'surprise' ||
+    activeTab === 'refer';
 
   const moreMenuLinks: Array<{ id: NavTab; label: string }> = [
     { id: 'coming-soon', label: 'Coming Soon' },
     { id: 'bodycams', label: 'Body Cams' },
     { id: 'surprise', label: 'Surprise Me' },
+    { id: 'refer', label: 'Refer a Friend' },
   ];
   const isMoreMenuTabActive = moreMenuLinks.some((l) => l.id === activeTab);
 
@@ -380,6 +384,20 @@ export function Navbar({
             title="Search"
           >
             <Search className="w-[18px] h-[18px]" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateTab('refer')}
+            className={`hidden lg:flex w-9 h-9 rounded-full items-center justify-center transition-colors cursor-pointer ${
+              activeTab === 'refer'
+                ? 'bg-[#FFFFFF] text-[#141414]'
+                : 'text-[#CCCCCC] hover:text-[#FFFFFF] hover:bg-[#FFFFFF]/[0.08]'
+            }`}
+            aria-label="Refer a Friend"
+            title="Refer a Friend"
+          >
+            <Gift className="w-[18px] h-[18px]" aria-hidden="true" />
           </button>
 
           {room ? (
@@ -616,6 +634,7 @@ export function Navbar({
                   { id: 'coming-soon', label: 'Coming Soon', desc: 'Upcoming drops', icon: CalendarClock },
                   { id: 'bodycams', label: 'Body Cams', desc: 'Real footage', icon: ShieldAlert },
                   { id: 'surprise', label: 'Surprise Me', desc: 'Movie Tinder', icon: Shuffle },
+                  { id: 'refer', label: 'Refer a Friend', desc: 'Share access keys', icon: Gift },
                 ] as const
               ).map(({ id, label, desc, icon: Icon }) => {
                 const isActive = activeTab === id;

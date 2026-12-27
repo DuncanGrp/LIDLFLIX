@@ -24,6 +24,7 @@ import { JoinPartyModal } from './components/JoinPartyModal';
 import { LgbtqThemeParticles } from './components/LgbtqThemeParticles';
 import { Navbar, NavTab } from './components/Navbar';
 import { WinterThemeSnow } from './components/WinterThemeSnow';
+import { WhatsNewBanner } from './components/WhatsNewBanner';
 import { AccountProvider, useAccount } from './context/AccountContext';
 import { AdminProvider, useAdmin } from './context/AdminContext';
 import { BodyCamsProvider } from './context/BodyCamsContext';
@@ -45,6 +46,7 @@ import { LandingPage } from './pages/LandingPage';
 import { MovieDetailsPage } from './pages/MovieDetailsPage';
 import { PlatformsPage } from './pages/PlatformsPage';
 import { ProfilesPage } from './pages/ProfilesPage';
+import { ReferPage } from './pages/ReferPage';
 import { SurpriseMePage } from './pages/SurpriseMePage';
 import { TvDetailsPage } from './pages/TvDetailsPage';
 import { WatchPage } from './pages/WatchPage';
@@ -81,6 +83,7 @@ type AppRoute =
   | { view: 'surprise' }
   | { view: 'search'; query?: string }
   | { view: 'mylist' }
+  | { view: 'refer' }
   | { view: 'admin' }
   | { view: 'keys'; targetUid?: string }
   | { view: 'watch-custom'; customId: string }
@@ -277,6 +280,9 @@ function parseLocationToRoute(): AppRoute {
   if (pathname.endsWith('/my-list')) {
     return { view: 'mylist' };
   }
+  if (pathname.endsWith('/refer')) {
+    return { view: 'refer' };
+  }
   if (/\/admin\/?$/.test(pathname)) {
     return { view: 'admin' };
   }
@@ -347,6 +353,8 @@ function routeToHash(route: AppRoute): string {
       return route.query ? `#/search?q=${encodeURIComponent(route.query)}` : '#/search';
     case 'mylist':
       return '#/my-list';
+    case 'refer':
+      return '#/refer';
     case 'admin':
       return '#/admin';
     case 'keys':
@@ -468,6 +476,7 @@ function LidlflixRouterShell() {
       else if (tab === 'surprise') navigate({ view: 'surprise' });
       else if (tab === 'search') navigate({ view: 'search', query: '' });
       else if (tab === 'mylist') navigate({ view: 'mylist' });
+      else if (tab === 'refer') navigate({ view: 'refer' });
     },
     [navigate]
   );
@@ -1276,7 +1285,9 @@ function LidlflixRouterShell() {
                   ? 'search'
                   : route.view === 'mylist'
                     ? 'mylist'
-                    : 'home';
+                    : route.view === 'refer'
+                      ? 'refer'
+                      : 'home';
 
   return (
     <div className="min-h-screen relative text-[#FFFFFF] flex flex-col">
@@ -1345,6 +1356,16 @@ function LidlflixRouterShell() {
           </div>
         </div>
       )}
+
+      {route.view !== 'watch' &&
+        route.view !== 'watch-custom' &&
+        route.view !== 'bodycams-watch' &&
+        route.view !== 'refer' && (
+          <WhatsNewBanner
+            overlayNav={overlayNav}
+            onOpenRefer={() => navigate({ view: 'refer' })}
+          />
+        )}
 
       {announcementBannerEl}
 
@@ -1415,6 +1436,12 @@ function LidlflixRouterShell() {
             onSelectDetails={handleSelectDetails}
             onWatch={(kind, id, s, e) => handleWatch(kind, id, s, e)}
           />
+        )}
+
+        {route.view === 'refer' && (
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-6">
+            <ReferPage onBack={() => navigate({ view: 'browse' })} />
+          </div>
         )}
 
         {(route.view === 'movies' ||
@@ -1555,6 +1582,13 @@ function LidlflixRouterShell() {
               className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
             >
               My List
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'refer' })}
+              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+            >
+              Refer a Friend
             </button>
             <button
               type="button"
