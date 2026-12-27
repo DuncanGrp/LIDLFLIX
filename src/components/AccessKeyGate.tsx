@@ -27,7 +27,7 @@ import {
   isValidStrictKeyUsername,
   normalizeKeyCodeInput,
 } from '../services/firebaseAccount';
-import { formatAccessDuration } from '../services/firebaseAdmin';
+import { formatAccessDuration, formatAccessRemaining } from '../services/firebaseAdmin';
 
 interface AccessKeyGateProps {
   customMessage?: string;
@@ -182,7 +182,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
       setSuccessNote(
         pass.isLifetime
           ? 'Lifetime access unlocked!'
-          : `Access unlocked for ${formatAccessDuration(pass.durationHours, false)}.`
+          : `Access unlocked for ${formatAccessDuration(pass.durationHours, false)} — ${formatAccessRemaining(pass.expiresAtMs)}.`
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to redeem access key.');

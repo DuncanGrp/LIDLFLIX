@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Download,
   Infinity as InfinityIcon,
   KeyRound,
   LayoutDashboard,
@@ -34,7 +35,9 @@ import {
   fetchAdminUsersFromFirestore,
   fetchUserAccessPassesFromFirestore,
   formatAccessDuration,
+  formatAccessRemaining,
   grantAccessKeyToUserInFirestore,
+  isAccessKeyExpired,
   isUserAccessPassActive,
   revokeAccessKeyInFirestore,
   revokeUserAccessPassInFirestore,
@@ -54,9 +57,33 @@ interface AdminKeysPageProps {
 }
 
 type KeysSectionTab = 'generate' | 'ledger' | 'passes';
-type KeyLedgerFilter = 'all' | 'unused' | 'redeemed' | 'revoked';
+type KeyLedgerFilter = 'all' | 'unused' | 'active' | 'expired' | 'revoked';
+type DerivedKeyStatus = 'unused' | 'active' | 'expired' | 'revoked';
+type PassFilter = 'all' | 'active' | 'expiring' | 'expired' | 'revoked' | 'none';
+type DerivedPassState = 'active' | 'expiring' | 'expired' | 'revoked' | 'none';
 type GrantMode = 'new' | 'existing';
 type CustomUnit = 'hours' | 'days';
+
+const PASS_EXPIRING_SOON_MS = 7 * 24 * 3600000;
+
+function getDerivedKeyStatus(key: AccessKeyItem, nowMs: number): DerivedKeyStatus {
+  if (key.status === 'unused') return 'unused';
+  if (key.status === 'revoked') return 'revoked';
+  return isAccessKeyExpired(key, nowMs) ? 'expired' : 'active';
+}
+
+function getDerivedPassState(
+  pass: UserAccessPass | null | undefined,
+  nowMs: number
+): DerivedPassState {
+  if (!pass) return 'none';
+  if (pass.revoked) return 'revoked';
+  if (!isUserAccessPassActive(pass, nowMs)) return 'expired';
+  if (!pass.isLifetime && pass.expiresAtMs - nowMs <= PASS_EXPIRING_SOON_MS) {
+    return 'expiring';
+  }
+  return 'active';
+}
 
 function formatDateTime(ms: number): string {
   return formatUkDateTime(ms);
@@ -134,8 +161,16 @@ export function AdminKeysPage({
   const [ledgerSearch, setLedgerSearch] = useState('');
   const [ledgerFilter, setLedgerFilter] = useState<KeyLedgerFilter>('all');
   const [passesSearch, setPassesSearch] = useState('');
+  const [passesFilter, setPassesFilter] = useState<PassFilter>('all');
+  const [clockTick, setClockTick] = useState(() => Date.now());
+  const [copiedUnusedAll, setCopiedUnusedAll] = useState(false);
   const [busyKeyId, setBusyKeyId] = useState<string | null>(null);
   const [confirmDeleteKeyId, setConfirmDeleteKeyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setClockTick(Date.now()), 60000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     setGateEnabled(siteConfig.requireAccessKey ?? true);
@@ -184,27 +219,64 @@ export function AdminKeysPage({
     return map;
   }, [passesList]);
 
+  const nowMs = clockTick;
+
   const unusedKeys = useMemo(
     () => keysList.filter((k) => k.status === 'unused'),
     [keysList]
   );
 
-  const activePassCount = useMemo(() => {
-    const now = Date.now();
-    return passesList.filter((p) => isUserAccessPassActive(p, now)).length;
-  }, [passesList]);
+  const keyStatusById = useMemo(() => {
+    const map: Record<string, DerivedKeyStatus> = {};
+    for (const k of keysList) {
+      map[k.id] = getDerivedKeyStatus(k, nowMs);
+    }
+    return map;
+  }, [keysList, nowMs]);
 
-  const lifetimePassCount = useMemo(() => {
-    const now = Date.now();
-    return passesList.filter((p) => p.isLifetime && isUserAccessPassActive(p, now)).length;
-  }, [passesList]);
+  const ledgerCounts = useMemo(() => {
+    const counts: Record<DerivedKeyStatus, number> = {
+      unused: 0,
+      active: 0,
+      expired: 0,
+      revoked: 0,
+    };
+    for (const k of keysList) {
+      counts[keyStatusById[k.id]] += 1;
+    }
+    return counts;
+  }, [keyStatusById, keysList]);
+
+  const activePassCount = useMemo(
+    () => passesList.filter((p) => isUserAccessPassActive(p, nowMs)).length,
+    [nowMs, passesList]
+  );
+
+  const lifetimePassCount = useMemo(
+    () =>
+      passesList.filter((p) => p.isLifetime && isUserAccessPassActive(p, nowMs)).length,
+    [nowMs, passesList]
+  );
 
   const revokedOrExpiredCount = useMemo(() => {
-    const now = Date.now();
-    const expiredPasses = passesList.filter((p) => !isUserAccessPassActive(p, now)).length;
+    const expiredPasses = passesList.filter((p) => !isUserAccessPassActive(p, nowMs)).length;
     const revokedKeys = keysList.filter((k) => k.status === 'revoked').length;
     return expiredPasses + revokedKeys;
-  }, [keysList, passesList]);
+  }, [keysList, nowMs, passesList]);
+
+  const passCounts = useMemo(() => {
+    const counts: Record<DerivedPassState, number> = {
+      active: 0,
+      expiring: 0,
+      expired: 0,
+      revoked: 0,
+      none: 0,
+    };
+    for (const u of usersList) {
+      counts[getDerivedPassState(passesByUid[u.id], nowMs)] += 1;
+    }
+    return counts;
+  }, [nowMs, passesByUid, usersList]);
 
   const filteredGrantUsers = useMemo(() => {
     const q = grantUserSearch.trim().toLowerCase();
@@ -297,7 +369,7 @@ export function AdminKeysPage({
   const filteredKeys = useMemo(() => {
     const q = ledgerSearch.trim().toLowerCase();
     return keysList.filter((k) => {
-      if (ledgerFilter !== 'all' && k.status !== ledgerFilter) return false;
+      if (ledgerFilter !== 'all' && keyStatusById[k.id] !== ledgerFilter) return false;
       if (!q) return true;
       return (
         k.id.toLowerCase().includes(q) ||
@@ -305,24 +377,28 @@ export function AdminKeysPage({
         k.note.toLowerCase().includes(q)
       );
     });
-  }, [keysList, ledgerFilter, ledgerSearch]);
+  }, [keyStatusById, keysList, ledgerFilter, ledgerSearch]);
 
   const filteredUsersForPasses = useMemo(() => {
     const q = passesSearch.trim().toLowerCase();
     const sorted = [...usersList].sort((a, b) => {
-      const aActive = isUserAccessPassActive(passesByUid[a.id]) ? 1 : 0;
-      const bActive = isUserAccessPassActive(passesByUid[b.id]) ? 1 : 0;
+      const aActive = isUserAccessPassActive(passesByUid[a.id], nowMs) ? 1 : 0;
+      const bActive = isUserAccessPassActive(passesByUid[b.id], nowMs) ? 1 : 0;
       if (aActive !== bActive) return bActive - aActive;
       return b.createdAtMs - a.createdAtMs;
     });
-    if (!q) return sorted;
-    return sorted.filter(
-      (u) =>
+    return sorted.filter((u) => {
+      if (passesFilter !== 'all' && getDerivedPassState(passesByUid[u.id], nowMs) !== passesFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         u.username.toLowerCase().includes(q) ||
         u.displayName.toLowerCase().includes(q) ||
         (passesByUid[u.id]?.activeKeyId || '').toLowerCase().includes(q)
-    );
-  }, [passesByUid, passesSearch, usersList]);
+      );
+    });
+  }, [nowMs, passesByUid, passesFilter, passesSearch, usersList]);
 
   const handleCopyText = async (text: string, keyId?: string) => {
     try {
@@ -340,6 +416,82 @@ export function AdminKeysPage({
     } catch {
       setActionBanner(`Copied value: ${text}`);
     }
+  };
+
+  const handleCopyUnusedKeys = async () => {
+    if (unusedKeys.length === 0) {
+      setActionError('There are no unused keys to copy.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(unusedKeys.map((k) => k.id).join('\n'));
+      setCopiedUnusedAll(true);
+      window.setTimeout(() => setCopiedUnusedAll(false), 2000);
+      setActionBanner(
+        `Copied ${unusedKeys.length} unused key${unusedKeys.length === 1 ? '' : 's'} to clipboard.`
+      );
+    } catch {
+      setActionError('Clipboard is unavailable — use Export CSV instead.');
+    }
+  };
+
+  const handleExportKeysCsv = () => {
+    if (filteredKeys.length === 0) {
+      setActionError('No keys match the current search and filter to export.');
+      return;
+    }
+    const escapeCsv = (value: string) => `"${value.replace(/"/g, '""')}"`;
+    const header = [
+      'Key',
+      'Status',
+      'Duration',
+      'Lifetime',
+      'Note',
+      'Created (UK)',
+      'Redeemed By',
+      'Redeemed At (UK)',
+      'Expires At (UK)',
+      'Remaining',
+    ];
+    const rows = filteredKeys.map((k) => {
+      const status = keyStatusById[k.id] || 'unused';
+      const remaining =
+        status === 'active'
+          ? k.isLifetime
+            ? 'Lifetime'
+            : formatAccessRemaining(k.expiresAtMs, nowMs)
+          : '';
+      return [
+        k.id,
+        status.toUpperCase(),
+        formatAccessDuration(k.durationHours, k.isLifetime),
+        k.isLifetime ? 'Yes' : 'No',
+        k.note,
+        k.createdAtMs > 0 ? formatDateTime(k.createdAtMs) : '',
+        k.redeemedByUsername ? `@${k.redeemedByUsername}` : '',
+        k.redeemedAtMs > 0 ? formatDateTime(k.redeemedAtMs) : '',
+        k.status === 'redeemed' && !k.isLifetime && k.expiresAtMs > 0
+          ? formatDateTime(k.expiresAtMs)
+          : '',
+        remaining,
+      ]
+        .map(escapeCsv)
+        .join(',');
+    });
+    const csv = [header.map(escapeCsv).join(','), ...rows].join('\r\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    link.href = url;
+    link.download = `lidlflix-access-keys-${stamp}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setActionBanner(
+      `Exported ${filteredKeys.length} key${filteredKeys.length === 1 ? '' : 's'} to CSV.`
+    );
   };
 
   const handleSaveGateSettings = async (e: React.FormEvent) => {
@@ -1180,10 +1332,10 @@ export function AdminKeysPage({
                           </span>
                         </div>
                         <p className="text-[11px] text-[#B3B3B3]">
-                          {isUserAccessPassActive(selectedUserPass)
+                          {isUserAccessPassActive(selectedUserPass, nowMs)
                             ? selectedUserPass?.isLifetime
                               ? `Active Lifetime pass (${selectedUserPass.activeKeyId || 'Admin Grant'})`
-                              : `Active until ${formatDateTime(selectedUserPass!.expiresAtMs)} (${selectedUserPass!.activeKeyId})`
+                              : `Active until ${formatDateTime(selectedUserPass!.expiresAtMs)} · ${formatAccessRemaining(selectedUserPass!.expiresAtMs, nowMs)} (${selectedUserPass!.activeKeyId || 'Admin Grant'})`
                             : selectedUserPass?.revoked
                               ? 'Current pass is revoked'
                               : selectedUserPass
@@ -1351,38 +1503,65 @@ export function AdminKeysPage({
           {/* ============================================================== */}
           {activeTab === 'ledger' && (
             <section className="space-y-5">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div className="relative flex-1 max-w-md">
-                  <Search
-                    className="w-4 h-4 text-[#B3B3B3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={ledgerSearch}
-                    onChange={(e) => setLedgerSearch(e.target.value)}
-                    placeholder="Search key code, @username, or note..."
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
-                  />
+              <div className="space-y-3">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="relative flex-1 max-w-md">
+                    <Search
+                      className="w-4 h-4 text-[#B3B3B3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={ledgerSearch}
+                      onChange={(e) => setLedgerSearch(e.target.value)}
+                      placeholder="Search key code, @username, or note..."
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyUnusedKeys()}
+                      disabled={unusedKeys.length === 0}
+                      className="px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      title="Copy every unused key code to the clipboard (one per line)"
+                    >
+                      {copiedUnusedAll ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                          <span>Copied {unusedKeys.length} Unused</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                          <span>Copy Unused ({unusedKeys.length})</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleExportKeysCsv}
+                      disabled={filteredKeys.length === 0}
+                      className="px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      title="Export the keys currently shown to a CSV file"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                      <span>Export CSV ({filteredKeys.length})</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   {(
                     [
                       { id: 'all', label: `All (${keysList.length})` },
-                      {
-                        id: 'unused',
-                        label: `Unused (${keysList.filter((k) => k.status === 'unused').length})`,
-                      },
-                      {
-                        id: 'redeemed',
-                        label: `Redeemed (${keysList.filter((k) => k.status === 'redeemed').length})`,
-                      },
-                      {
-                        id: 'revoked',
-                        label: `Revoked (${keysList.filter((k) => k.status === 'revoked').length})`,
-                      },
-                    ] as const
+                      { id: 'unused', label: `Unused (${ledgerCounts.unused})` },
+                      { id: 'active', label: `Active (${ledgerCounts.active})` },
+                      { id: 'expired', label: `Expired (${ledgerCounts.expired})` },
+                      { id: 'revoked', label: `Revoked (${ledgerCounts.revoked})` },
+                    ] as Array<{ id: KeyLedgerFilter; label: string }>
                   ).map((f) => (
                     <button
                       key={f.id}
@@ -1421,6 +1600,13 @@ export function AdminKeysPage({
                     const isBusy = busyKeyId === key.id;
                     const confirmingDelete = confirmDeleteKeyId === key.id;
                     const durationLabel = formatAccessDuration(key.durationHours, key.isLifetime);
+                    const derivedStatus = keyStatusById[key.id] || 'unused';
+                    const remainingLabel =
+                      derivedStatus === 'active'
+                        ? key.isLifetime
+                          ? 'Lifetime'
+                          : formatAccessRemaining(key.expiresAtMs, nowMs)
+                        : '';
 
                     return (
                       <div
@@ -1437,14 +1623,16 @@ export function AdminKeysPage({
                             </span>
                             <span
                               className={`font-mono uppercase font-semibold ${
-                                key.status === 'unused'
+                                derivedStatus === 'unused'
                                   ? 'text-[#FFFFFF]'
-                                  : key.status === 'redeemed'
+                                  : derivedStatus === 'active'
                                     ? 'text-emerald-300'
-                                    : 'text-[#FCA5A5]'
+                                    : derivedStatus === 'expired'
+                                      ? 'text-[#FDE68A]'
+                                      : 'text-[#FCA5A5]'
                               }`}
                             >
-                              {key.status}
+                              {derivedStatus}
                             </span>
                             <span aria-hidden="true" className="text-[#808080]">
                               ·
@@ -1467,8 +1655,11 @@ export function AdminKeysPage({
                             {key.redeemedByUsername
                               ? ` · Redeemed by @${key.redeemedByUsername} (${formatDateTime(key.redeemedAtMs)})`
                               : ''}
+                            {key.status === 'redeemed' && key.isLifetime ? ' · Lifetime access' : ''}
                             {key.status === 'redeemed' && !key.isLifetime && key.expiresAtMs > 0
-                              ? ` · Expires ${formatDateTime(key.expiresAtMs)}`
+                              ? ` · Expires ${formatDateTime(key.expiresAtMs)}${
+                                  remainingLabel ? ` (${remainingLabel})` : ''
+                                }`
                               : ''}
                           </p>
                         </div>
@@ -1562,23 +1753,52 @@ export function AdminKeysPage({
           {/* ============================================================== */}
           {activeTab === 'passes' && (
             <section className="space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="relative flex-1 max-w-md">
-                  <Search
-                    className="w-4 h-4 text-[#B3B3B3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={passesSearch}
-                    onChange={(e) => setPassesSearch(e.target.value)}
-                    placeholder="Search user account or key code..."
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
-                  />
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="relative flex-1 max-w-md">
+                    <Search
+                      className="w-4 h-4 text-[#B3B3B3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={passesSearch}
+                      onChange={(e) => setPassesSearch(e.target.value)}
+                      placeholder="Search user account or key code..."
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                    />
+                  </div>
+                  <p className="text-xs font-mono text-[#B3B3B3] tabular-nums">
+                    {activePassCount} active · {passCounts.expiring} expiring soon ·{' '}
+                    {usersList.length} total accounts
+                  </p>
                 </div>
-                <p className="text-xs font-mono text-[#B3B3B3] tabular-nums">
-                  {activePassCount} active · {usersList.length} total accounts
-                </p>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {(
+                    [
+                      { id: 'all', label: `All (${usersList.length})` },
+                      { id: 'active', label: `Active (${passCounts.active})` },
+                      { id: 'expiring', label: `Expiring Soon (${passCounts.expiring})` },
+                      { id: 'expired', label: `Expired (${passCounts.expired})` },
+                      { id: 'revoked', label: `Revoked (${passCounts.revoked})` },
+                      { id: 'none', label: `No Key (${passCounts.none})` },
+                    ] as Array<{ id: PassFilter; label: string }>
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setPassesFilter(f.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer tabular-nums ${
+                        passesFilter === f.id
+                          ? 'glass-cobalt text-[#FFFFFF]'
+                          : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {filteredUsersForPasses.length === 0 ? (
@@ -1594,7 +1814,14 @@ export function AdminKeysPage({
                 <div className="glass-surface rounded-2xl divide-y divide-[#FFFFFF]/10 overflow-hidden">
                   {filteredUsersForPasses.map((u) => {
                     const pass = passesByUid[u.id] || null;
-                    const active = isUserAccessPassActive(pass);
+                    const passState = getDerivedPassState(pass, nowMs);
+                    const active = passState === 'active' || passState === 'expiring';
+                    const remainingLabel =
+                      active && pass
+                        ? pass.isLifetime
+                          ? 'Lifetime'
+                          : formatAccessRemaining(pass.expiresAtMs, nowMs)
+                        : '';
 
                     return (
                       <div
@@ -1608,36 +1835,46 @@ export function AdminKeysPage({
                             </span>
                             {u.verified && <VerifiedBadge />}
                             <span className="font-mono text-[#FFFFFF]">@{u.username}</span>
+                            {u.accountType === 'key' && (
+                              <span className="px-1.5 py-0.5 rounded-md glass-control text-[10px] font-mono uppercase tracking-wider text-[#D2D2D2]">
+                                Key Account
+                              </span>
+                            )}
                             <span aria-hidden="true" className="text-[#808080]">
                               ·
                             </span>
                             <span
                               className={`font-mono uppercase font-semibold ${
-                                active
+                                passState === 'active'
                                   ? 'text-emerald-300'
-                                  : pass?.revoked
+                                  : passState === 'revoked'
                                     ? 'text-[#FCA5A5]'
-                                    : pass
+                                    : passState === 'expiring' || passState === 'expired'
                                       ? 'text-[#FDE68A]'
                                       : 'text-[#B3B3B3]'
                               }`}
                             >
-                              {active
+                              {passState === 'active'
                                 ? pass?.isLifetime
                                   ? 'Lifetime Active'
                                   : 'Active Pass'
-                                : pass?.revoked
-                                  ? 'Revoked'
-                                  : pass
-                                    ? 'Expired'
-                                    : 'No Key'}
+                                : passState === 'expiring'
+                                  ? 'Expiring Soon'
+                                  : passState === 'revoked'
+                                    ? 'Revoked'
+                                    : passState === 'expired'
+                                      ? 'Expired'
+                                      : 'No Key'}
                             </span>
                           </div>
 
                           <p className="text-xs text-[#B3B3B3] font-mono tabular-nums">
                             {pass?.activeKeyId ? `Key: ${pass.activeKeyId}` : 'No key assigned'}
+                            {pass && pass.isLifetime && passState !== 'revoked' ? ' · Lifetime' : ''}
                             {pass && !pass.isLifetime && pass.expiresAtMs > 0
-                              ? ` · ${active ? 'Expires' : 'Expired'} ${formatDateTime(pass.expiresAtMs)}`
+                              ? ` · ${passState === 'expired' ? 'Expired' : 'Expires'} ${formatDateTime(pass.expiresAtMs)}${
+                                  remainingLabel ? ` (${remainingLabel})` : ''
+                                }`
                               : ''}
                             {pass?.grantedByAdmin ? ' · Admin Granted' : ''}
                           </p>

@@ -143,23 +143,40 @@ export function formatAccessKeyInputAuto(
   return formatted;
 }
 
+export type KeySignInLookupResult =
+  | { state: 'active'; keyId: string; username: string; ownerUid: string }
+  | { state: 'revoked'; keyId: string }
+  | { state: 'not_found'; keyId: string };
+
 export async function lookupKeySignInAccount(
   rawKey: string
-): Promise<{ keyId: string; username: string; ownerUid: string } | null> {
+): Promise<KeySignInLookupResult> {
   const keyId = normalizeKeyCodeInput(rawKey);
   if (!ACCESS_KEY_CODE_REGEX.test(keyId)) {
-    return null;
+    return { state: 'not_found', keyId };
   }
   try {
-    const snap = await getDoc(doc(db, 'keySignInLookup', keyId));
-    if (!snap.exists()) return null;
+    const [snap, keySnap] = await Promise.all([
+      getDoc(doc(db, 'keySignInLookup', keyId)),
+      getDoc(doc(db, 'accessKeys', keyId)),
+    ]);
+    if (!snap.exists()) return { state: 'not_found', keyId };
     const data = snap.data() as Record<string, unknown>;
     const username = normalizeStrictKeyUsername(String(data.username || ''));
     const ownerUid = typeof data.ownerUid === 'string' ? data.ownerUid.trim() : '';
-    if (!STRICT_USERNAME_REGEX.test(username) || !ownerUid) return null;
-    return { keyId, username, ownerUid };
+    if (!STRICT_USERNAME_REGEX.test(username) || !ownerUid) {
+      return { state: 'not_found', keyId };
+    }
+    if (!keySnap.exists()) return { state: 'revoked', keyId };
+    const keyData = keySnap.data() as Record<string, unknown>;
+    const keyStatus = String(keyData.status || 'unused');
+    const keyOwner = typeof keyData.redeemedByUid === 'string' ? keyData.redeemedByUid.trim() : '';
+    if (keyStatus !== 'redeemed' || keyOwner !== ownerUid) {
+      return { state: 'revoked', keyId };
+    }
+    return { state: 'active', keyId, username, ownerUid };
   } catch {
-    return null;
+    return { state: 'not_found', keyId };
   }
 }
 
@@ -795,6 +812,23 @@ export async function registerWithAccessKeyAccount(input: {
   const cleanDisplayName = sanitizeDisplayName(input.displayName || cleanUsername, cleanUsername);
   const syntheticEmail = buildKeyAccountSyntheticEmail(cleanUsername);
 
+  // Fail fast before creating an auth user so revoked/claimed keys never leave an orphaned account
+  const precheck = await checkAccessKeyBeforeSetup(keyId);
+  if (precheck.state === 'not_found') {
+    throw new Error('That access key does not exist. Double-check the code and try again.');
+  }
+  if (precheck.state === 'revoked') {
+    throw new Error('This access key has been revoked by an administrator.');
+  }
+  if (precheck.state === 'owned_key_account') {
+    throw new Error(
+      `This access key is already linked to @${precheck.username}. Sign in to that account instead of creating a new one.`
+    );
+  }
+  if (precheck.state === 'owned_standard_account') {
+    throw new Error('This access key has already been redeemed by an account.');
+  }
+
   let cred;
   try {
     cred = await createUserWithEmailAndPassword(auth, syntheticEmail, input.password);
@@ -964,7 +998,12 @@ export async function loginWithEmail(input: {
         throw new Error('Please enter a complete access key (LIDL-XXXX-XXXX-XXXX).');
       }
       const keyMatch = await lookupKeySignInAccount(normalizedKey);
-      if (!keyMatch) {
+      if (keyMatch.state === 'revoked') {
+        throw new Error(
+          'This access key was revoked by an administrator. Sign in with your username and password, or redeem a new access key.'
+        );
+      }
+      if (keyMatch.state !== 'active') {
         throw new Error(
           'No Key Account was found for this key. If it is a brand-new key, switch to "Use Access Key" to activate it and create your username.'
         );

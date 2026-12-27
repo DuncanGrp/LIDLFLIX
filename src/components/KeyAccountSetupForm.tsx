@@ -667,6 +667,11 @@ export function KeyAccountSetupForm({
             )}
           </button>
         </div>
+        {password.length > 0 && password.length < 6 && (
+          <p className="text-[11px] text-[#FDE68A]">
+            Use at least 6 characters (or a 6-digit PIN).
+          </p>
+        )}
       </div>
 
       {/* Confirm Password or PIN */}
@@ -691,6 +696,17 @@ export function KeyAccountSetupForm({
           placeholder="Re-enter your password or PIN"
           className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
         />
+        {confirmPassword.length > 0 && (
+          <p
+            className={`text-[11px] ${
+              password === confirmPassword ? 'text-emerald-300' : 'text-[#FDE68A]'
+            }`}
+          >
+            {password === confirmPassword
+              ? 'Passwords / PINs match.'
+              : 'Passwords / PINs do not match yet.'}
+          </p>
+        )}
       </div>
 
       {errorMsg && (

@@ -59,6 +59,7 @@ import {
   isKeyAccountEmail,
   isVerifiedAuthUser,
   mapFirebaseAuthError,
+  normalizeKeyCodeInput,
   normalizeStrictKeyUsername,
   sanitizeAvatarUrl,
 } from './firebaseAccount';
@@ -1624,17 +1625,7 @@ const ACCESS_KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ACCESS_KEY_PATTERN = /^LIDL-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 
 export function normalizeAccessKeyCode(raw: string): string {
-  const stripped = raw
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '');
-  if (!stripped) return '';
-  const body = stripped.startsWith('LIDL') ? stripped.slice(4) : stripped;
-  const trimmedBody = body.slice(0, 12);
-  if (trimmedBody.length !== 12) {
-    return raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
-  }
-  return `LIDL-${trimmedBody.slice(0, 4)}-${trimmedBody.slice(4, 8)}-${trimmedBody.slice(8, 12)}`;
+  return normalizeKeyCodeInput(raw);
 }
 
 export function generateRandomAccessKeyCode(): string {
@@ -1669,6 +1660,30 @@ export function isUserAccessPassActive(
   if (pass.isLifetime) return true;
   if (pass.expiresAtMs <= 0) return false;
   return pass.expiresAtMs > nowMs;
+}
+
+export function isAccessKeyExpired(
+  key: Pick<AccessKeyItem, 'status' | 'isLifetime' | 'expiresAtMs'>,
+  nowMs = Date.now()
+): boolean {
+  if (key.status !== 'redeemed' || key.isLifetime) return false;
+  return key.expiresAtMs > 0 && key.expiresAtMs <= nowMs;
+}
+
+export function formatAccessRemaining(expiresAtMs: number, nowMs = Date.now()): string {
+  if (expiresAtMs <= 0) return 'Lifetime';
+  const remainingMs = expiresAtMs - nowMs;
+  if (remainingMs <= 0) return 'Expired';
+  const totalMinutes = Math.ceil(remainingMs / 60000);
+  if (totalMinutes < 60) {
+    return totalMinutes <= 1 ? '1 min left' : `${totalMinutes} min left`;
+  }
+  const totalHours = Math.round(remainingMs / 3600000);
+  if (totalHours < 48) {
+    return totalHours <= 1 ? '1 hour left' : `${totalHours} hours left`;
+  }
+  const days = Math.floor(remainingMs / 86400000);
+  return days <= 1 ? '1 day left' : `${days} days left`;
 }
 
 export function mapAccessKeyDoc(id: string, data: Record<string, unknown>): AccessKeyItem {
@@ -2122,6 +2137,7 @@ export async function redeemAccessKeyForCurrentUser(
 
   const pass = await runTransaction(db, async (tx) => {
     const keyRef = doc(db, 'accessKeys', keyId);
+    const passRef = doc(db, 'userAccess', uid);
     const keySnap = await tx.get(keyRef);
     if (!keySnap.exists()) {
       throw new Error('That access key does not exist. Double-check the code and try again.');
@@ -2136,6 +2152,24 @@ export async function redeemAccessKeyForCurrentUser(
     }
 
     const nowMs = Date.now();
+    const existingPassSnap = await tx.get(passRef);
+    const existingPass = existingPassSnap.exists()
+      ? mapUserAccessPassDoc(existingPassSnap.id, existingPassSnap.data() as Record<string, unknown>)
+      : null;
+    if (existingPass && isUserAccessPassActive(existingPass, nowMs)) {
+      if (existingPass.isLifetime && !key.isLifetime) {
+        throw new Error(
+          'Your account already has lifetime access, so this shorter key was not redeemed or consumed.'
+        );
+      }
+      const newExpiresAtMs = key.isLifetime ? 0 : nowMs + key.durationHours * 3600000;
+      if (!key.isLifetime && newExpiresAtMs <= existingPass.expiresAtMs) {
+        throw new Error(
+          'Your current pass already lasts longer than this key, so it was not redeemed or consumed.'
+        );
+      }
+    }
+
     const expiresAtMs = key.isLifetime ? 0 : nowMs + key.durationHours * 3600000;
 
     tx.update(keyRef, {
@@ -2188,7 +2222,8 @@ export async function redeemAccessKeyForCurrentUser(
       error instanceof Error &&
       (error.message.includes('does not exist') ||
         error.message.includes('already been redeemed') ||
-        error.message.includes('has been revoked'))
+        error.message.includes('has been revoked') ||
+        error.message.includes('not redeemed or consumed'))
     ) {
       throw error;
     }

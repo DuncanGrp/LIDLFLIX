@@ -39,7 +39,7 @@ import {
   isFullAccessKeyFormat,
   normalizeKeyCodeInput,
 } from '../services/firebaseAccount';
-import { formatAccessDuration } from '../services/firebaseAdmin';
+import { formatAccessDuration, formatAccessRemaining } from '../services/firebaseAdmin';
 import type { AccountThemeId, UserPreferences } from '../types/account';
 import type { DirectMessageCategory } from '../types/admin';
 
@@ -474,7 +474,7 @@ export function AccountModal({
       setRedeemKeyInput(ACCESS_KEY_PREFIX);
       const label = activated.isLifetime
         ? 'Lifetime access activated!'
-        : `Access activated (${formatAccessDuration(activated.durationHours, false)}).`;
+        : `Access activated (${formatAccessDuration(activated.durationHours, false)}) — ${formatAccessRemaining(activated.expiresAtMs)}.`;
       setRedeemKeySuccess(label);
       showToast(label);
     } catch (err) {
@@ -792,13 +792,17 @@ export function AccountModal({
                       : accessPass.isLifetime
                         ? 'Your account has permanent lifetime access to LIDLFLIX.'
                         : hasActiveAccessKey
-                          ? `Duration: ${formatAccessDuration(accessPass.durationHours, false)} · Expires ${formatMessageTime(accessPass.expiresAtMs)}`
+                          ? `Duration: ${formatAccessDuration(accessPass.durationHours, false)} · Expires ${formatMessageTime(accessPass.expiresAtMs)} (${formatAccessRemaining(accessPass.expiresAtMs)})`
                           : `Expired on ${formatMessageTime(accessPass.expiresAtMs)}. Redeem a new key to continue watching.`}
                   </p>
                 </div>
               )}
 
-              {user.emailVerified && (
+              {user.emailVerified && hasActiveAccessKey && accessPass?.isLifetime ? (
+                <p className="text-xs text-[#B3B3B3] pt-1">
+                  Lifetime access is active on this account — there is no need to redeem another key.
+                </p>
+              ) : user.emailVerified ? (
                 <form onSubmit={(e) => void handleRedeemAccessKey(e)} className="space-y-2 pt-1">
                   <div className="flex items-center gap-2">
                     <input
@@ -834,7 +838,7 @@ export function AccountModal({
                     </p>
                   )}
                 </form>
-              )}
+              ) : null}
             </div>
           </div>
         )}
