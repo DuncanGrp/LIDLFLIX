@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   Film,
+  Gift,
   KeyRound,
   Link as LinkIcon,
   Loader2,
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react';
 import { Day1Badge } from './Day1Badge';
 import { PrideBadge } from './PrideBadge';
+import { ReferFriendPanel } from './ReferFriendPanel';
 import { ProfileAvatar } from './ProfileAvatar';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useAccount } from '../context/AccountContext';
@@ -552,7 +554,7 @@ export function AccountModal({
         </div>
 
         {/* Tab Navigation Segmented Control */}
-        <div className="grid grid-cols-4 gap-1 p-1 glass-control rounded-2xl">
+        <div className="grid grid-cols-5 gap-1 p-1 glass-control rounded-2xl">
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
@@ -593,6 +595,18 @@ export function AccountModal({
           >
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Style</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('refer')}
+            className={`py-2 px-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+              activeTab === 'refer'
+                ? 'glass-gold text-[#141414]'
+                : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
+            }`}
+          >
+            <Gift className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Refer</span>
           </button>
           <button
             type="button"
@@ -1414,7 +1428,12 @@ export function AccountModal({
         )}
 
         {/* ============================================================== */}
-        {/* TAB 3: SECURITY & SIGN OUT                                     */}
+        {/* TAB 4: REFER A FRIEND                                          */}
+        {/* ============================================================== */}
+        {activeTab === 'refer' && <ReferFriendPanel />}
+
+        {/* ============================================================== */}
+        {/* TAB 5: SECURITY & SIGN OUT                                     */}
         {/* ============================================================== */}
         {activeTab === 'security' && (
           <div className="space-y-6">

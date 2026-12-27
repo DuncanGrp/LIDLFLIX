@@ -22,6 +22,7 @@ import { useBodyCams } from '../context/BodyCamsContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { useWatchParty } from '../context/WatchPartyContext';
 import { usePlayerFullscreen } from '../hooks/usePlayerFullscreen';
+import { useWatchTimeTracker } from '../hooks/useWatchTimeTracker';
 import { YOUTUBE_VIDEO_ID_REGEX } from '../types/bodycam';
 import type { MediaKind } from '../types/tmdb';
 import type { WatchPartyRoomState } from '../types/watchParty';
@@ -82,6 +83,7 @@ export function BodyCamWatchPage({
   const [currentTime, setCurrentTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [needsGuestTap, setNeedsGuestTap] = useState(false);
+  useWatchTimeTracker(isPlaying);
 
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const playerHostRef = useRef<HTMLDivElement>(null);

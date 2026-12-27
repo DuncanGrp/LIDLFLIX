@@ -8,6 +8,7 @@ import { useAdmin } from '../context/AdminContext';
 import { usePresence } from '../context/PresenceContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { usePlayerFullscreen } from '../hooks/usePlayerFullscreen';
+import { useWatchTimeTracker } from '../hooks/useWatchTimeTracker';
 import { recordMediaWatchInFirestore } from '../services/firebaseAdmin';
 import { getTmdbBackdropUrl, getTmdbPosterUrl } from '../services/tmdb';
 import { sanitizeIntroVideoUrlOrEmpty } from '../utils/introVideo';
@@ -79,6 +80,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
 
   const [audioTracks, setAudioTracks] = useState<PlayerTrackOption[]>([]);
   const [selectedAudioId, setSelectedAudioId] = useState('default');
+  useWatchTimeTracker(isPlaying);
 
   const safeStreamUrl = useMemo(
     () => getSafeHttpsUrl(item?.streamUrl),

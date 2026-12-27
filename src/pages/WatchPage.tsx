@@ -33,6 +33,7 @@ import type { WatchPartyTitleSelection } from '../components/WatchPartyTitleFind
 import { useLibrary } from '../context/LibraryContext';
 import { useMediaQuality } from '../hooks/useMediaQuality';
 import { usePlayerFullscreen } from '../hooks/usePlayerFullscreen';
+import { useWatchTimeTracker } from '../hooks/useWatchTimeTracker';
 import { usePresence } from '../context/PresenceContext';
 import { useProfile } from '../context/ProfileContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
@@ -319,6 +320,7 @@ export function WatchPage({
   const [dismissedSkipKeys, setDismissedSkipKeys] = useState<Record<string, boolean>>({});
   const [trackSeekOverride, setTrackSeekOverride] = useState<number | null>(null);
   const [streamMenuUnlocked, setStreamMenuUnlocked] = useState(false);
+  useWatchTimeTracker(isPlaying);
   const {
     isFullscreen,
     isPseudoFullscreen,

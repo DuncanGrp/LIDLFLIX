@@ -804,6 +804,47 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidReferralState(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'totalWatchSeconds', 'windowStartedAt', 'generatedInWindow',
+          'totalGenerated', 'lastKeyId', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'totalWatchSeconds', 'windowStartedAt', 'generatedInWindow',
+          'totalGenerated', 'lastKeyId', 'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.totalWatchSeconds is int
+        && data.totalWatchSeconds >= 0
+        && data.totalWatchSeconds <= 315360000
+        && data.windowStartedAt is timestamp
+        && data.generatedInWindow is int
+        && data.generatedInWindow >= 0
+        && data.generatedInWindow <= 5
+        && data.totalGenerated is int
+        && data.totalGenerated >= 0
+        && data.totalGenerated <= 1000000
+        && data.lastKeyId is string
+        && (data.lastKeyId == '' || isValidAccessKeyFormat(data.lastKeyId))
+        && data.updatedAt == request.time;
+    }
+
+    function referralQuotaAllows(generatedInWindow, watchSeconds) {
+      return (generatedInWindow <= 2)
+        || (generatedInWindow <= 3 && watchSeconds >= 36000)
+        || (generatedInWindow <= 4 && watchSeconds >= 90000)
+        || (generatedInWindow <= 5 && watchSeconds >= 180000);
+    }
+
+    function referralKeyDurationAllows(durationHours, isLifetime, watchSeconds) {
+      return (!isLifetime && durationHours >= 1 && durationHours <= 168)
+        || (!isLifetime && durationHours <= 720 && watchSeconds >= 36000)
+        || (!isLifetime && durationHours <= 2160 && watchSeconds >= 90000)
+        || (!isLifetime && durationHours <= 8760 && watchSeconds >= 180000)
+        || (isLifetime && durationHours == 0 && watchSeconds >= 360000);
+    }
+
     function isValidAdminRoleMarker(data, userId) {
       return data.keys().hasAll(['uid', 'grantedAt'])
         && data.keys().hasOnly(['uid', 'grantedAt'])
@@ -1196,15 +1237,41 @@ service cloud.firestore {
 
     match /accessKeys/{keyId} {
       allow get: if isValidAccessKeyFormat(keyId);
-      allow list: if isAdmin();
-      allow create: if isAdmin()
-        && isValidAccessKeyFormat(keyId)
+      allow list: if isAdmin()
+        || (isVerified() && resource.data.createdByUid == request.auth.uid);
+      allow create: if isValidAccessKeyFormat(keyId)
         && isValidAccessKey(incoming(), keyId)
         && incoming().createdByUid == request.auth.uid
         && incoming().createdAt == request.time
         && (
-          (incoming().status == 'unused' && incoming().redeemedByUid == '' && incoming().redeemedByUsername == '' && incoming().redeemedAt == null && incoming().expiresAtMs == 0)
-          || (incoming().status == 'redeemed' && isValidId(incoming().redeemedByUid) && incoming().redeemedAt == request.time)
+          (
+            isAdmin()
+            && (
+              (incoming().status == 'unused' && incoming().redeemedByUid == '' && incoming().redeemedByUsername == '' && incoming().redeemedAt == null && incoming().expiresAtMs == 0)
+              || (incoming().status == 'redeemed' && isValidId(incoming().redeemedByUid) && incoming().redeemedAt == request.time)
+            )
+          )
+          || (
+            isVerified()
+            && incoming().status == 'unused'
+            && incoming().redeemedByUid == ''
+            && incoming().redeemedByUsername == ''
+            && incoming().redeemedAt == null
+            && incoming().expiresAtMs == 0
+            && incoming().note.matches('^Referral key from @[a-zA-Z0-9._]{3,24}$')
+            && existsAfter(/databases/$(database)/documents/referralState/$(request.auth.uid))
+            && getAfter(/databases/$(database)/documents/referralState/$(request.auth.uid)).data.uid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/referralState/$(request.auth.uid)).data.lastKeyId == keyId
+            && referralQuotaAllows(
+              getAfter(/databases/$(database)/documents/referralState/$(request.auth.uid)).data.generatedInWindow,
+              getAfter(/databases/$(database)/documents/referralState/$(request.auth.uid)).data.totalWatchSeconds
+            )
+            && referralKeyDurationAllows(
+              incoming().durationHours,
+              incoming().isLifetime,
+              getAfter(/databases/$(database)/documents/referralState/$(request.auth.uid)).data.totalWatchSeconds
+            )
+          )
         );
       allow update: if isValidAccessKeyFormat(keyId)
         && isValidAccessKey(incoming(), keyId)
@@ -1252,6 +1319,83 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/accessKeys/$(incoming().activeKeyId)).data.redeemedByUid == request.auth.uid
             && incoming().isLifetime == get(/databases/$(database)/documents/accessKeys/$(incoming().activeKeyId)).data.isLifetime
             && incoming().durationHours == get(/databases/$(database)/documents/accessKeys/$(incoming().activeKeyId)).data.durationHours
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /referralState/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidReferralState(incoming(), userId)
+        && incoming().totalWatchSeconds <= 120
+        && incoming().windowStartedAt == request.time
+        && (
+          (
+            incoming().generatedInWindow == 0
+            && incoming().totalGenerated == 0
+            && incoming().lastKeyId == ''
+          )
+          || (
+            incoming().generatedInWindow == 1
+            && incoming().totalGenerated == 1
+            && incoming().lastKeyId != ''
+            && existsAfter(/databases/$(database)/documents/accessKeys/$(incoming().lastKeyId))
+            && getAfter(/databases/$(database)/documents/accessKeys/$(incoming().lastKeyId)).data.createdByUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/accessKeys/$(incoming().lastKeyId)).data.status == 'unused'
+            && getAfter(/databases/$(database)/documents/accessKeys/$(incoming().lastKeyId)).data.note.matches('^Referral key from @[a-zA-Z0-9._]{3,24}$')
+            && referralQuotaAllows(incoming().generatedInWindow, incoming().totalWatchSeconds)
+            && referralKeyDurationAllows(
+              getAfter(/databases/$(database)/documents/accessKeys/$(incoming().lastKeyId)).data.durationHours,
+              getAfter(/databases/$(database)/documents/accessKeys/$(incoming().lastKeyId)).data.isLifetime,
+              incoming().totalWatchSeconds
+            )
+          )
+        );
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidReferralState(incoming(), userId)
+        && incoming().uid == existing().uid
+        && (
+          (
+            incoming().windowStartedAt == existing().windowStartedAt
+            && incoming().generatedInWindow == existing().generatedInWindow
+            && incoming().totalGenerated == existing().totalGenerated
+            && incoming().lastKeyId == existing().lastKeyId
+            && incoming().totalWatchSeconds > existing().totalWatchSeconds
+            && incoming().totalWatchSeconds - existing().totalWatchSeconds <= 120
+          )
+          || (
+            incoming().totalWatchSeconds == existing().totalWatchSeconds
+            && incoming().totalGenerated == existing().totalGenerated + 1
+            && incoming().lastKeyId != ''
+            && incoming().lastKeyId != existing().lastKeyId
+            && existsAfter(/databases/$(database)/documents/accessKeys/$(incoming().lastKeyId))
+            && getAfter(/databases/$(database)/documents/accessKeys/$(incoming().lastKeyId)).data.createdByUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/accessKeys/$(incoming().lastKeyId)).data.status == 'unused'
+            && getAfter(/databases/$(database)/documents/accessKeys/$(incoming().lastKeyId)).data.note.matches('^Referral key from @[a-zA-Z0-9._]{3,24}$')
+            && referralQuotaAllows(incoming().generatedInWindow, incoming().totalWatchSeconds)
+            && referralKeyDurationAllows(
+              getAfter(/databases/$(database)/documents/accessKeys/$(incoming().lastKeyId)).data.durationHours,
+              getAfter(/databases/$(database)/documents/accessKeys/$(incoming().lastKeyId)).data.isLifetime,
+              incoming().totalWatchSeconds
+            )
+            && (
+              (
+                incoming().windowStartedAt == existing().windowStartedAt
+                && incoming().generatedInWindow == existing().generatedInWindow + 1
+                && request.time.toMillis() < existing().windowStartedAt.toMillis() + 2419200000
+              )
+              || (
+                incoming().windowStartedAt == request.time
+                && incoming().generatedInWindow == 1
+                && request.time.toMillis() >= existing().windowStartedAt.toMillis() + 2419200000
+              )
+            )
           )
         );
       allow delete: if isAdmin() && isValidId(userId);

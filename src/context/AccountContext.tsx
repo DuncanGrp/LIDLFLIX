@@ -44,7 +44,7 @@ import type { UserAccessPass } from '../types/admin';
 
 export type AuthModalMode = 'login' | 'register' | 'key';
 export type AuthOriginKind = 'interactive' | 'restored' | null;
-export type AccountModalTab = 'profile' | 'messages' | 'personalize' | 'security';
+export type AccountModalTab = 'profile' | 'messages' | 'personalize' | 'refer' | 'security';
 
 interface AccountContextValue {
   user: AccountUser | null;
