@@ -1077,9 +1077,9 @@ export function AdminPage({
 
   // Unlocked Admin Dashboard Workspace
   return (
-    <div className="min-h-screen text-[#F8FAFC] flex flex-col lg:flex-row">
+    <div className="min-h-screen text-[#FFFFFF] flex flex-col lg:flex-row">
       {/* Left Sidebar (Desktop) */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 border-r border-white/10 glass-bar p-5 justify-between">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 border-r border-[#FFFFFF]/10 glass-bar p-5 justify-between">
         <div className="space-y-6">
           <div className="space-y-3">
             <div className="relative inline-flex items-center mt-2">
@@ -1093,8 +1093,8 @@ export function AdminPage({
               )}
               <BrandMark size="md" />
             </div>
-            <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.16em] text-[#94A3B8]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+            <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.16em] text-[#B3B3B3]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
               <span>Admin Dashboard</span>
             </div>
           </div>
@@ -1102,7 +1102,7 @@ export function AdminPage({
           <nav className="space-y-4" aria-label="Dashboard sections">
             {navGroups.map((group) => (
               <div key={group.title} className="space-y-1">
-                <p className="px-3 text-[10px] font-mono uppercase tracking-[0.16em] text-[#64748B]">
+                <p className="px-3 text-[10px] font-mono uppercase tracking-[0.16em] text-[#808080]">
                   {group.title}
                 </p>
                 {group.items.map((item) => {
@@ -1115,18 +1115,18 @@ export function AdminPage({
                       onClick={() => setActiveTab(item.id)}
                       className={`w-full px-3 py-2 rounded-xl text-[13px] font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer whitespace-nowrap ${
                         isActive
-                          ? 'glass-cobalt text-white'
-                          : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
+                          ? 'glass-cobalt text-[#FFFFFF]'
+                          : 'text-[#D2D2D2] hover:bg-[#FFFFFF]/10 hover:text-[#FFFFFF]'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2.5 min-w-0">
                         <Icon
-                          className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#FFD100]' : 'text-[#94A3B8]'}`}
+                          className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#FFFFFF]' : 'text-[#B3B3B3]'}`}
                         />
                         <span className="truncate">{item.label}</span>
                       </span>
                       {typeof item.count === 'number' && (
-                        <span className="text-xs font-mono tabular-nums text-[#FFD100]">
+                        <span className="text-xs font-mono tabular-nums text-[#FFFFFF]">
                           {item.count}
                         </span>
                       )}
@@ -1138,13 +1138,13 @@ export function AdminPage({
           </nav>
         </div>
 
-        <div className="space-y-2 border-t border-white/10 pt-4">
+        <div className="space-y-2 border-t border-[#FFFFFF]/10 pt-4">
           <button
             type="button"
             onClick={toggleAdminDay1Preview}
             className={`w-full px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-between gap-2 cursor-pointer transition-colors ${
               adminDay1Preview
-                ? 'glass-gold text-[#090B10]'
+                ? 'glass-gold text-[#141414]'
                 : 'glass-control text-[#F6D365] hover:!border-[#F6D365]/60'
             }`}
           >
@@ -1162,7 +1162,7 @@ export function AdminPage({
           <button
             type="button"
             onClick={() => onOpenKeysConsole()}
-            className="w-full px-3.5 py-2 rounded-xl glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-2 cursor-pointer"
+            className="w-full px-3.5 py-2 rounded-xl glass-gold text-xs font-bold text-[#141414] inline-flex items-center gap-2 cursor-pointer"
           >
             <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Access Keys (#/keys)</span>
@@ -1170,7 +1170,7 @@ export function AdminPage({
           <button
             type="button"
             onClick={onBackToSite}
-            className="w-full px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#E2E8F0] inline-flex items-center gap-2 cursor-pointer"
+            className="w-full px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] inline-flex items-center gap-2 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Back to LIDLFLIX</span>
@@ -1178,7 +1178,7 @@ export function AdminPage({
           <button
             type="button"
             onClick={() => void clearAdminSession()}
-            className="w-full px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] hover:text-white inline-flex items-center gap-2 cursor-pointer"
+            className="w-full px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] hover:text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Lock Admin</span>
@@ -1189,15 +1189,15 @@ export function AdminPage({
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 glass-bar border-b border-white/12 px-5 sm:px-8 py-4">
+        <header className="sticky top-0 z-30 glass-bar border-b border-[#FFFFFF]/12 px-5 sm:px-8 py-4">
           <div className="max-w-[1200px] mx-auto flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-0.5">
-              <p className="text-xs font-mono text-[#94A3B8]">
+              <p className="text-xs font-mono text-[#B3B3B3]">
                 LIDLFLIX <span aria-hidden="true">/</span> Admin Dashboard{' '}
                 <span aria-hidden="true">/</span>{' '}
-                <span className="text-[#FFD100]">{activeSectionLabel}</span>
+                <span className="text-[#FFFFFF]">{activeSectionLabel}</span>
               </p>
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#FFFFFF]">
                 {activeSectionLabel}
               </h1>
             </div>
@@ -1208,7 +1208,7 @@ export function AdminPage({
                 onClick={toggleAdminDay1Preview}
                 className={`lg:hidden min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                   adminDay1Preview
-                    ? 'glass-gold text-[#090B10]'
+                    ? 'glass-gold text-[#141414]'
                     : 'glass-control text-[#F6D365] hover:!border-[#F6D365]/60'
                 }`}
                 title="Preview Day 1 Celestial Gold in this browser tab only"
@@ -1224,7 +1224,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={() => onOpenKeysConsole()}
-                className="lg:hidden min-h-[40px] px-3 py-2 rounded-xl glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="lg:hidden min-h-[40px] px-3 py-2 rounded-xl glass-gold text-xs font-bold text-[#141414] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Keys</span>
@@ -1233,7 +1233,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={() => void handleCopyHiddenLink()}
-                className="min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 title="Copy private dashboard link (#/admin)"
               >
                 {copiedLink ? (
@@ -1243,7 +1243,7 @@ export function AdminPage({
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+                    <Copy className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
                     <span className="hidden sm:inline">Copy Admin Link</span>
                   </>
                 )}
@@ -1253,7 +1253,7 @@ export function AdminPage({
                 type="button"
                 onClick={() => void loadDashboardData()}
                 disabled={dashboardLoading}
-                className="min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                className="min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${dashboardLoading ? 'animate-spin' : ''}`} />
                 <span>Refresh</span>
@@ -1262,7 +1262,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={onBackToSite}
-                className="lg:hidden min-h-[40px] px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#E2E8F0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="lg:hidden min-h-[40px] px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Site</span>
@@ -1292,7 +1292,7 @@ export function AdminPage({
                   className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
                       ? 'glass-gold font-bold'
-                      : 'glass-control text-[#CBD5E1]'
+                      : 'glass-control text-[#D2D2D2]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -1310,16 +1310,16 @@ export function AdminPage({
           {actionBanner && (
             <div
               role="status"
-              className="px-4 py-3 rounded-xl bg-[#2563EB]/25 border border-[#2563EB] text-sm text-white flex items-center justify-between gap-3"
+              className="px-4 py-3 rounded-xl bg-[#E61E2A]/25 border border-[#E61E2A] text-sm text-[#FFFFFF] flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#FFD100] shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[#FFFFFF] shrink-0" />
                 <span>{actionBanner}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setActionBanner('')}
-                className="text-xs text-[#94A3B8] hover:text-white cursor-pointer"
+                className="text-xs text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer"
               >
                 Dismiss
               </button>
@@ -1335,7 +1335,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={() => setActionError('')}
-                className="text-xs text-white hover:underline cursor-pointer"
+                className="text-xs text-[#FFFFFF] hover:underline cursor-pointer"
               >
                 Dismiss
               </button>
@@ -1349,10 +1349,10 @@ export function AdminPage({
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="glass-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-xs font-mono uppercase tracking-wider text-[#FFD100]">
+                    <p className="text-xs font-mono uppercase tracking-wider text-[#FFFFFF]">
                       Site Controls Status
                     </p>
-                    <p className="text-sm text-[#CBD5E1]">
+                    <p className="text-sm text-[#D2D2D2]">
                       Maintenance:{' '}
                       <span
                         className={`font-bold ${
@@ -1362,7 +1362,7 @@ export function AdminPage({
                         {siteConfig.maintenanceMode ? 'ON (Public Locked)' : 'OFF (Online)'}
                       </span>{' '}
                       · Announcement:{' '}
-                      <span className="font-bold text-white">
+                      <span className="font-bold text-[#FFFFFF]">
                         {siteConfig.announcementEnabled ? 'Active' : 'Off'}
                       </span>
                     </p>
@@ -1370,31 +1370,31 @@ export function AdminPage({
                   <button
                     type="button"
                     onClick={() => setActiveTab('site')}
-                    className="px-4 py-2 rounded-xl glass-control text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
+                    className="px-4 py-2 rounded-xl glass-control text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
                   >
-                    <Wrench className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+                    <Wrench className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
                     <span>Site &amp; Alerts</span>
                   </button>
                 </div>
 
                 <div className="glass-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <p className="text-xs font-mono uppercase tracking-wider text-[#FFD100]">
+                    <p className="text-xs font-mono uppercase tracking-wider text-[#FFFFFF]">
                       Website Access Keys
                     </p>
-                    <p className="text-sm text-[#CBD5E1]">
+                    <p className="text-sm text-[#D2D2D2]">
                       Gate:{' '}
                       <span
                         className={`font-bold ${
                           (siteConfig.requireAccessKey ?? true)
-                            ? 'text-[#FFD100]'
+                            ? 'text-[#FFFFFF]'
                             : 'text-emerald-300'
                         }`}
                       >
                         {(siteConfig.requireAccessKey ?? true) ? 'Key Required' : 'Open Public'}
                       </span>{' '}
                       · Generate timed or Lifetime keys at{' '}
-                      <code className="px-1.5 py-0.5 rounded glass-control font-mono text-xs text-white">
+                      <code className="px-1.5 py-0.5 rounded glass-control font-mono text-xs text-[#FFFFFF]">
                         #/keys
                       </code>
                     </p>
@@ -1402,7 +1402,7 @@ export function AdminPage({
                   <button
                     type="button"
                     onClick={() => onOpenKeysConsole()}
-                    className="px-4 py-2 rounded-xl glass-gold text-[#090B10] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
+                    className="px-4 py-2 rounded-xl glass-gold text-[#141414] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
                   >
                     <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Open Keys Console</span>
@@ -1417,14 +1417,14 @@ export function AdminPage({
                   onClick={() => setActiveTab('users')}
                   className="text-left glass-surface-interactive rounded-2xl p-5 space-y-2 cursor-pointer"
                 >
-                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                  <div className="flex items-center justify-between text-xs text-[#B3B3B3]">
                     <span>Total Registered Users</span>
-                    <Users className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
+                    <Users className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
                   </div>
-                  <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+                  <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
                     {formatUkNumber(displayedTotalUsers)}
                   </p>
-                  <p className="text-xs text-[#94A3B8] tabular-nums">
+                  <p className="text-xs text-[#B3B3B3] tabular-nums">
                     {verifiedUsersCount} verified · {suspendedUsersCount} suspended
                   </p>
                 </button>
@@ -1434,14 +1434,14 @@ export function AdminPage({
                   onClick={() => setActiveTab('analytics')}
                   className="text-left glass-surface-interactive rounded-2xl p-5 space-y-2 cursor-pointer"
                 >
-                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                  <div className="flex items-center justify-between text-xs text-[#B3B3B3]">
                     <span>Currently Active Viewers</span>
                     <Activity className="w-4 h-4 text-emerald-400" aria-hidden="true" />
                   </div>
-                  <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+                  <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
                     {liveTelemetry?.activeViewersCount ?? 0}
                   </p>
-                  <p className="text-xs text-[#94A3B8] tabular-nums">
+                  <p className="text-xs text-[#B3B3B3] tabular-nums">
                     {liveTelemetry?.activeWatchingCount ?? 0} actively streaming right now
                   </p>
                 </button>
@@ -1451,14 +1451,14 @@ export function AdminPage({
                   onClick={() => setActiveTab('analytics')}
                   className="text-left glass-surface-interactive rounded-2xl p-5 space-y-2 cursor-pointer"
                 >
-                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                  <div className="flex items-center justify-between text-xs text-[#B3B3B3]">
                     <span>Active Watch Together Rooms</span>
-                    <Tv className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
+                    <Tv className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
                   </div>
-                  <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+                  <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
                     {liveTelemetry?.activeRooms.length ?? 0}
                   </p>
-                  <p className="text-xs text-[#94A3B8]">
+                  <p className="text-xs text-[#B3B3B3]">
                     Live synchronized viewing sessions
                   </p>
                 </button>
@@ -1468,14 +1468,14 @@ export function AdminPage({
                   onClick={() => setActiveTab('reports')}
                   className="text-left glass-surface-interactive rounded-2xl p-5 space-y-2 cursor-pointer"
                 >
-                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                  <div className="flex items-center justify-between text-xs text-[#B3B3B3]">
                     <span>Open Stream Reports</span>
                     <AlertTriangle className="w-4 h-4 text-[#FCA5A5]" aria-hidden="true" />
                   </div>
-                  <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+                  <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
                     {openReportsCount}
                   </p>
-                  <p className="text-xs text-[#94A3B8] tabular-nums">
+                  <p className="text-xs text-[#B3B3B3] tabular-nums">
                     {streamReports.length} total stream reports logged
                   </p>
                 </button>
@@ -1485,14 +1485,14 @@ export function AdminPage({
                   onClick={() => setActiveTab('featured')}
                   className="text-left glass-surface-interactive rounded-2xl p-5 space-y-2 cursor-pointer"
                 >
-                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                  <div className="flex items-center justify-between text-xs text-[#B3B3B3]">
                     <span>Homepage Featured Films</span>
-                    <Sparkles className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
+                    <Sparkles className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
                   </div>
-                  <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+                  <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
                     {featuredFilms.length}
                   </p>
-                  <p className="text-xs text-[#94A3B8] tabular-nums">
+                  <p className="text-xs text-[#B3B3B3] tabular-nums">
                     {featuredFilms.filter((f) => f.spotlight).length} in Hero Spotlight
                   </p>
                 </button>
@@ -1502,14 +1502,14 @@ export function AdminPage({
                   onClick={() => setActiveTab('inbox')}
                   className="text-left glass-surface-interactive rounded-2xl p-5 space-y-2 cursor-pointer"
                 >
-                  <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                  <div className="flex items-center justify-between text-xs text-[#B3B3B3]">
                     <span>Pending Title Requests</span>
-                    <Inbox className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
+                    <Inbox className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
                   </div>
-                  <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+                  <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
                     {pendingCount}
                   </p>
-                  <p className="text-xs text-[#94A3B8] tabular-nums">
+                  <p className="text-xs text-[#B3B3B3] tabular-nums">
                     {feedbackList.length} total submissions · {customCatalog.length} catalog additions
                   </p>
                 </button>
@@ -1519,21 +1519,21 @@ export function AdminPage({
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Most Watched Snapshot */}
                 <div className="glass-surface rounded-2xl p-5 space-y-4">
-                  <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
-                    <h2 className="font-display text-base font-bold text-white">
+                  <div className="flex items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
+                    <h2 className="font-display text-base font-bold text-[#FFFFFF]">
                       Top Watched Films &amp; TV Shows
                     </h2>
                     <button
                       type="button"
                       onClick={() => setActiveTab('analytics')}
-                      className="text-xs font-semibold text-[#FFD100] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#FFFFFF] hover:underline cursor-pointer"
                     >
                       Open Live &amp; Popular
                     </button>
                   </div>
 
                   {topMovies.length === 0 && topShows.length === 0 ? (
-                    <p className="text-xs text-[#94A3B8] py-4">
+                    <p className="text-xs text-[#B3B3B3] py-4">
                       Playback rankings populate automatically as viewers watch films and TV episodes.
                     </p>
                   ) : (
@@ -1543,13 +1543,13 @@ export function AdminPage({
                           key={m.id}
                           className="flex items-center justify-between gap-3 text-xs"
                         >
-                          <span className="truncate text-white font-semibold">
-                            <span className="font-mono text-[#FFD100] mr-2">
+                          <span className="truncate text-[#FFFFFF] font-semibold">
+                            <span className="font-mono text-[#FFFFFF] mr-2">
                               Film #{idx + 1}
                             </span>
                             {m.title}
                           </span>
-                          <span className="font-mono text-[#CBD5E1] tabular-nums shrink-0">
+                          <span className="font-mono text-[#D2D2D2] tabular-nums shrink-0">
                             {m.watchCount} plays
                           </span>
                         </div>
@@ -1559,13 +1559,13 @@ export function AdminPage({
                           key={s.id}
                           className="flex items-center justify-between gap-3 text-xs"
                         >
-                          <span className="truncate text-white font-semibold">
-                            <span className="font-mono text-[#60A5FA] mr-2">
+                          <span className="truncate text-[#FFFFFF] font-semibold">
+                            <span className="font-mono text-[#FFD100] mr-2">
                               TV #{idx + 1}
                             </span>
                             {s.title}
                           </span>
-                          <span className="font-mono text-[#CBD5E1] tabular-nums shrink-0">
+                          <span className="font-mono text-[#D2D2D2] tabular-nums shrink-0">
                             {s.watchCount} plays
                           </span>
                         </div>
@@ -1576,39 +1576,39 @@ export function AdminPage({
 
                 {/* Recent Stream Reports + Accounts */}
                 <div className="glass-surface rounded-2xl p-5 space-y-4">
-                  <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
-                    <h2 className="font-display text-base font-bold text-white">
+                  <div className="flex items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
+                    <h2 className="font-display text-base font-bold text-[#FFFFFF]">
                       Recent Failed Stream Reports
                     </h2>
                     <button
                       type="button"
                       onClick={() => setActiveTab('reports')}
-                      className="text-xs font-semibold text-[#FFD100] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#FFFFFF] hover:underline cursor-pointer"
                     >
                       View All Reports
                     </button>
                   </div>
 
                   {streamReports.length === 0 ? (
-                    <p className="text-xs text-[#94A3B8] py-4">
+                    <p className="text-xs text-[#B3B3B3] py-4">
                       No broken stream reports submitted yet.
                     </p>
                   ) : (
-                    <div className="divide-y divide-white/10">
+                    <div className="divide-y divide-[#FFFFFF]/10">
                       {streamReports.slice(0, 4).map((r) => (
                         <div
                           key={r.id}
                           className="py-2.5 flex items-center justify-between gap-3 text-xs"
                         >
                           <div className="min-w-0">
-                            <p className="font-semibold text-white truncate">
+                            <p className="font-semibold text-[#FFFFFF] truncate">
                               {r.title} · Server {r.serverId}
                             </p>
                             <p className="text-[#FCA5A5] truncate">{r.errorSummary}</p>
                           </div>
                           <span
                             className={`font-mono uppercase shrink-0 ${
-                              r.status === 'resolved' ? 'text-emerald-300' : 'text-[#FFD100]'
+                              r.status === 'resolved' ? 'text-emerald-300' : 'text-[#FFFFFF]'
                             }`}
                           >
                             {r.status}
@@ -1737,8 +1737,8 @@ export function AdminPage({
                       onClick={() => setInboxFilter(tab.id)}
                       className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all ${
                         inboxFilter === tab.id
-                          ? 'glass-cobalt text-white'
-                          : 'glass-control text-[#CBD5E1] hover:text-white'
+                          ? 'glass-cobalt text-[#FFFFFF]'
+                          : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                       }`}
                     >
                       {tab.label}
@@ -1755,12 +1755,12 @@ export function AdminPage({
                 </div>
               ) : filteredFeedback.length === 0 ? (
                 <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
-                  <p className="font-display text-lg font-semibold text-white">
+                  <p className="font-display text-lg font-semibold text-[#FFFFFF]">
                     {feedbackList.length === 0
                       ? 'No movie requests or feedback yet'
                       : 'No entries match this filter'}
                   </p>
-                  <p className="text-sm text-[#94A3B8]">
+                  <p className="text-sm text-[#B3B3B3]">
                     Messages sent from the Welcome screen Contact form will appear here automatically.
                   </p>
                 </div>
@@ -1779,26 +1779,26 @@ export function AdminPage({
                           <div className="flex flex-wrap items-center gap-2 text-xs">
                             <span
                               className={`font-mono font-semibold uppercase ${
-                                isAdded ? 'text-emerald-300' : 'text-[#FFD100]'
+                                isAdded ? 'text-emerald-300' : 'text-[#FFFFFF]'
                               }`}
                             >
                               {isAdded ? 'Added' : 'Pending'}
                             </span>
-                            <span aria-hidden="true" className="text-[#64748B]">
+                            <span aria-hidden="true" className="text-[#808080]">
                               ·
                             </span>
-                            <span className="text-[#CBD5E1] font-medium">{entry.topic}</span>
-                            <span aria-hidden="true" className="text-[#64748B]">
+                            <span className="text-[#D2D2D2] font-medium">{entry.topic}</span>
+                            <span aria-hidden="true" className="text-[#808080]">
                               ·
                             </span>
-                            <span className="font-semibold text-white">{entry.name}</span>
-                            <span className="text-[#94A3B8]">({entry.email})</span>
-                            <span className="font-mono text-[#64748B]">
+                            <span className="font-semibold text-[#FFFFFF]">{entry.name}</span>
+                            <span className="text-[#B3B3B3]">({entry.email})</span>
+                            <span className="font-mono text-[#808080]">
                               · {formatDate(entry.createdAtMs)}
                             </span>
                           </div>
 
-                          <p className="text-sm text-[#E2E8F0] leading-relaxed whitespace-pre-wrap break-words">
+                          <p className="text-sm text-[#D2D2D2] leading-relaxed whitespace-pre-wrap break-words">
                             {entry.message}
                           </p>
                         </div>
@@ -1808,7 +1808,7 @@ export function AdminPage({
                             <button
                               type="button"
                               onClick={() => handleFindFromRequest(entry)}
-                              className="px-3 py-1.5 rounded-lg glass-cobalt text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg glass-cobalt text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <Search className="w-3.5 h-3.5" />
                               <span>Find &amp; Add</span>
@@ -1827,9 +1827,9 @@ export function AdminPage({
                                       : 'custom',
                               })
                             }
-                            className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFD100] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFFFFF] text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <MessageSquare className="w-3.5 h-3.5 text-[#FFD100]" />
+                            <MessageSquare className="w-3.5 h-3.5 text-[#FFFFFF]" />
                             <span>Send DM</span>
                           </button>
 
@@ -1838,7 +1838,7 @@ export function AdminPage({
                             onClick={() => void handleToggleFeedbackStatus(entry)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                               isAdded
-                                ? 'glass-control text-[#CBD5E1]'
+                                ? 'glass-control text-[#D2D2D2]'
                                 : 'glass-gold font-bold'
                             }`}
                           >
@@ -1851,14 +1851,14 @@ export function AdminPage({
                               <button
                                 type="button"
                                 onClick={() => void handleDeleteFeedback(entry.id)}
-                                className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer"
                               >
                                 Confirm Delete
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteFeedbackId(null)}
-                                className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#CBD5E1] cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -1900,12 +1900,12 @@ export function AdminPage({
           {activeTab === 'catalog' && (
             <section className="space-y-8">
               <div className="glass-surface rounded-2xl p-6 space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
                   <div>
-                    <h2 className="font-display text-xl font-bold text-white">
+                    <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
                       Add Movie or TV Show
                     </h2>
-                    <p className="text-xs text-[#94A3B8] mt-0.5">
+                    <p className="text-xs text-[#B3B3B3] mt-0.5">
                       Search existing titles to feature them, or publish a custom stream URL.
                     </p>
                   </div>
@@ -1916,8 +1916,8 @@ export function AdminPage({
                       onClick={() => setAddMode('search')}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                         addMode === 'search'
-                          ? 'glass-cobalt text-white'
-                          : 'text-[#94A3B8] hover:text-white'
+                          ? 'glass-cobalt text-[#FFFFFF]'
+                          : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                       }`}
                     >
                       <Search className="w-3.5 h-3.5" />
@@ -1928,8 +1928,8 @@ export function AdminPage({
                       onClick={() => setAddMode('custom')}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                         addMode === 'custom'
-                          ? 'glass-cobalt text-white'
-                          : 'text-[#94A3B8] hover:text-white'
+                          ? 'glass-cobalt text-[#FFFFFF]'
+                          : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                       }`}
                     >
                       <Link2 className="w-3.5 h-3.5" />
@@ -1946,7 +1946,7 @@ export function AdminPage({
                     >
                       <div className="relative flex-1">
                         <Search
-                          className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                          className="w-4 h-4 text-[#B3B3B3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                           aria-hidden="true"
                         />
                         <input
@@ -1954,7 +1954,7 @@ export function AdminPage({
                           value={catalogSearchQuery}
                           onChange={(e) => setCatalogSearchQuery(e.target.value)}
                           placeholder="Search movie or TV show title..."
-                          className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
                         />
                       </div>
 
@@ -1964,11 +1964,11 @@ export function AdminPage({
                           setCatalogSearchKind(e.target.value as 'both' | 'movie' | 'tv')
                         }
                         aria-label="Filter media type"
-                        className="px-3.5 py-2.5 rounded-xl glass-control bg-[#11141C] text-sm text-white"
+                        className="px-3.5 py-2.5 rounded-xl glass-control bg-[#181818] text-sm text-[#FFFFFF]"
                       >
-                        <option value="both" className="bg-[#11141C] text-white">Movies &amp; TV</option>
-                        <option value="movie" className="bg-[#11141C] text-white">Movies Only</option>
-                        <option value="tv" className="bg-[#11141C] text-white">TV Shows Only</option>
+                        <option value="both" className="bg-[#181818] text-[#FFFFFF]">Movies &amp; TV</option>
+                        <option value="movie" className="bg-[#181818] text-[#FFFFFF]">Movies Only</option>
+                        <option value="tv" className="bg-[#181818] text-[#FFFFFF]">TV Shows Only</option>
                       </select>
 
                       <button
@@ -2006,7 +2006,7 @@ export function AdminPage({
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
-                                  <div className="w-full h-full flex items-center justify-center text-[#64748B]">
+                                  <div className="w-full h-full flex items-center justify-center text-[#808080]">
                                     {mediaType === 'tv' ? (
                                       <Tv className="w-5 h-5" />
                                     ) : (
@@ -2017,10 +2017,10 @@ export function AdminPage({
                               </div>
 
                               <div className="flex-1 min-w-0 space-y-1">
-                                <p className="font-display text-sm font-semibold text-white truncate">
+                                <p className="font-display text-sm font-semibold text-[#FFFFFF] truncate">
                                   {title}
                                 </p>
-                                <p className="text-xs font-mono text-[#94A3B8] truncate tabular-nums">
+                                <p className="text-xs font-mono text-[#B3B3B3] truncate tabular-nums">
                                   {year || 'TBA'} · {mediaType === 'tv' ? 'TV' : 'Movie'} · {firstGenre}
                                   {item.vote_average > 0 ? ` · ★ ${item.vote_average.toFixed(1)}` : ''}
                                 </p>
@@ -2058,51 +2058,51 @@ export function AdminPage({
                   <form onSubmit={handleAddCustomSubmit} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       <label className="block space-y-1.5">
-                        <span className="text-xs font-semibold text-[#CBD5E1]">Type</span>
+                        <span className="text-xs font-semibold text-[#D2D2D2]">Type</span>
                         <select
                           value={customType}
                           onChange={(e) => setCustomType(e.target.value as AdminMediaType)}
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#11141C] text-sm text-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#181818] text-sm text-[#FFFFFF]"
                         >
-                          <option value="movie" className="bg-[#11141C] text-white">Movie</option>
-                          <option value="tv" className="bg-[#11141C] text-white">TV Show</option>
+                          <option value="movie" className="bg-[#181818] text-[#FFFFFF]">Movie</option>
+                          <option value="tv" className="bg-[#181818] text-[#FFFFFF]">TV Show</option>
                         </select>
                       </label>
 
                       <label className="block space-y-1.5 sm:col-span-2">
-                        <span className="text-xs font-semibold text-[#CBD5E1]">Title</span>
+                        <span className="text-xs font-semibold text-[#D2D2D2]">Title</span>
                         <input
                           type="text"
                           value={customTitle}
                           onChange={(e) => setCustomTitle(e.target.value)}
                           placeholder="e.g. Indie Feature Film"
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
                         />
                       </label>
 
                       <label className="block space-y-1.5">
-                        <span className="text-xs font-semibold text-[#CBD5E1]">Release Year</span>
+                        <span className="text-xs font-semibold text-[#D2D2D2]">Release Year</span>
                         <input
                           type="text"
                           maxLength={4}
                           value={customYear}
                           onChange={(e) => setCustomYear(e.target.value)}
                           placeholder="2025"
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white font-mono"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] font-mono"
                         />
                       </label>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       <label className="block space-y-1.5">
-                        <span className="text-xs font-semibold text-[#CBD5E1]">Genre</span>
+                        <span className="text-xs font-semibold text-[#D2D2D2]">Genre</span>
                         <select
                           value={customGenre}
                           onChange={(e) => setCustomGenre(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#11141C] text-sm text-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#181818] text-sm text-[#FFFFFF]"
                         >
                           {CUSTOM_GENRE_OPTIONS.map((g) => (
-                            <option key={g} value={g} className="bg-[#11141C] text-white">
+                            <option key={g} value={g} className="bg-[#181818] text-[#FFFFFF]">
                               {g}
                             </option>
                           ))}
@@ -2110,7 +2110,7 @@ export function AdminPage({
                       </label>
 
                       <label className="block space-y-1.5">
-                        <span className="text-xs font-semibold text-[#CBD5E1]">Rating (0–10)</span>
+                        <span className="text-xs font-semibold text-[#D2D2D2]">Rating (0–10)</span>
                         <input
                           type="number"
                           min={0}
@@ -2118,12 +2118,12 @@ export function AdminPage({
                           step={0.1}
                           value={customRating}
                           onChange={(e) => setCustomRating(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white font-mono"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] font-mono"
                         />
                       </label>
 
                       <label className="block space-y-1.5">
-                        <span className="text-xs font-semibold text-[#CBD5E1]">
+                        <span className="text-xs font-semibold text-[#D2D2D2]">
                           Video / Embed URL (https://)
                         </span>
                         <input
@@ -2131,14 +2131,14 @@ export function AdminPage({
                           value={customStreamUrl}
                           onChange={(e) => setCustomStreamUrl(e.target.value)}
                           placeholder="https://example.com/embed/video"
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
                         />
                       </label>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <label className="block space-y-1.5">
-                        <span className="text-xs font-semibold text-[#CBD5E1]">
+                        <span className="text-xs font-semibold text-[#D2D2D2]">
                           Poster Image URL (optional https://)
                         </span>
                         <input
@@ -2146,12 +2146,12 @@ export function AdminPage({
                           value={customPosterUrl}
                           onChange={(e) => setCustomPosterUrl(e.target.value)}
                           placeholder="https://example.com/poster.jpg"
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
                         />
                       </label>
 
                       <label className="block space-y-1.5">
-                        <span className="text-xs font-semibold text-[#CBD5E1]">
+                        <span className="text-xs font-semibold text-[#D2D2D2]">
                           Backdrop Image URL (optional https://)
                         </span>
                         <input
@@ -2159,19 +2159,19 @@ export function AdminPage({
                           value={customBackdropUrl}
                           onChange={(e) => setCustomBackdropUrl(e.target.value)}
                           placeholder="https://example.com/backdrop.jpg"
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
                         />
                       </label>
                     </div>
 
                     <label className="block space-y-1.5">
-                      <span className="text-xs font-semibold text-[#CBD5E1]">Synopsis</span>
+                      <span className="text-xs font-semibold text-[#D2D2D2]">Synopsis</span>
                       <textarea
                         rows={3}
                         value={customOverview}
                         onChange={(e) => setCustomOverview(e.target.value)}
                         placeholder="Short description shown on the watch page..."
-                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
                       />
                     </label>
 
@@ -2188,23 +2188,23 @@ export function AdminPage({
               </div>
 
               <div className="space-y-4">
-                <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-3">
+                <div className="flex items-baseline justify-between gap-4 border-b border-[#FFFFFF]/10 pb-3">
                   <div>
-                    <h2 className="font-display text-xl font-bold text-white">
+                    <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
                       Published Admin Additions
                     </h2>
-                    <p className="text-xs text-[#94A3B8]">
+                    <p className="text-xs text-[#B3B3B3]">
                       Live in Home, Movies/TV pages, and Search.
                     </p>
                   </div>
-                  <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
+                  <span className="text-xs font-mono text-[#B3B3B3] tabular-nums">
                     {customCatalog.length} {customCatalog.length === 1 ? 'title' : 'titles'}
                   </span>
                 </div>
 
                 {customCatalog.length === 0 ? (
                   <div className="glass-surface rounded-2xl p-8 text-center">
-                    <p className="text-sm text-[#94A3B8]">
+                    <p className="text-sm text-[#B3B3B3]">
                       No movies or TV shows added by Admin yet. Use Search Catalogue or Custom Stream Link above.
                     </p>
                   </div>
@@ -2228,7 +2228,7 @@ export function AdminPage({
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <div className="w-full h-full flex items-center justify-center text-[#64748B]">
+                              <div className="w-full h-full flex items-center justify-center text-[#808080]">
                                 {item.mediaType === 'tv' ? (
                                   <Tv className="w-5 h-5" />
                                 ) : (
@@ -2239,14 +2239,14 @@ export function AdminPage({
                           </div>
 
                           <div className="flex-1 min-w-0 space-y-1">
-                            <p className="text-[11px] font-mono text-[#94A3B8] tabular-nums truncate">
-                              <span className="text-[#FFD100] uppercase">
+                            <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums truncate">
+                              <span className="text-[#FFFFFF] uppercase">
                                 {item.source === 'custom' ? 'Custom' : 'Catalogue'}
                               </span>{' '}
                               · {item.mediaType === 'tv' ? 'TV' : 'Movie'} · {item.year || 'TBA'} ·{' '}
                               {item.genre}
                             </p>
-                            <p className="font-display text-base font-bold text-white truncate">
+                            <p className="font-display text-base font-bold text-[#FFFFFF] truncate">
                               {item.title}
                             </p>
                           </div>
@@ -2271,7 +2271,7 @@ export function AdminPage({
                               <button
                                 type="button"
                                 onClick={() => onSelectCatalogDetails(item.mediaType, item.tmdbId!)}
-                                className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-white cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#FFFFFF] cursor-pointer"
                               >
                                 Details
                               </button>
@@ -2282,14 +2282,14 @@ export function AdminPage({
                                 <button
                                   type="button"
                                   onClick={() => void handleDeleteCatalogItem(item)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer"
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer"
                                 >
                                   Remove
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteCatalogId(null)}
-                                  className="px-2 py-1.5 rounded-lg glass-control text-xs text-[#CBD5E1] cursor-pointer"
+                                  className="px-2 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
                                 >
                                   Cancel
                                 </button>
@@ -2322,7 +2322,7 @@ export function AdminPage({
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
                   <div className="relative flex-1 max-w-md">
                     <Search
-                      className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      className="w-4 h-4 text-[#B3B3B3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <input
@@ -2330,7 +2330,7 @@ export function AdminPage({
                       value={userSearchQuery}
                       onChange={(e) => setUserSearchQuery(e.target.value)}
                       placeholder="Search accounts by username or display name..."
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
                     />
                   </div>
 
@@ -2351,8 +2351,8 @@ export function AdminPage({
                         onClick={() => setUserFilter(tab.id)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap transition-all tabular-nums ${
                           userFilter === tab.id
-                            ? 'glass-cobalt text-white'
-                            : 'glass-control text-[#CBD5E1]'
+                            ? 'glass-cobalt text-[#FFFFFF]'
+                            : 'glass-control text-[#D2D2D2]'
                         }`}
                       >
                         {tab.label}
@@ -2361,8 +2361,8 @@ export function AdminPage({
                   </div>
                 </div>
 
-                <p className="text-xs font-mono text-[#94A3B8] tabular-nums">
-                  Total Registered: <span className="text-white font-bold">{displayedTotalUsers}</span> · Showing{' '}
+                <p className="text-xs font-mono text-[#B3B3B3] tabular-nums">
+                  Total Registered: <span className="text-[#FFFFFF] font-bold">{displayedTotalUsers}</span> · Showing{' '}
                   {filteredUsers.length} · Day 1: <span className="text-[#F6D365] font-bold">{day1UsersCount}</span> · Winter:{' '}
                   <span className="text-[#F9A8D4] font-bold">{winterUsersCount}</span> · Grant:{' '}
                   <span className="text-[#C4B5FD] font-bold">{lgbtqUsersCount}</span>
@@ -2377,17 +2377,17 @@ export function AdminPage({
                 </div>
               ) : filteredUsers.length === 0 ? (
                 <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
-                  <p className="font-display text-lg font-semibold text-white">
+                  <p className="font-display text-lg font-semibold text-[#FFFFFF]">
                     {usersList.length === 0
                       ? 'No registered viewer accounts yet'
                       : 'No accounts match your filter'}
                   </p>
-                  <p className="text-sm text-[#94A3B8]">
+                  <p className="text-sm text-[#B3B3B3]">
                     Viewers who sign up from the top navbar or Welcome page will appear here with their saved counts.
                   </p>
                 </div>
               ) : (
-                <div className="glass-surface rounded-2xl divide-y divide-white/10 overflow-hidden">
+                <div className="glass-surface rounded-2xl divide-y divide-[#FFFFFF]/10 overflow-hidden">
                   {filteredUsers.map((userItem) => {
                     const isEditing = editingUserId === userItem.id;
                     const confirmingDelete = confirmDeleteUserId === userItem.id;
@@ -2397,18 +2397,18 @@ export function AdminPage({
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                           <div className="min-w-0 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-display text-base font-bold text-white truncate">
+                              <span className="font-display text-base font-bold text-[#FFFFFF] truncate">
                                 {userItem.displayName}
                               </span>
                               {userItem.verified && <VerifiedBadge />}
                               {isSiteOwner && adminUser?.uid === userItem.id && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFD100]/15 border border-[#FFD100]/45 text-[10px] font-mono font-bold uppercase tracking-wider text-[#FFD100]">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFFFF]/15 border border-[#FFFFFF]/45 text-[10px] font-mono font-bold uppercase tracking-wider text-[#FFFFFF]">
                                   <ShieldCheck className="w-3 h-3" aria-hidden="true" />
                                   <span>Site Owner</span>
                                 </span>
                               )}
                               {isSiteOwner && adminUser?.uid !== userItem.id && adminUids.has(userItem.id) && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2563EB]/25 border border-[#60A5FA]/45 text-[10px] font-mono font-bold uppercase tracking-wider text-[#93C5FD]">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E61E2A]/25 border border-[#FFD100]/45 text-[10px] font-mono font-bold uppercase tracking-wider text-[#FFD100]">
                                   <ShieldCheck className="w-3 h-3" aria-hidden="true" />
                                   <span>Admin</span>
                                 </span>
@@ -2421,12 +2421,12 @@ export function AdminPage({
                                 </span>
                               )}
                               {userItem.lgbtqBlessed && <PrideBadge size="xs" showLabel />}
-                              <span className="font-mono text-xs text-[#FFD100]">
+                              <span className="font-mono text-xs text-[#FFFFFF]">
                                 @{userItem.username}
                               </span>
                               {userItem.accountType === 'key' && (
-                                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#93C5FD]">
-                                  <KeyRound className="w-3 h-3 text-[#FFD100]" aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#FFD100]">
+                                  <KeyRound className="w-3 h-3 text-[#FFFFFF]" aria-hidden="true" />
                                   <span>Key Account</span>
                                 </span>
                               )}
@@ -2436,7 +2436,7 @@ export function AdminPage({
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-[#94A3B8] font-mono tabular-nums">
+                            <p className="text-xs text-[#B3B3B3] font-mono tabular-nums">
                               {userItem.watchlistCount} in My List · {userItem.historyCount} in Continue Watching · Joined{' '}
                               {formatDate(userItem.createdAtMs)}
                             </p>
@@ -2446,7 +2446,7 @@ export function AdminPage({
                             <button
                               type="button"
                               onClick={() => onOpenKeysConsole(userItem.id)}
-                              className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-1.5 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold text-[#141414] inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>Add Key</span>
@@ -2462,10 +2462,10 @@ export function AdminPage({
                                   lockRecipient: true,
                                 })
                               }
-                              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFD100] text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFFFFF] text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <MessageSquare
-                                className="w-3.5 h-3.5 text-[#FFD100]"
+                                className="w-3.5 h-3.5 text-[#FFFFFF]"
                                 aria-hidden="true"
                               />
                               <span>Message</span>
@@ -2478,11 +2478,11 @@ export function AdminPage({
                               }
                               className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                                 isEditing
-                                  ? 'glass-cobalt text-white font-bold'
-                                  : 'glass-control text-white hover:!border-[#FFD100]/70'
+                                  ? 'glass-cobalt text-[#FFFFFF] font-bold'
+                                  : 'glass-control text-[#FFFFFF] hover:!border-[#FFFFFF]/70'
                               }`}
                             >
-                              <Pencil className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+                              <Pencil className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
                               <span>{isEditing ? 'Close Manage' : 'Manage'}</span>
                             </button>
 
@@ -2491,14 +2491,14 @@ export function AdminPage({
                                 <button
                                   type="button"
                                   onClick={() => void handleDeleteUser(userItem)}
-                                  className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer"
+                                  className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer"
                                 >
                                   Confirm Delete
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteUserId(null)}
-                                  className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#CBD5E1] cursor-pointer"
+                                  className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
                                 >
                                   Cancel
                                 </button>
@@ -2520,11 +2520,11 @@ export function AdminPage({
                         {isEditing && (
                           <form
                             onSubmit={(e) => void handleSaveUserEdit(e, userItem)}
-                            className="space-y-4 pt-4 border-t border-white/10"
+                            className="space-y-4 pt-4 border-t border-[#FFFFFF]/10"
                           >
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                               <label className="block space-y-1.5">
-                                <span className="text-xs font-semibold text-[#CBD5E1]">
+                                <span className="text-xs font-semibold text-[#D2D2D2]">
                                   Display Name
                                 </span>
                                 <input
@@ -2532,7 +2532,7 @@ export function AdminPage({
                                   maxLength={40}
                                   value={editDisplayName}
                                   onChange={(e) => setEditDisplayName(e.target.value)}
-                                  className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFD100] focus:outline-none text-sm text-white"
+                                  className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF]"
                                 />
                               </label>
 
@@ -2544,7 +2544,7 @@ export function AdminPage({
                                     onChange={(e) => setEditVerified(e.target.checked)}
                                     className="w-4 h-4 accent-[#0EA5E9] rounded cursor-pointer"
                                   />
-                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white">
+                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#FFFFFF]">
                                     <span>Verified account</span>
                                     <VerifiedBadge size="sm" />
                                   </span>
@@ -2565,12 +2565,12 @@ export function AdminPage({
                             </div>
 
                             {/* All Private Themes consolidated under Manage */}
-                            <div className="pt-3 border-t border-white/10 space-y-3">
+                            <div className="pt-3 border-t border-[#FFFFFF]/10 space-y-3">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs font-bold uppercase tracking-wider font-mono text-[#CBD5E1]">
+                                <span className="text-xs font-bold uppercase tracking-wider font-mono text-[#D2D2D2]">
                                   Themes &amp; Blessings
                                 </span>
-                                <span className="text-[11px] font-mono text-[#94A3B8]">
+                                <span className="text-[11px] font-mono text-[#B3B3B3]">
                                   Grant access &amp; choose active theme
                                 </span>
                               </div>
@@ -2642,7 +2642,7 @@ export function AdminPage({
 
                               {(editDay1Blessed || editWinterBlessed || editLgbtqBlessed) && (
                                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                                  <span className="text-[11px] font-mono text-[#94A3B8] mr-1">
+                                  <span className="text-[11px] font-mono text-[#B3B3B3] mr-1">
                                     Active right now:
                                   </span>
                                   {(
@@ -2661,8 +2661,8 @@ export function AdminPage({
                                         onClick={() => setEditActiveTheme(opt.id)}
                                         className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                                           editActiveTheme === opt.id
-                                            ? 'glass-cobalt text-white font-bold'
-                                            : 'glass-control text-[#CBD5E1] hover:text-white'
+                                            ? 'glass-cobalt text-[#FFFFFF] font-bold'
+                                            : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                                         }`}
                                       >
                                         {opt.label}
@@ -2673,34 +2673,34 @@ export function AdminPage({
                             </div>
 
                             {isSiteOwner && (
-                              <div className="pt-3 border-t border-white/10 space-y-2.5">
+                              <div className="pt-3 border-t border-[#FFFFFF]/10 space-y-2.5">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <span className="text-xs font-bold uppercase tracking-wider font-mono text-[#FFD100] inline-flex items-center gap-1.5">
+                                  <span className="text-xs font-bold uppercase tracking-wider font-mono text-[#FFFFFF] inline-flex items-center gap-1.5">
                                     <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>Administrator Access (Owner Only)</span>
                                   </span>
-                                  <span className="text-[11px] font-mono text-[#94A3B8]">
+                                  <span className="text-[11px] font-mono text-[#B3B3B3]">
                                     Only you can grant or revoke admin access
                                   </span>
                                 </div>
 
                                 {adminUser?.uid === userItem.id ? (
-                                  <p className="text-xs text-[#CBD5E1]">
-                                    This is your <span className="text-[#FFD100] font-semibold">Site Owner</span> account. Owner admin privileges are permanent and cannot be removed.
+                                  <p className="text-xs text-[#D2D2D2]">
+                                    This is your <span className="text-[#FFFFFF] font-semibold">Site Owner</span> account. Owner admin privileges are permanent and cannot be removed.
                                   </p>
                                 ) : userItem.accountType === 'key' ? (
-                                  <p className="text-xs text-[#94A3B8]">
+                                  <p className="text-xs text-[#B3B3B3]">
                                     Key-only accounts (<code className="font-mono">@key.lidlflix.local</code>) cannot be promoted to admin. Admin access requires a verified email or Google account.
                                   </p>
                                 ) : (
-                                  <label className="inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2.5 rounded-xl glass-control border border-[#FFD100]/25 hover:border-[#FFD100]/60 transition-colors">
+                                  <label className="inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2.5 rounded-xl glass-control border border-[#FFFFFF]/25 hover:border-[#FFFFFF]/60 transition-colors">
                                     <input
                                       type="checkbox"
                                       checked={editIsAdmin}
                                       onChange={(e) => setEditIsAdmin(e.target.checked)}
-                                      className="w-4 h-4 accent-[#FFD100] rounded cursor-pointer"
+                                      className="w-4 h-4 accent-[#FFFFFF] rounded cursor-pointer"
                                     />
-                                    <span className="text-xs sm:text-sm font-semibold text-white">
+                                    <span className="text-xs sm:text-sm font-semibold text-[#FFFFFF]">
                                       Grant Admin Access (Admin Panel &amp; Keys Console)
                                     </span>
                                   </label>
@@ -2708,11 +2708,11 @@ export function AdminPage({
                               </div>
                             )}
 
-                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#FFFFFF]/10">
                               <button
                                 type="button"
                                 onClick={() => setEditingUserId(null)}
-                                className="px-3.5 py-2 rounded-lg glass-control text-xs font-semibold text-[#CBD5E1] cursor-pointer"
+                                className="px-3.5 py-2 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] cursor-pointer"
                               >
                                 Cancel
                               </button>

@@ -281,17 +281,17 @@ export function KeyAccountSetupForm({
         className={compact ? 'space-y-4' : 'space-y-5'}
         noValidate
       >
-        <div className="rounded-2xl glass-control p-3.5 border border-white/10 space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-white">
+        <div className="rounded-2xl glass-control p-3.5 border border-[#FFFFFF]/10 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#FFFFFF]">
             <span className="inline-flex items-center gap-1.5">
-              <KeyRound className="w-3.5 h-3.5 text-[#FFD100] shrink-0" aria-hidden="true" />
+              <KeyRound className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" aria-hidden="true" />
               <span>Enter Your Access Key</span>
             </span>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#B3B3B3]">
               Auto-verified
             </span>
           </div>
-          <p className="text-xs text-[#94A3B8] leading-relaxed">
+          <p className="text-xs text-[#B3B3B3] leading-relaxed">
             We check if your key is unused or already owned before opening account setup or sign-in.
           </p>
         </div>
@@ -299,7 +299,7 @@ export function KeyAccountSetupForm({
         <div className="space-y-1.5">
           <label
             htmlFor="lidlflix-key-account-code"
-            className="block text-xs font-semibold text-[#E2E8F0]"
+            className="block text-xs font-semibold text-[#D2D2D2]"
           >
             Access Key Code
           </label>
@@ -318,12 +318,12 @@ export function KeyAccountSetupForm({
               setErrorMsg('');
             }}
             placeholder="LIDL-XXXX-XXXX-XXXX"
-            className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm sm:text-base font-mono uppercase tracking-[0.14em] text-white placeholder:text-[#64748B] bg-[#090B10] text-center"
+            className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-sm sm:text-base font-mono uppercase tracking-[0.14em] text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414] text-center"
           />
           <div className="flex items-center justify-between text-[11px] px-0.5">
-            <span className="text-[#94A3B8]">LIDL- and hyphens fill automatically</span>
+            <span className="text-[#B3B3B3]">LIDL- and hyphens fill automatically</span>
             {checkingKey ? (
-              <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#FFD100]">
+              <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#FFFFFF]">
                 <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
                 <span>Checking key...</span>
               </span>
@@ -332,7 +332,7 @@ export function KeyAccountSetupForm({
                 Available · {availableDurationLabel}
               </span>
             ) : activeCheck?.state === 'owned_key_account' ? (
-              <span className="font-mono font-semibold text-[#FFD100]">
+              <span className="font-mono font-semibold text-[#FFFFFF]">
                 Owned by @{activeCheck.username}
               </span>
             ) : isBlockedKey ? (
@@ -344,7 +344,7 @@ export function KeyAccountSetupForm({
                     : 'Not found'}
               </span>
             ) : (
-              <span className="font-mono font-semibold text-[#94A3B8]">12 characters</span>
+              <span className="font-mono font-semibold text-[#B3B3B3]">12 characters</span>
             )}
           </div>
         </div>
@@ -364,11 +364,11 @@ export function KeyAccountSetupForm({
         {activeCheck?.state === 'owned_key_account' && (
           <div
             role="status"
-            className="flex items-start gap-2 rounded-xl bg-[#FFD100]/10 border border-[#FFD100]/35 px-3.5 py-2.5 text-xs text-[#FEF08A]"
+            className="flex items-start gap-2 rounded-xl bg-[#FFFFFF]/10 border border-[#FFFFFF]/35 px-3.5 py-2.5 text-xs text-[#FEF08A]"
           >
-            <ShieldAlert className="w-4 h-4 text-[#FFD100] shrink-0 mt-0.5" aria-hidden="true" />
+            <ShieldAlert className="w-4 h-4 text-[#FFFFFF] shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              This key is already owned by <strong className="text-white">@{activeCheck.username}</strong>. Continue below to sign in with your password or PIN.
+              This key is already owned by <strong className="text-[#FFFFFF]">@{activeCheck.username}</strong>. Continue below to sign in with your password or PIN.
             </span>
           </div>
         )}
@@ -386,7 +386,7 @@ export function KeyAccountSetupForm({
               <button
                 type="button"
                 onClick={onSwitchToSignIn}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FFD100] hover:underline cursor-pointer pl-6"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FFFFFF] hover:underline cursor-pointer pl-6"
               >
                 <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Go to Sign In</span>
@@ -398,7 +398,7 @@ export function KeyAccountSetupForm({
         <button
           type="submit"
           disabled={!isKeyFormatValid || checkingKey || isBlockedKey}
-          className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-50 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
+          className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-50 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
         >
           {checkingKey ? (
             <>
@@ -440,10 +440,10 @@ export function KeyAccountSetupForm({
             <p className="text-[10px] font-mono uppercase tracking-wider text-emerald-300">
               Key Recognized · Welcome Back
             </p>
-            <p className="text-sm font-display font-bold text-white truncate">
+            <p className="text-sm font-display font-bold text-[#FFFFFF] truncate">
               @{recognizedUsername}
             </p>
-            <p className="text-[11px] font-mono text-[#FFD100] tracking-wider truncate">
+            <p className="text-[11px] font-mono text-[#FFFFFF] tracking-wider truncate">
               {normalizedKey}
             </p>
           </div>
@@ -455,7 +455,7 @@ export function KeyAccountSetupForm({
               setPassword('');
               setErrorMsg('');
             }}
-            className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
+            className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Change</span>
@@ -465,7 +465,7 @@ export function KeyAccountSetupForm({
         <div className="space-y-1.5">
           <label
             htmlFor="lidlflix-key-signin-password"
-            className="block text-xs font-semibold text-[#E2E8F0]"
+            className="block text-xs font-semibold text-[#D2D2D2]"
           >
             Enter Your Password or PIN
           </label>
@@ -482,12 +482,12 @@ export function KeyAccountSetupForm({
                 setErrorMsg('');
               }}
               placeholder="Enter your password or PIN"
-              className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+              className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white p-1 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#B3B3B3] hover:text-[#FFFFFF] p-1 cursor-pointer"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? (
@@ -512,7 +512,7 @@ export function KeyAccountSetupForm({
         <button
           type="submit"
           disabled={submitting}
-          className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
+          className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
         >
           {submitting ? (
             <>
@@ -533,7 +533,7 @@ export function KeyAccountSetupForm({
   return (
     <form onSubmit={(e) => void handleCompleteSetup(e)} className="space-y-4" noValidate>
       {/* Selected Key Summary Chip */}
-      <div className="flex items-center justify-between gap-3 rounded-2xl glass-control px-3.5 py-2.5 border border-[#FFD100]/35">
+      <div className="flex items-center justify-between gap-3 rounded-2xl glass-control px-3.5 py-2.5 border border-[#FFFFFF]/35">
         <div className="min-w-0">
           <p className="text-[10px] font-mono uppercase tracking-wider text-emerald-300">
             Step 2 of 2 · Verified Unused Key
@@ -545,7 +545,7 @@ export function KeyAccountSetupForm({
                 }`
               : ''}
           </p>
-          <p className="text-xs sm:text-sm font-mono font-bold text-[#FFD100] tracking-wider truncate">
+          <p className="text-xs sm:text-sm font-mono font-bold text-[#FFFFFF] tracking-wider truncate">
             {normalizedKey}
           </p>
         </div>
@@ -556,7 +556,7 @@ export function KeyAccountSetupForm({
             setStep('key');
             setErrorMsg('');
           }}
-          className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
+          className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Edit</span>
@@ -568,14 +568,14 @@ export function KeyAccountSetupForm({
         <div className="flex items-center justify-between gap-2">
           <label
             htmlFor="lidlflix-key-username"
-            className="block text-xs font-semibold text-[#E2E8F0]"
+            className="block text-xs font-semibold text-[#D2D2D2]"
           >
             Choose a Username
           </label>
           {cleanUsernamePreview.length > 0 && (
             <span
               className={`text-[11px] font-mono ${
-                isUsernameValid ? 'text-emerald-300' : 'text-[#94A3B8]'
+                isUsernameValid ? 'text-emerald-300' : 'text-[#B3B3B3]'
               }`}
             >
               @{cleanUsernamePreview}
@@ -584,7 +584,7 @@ export function KeyAccountSetupForm({
         </div>
         <div className="relative">
           <User
-            className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-[#808080] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -602,10 +602,10 @@ export function KeyAccountSetupForm({
               setErrorMsg('');
             }}
             placeholder="e.g. alex.stream"
-            className="w-full pl-9 pr-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+            className="w-full pl-9 pr-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
           />
         </div>
-        <p className="text-[11px] text-[#94A3B8]">
+        <p className="text-[11px] text-[#B3B3B3]">
           3–24 characters (letters, numbers, dots, or underscores). Sign back in anytime with your key or username.
         </p>
       </div>
@@ -614,9 +614,9 @@ export function KeyAccountSetupForm({
       <div className="space-y-1.5">
         <label
           htmlFor="lidlflix-key-displayname"
-          className="block text-xs font-semibold text-[#E2E8F0]"
+          className="block text-xs font-semibold text-[#D2D2D2]"
         >
-          Display Name <span className="text-[#94A3B8] font-normal">(optional)</span>
+          Display Name <span className="text-[#B3B3B3] font-normal">(optional)</span>
         </label>
         <input
           id="lidlflix-key-displayname"
@@ -627,7 +627,7 @@ export function KeyAccountSetupForm({
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
           placeholder="Name shown in comments & Watch Together"
-          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
         />
       </div>
 
@@ -635,7 +635,7 @@ export function KeyAccountSetupForm({
       <div className="space-y-1.5">
         <label
           htmlFor="lidlflix-key-password"
-          className="block text-xs font-semibold text-[#E2E8F0]"
+          className="block text-xs font-semibold text-[#D2D2D2]"
         >
           Password or 6+ Character PIN
         </label>
@@ -652,12 +652,12 @@ export function KeyAccountSetupForm({
               setErrorMsg('');
             }}
             placeholder="At least 6 characters or 6-digit PIN"
-            className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+            className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
           />
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white p-1 cursor-pointer"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#B3B3B3] hover:text-[#FFFFFF] p-1 cursor-pointer"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
           >
             {showPassword ? (
@@ -673,7 +673,7 @@ export function KeyAccountSetupForm({
       <div className="space-y-1.5">
         <label
           htmlFor="lidlflix-key-confirm-password"
-          className="block text-xs font-semibold text-[#E2E8F0]"
+          className="block text-xs font-semibold text-[#D2D2D2]"
         >
           Confirm Password / PIN
         </label>
@@ -689,7 +689,7 @@ export function KeyAccountSetupForm({
             setErrorMsg('');
           }}
           placeholder="Re-enter your password or PIN"
-          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+          className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
         />
       </div>
 
@@ -716,7 +716,7 @@ export function KeyAccountSetupForm({
       <button
         type="submit"
         disabled={submitting}
-        className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
+        className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
       >
         {submitting ? (
           <>

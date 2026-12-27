@@ -453,7 +453,7 @@ function installFocusRingStyles(): void {
   style.id = 'tv-focus-ring-styles';
   style.textContent = `
     .${FOCUS_CLASS} {
-      outline: 4px solid #FFD100 !important;
+      outline: 4px solid #FFFFFF !important;
       outline-offset: 3px !important;
       box-shadow: 0 0 0 2px rgba(9, 11, 16, 0.9), 0 0 26px rgba(255, 209, 0, 0.55) !important;
       border-radius: 8px;

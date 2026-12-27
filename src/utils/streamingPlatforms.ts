@@ -75,7 +75,7 @@ export const STREAMING_PLATFORMS: StreamingPlatformDef[] = [
     tmdbNetworkIds: '2552',
     primaryTmdbId: 350,
     tagline: 'Apple Originals & prestige cinema',
-    brandColor: '#E2E8F0',
+    brandColor: '#D2D2D2',
     availableRegions: ['GB', 'US', 'CA', 'AU', 'DE', 'FR'],
   },
   {

@@ -20,8 +20,8 @@ function getCategoryLabel(category: DirectMessageCategory): string {
 
 function getCategoryToneClass(category: DirectMessageCategory): string {
   if (category === 'stream_fixed') return 'text-emerald-300';
-  if (category === 'request_added') return 'text-[#FFD100]';
-  return 'text-[#60A5FA]';
+  if (category === 'request_added') return 'text-[#FFFFFF]';
+  return 'text-[#FFD100]';
 }
 
 export function AdminMessagesTab({
@@ -65,7 +65,7 @@ export function AdminMessagesTab({
     <section className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5">
-          <p className="text-sm text-[#CBD5E1]">
+          <p className="text-sm text-[#D2D2D2]">
             Send custom or pre-written updates directly to any user&apos;s LIDLFLIX inbox.
           </p>
         </div>
@@ -73,7 +73,7 @@ export function AdminMessagesTab({
         <button
           type="button"
           onClick={onOpenComposer}
-          className="px-4 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#090B10] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
+          className="px-4 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#141414] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           <span>New Direct Message</span>
@@ -105,8 +105,8 @@ export function AdminMessagesTab({
               onClick={() => setFilter(tab.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all tabular-nums ${
                 filter === tab.id
-                  ? 'glass-cobalt text-white'
-                  : 'glass-control text-[#CBD5E1] hover:text-white'
+                  ? 'glass-cobalt text-[#FFFFFF]'
+                  : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
               }`}
             >
               {tab.label}
@@ -116,7 +116,7 @@ export function AdminMessagesTab({
 
         <div className="relative w-full lg:w-72">
           <Search
-            className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-[#B3B3B3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -124,7 +124,7 @@ export function AdminMessagesTab({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search sent messages..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-xs text-white placeholder:text-[#64748B]"
+            className="w-full pl-9 pr-3 py-2 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-xs text-[#FFFFFF] placeholder:text-[#808080]"
           />
         </div>
       </div>
@@ -137,13 +137,13 @@ export function AdminMessagesTab({
         </div>
       ) : filtered.length === 0 ? (
         <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
-          <MessageSquare className="w-7 h-7 text-[#FFD100] mx-auto" aria-hidden="true" />
-          <p className="font-display text-lg font-semibold text-white">
+          <MessageSquare className="w-7 h-7 text-[#FFFFFF] mx-auto" aria-hidden="true" />
+          <p className="font-display text-lg font-semibold text-[#FFFFFF]">
             {sentMessages.length === 0
               ? 'No direct messages sent yet'
               : 'No messages match this filter'}
           </p>
-          <p className="text-sm text-[#94A3B8]">
+          <p className="text-sm text-[#B3B3B3]">
             Use New Direct Message above, or click DM Reporter from Stream Reports to let a user know their issue is sorted.
           </p>
         </div>
@@ -167,30 +167,30 @@ export function AdminMessagesTab({
                     >
                       {getCategoryLabel(msg.category)}
                     </span>
-                    <span aria-hidden="true" className="text-[#64748B]">
+                    <span aria-hidden="true" className="text-[#808080]">
                       ·
                     </span>
-                    <span className="text-[#CBD5E1]">
-                      To <span className="font-semibold text-white">{msg.recipientDisplayName}</span>{' '}
-                      <span className="font-mono text-[#FFD100]">@{msg.recipientUsername}</span>
+                    <span className="text-[#D2D2D2]">
+                      To <span className="font-semibold text-[#FFFFFF]">{msg.recipientDisplayName}</span>{' '}
+                      <span className="font-mono text-[#FFFFFF]">@{msg.recipientUsername}</span>
                     </span>
                     {msg.relatedTitle && (
                       <>
-                        <span aria-hidden="true" className="text-[#64748B]">
+                        <span aria-hidden="true" className="text-[#808080]">
                           ·
                         </span>
-                        <span className="text-[#CBD5E1] font-medium truncate max-w-[260px]">
+                        <span className="text-[#D2D2D2] font-medium truncate max-w-[260px]">
                           {msg.relatedTitle}
                         </span>
                       </>
                     )}
-                    <span className="font-mono text-[#64748B]">
+                    <span className="font-mono text-[#808080]">
                       · {formatDate(msg.createdAtMs)}
                     </span>
                   </div>
 
-                  <p className="font-display text-sm font-bold text-white">{msg.subject}</p>
-                  <p className="text-xs text-[#CBD5E1] leading-relaxed whitespace-pre-wrap break-words">
+                  <p className="font-display text-sm font-bold text-[#FFFFFF]">{msg.subject}</p>
+                  <p className="text-xs text-[#D2D2D2] leading-relaxed whitespace-pre-wrap break-words">
                     {msg.body}
                   </p>
                 </div>
@@ -202,14 +202,14 @@ export function AdminMessagesTab({
                         type="button"
                         disabled={isDeleting}
                         onClick={() => void handleDelete(msg)}
-                        className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         {isDeleting ? 'Deleting...' : 'Confirm Delete'}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#CBD5E1] cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
                       >
                         Cancel
                       </button>

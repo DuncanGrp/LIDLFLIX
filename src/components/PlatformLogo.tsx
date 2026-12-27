@@ -13,7 +13,7 @@ function PlatformSvgMark({ platformId }: { platformId: string }) {
     case 'netflix':
       return (
         <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
-          <rect width="64" height="64" rx="14" fill="#0B0B0F" />
+          <rect width="64" height="64" rx="14" fill="#181818" />
           <path d="M18 12h9v40l-9-2.5V12z" fill="#B20710" />
           <path d="M37 12h9v37.5l-9 2.5V12z" fill="#B20710" />
           <path d="M18 12h9l19 40h-9L18 12z" fill="#E50914" />
@@ -91,7 +91,7 @@ function PlatformSvgMark({ platformId }: { platformId: string }) {
     case 'apple-tv':
       return (
         <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
-          <rect width="64" height="64" rx="14" fill="#141418" />
+          <rect width="64" height="64" rx="14" fill="#1A1A1A" />
           <path
             d="M24.2 21.8c.8-1 1.3-2.3 1.2-3.6-1.2.1-2.6.8-3.4 1.8-.7.8-1.4 2.2-1.2 3.5 1.3.1 2.6-.7 3.4-1.7z"
             fill="#FFFFFF"
@@ -202,7 +202,7 @@ export function PlatformLogo({ platform, logoPath, size = 'md' }: PlatformLogoPr
   if (logoUrl && !imgError) {
     return (
       <div
-        className={`${sizeClass} overflow-hidden shrink-0 bg-[#090B10] border border-white/15 shadow-md`}
+        className={`${sizeClass} overflow-hidden shrink-0 bg-[#141414] border border-[#FFFFFF]/15 shadow-md`}
       >
         <img
           src={logoUrl}
@@ -217,7 +217,7 @@ export function PlatformLogo({ platform, logoPath, size = 'md' }: PlatformLogoPr
 
   return (
     <div
-      className={`${sizeClass} overflow-hidden shrink-0 border border-white/15 shadow-md`}
+      className={`${sizeClass} overflow-hidden shrink-0 border border-[#FFFFFF]/15 shadow-md`}
     >
       <PlatformSvgMark platformId={platform.id} />
     </div>

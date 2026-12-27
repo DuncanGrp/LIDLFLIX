@@ -162,16 +162,16 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
   return (
     <div className="space-y-6 pb-10">
       {/* Header */}
-      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-5">
+      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#FFFFFF]/10 pb-5">
         <div className="space-y-1.5 max-w-2xl">
-          <p className="text-xs font-mono text-[#FFD100] tracking-wide">
+          <p className="text-xs font-mono text-[#FFFFFF] tracking-wide">
             US &amp; UK Public Law Enforcement Feeds
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white flex items-center gap-3 [text-wrap:balance]">
-            <ShieldAlert className="w-7 h-7 sm:w-8 sm:h-8 text-[#FFD100] shrink-0" aria-hidden="true" />
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#FFFFFF] flex items-center gap-3 [text-wrap:balance]">
+            <ShieldAlert className="w-7 h-7 sm:w-8 sm:h-8 text-[#FFFFFF] shrink-0" aria-hidden="true" />
             <span>Police Body Cams</span>
           </h1>
-          <p className="text-sm text-[#94A3B8] leading-relaxed">
+          <p className="text-sm text-[#B3B3B3] leading-relaxed">
             Auto-updated from US body camera channels and UK police shows including Police Interceptors, Traffic Cops, and Road Wars. Sensitive clips display a viewer discretion prompt before playback.
           </p>
         </div>
@@ -180,10 +180,10 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
           type="button"
           onClick={() => void refreshFeed(true)}
           disabled={loading || refreshing}
-          className="self-start sm:self-auto px-4 py-2 rounded-xl glass-control hover:!border-[#FFD100] text-xs font-semibold text-white inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+          className="self-start sm:self-auto px-4 py-2 rounded-xl glass-control hover:!border-[#FFFFFF] text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
         >
           <RefreshCw
-            className={`w-3.5 h-3.5 text-[#FFD100] ${refreshing ? 'animate-spin' : ''}`}
+            className={`w-3.5 h-3.5 text-[#FFFFFF] ${refreshing ? 'animate-spin' : ''}`}
             aria-hidden="true"
           />
           <span>{refreshing ? 'Refreshing...' : 'Refresh Feed'}</span>
@@ -196,7 +196,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
           {/* Search */}
           <div className="md:col-span-4 relative">
             <Search
-              className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#B3B3B3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -205,14 +205,14 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search title, agency, or city..."
               aria-label="Search body cam videos"
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear search"
-                className="w-7 h-7 rounded-lg text-[#94A3B8] hover:text-white flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                className="w-7 h-7 rounded-lg text-[#B3B3B3] hover:text-[#FFFFFF] flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -228,7 +228,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               id="bodycam-agency-filter"
               value={selectedAgency}
               onChange={(e) => setSelectedAgency(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
+              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-xs sm:text-sm text-[#FFFFFF] cursor-pointer"
             >
               <option value="all">All Agencies</option>
               {availableAgencies.map((agency) => (
@@ -248,7 +248,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               id="bodycam-city-filter"
               value={selectedCity}
               onChange={(e) => setSelectedCity(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
+              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-xs sm:text-sm text-[#FFFFFF] cursor-pointer"
             >
               <option value="all">All Locations</option>
               {availableCities.map((city) => (
@@ -268,7 +268,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               id="bodycam-incident-filter"
               value={selectedIncidentType}
               onChange={(e) => setSelectedIncidentType(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
+              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-xs sm:text-sm text-[#FFFFFF] cursor-pointer"
             >
               <option value="all">All Incidents</option>
               {availableIncidentTypes.map((t) => (
@@ -288,7 +288,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               id="bodycam-sort"
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value as 'latest' | 'oldest')}
-              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-xs sm:text-sm text-white cursor-pointer"
+              className="w-full px-3 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-xs sm:text-sm text-[#FFFFFF] cursor-pointer"
             >
               <option value="latest">Newest First</option>
               <option value="oldest">Oldest First</option>
@@ -297,7 +297,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
         </div>
 
         {/* Region Switcher */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/10">
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#FFFFFF]/10">
           {(
             [
               { id: 'all', label: 'All Regions', count: regionCounts.all },
@@ -314,7 +314,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums ${
                   active
                     ? 'glass-gold'
-                    : 'text-[#CBD5E1] hover:text-white bg-white/[0.04] hover:bg-white/[0.08]'
+                    : 'text-[#D2D2D2] hover:text-[#FFFFFF] bg-[#FFFFFF]/[0.04] hover:bg-[#FFFFFF]/[0.08]'
                 }`}
               >
                 {tab.label}
@@ -325,15 +325,15 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
         </div>
 
         {/* Channel Switcher & Summary Count */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#FFFFFF]/10">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button
               type="button"
               onClick={() => setSelectedChannel('all')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 selectedChannel === 'all'
-                  ? 'glass-cobalt text-white'
-                  : 'text-[#94A3B8] hover:text-white bg-white/[0.04] hover:bg-white/[0.08]'
+                  ? 'glass-cobalt text-[#FFFFFF]'
+                  : 'text-[#B3B3B3] hover:text-[#FFFFFF] bg-[#FFFFFF]/[0.04] hover:bg-[#FFFFFF]/[0.08]'
               }`}
             >
               {selectedRegion === 'all' ? 'All Channels' : `All ${selectedRegion} Channels`}
@@ -345,8 +345,8 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
                 onClick={() => setSelectedChannel(ch.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   selectedChannel === ch.id
-                    ? 'glass-cobalt text-white'
-                    : 'text-[#94A3B8] hover:text-white bg-white/[0.04] hover:bg-white/[0.08]'
+                    ? 'glass-cobalt text-[#FFFFFF]'
+                    : 'text-[#B3B3B3] hover:text-[#FFFFFF] bg-[#FFFFFF]/[0.04] hover:bg-[#FFFFFF]/[0.08]'
                 }`}
               >
                 {ch.name}
@@ -354,9 +354,9 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
             ))}
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-[#94A3B8] tabular-nums">
+          <div className="flex items-center gap-3 text-xs text-[#B3B3B3] tabular-nums">
             <span>
-              <strong className="text-white font-semibold">{filteredVideos.length}</strong>{' '}
+              <strong className="text-[#FFFFFF] font-semibold">{filteredVideos.length}</strong>{' '}
               {filteredVideos.length === 1 ? 'video' : 'videos'}
             </span>
             {warningCount > 0 && (
@@ -372,7 +372,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="text-[#FFD100] hover:underline font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                className="text-[#FFFFFF] hover:underline font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" aria-hidden="true" />
                 <span>Clear Filters</span>
@@ -403,7 +403,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
           className="glass-surface rounded-2xl p-6 text-center space-y-3 border-[#E61E2A]/40"
         >
           <AlertTriangle className="w-6 h-6 text-[#FCA5A5] mx-auto" aria-hidden="true" />
-          <p className="text-sm text-white font-semibold">{error}</p>
+          <p className="text-sm text-[#FFFFFF] font-semibold">{error}</p>
           <button
             type="button"
             onClick={() => void refreshFeed(true)}
@@ -420,17 +420,17 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {Array.from({ length: 8 }).map((_, idx) => (
             <div key={idx} className="space-y-2.5">
-              <div className="aspect-video w-full rounded-2xl bg-white/5 animate-pulse" />
-              <div className="h-4 w-5/6 rounded bg-white/5 animate-pulse" />
-              <div className="h-3 w-3/5 rounded bg-white/5 animate-pulse" />
+              <div className="aspect-video w-full rounded-2xl bg-[#FFFFFF]/5 animate-pulse" />
+              <div className="h-4 w-5/6 rounded bg-[#FFFFFF]/5 animate-pulse" />
+              <div className="h-3 w-3/5 rounded bg-[#FFFFFF]/5 animate-pulse" />
             </div>
           ))}
         </div>
       ) : filteredVideos.length === 0 ? (
         <div className="glass-surface rounded-2xl p-10 text-center space-y-3">
-          <ShieldAlert className="w-8 h-8 text-[#94A3B8] mx-auto" aria-hidden="true" />
-          <h2 className="font-display text-lg font-bold text-white">No matching videos</h2>
-          <p className="text-sm text-[#94A3B8] max-w-md mx-auto">
+          <ShieldAlert className="w-8 h-8 text-[#B3B3B3] mx-auto" aria-hidden="true" />
+          <h2 className="font-display text-lg font-bold text-[#FFFFFF]">No matching videos</h2>
+          <p className="text-sm text-[#B3B3B3] max-w-md mx-auto">
             {hasActiveFilters
               ? 'Try clearing one of your agency, city, or incident-type filters to see more footage.'
               : 'No public body cam videos are currently available from the enabled channels.'}

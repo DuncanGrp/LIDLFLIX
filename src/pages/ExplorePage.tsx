@@ -263,28 +263,28 @@ export function ExplorePage({
 
     return (
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-6">
-        <div className="border-b border-white/10 pb-4 flex items-baseline justify-between gap-4">
+        <div className="border-b border-[#FFFFFF]/10 pb-4 flex items-baseline justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl font-bold text-white">
+            <h1 className="font-display text-3xl font-bold text-[#FFFFFF]">
               {activeProfile.name}&#39;s My List
             </h1>
-            <p className="text-sm text-[#94A3B8] mt-1">
+            <p className="text-sm text-[#B3B3B3] mt-1">
               {isCloudSynced
                 ? `Saved movies and TV series for ${activeProfile.name}, synced live across your devices.`
                 : 'Your saved movies and TV series on this device. Sign in to sync across devices.'}
             </p>
           </div>
-          <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
+          <span className="text-xs font-mono text-[#B3B3B3] tabular-nums">
             {asSummaries.length} {asSummaries.length === 1 ? 'title' : 'titles'}
           </span>
         </div>
 
         {asSummaries.length === 0 ? (
           <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
-            <p className="font-display text-lg font-semibold text-white">
+            <p className="font-display text-lg font-semibold text-[#FFFFFF]">
               {activeProfile.name}&#39;s My List is empty
             </p>
-            <p className="text-sm text-[#94A3B8]">
+            <p className="text-sm text-[#B3B3B3]">
               Use the bookmark icon on any movie or TV show to save it for later.
             </p>
           </div>
@@ -325,10 +325,10 @@ export function ExplorePage({
     return (
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-10 space-y-8">
         <div className="space-y-4">
-          <h1 className="font-display text-3xl font-bold text-white">Search</h1>
+          <h1 className="font-display text-3xl font-bold text-[#FFFFFF]">Search</h1>
           <div className="relative max-w-2xl">
             <Search
-              className="w-5 h-5 text-[#94A3B8] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-5 h-5 text-[#B3B3B3] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -338,13 +338,13 @@ export function ExplorePage({
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="Type a movie title, TV show, or actor/director name..."
               aria-label="Search movies, TV shows, and people"
-              className="w-full pl-12 pr-10 py-3.5 rounded-2xl glass-control focus:border-[#2563EB] focus:outline-none text-base text-white placeholder:text-[#64748B]"
+              className="w-full pl-12 pr-10 py-3.5 rounded-2xl glass-control focus:border-[#E61E2A] focus:outline-none text-base text-[#FFFFFF] placeholder:text-[#808080]"
             />
             {queryText && (
               <button
                 type="button"
                 onClick={() => setQueryText('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white p-1 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#B3B3B3] hover:text-[#FFFFFF] p-1 cursor-pointer"
                 aria-label="Clear search"
               >
                 <X className="w-4 h-4" />
@@ -370,7 +370,7 @@ export function ExplorePage({
                 className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                   searchScope === tab.id
                     ? 'glass-gold font-bold'
-                    : 'glass-control text-[#CBD5E1] hover:text-white'
+                    : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                 }`}
               >
                 {tab.label}
@@ -386,7 +386,7 @@ export function ExplorePage({
         )}
 
         {personLoading && (
-          <p className="text-sm text-[#94A3B8]">Loading person filmography...</p>
+          <p className="text-sm text-[#B3B3B3]">Loading person filmography...</p>
         )}
 
         {selectedPerson ? (
@@ -394,7 +394,7 @@ export function ExplorePage({
             <button
               type="button"
               onClick={() => setSelectedPerson(null)}
-              className="text-xs font-semibold text-[#FFD100] inline-flex items-center gap-1.5 cursor-pointer hover:underline"
+              className="text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer hover:underline"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to people results</span>
@@ -406,21 +406,21 @@ export function ExplorePage({
                   src={getTmdbProfileUrl(selectedPerson.profile_path, 'w185')}
                   alt={selectedPerson.name}
                   referrerPolicy="no-referrer"
-                  className="w-28 h-36 rounded-xl object-cover shrink-0 border border-white/10"
+                  className="w-28 h-36 rounded-xl object-cover shrink-0 border border-[#FFFFFF]/10"
                 />
               ) : (
-                <div className="w-28 h-36 rounded-xl bg-[#090B10] flex items-center justify-center shrink-0">
-                  <UserIcon className="w-8 h-8 text-[#94A3B8]" />
+                <div className="w-28 h-36 rounded-xl bg-[#141414] flex items-center justify-center shrink-0">
+                  <UserIcon className="w-8 h-8 text-[#B3B3B3]" />
                 </div>
               )}
               <div className="space-y-2">
-                <h2 className="font-display text-2xl font-bold text-white">{selectedPerson.name}</h2>
-                <p className="text-xs font-mono text-[#94A3B8]">
+                <h2 className="font-display text-2xl font-bold text-[#FFFFFF]">{selectedPerson.name}</h2>
+                <p className="text-xs font-mono text-[#B3B3B3]">
                   {selectedPerson.known_for_department}
                   {selectedPerson.place_of_birth ? ` · ${selectedPerson.place_of_birth}` : ''}
                 </p>
                 {selectedPerson.biography && (
-                  <p className="text-sm text-[#CBD5E1] leading-relaxed line-clamp-4 max-w-3xl">
+                  <p className="text-sm text-[#D2D2D2] leading-relaxed line-clamp-4 max-w-3xl">
                     {selectedPerson.biography}
                   </p>
                 )}
@@ -428,7 +428,7 @@ export function ExplorePage({
             </div>
 
             <div className="space-y-3">
-              <h3 className="font-display text-lg font-semibold text-white">Known For</h3>
+              <h3 className="font-display text-lg font-semibold text-[#FFFFFF]">Known For</h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-4">
                 {(selectedPerson.combined_credits?.cast || [])
                   .filter((c) => c.media_type === 'movie' || c.media_type === 'tv')
@@ -447,7 +447,7 @@ export function ExplorePage({
           </div>
         ) : !debouncedQuery ? (
           <div className="glass-surface rounded-2xl p-10 text-center">
-            <p className="text-sm text-[#94A3B8]">
+            <p className="text-sm text-[#B3B3B3]">
               Start typing above to search across Movies, TV Shows, and People.
             </p>
           </div>
@@ -459,7 +459,7 @@ export function ExplorePage({
           </div>
         ) : activeCount === 0 ? (
           <div className="glass-surface rounded-2xl p-10 text-center">
-            <p className="text-sm text-[#94A3B8]">
+            <p className="text-sm text-[#B3B3B3]">
               No {searchScope === 'movie' ? 'movies' : searchScope === 'tv' ? 'TV shows' : 'people'} matched &ldquo;{debouncedQuery}&rdquo;.
             </p>
           </div>
@@ -489,19 +489,19 @@ export function ExplorePage({
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
-                        <UserIcon className="w-10 h-10 text-[#64748B]" />
+                        <UserIcon className="w-10 h-10 text-[#808080]" />
                       </div>
                     )}
                   </div>
                   <div className="p-3 space-y-0.5">
-                    <p className="font-display text-sm font-semibold text-white truncate">
+                    <p className="font-display text-sm font-semibold text-[#FFFFFF] truncate">
                       {person.name}
                     </p>
-                    <p className="text-xs text-[#94A3B8] truncate">
+                    <p className="text-xs text-[#B3B3B3] truncate">
                       {person.known_for_department || 'Cast & Crew'}
                     </p>
                     {knownTitles && (
-                      <p className="text-[11px] text-[#64748B] truncate">{knownTitles}</p>
+                      <p className="text-[11px] text-[#808080] truncate">{knownTitles}</p>
                     )}
                   </div>
                 </button>
@@ -538,7 +538,7 @@ export function ExplorePage({
   return (
     <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-8 sm:py-10 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#F8FAFC]">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#FFFFFF]">
           {kind === 'tv' ? 'TV Shows' : 'Movies'}
         </h1>
 
@@ -551,11 +551,11 @@ export function ExplorePage({
             onSyncBrowseRoute?.(selectedGenreId, 1, nextSort);
           }}
           aria-label="Sort order"
-          className="px-4 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/12 hover:border-[#FFD100]/60 text-xs font-semibold text-[#F8FAFC] cursor-pointer focus:outline-none focus:border-[#FFD100]"
+          className="px-4 py-2 rounded-full bg-[#181818] border border-[#FFFFFF]/12 hover:border-[#FFFFFF]/60 text-xs font-semibold text-[#FFFFFF] cursor-pointer focus:outline-none focus:border-[#FFFFFF]"
         >
-          <option value="popularity.desc" className="bg-[#11141C] text-[#F8FAFC]">Most Popular</option>
-          <option value="vote_average.desc" className="bg-[#11141C] text-[#F8FAFC]">Top Rated</option>
-          <option value={kind === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'} className="bg-[#11141C] text-[#F8FAFC]">
+          <option value="popularity.desc" className="bg-[#181818] text-[#FFFFFF]">Most Popular</option>
+          <option value="vote_average.desc" className="bg-[#181818] text-[#FFFFFF]">Top Rated</option>
+          <option value={kind === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'} className="bg-[#181818] text-[#FFFFFF]">
             Newest Releases
           </option>
         </select>
@@ -573,7 +573,7 @@ export function ExplorePage({
           className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
             selectedGenreId === 0
               ? 'glass-gold font-bold'
-              : 'bg-[#11141C]/80 border border-[#FFFFFF]/10 text-[#CBD5E1] hover:text-[#F8FAFC] hover:border-[#FFFFFF]/25'
+              : 'bg-[#181818]/80 border border-[#FFFFFF]/10 text-[#D2D2D2] hover:text-[#FFFFFF] hover:border-[#FFFFFF]/25'
           }`}
         >
           All Genres
@@ -590,7 +590,7 @@ export function ExplorePage({
             className={`px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               selectedGenreId === g.id
                 ? 'glass-gold font-bold'
-                : 'bg-[#11141C]/80 border border-[#FFFFFF]/10 text-[#CBD5E1] hover:text-[#F8FAFC] hover:border-[#FFFFFF]/25'
+                : 'bg-[#181818]/80 border border-[#FFFFFF]/10 text-[#D2D2D2] hover:text-[#FFFFFF] hover:border-[#FFFFFF]/25'
             }`}
           >
             {g.name}
@@ -612,10 +612,10 @@ export function ExplorePage({
         </div>
       ) : mergedBrowseItems.length === 0 ? (
         <div className="glass-surface rounded-2xl p-10 text-center space-y-3">
-          <p className="font-display text-lg font-semibold text-white">
+          <p className="font-display text-lg font-semibold text-[#FFFFFF]">
             No {kind === 'tv' ? 'TV shows' : 'movies'} found for this filter
           </p>
-          <p className="text-sm text-[#94A3B8]">
+          <p className="text-sm text-[#B3B3B3]">
             Try resetting the genre filter or changing the sort order.
           </p>
           <button
@@ -650,7 +650,7 @@ export function ExplorePage({
               disabled={browsePage <= 1}
               onClick={() => goToPage(browsePage - 10)}
               aria-label="Skip back 10 pages"
-              className="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/10 text-xs font-mono text-[#9CA3AF] hover:text-[#F8FAFC] hover:border-[#FFD100]/50 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+              className="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-full bg-[#181818] border border-[#FFFFFF]/10 text-xs font-mono text-[#A3A3A3] hover:text-[#FFFFFF] hover:border-[#FFFFFF]/50 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
             >
               -10
             </button>
@@ -659,13 +659,13 @@ export function ExplorePage({
               type="button"
               disabled={browsePage <= 1}
               onClick={() => goToPage(browsePage - 1)}
-              className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/12 text-xs font-semibold text-[#F8FAFC] hover:border-[#FFD100]/60 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#181818] border border-[#FFFFFF]/12 text-xs font-semibold text-[#FFFFFF] hover:border-[#FFFFFF]/60 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Previous</span>
             </button>
 
-            <span className="px-3 text-xs font-mono text-[#9CA3AF] tabular-nums whitespace-nowrap">
+            <span className="px-3 text-xs font-mono text-[#A3A3A3] tabular-nums whitespace-nowrap">
               {browsePage} / {browseTotalPages}
             </span>
 
@@ -673,7 +673,7 @@ export function ExplorePage({
               type="button"
               disabled={browsePage >= browseTotalPages}
               onClick={() => goToPage(browsePage + 1)}
-              className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/12 text-xs font-semibold text-[#F8FAFC] hover:border-[#FFD100]/60 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#181818] border border-[#FFFFFF]/12 text-xs font-semibold text-[#FFFFFF] hover:border-[#FFFFFF]/60 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -684,7 +684,7 @@ export function ExplorePage({
               disabled={browsePage >= browseTotalPages}
               onClick={() => goToPage(browsePage + 10)}
               aria-label="Skip forward 10 pages"
-              className="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-full bg-[#11141C] border border-[#FFFFFF]/10 text-xs font-mono text-[#9CA3AF] hover:text-[#F8FAFC] hover:border-[#FFD100]/50 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+              className="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-full bg-[#181818] border border-[#FFFFFF]/10 text-xs font-mono text-[#A3A3A3] hover:text-[#FFFFFF] hover:border-[#FFFFFF]/50 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
             >
               +10
             </button>

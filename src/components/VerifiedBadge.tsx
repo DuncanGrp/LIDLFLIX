@@ -18,7 +18,7 @@ export function VerifiedBadge({
       className="inline-flex items-center justify-center shrink-0 align-middle"
     >
       <BadgeCheck
-        className={`${iconSize} text-white fill-[#0EA5E9]`}
+        className={`${iconSize} text-[#FFFFFF] fill-[#0EA5E9]`}
         aria-hidden="true"
       />
     </span>

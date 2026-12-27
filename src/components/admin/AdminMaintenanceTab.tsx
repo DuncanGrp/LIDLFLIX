@@ -281,15 +281,15 @@ export function AdminMaintenanceTab({
                 {isCurrentlyDown ? 'Downtime Active' : 'Site Online'}
               </span>
               {startsMs > nowTick && (
-                <span className="text-[11px] font-mono text-[#FFD100] bg-[#FFD100]/10 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-mono text-[#FFFFFF] bg-[#FFFFFF]/10 px-2 py-0.5 rounded-full">
                   Scheduled Upcoming
                 </span>
               )}
             </div>
-            <h2 className="font-display text-xl font-bold text-white">
+            <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
               {isCurrentlyDown ? 'Public Streaming Locked' : 'All Systems Operational'}
             </h2>
-            <p className="text-xs text-[#CBD5E1]">
+            <p className="text-xs text-[#D2D2D2]">
               {maintenanceMode
                 ? 'Manual maintenance lock is currently engaged.'
                 : isScheduledActive
@@ -307,7 +307,7 @@ export function AdminMaintenanceTab({
               type="button"
               disabled={saving}
               onClick={() => void handleQuickTrigger(false)}
-              className="px-4 py-2.5 rounded-xl glass-cobalt text-xs font-bold text-white inline-flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl glass-cobalt text-xs font-bold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current text-emerald-300" />
               <span>Bring Site Online Now</span>
@@ -317,7 +317,7 @@ export function AdminMaintenanceTab({
               type="button"
               disabled={saving}
               onClick={() => void handleQuickTrigger(true)}
-              className="px-4 py-2.5 rounded-xl bg-[#E61E2A]/30 hover:bg-[#E61E2A]/40 border border-[#E61E2A]/50 text-xs font-bold text-white inline-flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-[#E61E2A]/30 hover:bg-[#E61E2A]/40 border border-[#E61E2A]/50 text-xs font-bold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer"
             >
               <AlertOctagon className="w-4 h-4 text-[#FCA5A5]" />
               <span>Lock Site Now</span>
@@ -328,16 +328,16 @@ export function AdminMaintenanceTab({
 
       {/* Scheduler Form */}
       <div className="glass-surface rounded-3xl p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl glass-control flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5 text-[#FFD100]" />
+              <Calendar className="w-5 h-5 text-[#FFFFFF]" />
             </div>
             <div>
-              <h3 className="font-display text-lg font-bold text-white">
+              <h3 className="font-display text-lg font-bold text-[#FFFFFF]">
                 Automated Maintenance Schedule
               </h3>
-              <p className="text-xs text-[#94A3B8]">
+              <p className="text-xs text-[#B3B3B3]">
                 Configure precise start and end timestamps. The site will automatically go down and return online.
               </p>
             </div>
@@ -347,7 +347,7 @@ export function AdminMaintenanceTab({
             <button
               type="button"
               onClick={handleClearSchedule}
-              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Clear Schedule Dates</span>
@@ -357,33 +357,33 @@ export function AdminMaintenanceTab({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <label className="block space-y-2">
-            <span className="text-xs font-semibold text-[#CBD5E1] flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#FFD100]" />
+            <span className="text-xs font-semibold text-[#D2D2D2] flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-[#FFFFFF]" />
               <span>Maintenance Start Date &amp; Time</span>
             </span>
             <input
               type="datetime-local"
               value={maintenanceStartsAt}
               onChange={(e) => setMaintenanceStartsAt(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white bg-[#11141C]"
+              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818]"
             />
-            <span className="text-[11px] text-[#94A3B8] block">
+            <span className="text-[11px] text-[#B3B3B3] block">
               Site locks automatically when this time is reached.
             </span>
           </label>
 
           <label className="block space-y-2">
-            <span className="text-xs font-semibold text-[#CBD5E1] flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#FFD100]" />
+            <span className="text-xs font-semibold text-[#D2D2D2] flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-[#FFFFFF]" />
               <span>Maintenance End Date &amp; Time</span>
             </span>
             <input
               type="datetime-local"
               value={maintenanceEndsAt}
               onChange={(e) => setMaintenanceEndsAt(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white bg-[#11141C]"
+              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818]"
             />
-            <span className="text-[11px] text-[#94A3B8] block">
+            <span className="text-[11px] text-[#B3B3B3] block">
               Site unlocks automatically when this time is reached.
             </span>
           </label>
@@ -391,19 +391,19 @@ export function AdminMaintenanceTab({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
           <label className="block space-y-2">
-            <span className="text-xs font-semibold text-[#CBD5E1]">Maintenance Headline</span>
+            <span className="text-xs font-semibold text-[#D2D2D2]">Maintenance Headline</span>
             <input
               type="text"
               maxLength={120}
               value={maintenanceTitle}
               onChange={(e) => setMaintenanceTitle(e.target.value)}
               placeholder="Scheduled Server Upgrade & Maintenance"
-              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
             />
           </label>
 
           <label className="block space-y-2">
-            <span className="text-xs font-semibold text-[#CBD5E1]">
+            <span className="text-xs font-semibold text-[#D2D2D2]">
               Estimated Return / ETA Label (optional)
             </span>
             <input
@@ -412,20 +412,20 @@ export function AdminMaintenanceTab({
               value={maintenanceEta}
               onChange={(e) => setMaintenanceEta(e.target.value)}
               placeholder="e.g. Back online at 23:30 GMT"
-              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
             />
           </label>
         </div>
 
         <label className="block space-y-2">
-          <span className="text-xs font-semibold text-[#CBD5E1]">Visitor Maintenance Message</span>
+          <span className="text-xs font-semibold text-[#D2D2D2]">Visitor Maintenance Message</span>
           <textarea
             rows={3}
             maxLength={600}
             value={maintenanceMessage}
             onChange={(e) => setMaintenanceMessage(e.target.value)}
             placeholder="Explain to visitors why streaming is temporarily paused..."
-            className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+            className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
           />
         </label>
 
@@ -445,16 +445,16 @@ export function AdminMaintenanceTab({
           </p>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/10">
-          <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
-            <ShieldAlert className="w-4 h-4 text-[#FFD100] shrink-0" />
-            <span>Admins and <code className="font-mono text-white">#/admin</code> always maintain access.</span>
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#FFFFFF]/10">
+          <div className="flex items-center gap-2 text-xs text-[#B3B3B3]">
+            <ShieldAlert className="w-4 h-4 text-[#FFFFFF] shrink-0" />
+            <span>Admins and <code className="font-mono text-[#FFFFFF]">#/admin</code> always maintain access.</span>
           </div>
 
           <button
             type="submit"
             disabled={saving}
-            className="px-6 py-3 rounded-xl glass-gold text-sm font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap shadow-lg shadow-[#FFD100]/10"
+            className="px-6 py-3 rounded-xl glass-gold text-sm font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap shadow-lg shadow-[#FFFFFF]/10"
           >
             <Save className="w-4 h-4" />
             <span>{saving ? 'Saving Schedule...' : 'Save Maintenance Schedule'}</span>
@@ -465,16 +465,16 @@ export function AdminMaintenanceTab({
 
     {/* Back-Online Notification Email Signups */}
     <section className="glass-surface rounded-3xl p-6 sm:p-8 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-            <Mail className="w-5 h-5 text-[#FFD100]" aria-hidden="true" />
+            <Mail className="w-5 h-5 text-[#FFFFFF]" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="font-display text-lg font-bold text-white">
+            <h3 className="font-display text-lg font-bold text-[#FFFFFF]">
               Back-Online Email Signups
             </h3>
-            <p className="text-xs text-[#94A3B8] mt-0.5">
+            <p className="text-xs text-[#B3B3B3] mt-0.5">
               {signups.length} total · {pendingSignupsCount} pending notification
             </p>
           </div>
@@ -485,7 +485,7 @@ export function AdminMaintenanceTab({
             type="button"
             onClick={() => void loadSignups()}
             disabled={signupsLoading}
-            className="px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${signupsLoading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -494,7 +494,7 @@ export function AdminMaintenanceTab({
             type="button"
             onClick={() => void handleCopyEmails()}
             disabled={signups.length === 0}
-            className="px-3 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {copiedEmails ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedEmails ? 'Copied' : 'Copy Emails'}</span>
@@ -503,7 +503,7 @@ export function AdminMaintenanceTab({
             type="button"
             onClick={handleExportCsv}
             disabled={signups.length === 0}
-            className="px-3 py-2 rounded-xl glass-cobalt text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-3 py-2 rounded-xl glass-cobalt text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export CSV</span>
@@ -518,26 +518,26 @@ export function AdminMaintenanceTab({
       )}
 
       {signupsLoading ? (
-        <div className="py-6 text-center text-xs text-[#94A3B8]">
+        <div className="py-6 text-center text-xs text-[#B3B3B3]">
           Loading maintenance notification signups...
         </div>
       ) : signups.length === 0 ? (
-        <div className="py-8 text-center text-xs text-[#94A3B8] glass-control rounded-2xl">
+        <div className="py-8 text-center text-xs text-[#B3B3B3] glass-control rounded-2xl">
           No visitors have signed up for back-online notifications yet.
         </div>
       ) : (
-        <div className="divide-y divide-white/10 rounded-2xl border border-white/10 overflow-hidden">
+        <div className="divide-y divide-[#FFFFFF]/10 rounded-2xl border border-[#FFFFFF]/10 overflow-hidden">
           {signups.map((item) => {
             const isBusy = busySignupId === item.id;
             const isConfirming = confirmDeleteId === item.id;
             return (
               <div
                 key={item.id}
-                className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/[0.02]"
+                className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FFFFFF]/[0.02]"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-medium text-white truncate">{item.email}</p>
-                  <p className="text-[11px] font-mono text-[#94A3B8]">
+                  <p className="text-sm font-medium text-[#FFFFFF] truncate">{item.email}</p>
+                  <p className="text-[11px] font-mono text-[#B3B3B3]">
                     {formatUkDateTime(item.createdAtMs)}
                   </p>
                 </div>
@@ -550,7 +550,7 @@ export function AdminMaintenanceTab({
                     className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer disabled:opacity-50 ${
                       item.status === 'notified'
                         ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300'
-                        : 'bg-[#FFD100]/15 border border-[#FFD100]/40 text-[#FFD100]'
+                        : 'bg-[#FFFFFF]/15 border border-[#FFFFFF]/40 text-[#FFFFFF]'
                     }`}
                   >
                     {item.status === 'notified' ? 'Notified' : 'Mark Notified'}
@@ -562,14 +562,14 @@ export function AdminMaintenanceTab({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleDeleteSignup(item.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A]/35 border border-[#E61E2A]/55 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A]/35 border border-[#E61E2A]/55 text-[11px] font-bold text-[#FFFFFF] cursor-pointer disabled:opacity-50"
                       >
                         Confirm
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-2.5 py-1.5 rounded-lg glass-control text-[11px] font-semibold text-[#CBD5E1] cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg glass-control text-[11px] font-semibold text-[#D2D2D2] cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -579,7 +579,7 @@ export function AdminMaintenanceTab({
                       type="button"
                       disabled={isBusy}
                       onClick={() => setConfirmDeleteId(item.id)}
-                      className="p-1.5 rounded-lg glass-control text-[#94A3B8] hover:text-[#FCA5A5] cursor-pointer disabled:opacity-50"
+                      className="p-1.5 rounded-lg glass-control text-[#B3B3B3] hover:text-[#FCA5A5] cursor-pointer disabled:opacity-50"
                       aria-label={`Delete ${item.email}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />

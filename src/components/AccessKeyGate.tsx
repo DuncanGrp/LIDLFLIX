@@ -225,7 +225,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
   );
 
   return (
-    <div className="min-h-screen relative text-[#F8FAFC] flex flex-col items-center justify-center px-5 py-12 selection:bg-[#FFD100] selection:text-[#090B10]">
+    <div className="min-h-screen relative text-[#FFFFFF] flex flex-col items-center justify-center px-5 py-12 selection:bg-[#FFFFFF] selection:text-[#141414]">
       <div className="apple-glass-backdrop" aria-hidden="true" />
 
       <div className="relative z-10 w-full max-w-md space-y-6">
@@ -234,14 +234,14 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
           <BrandMark size="lg" />
 
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#FFD100]">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#FFFFFF]">
               <Lock className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Private Access Gate</span>
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#F8FAFC] tracking-tight">
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#FFFFFF] tracking-tight">
               Access Key Required
             </h1>
-            <p className="text-sm text-[#CBD5E1] leading-relaxed">
+            <p className="text-sm text-[#D2D2D2] leading-relaxed">
               {customMessage?.trim() ||
                 'Use an access key to create your own LIDLFLIX username right away, or sign back in with your existing account.'}
             </p>
@@ -249,11 +249,11 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
         </div>
 
         {/* Main Card */}
-        <div className="glass-elevated rounded-3xl p-6 sm:p-7 space-y-5 border border-white/15 shadow-2xl">
+        <div className="glass-elevated rounded-3xl p-6 sm:p-7 space-y-5 border border-[#FFFFFF]/15 shadow-2xl">
           {isCheckingState ? (
             <div className="py-10 flex flex-col items-center justify-center gap-3 text-center">
-              <div className="w-9 h-9 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
-              <p className="text-xs font-mono text-[#94A3B8]">Checking access pass...</p>
+              <div className="w-9 h-9 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin" />
+              <p className="text-xs font-mono text-[#B3B3B3]">Checking access pass...</p>
             </div>
           ) : !user ? (
             <div className="space-y-5">
@@ -267,8 +267,8 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                   }}
                   className={`py-2.5 px-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                     signedOutTab === 'key'
-                      ? 'glass-gold text-[#090B10]'
-                      : 'text-[#CBD5E1] hover:text-white'
+                      ? 'glass-gold text-[#141414]'
+                      : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
                   }`}
                 >
                   <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -282,8 +282,8 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                   }}
                   className={`py-2.5 px-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                     signedOutTab === 'signin'
-                      ? 'glass-cobalt text-white'
-                      : 'text-[#CBD5E1] hover:text-white'
+                      ? 'glass-cobalt text-[#FFFFFF]'
+                      : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
                   }`}
                 >
                   <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -297,8 +297,8 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                   }}
                   className={`py-2.5 px-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                     signedOutTab === 'qr'
-                      ? 'glass-cobalt text-white'
-                      : 'text-[#CBD5E1] hover:text-white'
+                      ? 'glass-cobalt text-[#FFFFFF]'
+                      : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
                   }`}
                 >
                   <QrCode className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -321,7 +321,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                     type="button"
                     disabled={signingIn}
                     onClick={() => void handleGoogleSignIn()}
-                    className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F1F5F9] disabled:opacity-60 text-[#0F172A] font-display font-bold text-sm inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer transition-colors"
+                    className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F2F2F2] disabled:opacity-60 text-[#0F172A] font-display font-bold text-sm inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer transition-colors"
                   >
                     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                       <path
@@ -344,10 +344,10 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                     <span>{signingIn ? 'Connecting...' : 'Continue with Google'}</span>
                   </button>
 
-                  <div className="flex items-center gap-3 text-[11px] font-mono uppercase text-[#64748B]">
-                    <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
+                  <div className="flex items-center gap-3 text-[11px] font-mono uppercase text-[#808080]">
+                    <span className="flex-1 h-px bg-[#FFFFFF]/10" aria-hidden="true" />
                     <span>or key, username &amp; email</span>
-                    <span className="flex-1 h-px bg-white/10" aria-hidden="true" />
+                    <span className="flex-1 h-px bg-[#FFFFFF]/10" aria-hidden="true" />
                   </div>
 
                   <form onSubmit={(e) => void handleInlineSignIn(e)} className="space-y-3.5" noValidate>
@@ -355,7 +355,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                       <div className="flex items-center justify-between gap-2">
                         <label
                           htmlFor="gate-login-identifier"
-                          className="block text-xs font-semibold text-[#E2E8F0]"
+                          className="block text-xs font-semibold text-[#D2D2D2]"
                         >
                           Access Key, Username, or Email
                         </label>
@@ -366,7 +366,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                               setLoginIdentifier(ACCESS_KEY_PREFIX);
                               setLoginError('');
                             }}
-                            className="text-[11px] font-mono font-semibold text-[#FFD100] hover:underline cursor-pointer"
+                            className="text-[11px] font-mono font-semibold text-[#FFFFFF] hover:underline cursor-pointer"
                           >
                             Fill LIDL-
                           </button>
@@ -381,7 +381,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                         value={loginIdentifier}
                         onChange={(e) => handleLoginIdentifierChange(e.target.value)}
                         placeholder="LIDL-XXXX-XXXX-XXXX, username, or email"
-                        className={`w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10] ${
+                        className={`w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414] ${
                           loginIdentifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX)
                             ? 'font-mono tracking-wider uppercase'
                             : ''
@@ -392,7 +392,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="gate-login-password"
-                        className="block text-xs font-semibold text-[#E2E8F0]"
+                        className="block text-xs font-semibold text-[#D2D2D2]"
                       >
                         Password or PIN
                       </label>
@@ -407,12 +407,12 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                             setLoginError('');
                           }}
                           placeholder="Enter your password or PIN"
-                          className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+                          className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
                         />
                         <button
                           type="button"
                           onClick={() => setShowLoginPassword((prev) => !prev)}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white p-1 cursor-pointer"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#B3B3B3] hover:text-[#FFFFFF] p-1 cursor-pointer"
                           aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
                         >
                           {showLoginPassword ? (
@@ -437,7 +437,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                     <button
                       type="submit"
                       disabled={signingIn}
-                      className="w-full py-2.5 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-2.5 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {signingIn ? (
                         <>
@@ -464,7 +464,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                           setEmailLinkInput(loginIdentifier.trim());
                         }
                       }}
-                      className="w-full py-2 px-3 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-[#FFD100] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                      className="w-full py-2 px-3 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>
@@ -478,17 +478,17 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                   {emailLinkMode && (
                     <form
                       onSubmit={(e) => void handleSendGateEmailLink(e)}
-                      className="rounded-2xl glass-control p-3.5 border border-[#FFD100]/30 space-y-3"
+                      className="rounded-2xl glass-control p-3.5 border border-[#FFFFFF]/30 space-y-3"
                       noValidate
                     >
                       <div className="space-y-1">
                         <label
                           htmlFor="gate-email-link-input"
-                          className="block text-xs font-semibold text-[#FFD100]"
+                          className="block text-xs font-semibold text-[#FFFFFF]"
                         >
                           No-Password Email Sign-In Link
                         </label>
-                        <p className="text-[11px] text-[#94A3B8] leading-relaxed">
+                        <p className="text-[11px] text-[#B3B3B3] leading-relaxed">
                           Enter your email and tap the link we send to sign straight in without a password.
                         </p>
                       </div>
@@ -503,7 +503,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                           setEmailLinkError('');
                         }}
                         placeholder="you@example.com"
-                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
                       />
                       {emailLinkError && (
                         <div
@@ -520,11 +520,11 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                             <span>
                               Sign-in link sent! Tap it on your signed-in phone and hit{' '}
-                              <strong className="text-white">Approve</strong> (or open it on this device) — this screen will log in automatically.
+                              <strong className="text-[#FFFFFF]">Approve</strong> (or open it on this device) — this screen will log in automatically.
                             </span>
                           </div>
-                          <div className="flex items-center gap-2 text-[11px] font-mono text-[#FFD100] pl-6">
-                            <span className="w-2 h-2 rounded-full bg-[#FFD100] animate-pulse shrink-0" />
+                          <div className="flex items-center gap-2 text-[11px] font-mono text-[#FFFFFF] pl-6">
+                            <span className="w-2 h-2 rounded-full bg-[#FFFFFF] animate-pulse shrink-0" />
                             <span>Waiting for approval from your email link...</span>
                           </div>
                         </div>
@@ -532,7 +532,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                       <button
                         type="submit"
                         disabled={sendingEmailLink}
-                        className="w-full py-2.5 px-4 rounded-xl glass-cobalt disabled:opacity-60 font-display font-bold text-xs text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="w-full py-2.5 px-4 rounded-xl glass-cobalt disabled:opacity-60 font-display font-bold text-xs text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         {sendingEmailLink ? (
                           <>
@@ -549,11 +549,11 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                     </form>
                   )}
 
-                  <div className="pt-1 border-t border-white/10 text-center">
+                  <div className="pt-1 border-t border-[#FFFFFF]/10 text-center">
                     <button
                       type="button"
                       onClick={() => openAuthModal('register')}
-                      className="inline-flex items-center gap-1.5 text-xs text-[#94A3B8] hover:text-[#FFD100] font-semibold cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1.5 text-xs text-[#B3B3B3] hover:text-[#FFFFFF] font-semibold cursor-pointer transition-colors"
                     >
                       <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Create an email account instead</span>
@@ -564,37 +564,37 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
             </div>
           ) : !user.emailVerified && !user.isKeyAccount ? (
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 text-xs">
-                <span className="font-mono text-[#CBD5E1] truncate">@{user.username}</span>
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#FFFFFF]/10 text-xs">
+                <span className="font-mono text-[#D2D2D2] truncate">@{user.username}</span>
                 <button
                   type="button"
                   onClick={() => void logout()}
-                  className="inline-flex items-center gap-1 text-[#94A3B8] hover:text-white cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1 text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer shrink-0"
                 >
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Sign Out</span>
                 </button>
               </div>
 
-              <div className="rounded-2xl glass-control !border-[#FFD100]/45 p-4 space-y-2">
-                <p className="text-xs font-semibold text-[#FFD100] flex items-center gap-2">
+              <div className="rounded-2xl glass-control !border-[#FFFFFF]/45 p-4 space-y-2">
+                <p className="text-xs font-semibold text-[#FFFFFF] flex items-center gap-2">
                   <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Verify your email to redeem a key</span>
                 </p>
-                <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                <p className="text-xs text-[#D2D2D2] leading-relaxed">
                   Open the verification link sent to{' '}
-                  <span className="text-white font-semibold">{user.email}</span>, then click below.
+                  <span className="text-[#FFFFFF] font-semibold">{user.email}</span>, then click below.
                 </p>
               </div>
 
-              {verifyMsg && <p className="text-xs text-[#FFD100] font-medium">{verifyMsg}</p>}
+              {verifyMsg && <p className="text-xs text-[#FFFFFF] font-medium">{verifyMsg}</p>}
 
               <div className="space-y-2">
                 <button
                   type="button"
                   disabled={checkingVerify}
                   onClick={() => void handleCheckVerify()}
-                  className="w-full px-5 py-3 rounded-xl glass-gold font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full px-5 py-3 rounded-xl glass-gold font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   <RefreshCw className={`w-4 h-4 ${checkingVerify ? 'animate-spin' : ''}`} />
                   <span>{checkingVerify ? 'Checking...' : "I've Verified — Continue"}</span>
@@ -603,7 +603,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                   type="button"
                   disabled={resendingVerify}
                   onClick={() => void handleResendVerify()}
-                  className="w-full px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+                  className="w-full px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] cursor-pointer disabled:opacity-60"
                 >
                   {resendingVerify ? 'Sending...' : 'Resend Verification Email'}
                 </button>
@@ -612,18 +612,18 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
           ) : (
             <div className="space-y-5">
               {/* Signed-in user bar */}
-              <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+              <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#FFFFFF]/10">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="text-xs font-semibold text-white truncate">{user.displayName}</p>
+                    <p className="text-xs font-semibold text-[#FFFFFF] truncate">{user.displayName}</p>
                     {user.isKeyAccount && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-[#FFD100] shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-[#FFFFFF] shrink-0">
                         <KeyRound className="w-3 h-3" aria-hidden="true" />
                         <span>Key Account</span>
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] font-mono text-[#94A3B8] truncate">
+                  <p className="text-[11px] font-mono text-[#B3B3B3] truncate">
                     @{user.username}
                     {user.email ? ` · ${user.email}` : ''}
                   </p>
@@ -631,7 +631,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                 <button
                   type="button"
                   onClick={() => void logout()}
-                  className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Sign Out</span>
@@ -652,11 +652,11 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
               )}
 
               {isExpiredPass && accessPass && (
-                <div className="rounded-2xl bg-[#FFD100]/10 border border-[#FFD100]/35 p-3.5 text-xs text-[#FDE68A] flex items-start gap-2.5">
-                  <Clock className="w-4 h-4 shrink-0 mt-0.5 text-[#FFD100]" aria-hidden="true" />
+                <div className="rounded-2xl bg-[#FFFFFF]/10 border border-[#FFFFFF]/35 p-3.5 text-xs text-[#FDE68A] flex items-start gap-2.5">
+                  <Clock className="w-4 h-4 shrink-0 mt-0.5 text-[#FFFFFF]" aria-hidden="true" />
                   <span>
                     Your {formatAccessDuration(accessPass.durationHours, false)} access pass expired on{' '}
-                    <span className="font-mono font-semibold text-white">
+                    <span className="font-mono font-semibold text-[#FFFFFF]">
                       {formatDateTime(accessPass.expiresAtMs)}
                     </span>
                     . Your @{user.username} profile, My List, and history are safely saved — redeem a fresh key to continue watching.
@@ -669,7 +669,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="visitor-access-key-input"
-                    className="block text-xs font-semibold text-[#E2E8F0]"
+                    className="block text-xs font-semibold text-[#D2D2D2]"
                   >
                     {isExpiredPass || accessPass?.revoked ? 'Enter New Access Key' : 'Enter Access Key'}
                   </label>
@@ -687,9 +687,9 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                       setSuccessNote('');
                     }}
                     placeholder="LIDL-XXXX-XXXX-XXXX"
-                    className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#FFD100] focus:outline-none text-sm sm:text-base font-mono uppercase tracking-[0.14em] text-white placeholder:text-[#64748B] bg-[#090B10] text-center"
+                    className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-sm sm:text-base font-mono uppercase tracking-[0.14em] text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414] text-center"
                   />
-                  <p className="text-[11px] text-[#94A3B8] text-center">
+                  <p className="text-[11px] text-[#B3B3B3] text-center">
                     LIDL- and hyphens fill automatically · Duration begins when you unlock
                   </p>
                 </div>
@@ -717,7 +717,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                 <button
                   type="submit"
                   disabled={submitting || !isFullAccessKeyFormat(keyCode)}
-                  className="w-full px-5 py-3 rounded-xl glass-gold disabled:opacity-50 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full px-5 py-3 rounded-xl glass-gold disabled:opacity-50 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{submitting ? 'Unlocking...' : 'Unlock LIDLFLIX'}</span>

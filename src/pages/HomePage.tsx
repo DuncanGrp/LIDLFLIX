@@ -317,11 +317,11 @@ export function HomePage({
 
   if (loading) {
     return (
-      <div className="pb-20 space-y-10">
-        <div className="h-[460px] w-full bg-[#11141C]/80 animate-pulse" />
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="pb-20 space-y-8">
+        <div className="h-[72vh] min-h-[420px] w-full bg-[#181818] animate-pulse" />
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-2 sm:grid-cols-4 gap-2">
           {Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="aspect-video rounded-xl glass-surface animate-pulse" />
+            <div key={idx} className="aspect-video rounded-[4px] bg-[#181818] animate-pulse" />
           ))}
         </div>
       </div>
@@ -355,17 +355,17 @@ export function HomePage({
 
     return (
       <div className="max-w-2xl mx-auto px-6 py-20 text-center space-y-5">
-        <div className="glass-surface border-[#E61E2A]/40 rounded-3xl p-8 space-y-4">
-          <h1 className="font-display text-2xl font-bold text-[#F8FAFC]">
+        <div className="bg-[#181818] border border-[#FFFFFF]/10 rounded-[4px] p-8 space-y-4">
+          <h1 className="font-display text-2xl font-bold text-[#FFFFFF]">
             {isServerUnreachable ? 'Catalogue Server Reconnecting' : 'Catalogue Connection Needed'}
           </h1>
-          <p className="text-sm text-[#CBD5E1] leading-relaxed">
+          <p className="text-sm text-[#D2D2D2] leading-relaxed">
             {errorMsg || 'Could not load catalogue.'}
           </p>
-          <p className="text-xs text-[#9CA3AF] leading-relaxed">
+          <p className="text-xs text-[#A3A3A3] leading-relaxed">
             {looksLikeStaticHost ? (
               <>
-                Static hosts such as GitHub Pages do not run the backend catalogue proxy. Set the repository variable <span className="font-mono text-[#FFD100]">VITE_API_BASE_URL</span> in GitHub Actions to your deployed LIDLFLIX backend URL and re-run the deploy workflow.
+                Static hosts such as GitHub Pages do not run the backend catalogue proxy. Set the repository variable <span className="font-mono text-[#FFFFFF]">VITE_API_BASE_URL</span> in GitHub Actions to your deployed LIDLFLIX backend URL and re-run the deploy workflow.
               </>
             ) : isServerUnreachable ? (
               <>
@@ -380,7 +380,7 @@ export function HomePage({
           <button
             type="button"
             onClick={() => void loadHome()}
-            className="px-5 py-2.5 rounded-full glass-gold font-bold text-sm cursor-pointer"
+            className="px-5 py-2.5 rounded-[4px] glass-gold font-bold text-sm cursor-pointer"
           >
             Retry Connection
           </button>
@@ -423,15 +423,15 @@ export function HomePage({
       {siteConfig.holidayThemeEnabled && (
         <>
           <Snowflakes />
-          <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 pt-4">
-            <div className="glass-surface border-[#FFD100]/30 rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-20 lg:pt-24">
+            <div className="bg-[#181818] border border-[#FFFFFF]/15 rounded-[4px] px-5 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="text-xl" role="img" aria-label="Christmas tree">🎄</span>
-                <p className="font-display text-sm font-bold text-[#F8FAFC]">
+                <p className="font-display text-sm font-bold text-[#FFFFFF]">
                   Merry Christmas &amp; Happy Holidays from LIDLFLIX
                 </p>
               </div>
-              <span className="text-xs font-semibold font-mono tracking-wider uppercase text-[#FFD100]">
+              <span className="text-xs font-semibold font-mono tracking-wider uppercase text-[#FFFFFF]">
                 Season&apos;s Greetings
               </span>
             </div>
@@ -447,7 +447,7 @@ export function HomePage({
         onOpenSurprise={onOpenSurprise}
       />
 
-      <div className="relative z-20 -mt-5 sm:-mt-7 max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 space-y-9">
+      <div className="relative z-20 -mt-24 sm:-mt-32 lg:-mt-40 px-4 sm:px-8 lg:px-12 space-y-10 pb-4">
         {/* 2. Clean Quick-Filter, Collapsible Genres & Inline Search Bar */}
         <div className="space-y-2.5">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
@@ -465,10 +465,10 @@ export function HomePage({
                       key={opt.id}
                       type="button"
                       onClick={() => setFeedLens(opt.id)}
-                      className={`min-h-[40px] sm:min-h-0 px-4 py-2 rounded-full text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                      className={`min-h-[40px] sm:min-h-0 px-4 py-2 rounded-[4px] text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                         isActive
                           ? 'glass-gold font-bold'
-                          : 'bg-[#11141C]/90 border border-white/[0.08] text-[#9CA3AF] hover:text-[#F8FAFC] hover:border-white/[0.2]'
+                          : 'bg-transparent border border-[#FFFFFF]/30 text-[#FFFFFF] hover:border-[#FFFFFF]'
                       }`}
                     >
                       {opt.label}
@@ -480,10 +480,10 @@ export function HomePage({
                     type="button"
                     onClick={() => setShowGenres((prev) => !prev)}
                     aria-expanded={showGenres}
-                    className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                    className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-[4px] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                       showGenres
-                        ? 'glass-cobalt !border-[#FFD100]/75 text-white'
-                        : 'bg-[#11141C]/90 border border-white/[0.08] text-[#9CA3AF] hover:text-[#F8FAFC] hover:border-white/[0.2]'
+                        ? 'glass-cobalt !border-[#FFFFFF]/75 text-[#FFFFFF]'
+                        : 'bg-transparent border border-[#FFFFFF]/30 text-[#FFFFFF] hover:border-[#FFFFFF]'
                     }`}
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
@@ -498,7 +498,7 @@ export function HomePage({
               className="relative w-full md:w-64 lg:w-72 shrink-0"
             >
               <Search
-                className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#A3A3A3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -507,14 +507,14 @@ export function HomePage({
                 onChange={(e) => setQuickQuery(e.target.value)}
                 placeholder="Quick search... (press /)"
                 aria-label="Search movies, TV shows, or actors"
-                className="min-h-[40px] sm:min-h-0 w-full pl-9 pr-4 py-2 rounded-full bg-[#11141C]/90 border border-white/[0.1] focus:border-[#FFD100]/70 focus:outline-none text-xs sm:text-sm text-[#F8FAFC] placeholder:text-[#6B7280] transition-colors"
+                className="min-h-[40px] sm:min-h-0 w-full pl-9 pr-4 py-2 rounded-[4px] bg-[#181818]/80 border border-[#FFFFFF]/[0.3] focus:border-[#FFFFFF] focus:outline-none text-xs sm:text-sm text-[#FFFFFF] placeholder:text-[#808080] transition-colors"
               />
             </form>
           </div>
 
           {/* Expandable Genre Drawer (keeps Hero → Continue Watching clean above the fold) */}
           {showGenres && (showAll || feedLens === 'movie' || feedLens === 'tv') && movieGenres.length > 0 && (
-            <div className="rounded-2xl bg-[#11141C]/85 border border-white/[0.08] p-3 flex flex-wrap gap-1.5">
+            <div className="rounded-[4px] bg-[#181818] border border-[#FFFFFF]/[0.1] p-3 flex flex-wrap gap-1.5">
               {movieGenres.slice(0, 14).map((genre) => (
                 <button
                   key={genre.id}
@@ -525,7 +525,7 @@ export function HomePage({
                       genre.id
                     )
                   }
-                  className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:border-[#FFD100]/65 text-xs font-medium text-[#CBD5E1] hover:text-[#F8FAFC] whitespace-nowrap cursor-pointer transition-colors"
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-[4px] bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/[0.1] hover:border-[#FFFFFF] text-xs font-medium text-[#D2D2D2] hover:text-[#FFFFFF] whitespace-nowrap cursor-pointer transition-colors"
                 >
                   {genre.name}
                 </button>
@@ -536,17 +536,17 @@ export function HomePage({
 
         {/* 3. Continue Watching (Smooth Horizontal Flick Rail) */}
         {(showAll || feedLens === 'movie' || feedLens === 'tv') && filteredHistory.length > 0 && (
-          <section className="space-y-3">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 className="font-display text-lg sm:text-[21px] font-bold tracking-[-0.02em] text-[#F8FAFC]">
+          <section className="group/row -mx-4 sm:-mx-8 lg:-mx-12 space-y-1">
+            <div className="flex items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
+              <h2 className="font-sans text-base sm:text-lg lg:text-xl font-semibold tracking-[-0.01em] text-[#E5E5E5]">
                 Continue Watching
               </h2>
-              <span className="text-xs font-mono text-[#9CA3AF] tabular-nums">
+              <span className="text-xs font-sans text-[#808080] tabular-nums">
                 {filteredHistory.length}
               </span>
             </div>
 
-            <FlickRail ariaLabel="Continue Watching" trackClassName="gap-4 sm:gap-5 pt-1 pb-2">
+            <FlickRail ariaLabel="Continue Watching" trackClassName="gap-2 sm:gap-2.5 pt-2 pb-2 px-4 sm:px-8 lg:px-12">
               {filteredHistory.slice(0, 10).map((entry) => {
                 const thumb =
                   getTmdbBackdropUrl(entry.backdropPath, 'w780') ||
@@ -563,9 +563,9 @@ export function HomePage({
                 return (
                   <article
                     key={entry.mediaId}
-                    className="group flex flex-col gap-2 w-[252px] sm:w-[280px] lg:w-[298px] shrink-0 snap-start"
+                    className="group relative flex flex-col gap-2 w-[240px] sm:w-[272px] lg:w-[300px] shrink-0 snap-start"
                   >
-                    <div className="relative aspect-video rounded-xl overflow-hidden bg-[#11141C] border border-white/[0.08] group-hover:border-[#FFD100]/75 group-hover:-translate-y-0.5 transition-all duration-200">
+                    <div className="relative aspect-video rounded-[4px] overflow-hidden bg-[#181818] transition-transform duration-200 ease-out group-hover:scale-[1.05] group-hover:z-10 will-change-transform">
                       <button
                         type="button"
                         onClick={() =>
@@ -585,14 +585,14 @@ export function HomePage({
                             alt={entry.title}
                             draggable={false}
                             referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                            className="w-full h-full object-cover"
                           />
                         ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-[#162036] to-[#090B10]" />
+                          <div className="w-full h-full bg-gradient-to-br from-[#222222] to-[#141414]" />
                         )}
 
                         <div
-                          className="absolute inset-0 bg-gradient-to-t from-[#090B10]/65 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
+                          className="absolute inset-0 bg-gradient-to-t from-[#141414]/65 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
                           aria-hidden="true"
                         />
                       </button>
@@ -604,7 +604,7 @@ export function HomePage({
                             e.stopPropagation();
                             void removeFromHistory(entry.mediaId);
                           }}
-                          className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-[#090B10]/85 border border-white/20 text-[#CBD5E1] hover:text-white hover:border-[#E61E2A] flex items-center justify-center cursor-pointer"
+                          className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-[#141414]/85 border border-[#FFFFFF]/20 text-[#D2D2D2] hover:text-[#FFFFFF] hover:border-[#E61E2A] flex items-center justify-center cursor-pointer"
                           title="Remove from Continue Watching"
                           aria-label={`Remove ${entry.title} from Continue Watching`}
                         >
@@ -622,16 +622,16 @@ export function HomePage({
                             entry.episodeNumber || undefined
                           )
                         }
-                        className="absolute bottom-3 right-2.5 z-10 w-10 h-10 sm:w-9 sm:h-9 rounded-full glass-gold flex items-center justify-center opacity-95 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity duration-150 active:scale-95 cursor-pointer"
+                        className="absolute bottom-3 right-2.5 z-10 w-10 h-10 rounded-full bg-[#FFFFFF] hover:bg-[#FFFFFF]/80 text-[#141414] flex items-center justify-center opacity-95 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-all duration-150 active:scale-95 cursor-pointer"
                         title={`Resume ${entry.title}`}
                         aria-label={`Resume ${entry.title}`}
                       >
-                        <Play className="w-4 h-4 fill-current ml-0.5" aria-hidden="true" />
+                        <Play className="w-5 h-5 fill-current ml-0.5" aria-hidden="true" />
                       </button>
 
-                      <div className="absolute inset-x-0 bottom-0 h-1 bg-white/15 pointer-events-none">
+                      <div className="absolute inset-x-0 bottom-0 h-1 bg-[#FFFFFF]/20 pointer-events-none">
                         <div
-                          className="h-full bg-[#FFD100]"
+                          className="h-full bg-[#E61E2A]"
                           style={{ width: `${Math.max(pct, entry.completed ? 100 : 8)}%` }}
                         />
                       </div>
@@ -648,11 +648,11 @@ export function HomePage({
                             entry.episodeNumber || undefined
                           )
                         }
-                        className="font-display text-sm sm:text-[15px] font-semibold text-[#F8FAFC] group-hover:text-[#FFD100] transition-colors truncate block w-full text-left cursor-pointer"
+                        className="font-sans text-sm font-medium text-[#FFFFFF] truncate block w-full text-left cursor-pointer hover:text-[#D2D2D2] transition-colors"
                       >
                         {entry.title}
                       </button>
-                      <p className="text-xs font-mono text-[#9CA3AF] tabular-nums truncate">
+                      <p className="text-xs font-sans text-[#A3A3A3] tabular-nums truncate">
                         {entry.mediaType === 'tv' && entry.seasonNumber > 0
                           ? `S${String(entry.seasonNumber).padStart(2, '0')}E${String(entry.episodeNumber).padStart(2, '0')}`
                           : entry.releaseYear || 'Movie'}
@@ -703,22 +703,22 @@ export function HomePage({
 
         {/* 6. Streaming Platforms Strip */}
         {showPlatforms && (
-          <section className="space-y-3">
+          <section className="group/row space-y-1">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="font-display text-lg sm:text-[21px] font-bold tracking-[-0.02em] text-[#F8FAFC]">
+              <h2 className="font-sans text-base sm:text-lg lg:text-xl font-semibold tracking-[-0.01em] text-[#E5E5E5]">
                 Streaming Platforms
               </h2>
               <button
                 type="button"
                 onClick={() => onOpenPlatform()}
-                className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#9CA3AF] hover:text-[#FFD100] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#B3B3B3] hover:text-[#FFFFFF] transition-all whitespace-nowrap shrink-0 cursor-pointer opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
               >
-                <span>Browse all</span>
+                <span>Explore All</span>
                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-3">
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2 pt-2">
               {STREAMING_PLATFORMS.map((platform) => {
                 const matchedLogoPath = platform.tmdbProviderIds
                   .split('|')
@@ -731,7 +731,7 @@ export function HomePage({
                     onClick={() => onOpenPlatform(platform.id)}
                     aria-label={`Browse ${platform.name}`}
                     title={platform.name}
-                    className="group bg-[#11141C]/90 border border-white/[0.08] hover:border-[#FFD100]/75 hover:-translate-y-0.5 rounded-xl p-3.5 cursor-pointer flex items-center justify-center transition-all duration-200 active:scale-[0.97]"
+                    className="group bg-[#181818] border border-transparent hover:border-[#FFFFFF]/40 rounded-[4px] p-3.5 cursor-pointer flex items-center justify-center transition-colors duration-200 active:scale-[0.97]"
                   >
                     <PlatformLogo
                       platform={platform}
@@ -753,7 +753,7 @@ export function HomePage({
             mediaKindOverride="movie"
             onSelectDetails={onSelectDetails}
             onQuickWatch={(kind, id) => onWatch(kind, id)}
-            actionLabel="See all"
+            actionLabel="Explore All"
             onActionClick={() => onBrowseGenre('movie', 0)}
           />
         )}
@@ -766,7 +766,7 @@ export function HomePage({
             mediaKindOverride="tv"
             onSelectDetails={onSelectDetails}
             onQuickWatch={(kind, id) => onWatch(kind, id, 1, 1)}
-            actionLabel="See all"
+            actionLabel="Explore All"
             onActionClick={() => onBrowseGenre('tv', 0)}
           />
         )}
@@ -779,7 +779,7 @@ export function HomePage({
             mediaKindOverride="tv"
             onSelectDetails={onSelectDetails}
             onQuickWatch={(kind, id) => onWatch(kind, id, 1, 1)}
-            actionLabel="See all"
+            actionLabel="Explore All"
             onActionClick={() => onBrowseGenre('tv', ANIME_GENRE_ID)}
           />
         )}
@@ -826,16 +826,16 @@ export function HomePage({
             onQuickWatch={(kind, id) => onWatch(kind, id)}
             headerControls={
               showAll ? (
-                <div className="flex items-center gap-1 p-0.5 rounded-full bg-[#11141C] border border-white/[0.08]">
+                <div className="flex items-center gap-1 p-0.5 rounded-[4px] bg-[#181818] border border-[#FFFFFF]/15">
                   {(['all', 'movie', 'tv'] as const).map((tab) => (
                     <button
                       key={tab}
                       type="button"
                       onClick={() => setTopRatedTab(tab)}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
+                      className={`px-3 py-1 rounded-[3px] text-xs font-semibold cursor-pointer transition-colors ${
                         topRatedTab === tab
                           ? 'glass-gold font-bold'
-                          : 'text-[#9CA3AF] hover:text-[#F8FAFC]'
+                          : 'text-[#A3A3A3] hover:text-[#FFFFFF]'
                       }`}
                     >
                       {tab === 'all' ? 'All' : tab === 'movie' ? 'Movies' : 'TV'}

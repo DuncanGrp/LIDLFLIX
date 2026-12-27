@@ -37,7 +37,7 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
       >
         {/* Decorative corner glow */}
         <div
-          className="absolute -top-12 -right-12 w-32 h-32 bg-[#FFD100]/15 rounded-full blur-2xl pointer-events-none"
+          className="absolute -top-12 -right-12 w-32 h-32 bg-[#FFFFFF]/15 rounded-full blur-2xl pointer-events-none"
           aria-hidden="true"
         />
         <div
@@ -50,36 +50,36 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
           type="button"
           onClick={onClose}
           aria-label="Close donation modal"
-          className="absolute top-4 right-4 p-1.5 rounded-xl glass-control text-[#9CA3AF] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+          className="absolute top-4 right-4 p-1.5 rounded-xl glass-control text-[#A3A3A3] hover:text-[#FFFFFF] transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Header Icon + Title */}
         <div className="flex flex-col items-center gap-2 pt-1">
-          <div className="w-12 h-12 rounded-2xl glass-cobalt !border-[#FFD100]/55 flex items-center justify-center text-[#FFDC2E] shadow-[0_0_24px_rgba(255,98,46,0.28)]">
+          <div className="w-12 h-12 rounded-2xl glass-cobalt !border-[#FFFFFF]/55 flex items-center justify-center text-[#FFD100] shadow-[0_0_24px_rgba(255,98,46,0.28)]">
             <Coffee className="w-6 h-6" />
           </div>
           <div>
-            <h2 id="donate-modal-title" className="font-display text-xl sm:text-2xl font-bold text-[#F8FAFC]">
+            <h2 id="donate-modal-title" className="font-display text-xl sm:text-2xl font-bold text-[#FFFFFF]">
               Support LIDLFLIX
             </h2>
-            <p className="text-xs font-mono text-[#9CA3AF] mt-0.5">
+            <p className="text-xs font-mono text-[#A3A3A3] mt-0.5">
               Buy Me a Coffee
             </p>
           </div>
         </div>
 
         {/* Primary Message */}
-        <div className="glass-control rounded-2xl p-3.5 text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
-          <p className="font-medium text-[#F8FAFC]">
+        <div className="glass-control rounded-2xl p-3.5 text-xs sm:text-sm text-[#D2D2D2] leading-relaxed">
+          <p className="font-medium text-[#FFFFFF]">
             You don&apos;t need to donate, we are a free service, but donations help keep us running.
           </p>
         </div>
 
         {/* QR Code Container */}
         <div className="space-y-2.5">
-          <div className="p-3 bg-white rounded-2xl max-w-[240px] mx-auto shadow-lg border-2 border-[#FFD100]/35 transition-transform hover:scale-[1.02]">
+          <div className="p-3 bg-white rounded-2xl max-w-[240px] mx-auto shadow-lg border-2 border-[#FFFFFF]/35 transition-transform hover:scale-[1.02]">
             <img
               src={imgSrc}
               alt="Buy Me a Coffee QR Code"
@@ -91,8 +91,8 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
               }}
             />
           </div>
-          <p className="text-xs text-[#9CA3AF] flex items-center justify-center gap-1.5 font-medium">
-            <QrCode className="w-3.5 h-3.5 text-[#FFD100]" />
+          <p className="text-xs text-[#A3A3A3] flex items-center justify-center gap-1.5 font-medium">
+            <QrCode className="w-3.5 h-3.5 text-[#FFFFFF]" />
             <span>Scan with your phone camera to donate</span>
           </p>
         </div>
@@ -106,7 +106,7 @@ export function DonateModal({ isOpen, onClose }: DonateModalProps) {
           >
             Close
           </button>
-          <p className="text-[11px] text-[#6B7280] flex items-center justify-center gap-1">
+          <p className="text-[11px] text-[#808080] flex items-center justify-center gap-1">
             <span>Thank you for watching &amp; supporting us</span>
             <Heart className="w-3 h-3 text-[#E61E2A] fill-current" />
           </p>

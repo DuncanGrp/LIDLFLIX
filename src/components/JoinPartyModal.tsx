@@ -160,11 +160,11 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 text-xs font-medium text-[#FFD100]">
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-[#FFFFFF]">
               <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Watch Together</span>
             </div>
-            <h2 id="watch-together-title" className="font-display text-2xl font-bold text-white [text-wrap:balance]">
+            <h2 id="watch-together-title" className="font-display text-2xl font-bold text-[#FFFFFF] [text-wrap:balance]">
               Watch Party Hub
             </h2>
           </div>
@@ -173,7 +173,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
             type="button"
             disabled={submitting}
             onClick={handleDismiss}
-            className="w-9 h-9 rounded-xl glass-control text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-xl glass-control text-[#B3B3B3] hover:text-[#FFFFFF] flex items-center justify-center cursor-pointer shrink-0"
             aria-label="Close Watch Party Hub"
           >
             <X className="w-4 h-4" />
@@ -183,16 +183,16 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
         {/* Wait cleanly while account session restores */}
         {authChecking ? (
           <div className="py-10 flex flex-col items-center justify-center gap-3 text-center">
-            <div className="w-8 h-8 rounded-full border-2 border-[#FFD100] border-t-transparent animate-spin" />
-            <p className="text-xs text-[#94A3B8]">Checking your account...</p>
+            <div className="w-8 h-8 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin" />
+            <p className="text-xs text-[#B3B3B3]">Checking your account...</p>
           </div>
         ) : !isSignedIn ? (
           <div className="space-y-5 pt-1">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-2.5">
-              <p className="font-display text-base font-bold text-white">
+            <div className="rounded-2xl border border-[#FFFFFF]/10 bg-[#FFFFFF]/[0.03] p-5 space-y-2.5">
+              <p className="font-display text-base font-bold text-[#FFFFFF]">
                 Sign in to use Watch Party
               </p>
-              <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#D2D2D2] leading-relaxed">
                 {prefillCode
                   ? 'Sign in or create an account and you will automatically join your friend’s Watch Party.'
                   : 'Watch Party uses your account name automatically so friends always know who is hosting or chatting in the room.'}
@@ -200,9 +200,9 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
             </div>
 
             {prefillCode && (
-              <div className="flex items-center justify-between text-xs text-[#94A3B8] border-y border-white/10 py-2.5 px-1">
+              <div className="flex items-center justify-between text-xs text-[#B3B3B3] border-y border-[#FFFFFF]/10 py-2.5 px-1">
                 <span>Invite room code</span>
-                <span className="font-mono font-bold tracking-[0.2em] text-[#FFD100] tabular-nums">
+                <span className="font-mono font-bold tracking-[0.2em] text-[#FFFFFF] tabular-nums">
                   {prefillCode}
                 </span>
               </div>
@@ -212,7 +212,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer whitespace-nowrap"
+                className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] cursor-pointer whitespace-nowrap"
               >
                 Cancel
               </button>
@@ -222,7 +222,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                   closeJoinModal();
                   openAuthModal('register');
                 }}
-                className="px-4 py-2.5 rounded-xl glass-cobalt text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="px-4 py-2.5 rounded-xl glass-cobalt text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Create Account</span>
@@ -243,29 +243,29 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
         ) : (
           <>
             {/* Signed-in Account Identity Strip */}
-            <div className="flex items-center justify-between gap-3 py-2.5 px-3.5 rounded-2xl border border-white/10 bg-white/[0.03]">
+            <div className="flex items-center justify-between gap-3 py-2.5 px-3.5 rounded-2xl border border-[#FFFFFF]/10 bg-[#FFFFFF]/[0.03]">
               <div className="flex items-center gap-2.5 min-w-0">
                 {user?.photoUrl ? (
                   <img
                     src={user.photoUrl}
                     alt={accountDisplayName}
                     referrerPolicy="no-referrer"
-                    className="w-8 h-8 rounded-full object-cover border border-white/20 shrink-0"
+                    className="w-8 h-8 rounded-full object-cover border border-[#FFFFFF]/20 shrink-0"
                   />
                 ) : (
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#2563EB] to-[#003377] flex items-center justify-center text-xs font-bold text-white border border-white/20 shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#E61E2A] to-[#003377] flex items-center justify-center text-xs font-bold text-[#FFFFFF] border border-[#FFFFFF]/20 shrink-0">
                     {getInitial(accountDisplayName)}
                   </div>
                 )}
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs sm:text-sm font-semibold text-white truncate">
+                    <span className="text-xs sm:text-sm font-semibold text-[#FFFFFF] truncate">
                       {accountDisplayName}
                     </span>
                     {user?.verified && <VerifiedBadge size="sm" />}
                     {user?.day1Blessed && <Day1Badge size="sm" />}
                   </div>
-                  <p className="text-[11px] text-[#94A3B8]">
+                  <p className="text-[11px] text-[#B3B3B3]">
                     Using your account name
                   </p>
                 </div>
@@ -281,7 +281,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                   setErrorMsg('');
                 }}
                 className={`py-2 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
-                  mode === 'host' ? 'glass-gold text-[#090B10]' : 'text-[#CBD5E1] hover:text-white'
+                  mode === 'host' ? 'glass-gold text-[#141414]' : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
                 }`}
               >
                 <Crown className="w-3.5 h-3.5 shrink-0" />
@@ -294,7 +294,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                   setErrorMsg('');
                 }}
                 className={`py-2 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
-                  mode === 'join' ? 'glass-gold text-[#090B10]' : 'text-[#CBD5E1] hover:text-white'
+                  mode === 'join' ? 'glass-gold text-[#141414]' : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
                 }`}
               >
                 <Users className="w-3.5 h-3.5 shrink-0" />
@@ -315,11 +315,11 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
 
                 {/* Selected Feature Preview Bar */}
                 {selectedTitle ? (
-                  <div className="flex items-center gap-3 p-3 rounded-2xl border border-[#FFD100]/45 bg-[#FFD100]/[0.06]">
+                  <div className="flex items-center gap-3 p-3 rounded-2xl border border-[#FFFFFF]/45 bg-[#FFFFFF]/[0.06]">
                     <div
                       className={`${
                         selectedTitle.mediaType === 'bodycam' ? 'w-16 h-10' : 'w-10 h-14'
-                      } rounded-lg overflow-hidden bg-white/5 border border-white/10 shrink-0 flex items-center justify-center`}
+                      } rounded-lg overflow-hidden bg-[#FFFFFF]/5 border border-[#FFFFFF]/10 shrink-0 flex items-center justify-center`}
                     >
                       {selectedPosterUrl ? (
                         <img
@@ -329,21 +329,21 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                           className="w-full h-full object-cover"
                         />
                       ) : selectedTitle.mediaType === 'bodycam' ? (
-                        <ShieldAlert className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
+                        <ShieldAlert className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
                       ) : selectedTitle.mediaType === 'tv' ? (
-                        <Tv className="w-4 h-4 text-[#94A3B8]" aria-hidden="true" />
+                        <Tv className="w-4 h-4 text-[#B3B3B3]" aria-hidden="true" />
                       ) : (
-                        <Film className="w-4 h-4 text-[#94A3B8]" aria-hidden="true" />
+                        <Film className="w-4 h-4 text-[#B3B3B3]" aria-hidden="true" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-medium text-[#FFD100]">
+                      <p className="text-[11px] font-medium text-[#FFFFFF]">
                         Ready to stream together
                       </p>
-                      <p className="text-sm font-bold text-white truncate">
+                      <p className="text-sm font-bold text-[#FFFFFF] truncate">
                         {selectedTitle.title}
                       </p>
-                      <div className="flex items-center gap-1.5 text-[11px] text-[#CBD5E1] tabular-nums truncate">
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#D2D2D2] tabular-nums truncate">
                         <span>
                           {selectedTitle.mediaType === 'bodycam'
                             ? 'Body Cam · Live Sync'
@@ -373,7 +373,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-[#94A3B8] text-center py-1">
+                  <p className="text-xs text-[#B3B3B3] text-center py-1">
                     Pick any movie, TV show, or body cam above to open your synced room.
                   </p>
                 )}
@@ -389,7 +389,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                     type="button"
                     disabled={submitting}
                     onClick={handleDismiss}
-                    className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer whitespace-nowrap"
+                    className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] cursor-pointer whitespace-nowrap"
                   >
                     Cancel
                   </button>
@@ -405,12 +405,12 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
               </form>
             ) : (
               <form onSubmit={handleJoinSubmit} className="space-y-4">
-                <p className="text-xs text-[#94A3B8] leading-relaxed">
+                <p className="text-xs text-[#B3B3B3] leading-relaxed">
                   Enter the Watch Together room code shared by your friend to jump straight into their party.
                 </p>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-[#CBD5E1]">Room Code</span>
+                  <span className="text-xs font-semibold text-[#D2D2D2]">Room Code</span>
                   <input
                     type="text"
                     autoFocus
@@ -420,7 +420,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                       setCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
                     }
                     placeholder="e.g. K7M9P2"
-                    className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#2563EB] focus:outline-none font-mono text-lg tracking-[0.2em] uppercase text-[#FFD100] placeholder:text-[#64748B] placeholder:tracking-normal placeholder:text-sm tabular-nums"
+                    className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#E61E2A] focus:outline-none font-mono text-lg tracking-[0.2em] uppercase text-[#FFFFFF] placeholder:text-[#808080] placeholder:tracking-normal placeholder:text-sm tabular-nums"
                   />
                 </label>
 
@@ -435,7 +435,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                     type="button"
                     disabled={submitting}
                     onClick={handleDismiss}
-                    className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-white cursor-pointer whitespace-nowrap"
+                    className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] cursor-pointer whitespace-nowrap"
                   >
                     Cancel
                   </button>

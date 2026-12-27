@@ -32,14 +32,14 @@ export function MediaCarousel({
   if (!items || items.length === 0) return null;
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
-          <h2 className="font-display text-lg sm:text-[21px] font-bold tracking-[-0.02em] text-[#F8FAFC]">
+    <section className="group/row -mx-4 sm:-mx-8 lg:-mx-12 space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 lg:px-12">
+        <div className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 min-w-0">
+          <h2 className="font-sans text-base sm:text-lg lg:text-xl font-semibold tracking-[-0.01em] text-[#E5E5E5]">
             {title}
           </h2>
           {subtitle && (
-            <p className="text-xs text-[#9CA3AF] truncate">{subtitle}</p>
+            <p className="text-xs text-[#808080] truncate">{subtitle}</p>
           )}
         </div>
 
@@ -49,7 +49,7 @@ export function MediaCarousel({
             <button
               type="button"
               onClick={onActionClick}
-              className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#9CA3AF] hover:text-[#FFD100] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#B3B3B3] hover:text-[#FFFFFF] transition-all cursor-pointer whitespace-nowrap opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
             >
               <span>{actionLabel}</span>
               <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -58,14 +58,14 @@ export function MediaCarousel({
         </div>
       </div>
 
-      <FlickRail ariaLabel={title} trackClassName="gap-4 sm:gap-5 pt-1 pb-2">
+      <FlickRail ariaLabel={title} trackClassName="gap-2 sm:gap-2.5 pt-2 pb-2 px-4 sm:px-8 lg:px-12">
         {items.map((item) => (
           <div
             key={`${mediaKindOverride ?? item.media_type ?? 'm'}_${item.id}`}
             className={
               variant === 'landscape'
-                ? 'w-[252px] sm:w-[280px] lg:w-[298px] shrink-0 snap-start'
-                : 'w-[155px] sm:w-[178px] md:w-[196px] shrink-0 snap-start'
+                ? 'w-[240px] sm:w-[272px] lg:w-[300px] shrink-0 snap-start'
+                : 'w-[140px] sm:w-[160px] md:w-[176px] shrink-0 snap-start'
             }
           >
             <TmdbMediaCard

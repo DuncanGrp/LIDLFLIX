@@ -413,8 +413,8 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
       <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
         <div className="glass-elevated !border-[#E61E2A]/45 rounded-3xl p-8 space-y-4">
           <AlertTriangle className="w-10 h-10 text-[#E61E2A] mx-auto" />
-          <h1 className="font-display text-2xl font-bold text-white">Stream Unavailable</h1>
-          <p className="text-sm text-[#CBD5E1]">
+          <h1 className="font-display text-2xl font-bold text-[#FFFFFF]">Stream Unavailable</h1>
+          <p className="text-sm text-[#D2D2D2]">
             This custom title could not be found or its stream link is unavailable.
           </p>
           <button
@@ -438,9 +438,9 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
         <button
           type="button"
           onClick={onBack}
-          className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-white inline-flex items-center gap-2 cursor-pointer transition-colors"
+          className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer transition-colors"
         >
-          <ArrowLeft className="w-4 h-4 text-[#FFD100]" />
+          <ArrowLeft className="w-4 h-4 text-[#FFFFFF]" />
           <span>Back to Browse</span>
         </button>
 
@@ -449,12 +449,12 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
             <button
               type="button"
               onClick={handleFullscreen}
-              className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFD100]/80 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/80 text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               {isFullscreen ? (
-                <Minimize className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+                <Minimize className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
               ) : (
-                <Maximize className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+                <Maximize className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
               )}
               <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
             </button>
@@ -462,7 +462,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
           <button
             type="button"
             onClick={() => setShowReportModal(true)}
-            className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] hover:text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <Flag className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Report Issue</span>
@@ -472,7 +472,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
 
       <div
         ref={playerContainerRef}
-        className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-white/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] ${
+        className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-[#FFFFFF]/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] ${
           isPseudoFullscreen ? 'player-pseudo-fullscreen-box' : ''
         }`}
       >
@@ -533,15 +533,15 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
             </video>
 
             {videoError ? (
-              <div className="absolute inset-0 z-20 bg-[#05070E]/88 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center gap-3">
+              <div className="absolute inset-0 z-20 bg-[#0F0F0F]/88 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center gap-3">
                 <AlertTriangle className="w-10 h-10 text-[#E61E2A]" />
-                <p className="text-sm text-[#CBD5E1]">
+                <p className="text-sm text-[#D2D2D2]">
                   Unable to load this video stream. Check the stream URL in the admin dashboard.
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowReportModal(true)}
-                  className="px-4 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] hover:text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Flag className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Report Stream</span>
@@ -610,10 +610,10 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
               <button
                 type="button"
                 onClick={exitFullscreen}
-                className="absolute top-3 right-3 player-floating-exit-fs z-30 px-3 py-1.5 rounded-xl glass-player-hud text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="absolute top-3 right-3 player-floating-exit-fs z-30 px-3 py-1.5 rounded-xl glass-player-hud text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 aria-label="Exit Fullscreen"
               >
-                <Minimize className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+                <Minimize className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
                 <span>Exit Fullscreen</span>
               </button>
             )}
@@ -622,8 +622,8 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
       </div>
 
       <section className="glass-surface rounded-2xl p-6 space-y-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#94A3B8] tabular-nums">
-          <span className="inline-flex items-center gap-1 text-[#FFD100] font-semibold">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#B3B3B3] tabular-nums">
+          <span className="inline-flex items-center gap-1 text-[#FFFFFF] font-semibold">
             {item.mediaType === 'tv' ? (
               <Tv className="w-3.5 h-3.5" />
             ) : (
@@ -651,10 +651,10 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
           )}
         </div>
 
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">{item.title}</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FFFFFF]">{item.title}</h1>
 
         {item.overview && (
-          <p className="text-sm sm:text-[15px] text-[#CBD5E1] leading-relaxed max-w-4xl">
+          <p className="text-sm sm:text-[15px] text-[#D2D2D2] leading-relaxed max-w-4xl">
             {item.overview}
           </p>
         )}

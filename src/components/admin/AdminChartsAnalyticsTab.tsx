@@ -79,20 +79,20 @@ function GlassChartTooltip({
   return (
     <div className="rounded-xl glass-elevated px-3.5 py-2.5 text-xs shadow-xl space-y-1 max-w-[240px]">
       {fullTitle && (
-        <p className="font-display font-bold text-white leading-snug">{fullTitle}</p>
+        <p className="font-display font-bold text-[#FFFFFF] leading-snug">{fullTitle}</p>
       )}
-      {metaLine && <p className="text-[11px] font-mono text-[#94A3B8]">{metaLine}</p>}
+      {metaLine && <p className="text-[11px] font-mono text-[#B3B3B3]">{metaLine}</p>}
       <div className="space-y-0.5 pt-0.5">
         {payload.map((entry, idx) => (
           <div key={`${entry.name}-${idx}`} className="flex items-center justify-between gap-4">
-            <span className="inline-flex items-center gap-1.5 text-[#CBD5E1]">
+            <span className="inline-flex items-center gap-1.5 text-[#D2D2D2]">
               <span
                 className="w-2 h-2 rounded-full shrink-0"
-                style={{ backgroundColor: entry.color || '#FFD100' }}
+                style={{ backgroundColor: entry.color || '#FFFFFF' }}
               />
               <span>{entry.name}</span>
             </span>
-            <span className="font-mono font-bold text-white tabular-nums">
+            <span className="font-mono font-bold text-[#FFFFFF] tabular-nums">
               {typeof entry.value === 'number' ? formatUkNumber(entry.value) : entry.value}
             </span>
           </div>
@@ -102,8 +102,8 @@ function GlassChartTooltip({
   );
 }
 
-const STREAMING_PIE_COLORS = ['#3B82F6', '#FFD100', '#10B981', '#64748B'];
-const SHARE_PIE_COLORS = ['#3B82F6', '#FFD100'];
+const STREAMING_PIE_COLORS = ['#3B82F6', '#FFFFFF', '#10B981', '#808080'];
+const SHARE_PIE_COLORS = ['#3B82F6', '#FFFFFF'];
 
 export function AdminChartsAnalyticsTab({
   telemetry,
@@ -156,7 +156,7 @@ export function AdminChartsAnalyticsTab({
         mediaType: item.mediaType,
         tmdbId: item.tmdbId,
         customId: item.customId,
-        fill: item.mediaType === 'tv' ? '#FFD100' : '#3B82F6',
+        fill: item.mediaType === 'tv' ? '#FFFFFF' : '#3B82F6',
       }));
   }, [popularFilter, topMovies, topShows]);
 
@@ -188,7 +188,7 @@ export function AdminChartsAnalyticsTab({
         fullTitle: entry.title,
         metaLine: entry.mediaType === 'tv' ? 'Active TV stream' : 'Active movie stream',
         viewers: entry.count,
-        fill: entry.mediaType === 'tv' ? '#FFD100' : '#38BDF8',
+        fill: entry.mediaType === 'tv' ? '#FFFFFF' : '#38BDF8',
       }));
   }, [telemetry?.activeViewers]);
 
@@ -261,13 +261,13 @@ export function AdminChartsAnalyticsTab({
       <div className="glass-surface rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-            <BarChart3 className="w-5 h-5 text-[#FFD100]" aria-hidden="true" />
+            <BarChart3 className="w-5 h-5 text-[#FFFFFF]" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-lg font-bold text-white">
+            <h2 className="font-display text-lg font-bold text-[#FFFFFF]">
               Streaming Analytics Charts
             </h2>
-            <p className="text-xs text-[#94A3B8] mt-0.5">
+            <p className="text-xs text-[#B3B3B3] mt-0.5">
               Live streaming counts ({chartAreaData.length}{' '}
               {chartAreaData.length === 1 ? 'snapshot' : 'snapshots'} this session) and top-played catalog titles.
             </p>
@@ -279,11 +279,11 @@ export function AdminChartsAnalyticsTab({
             type="button"
             onClick={onToggleAutoRefresh}
             className={`px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-              autoRefresh ? 'glass-cobalt text-white' : 'glass-control text-[#CBD5E1]'
+              autoRefresh ? 'glass-cobalt text-[#FFFFFF]' : 'glass-control text-[#D2D2D2]'
             }`}
           >
             {autoRefresh ? (
-              <Pause className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+              <Pause className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
             ) : (
               <Play className="w-3.5 h-3.5" aria-hidden="true" />
             )}
@@ -294,7 +294,7 @@ export function AdminChartsAnalyticsTab({
             type="button"
             onClick={onRefreshAll}
             disabled={telemetryLoading || analyticsLoading}
-            className="px-3.5 py-2 rounded-xl glass-control hover:border-[#FFD100] text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-55"
+            className="px-3.5 py-2 rounded-xl glass-control hover:border-[#FFFFFF] text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-55"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${telemetryLoading || analyticsLoading ? 'animate-spin' : ''}`}
@@ -308,41 +308,41 @@ export function AdminChartsAnalyticsTab({
       {/* KPI Summary Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="glass-surface rounded-2xl p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-[#94A3B8]">
+          <div className="flex items-center justify-between text-[#B3B3B3]">
             <span className="text-[11px] font-mono uppercase tracking-wider">Online Viewers</span>
             <Users className="w-4 h-4 text-[#38BDF8]" aria-hidden="true" />
           </div>
-          <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+          <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
             {telemetry?.activeViewersCount ?? 0}
           </p>
         </div>
 
         <div className="glass-surface rounded-2xl p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-[#94A3B8]">
+          <div className="flex items-center justify-between text-[#B3B3B3]">
             <span className="text-[11px] font-mono uppercase tracking-wider">Streaming Now</span>
-            <Activity className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
+            <Activity className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
           </div>
-          <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+          <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
             {telemetry?.activeWatchingCount ?? 0}
           </p>
         </div>
 
         <div className="glass-surface rounded-2xl p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-[#94A3B8]">
+          <div className="flex items-center justify-between text-[#B3B3B3]">
             <span className="text-[11px] font-mono uppercase tracking-wider">Tracked Plays</span>
-            <Film className="w-4 h-4 text-[#60A5FA]" aria-hidden="true" />
+            <Film className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
           </div>
-          <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+          <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
             {formatUkNumber(totalTrackedPlays)}
           </p>
         </div>
 
         <div className="glass-surface rounded-2xl p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-[#94A3B8]">
+          <div className="flex items-center justify-between text-[#B3B3B3]">
             <span className="text-[11px] font-mono uppercase tracking-wider">Active Parties</span>
             <Tv className="w-4 h-4 text-emerald-400" aria-hidden="true" />
           </div>
-          <p className="font-display text-3xl font-extrabold text-white tabular-nums">
+          <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
             {telemetry?.activeRooms.length ?? 0}
           </p>
         </div>
@@ -352,22 +352,22 @@ export function AdminChartsAnalyticsTab({
       <section className="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base sm:text-lg font-bold text-white">
+            <h3 className="font-display text-base sm:text-lg font-bold text-[#FFFFFF]">
               Active Streaming Counts (Live Session)
             </h3>
-            <p className="text-xs text-[#94A3B8]">
+            <p className="text-xs text-[#B3B3B3]">
               Tracks online viewers, active video streams, and Watch Party rooms over time.
             </p>
           </div>
           {chartAreaData.length <= 1 && (
-            <span className="text-[11px] font-mono text-[#FFD100]">
+            <span className="text-[11px] font-mono text-[#FFFFFF]">
               Sampling every 15s…
             </span>
           )}
         </div>
 
         {chartAreaData.length === 0 ? (
-          <div className="h-[260px] flex items-center justify-center rounded-xl glass-control text-xs text-[#94A3B8]">
+          <div className="h-[260px] flex items-center justify-center rounded-xl glass-control text-xs text-[#B3B3B3]">
             Waiting for live telemetry data…
           </div>
         ) : (
@@ -380,8 +380,8 @@ export function AdminChartsAnalyticsTab({
                     <stop offset="95%" stopColor="#38BDF8" stopOpacity={0.02} />
                   </linearGradient>
                   <linearGradient id="gradStreaming" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#FFD100" stopOpacity={0.38} />
-                    <stop offset="95%" stopColor="#FFD100" stopOpacity={0.02} />
+                    <stop offset="5%" stopColor="#FFFFFF" stopOpacity={0.38} />
+                    <stop offset="95%" stopColor="#FFFFFF" stopOpacity={0.02} />
                   </linearGradient>
                   <linearGradient id="gradRooms" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#10B981" stopOpacity={0.32} />
@@ -391,19 +391,19 @@ export function AdminChartsAnalyticsTab({
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
                 <XAxis
                   dataKey="timeLabel"
-                  stroke="#94A3B8"
-                  tick={{ fill: '#94A3B8', fontSize: 11 }}
+                  stroke="#B3B3B3"
+                  tick={{ fill: '#B3B3B3', fontSize: 11 }}
                   tickLine={false}
                 />
                 <YAxis
                   allowDecimals={false}
-                  stroke="#94A3B8"
-                  tick={{ fill: '#94A3B8', fontSize: 11 }}
+                  stroke="#B3B3B3"
+                  tick={{ fill: '#B3B3B3', fontSize: 11 }}
                   tickLine={false}
                 />
                 <Tooltip content={<GlassChartTooltip />} />
                 <Legend
-                  wrapperStyle={{ fontSize: '12px', color: '#CBD5E1', paddingTop: '8px' }}
+                  wrapperStyle={{ fontSize: '12px', color: '#D2D2D2', paddingTop: '8px' }}
                 />
                 <Area
                   type="monotone"
@@ -418,7 +418,7 @@ export function AdminChartsAnalyticsTab({
                   type="monotone"
                   dataKey="activeStreaming"
                   name="Streaming Now"
-                  stroke="#FFD100"
+                  stroke="#FFFFFF"
                   strokeWidth={2}
                   fill="url(#gradStreaming)"
                   isAnimationActive={false}
@@ -442,10 +442,10 @@ export function AdminChartsAnalyticsTab({
       <section className="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-base sm:text-lg font-bold text-white">
+            <h3 className="font-display text-base sm:text-lg font-bold text-[#FFFFFF]">
               Popular Titles by Watch Count
             </h3>
-            <p className="text-xs text-[#94A3B8]">
+            <p className="text-xs text-[#B3B3B3]">
               Top 10 titles from Firestore watch analytics. Click any bar to open the stream.
             </p>
           </div>
@@ -464,8 +464,8 @@ export function AdminChartsAnalyticsTab({
                 onClick={() => setPopularFilter(opt.id)}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                   popularFilter === opt.id
-                    ? 'glass-cobalt text-white'
-                    : 'text-[#CBD5E1] hover:text-white'
+                    ? 'glass-cobalt text-[#FFFFFF]'
+                    : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
                 }`}
               >
                 {opt.label}
@@ -475,7 +475,7 @@ export function AdminChartsAnalyticsTab({
         </div>
 
         {popularChartData.length === 0 ? (
-          <div className="h-[300px] flex items-center justify-center rounded-xl glass-control text-xs text-[#94A3B8]">
+          <div className="h-[300px] flex items-center justify-center rounded-xl glass-control text-xs text-[#B3B3B3]">
             {analyticsLoading
               ? 'Loading popular title analytics…'
               : 'No watch counts recorded yet for this category.'}
@@ -492,16 +492,16 @@ export function AdminChartsAnalyticsTab({
                 <XAxis
                   type="number"
                   allowDecimals={false}
-                  stroke="#94A3B8"
-                  tick={{ fill: '#94A3B8', fontSize: 11 }}
+                  stroke="#B3B3B3"
+                  tick={{ fill: '#B3B3B3', fontSize: 11 }}
                   tickLine={false}
                 />
                 <YAxis
                   type="category"
                   dataKey="shortTitle"
                   width={136}
-                  stroke="#94A3B8"
-                  tick={{ fill: '#E2E8F0', fontSize: 11 }}
+                  stroke="#B3B3B3"
+                  tick={{ fill: '#D2D2D2', fontSize: 11 }}
                   tickLine={false}
                 />
                 <Tooltip
@@ -533,13 +533,13 @@ export function AdminChartsAnalyticsTab({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#CBD5E1] pt-1">
+        <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#D2D2D2] pt-1">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-sm bg-[#3B82F6]" />
             <span>Movies</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[#FFD100]" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#FFFFFF]" />
             <span>TV Shows</span>
           </span>
         </div>
@@ -550,16 +550,16 @@ export function AdminChartsAnalyticsTab({
         {/* Live Activity Breakdown */}
         <section className="glass-surface rounded-2xl p-5 space-y-4">
           <div>
-            <h3 className="font-display text-base font-bold text-white">
+            <h3 className="font-display text-base font-bold text-[#FFFFFF]">
               Live Viewer Activity
             </h3>
-            <p className="text-xs text-[#94A3B8]">
+            <p className="text-xs text-[#B3B3B3]">
               Current distribution of online visitors.
             </p>
           </div>
 
           {liveActivityBreakdown.length === 0 ? (
-            <div className="h-[230px] flex items-center justify-center rounded-xl glass-control text-xs text-[#94A3B8] text-center px-4">
+            <div className="h-[230px] flex items-center justify-center rounded-xl glass-control text-xs text-[#B3B3B3] text-center px-4">
               No active viewers connected right now.
             </div>
           ) : (
@@ -584,7 +584,7 @@ export function AdminChartsAnalyticsTab({
                     ))}
                   </Pie>
                   <Tooltip content={<GlassChartTooltip />} />
-                  <Legend wrapperStyle={{ fontSize: '11px', color: '#CBD5E1' }} />
+                  <Legend wrapperStyle={{ fontSize: '11px', color: '#D2D2D2' }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -594,16 +594,16 @@ export function AdminChartsAnalyticsTab({
         {/* Movies vs TV Plays Share */}
         <section className="glass-surface rounded-2xl p-5 space-y-4">
           <div>
-            <h3 className="font-display text-base font-bold text-white">
+            <h3 className="font-display text-base font-bold text-[#FFFFFF]">
               Movies vs TV Plays Share
             </h3>
-            <p className="text-xs text-[#94A3B8]">
+            <p className="text-xs text-[#B3B3B3]">
               Cumulative watch counts across top catalog titles.
             </p>
           </div>
 
           {mediaShareData.length === 0 ? (
-            <div className="h-[230px] flex items-center justify-center rounded-xl glass-control text-xs text-[#94A3B8] text-center px-4">
+            <div className="h-[230px] flex items-center justify-center rounded-xl glass-control text-xs text-[#B3B3B3] text-center px-4">
               No watch history totals recorded yet.
             </div>
           ) : (
@@ -628,7 +628,7 @@ export function AdminChartsAnalyticsTab({
                     ))}
                   </Pie>
                   <Tooltip content={<GlassChartTooltip />} />
-                  <Legend wrapperStyle={{ fontSize: '11px', color: '#CBD5E1' }} />
+                  <Legend wrapperStyle={{ fontSize: '11px', color: '#D2D2D2' }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -638,16 +638,16 @@ export function AdminChartsAnalyticsTab({
         {/* Actively Streaming Right Now */}
         <section className="glass-surface rounded-2xl p-5 space-y-4">
           <div>
-            <h3 className="font-display text-base font-bold text-white">
+            <h3 className="font-display text-base font-bold text-[#FFFFFF]">
               Streaming Right Now
             </h3>
-            <p className="text-xs text-[#94A3B8]">
+            <p className="text-xs text-[#B3B3B3]">
               Concurrent viewers per active title.
             </p>
           </div>
 
           {activeNowByTitle.length === 0 ? (
-            <div className="h-[230px] flex items-center justify-center rounded-xl glass-control text-xs text-[#94A3B8] text-center px-4">
+            <div className="h-[230px] flex items-center justify-center rounded-xl glass-control text-xs text-[#B3B3B3] text-center px-4">
               No titles are actively streaming this moment.
             </div>
           ) : (
@@ -662,16 +662,16 @@ export function AdminChartsAnalyticsTab({
                   <XAxis
                     type="number"
                     allowDecimals={false}
-                    stroke="#94A3B8"
-                    tick={{ fill: '#94A3B8', fontSize: 11 }}
+                    stroke="#B3B3B3"
+                    tick={{ fill: '#B3B3B3', fontSize: 11 }}
                     tickLine={false}
                   />
                   <YAxis
                     type="category"
                     dataKey="shortTitle"
                     width={110}
-                    stroke="#94A3B8"
-                    tick={{ fill: '#E2E8F0', fontSize: 11 }}
+                    stroke="#B3B3B3"
+                    tick={{ fill: '#D2D2D2', fontSize: 11 }}
                     tickLine={false}
                   />
                   <Tooltip

@@ -91,8 +91,8 @@ export function AdminStreamReportsTab({
               onClick={() => setFilter(tab.id)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all tabular-nums ${
                 filter === tab.id
-                  ? 'glass-cobalt text-white'
-                  : 'glass-control text-[#CBD5E1] hover:text-white'
+                  ? 'glass-cobalt text-[#FFFFFF]'
+                  : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
               }`}
             >
               {tab.label}
@@ -100,7 +100,7 @@ export function AdminStreamReportsTab({
           ))}
         </div>
 
-        <p className="text-xs font-mono text-[#94A3B8] tabular-nums">
+        <p className="text-xs font-mono text-[#B3B3B3] tabular-nums">
           {openCount} open {openCount === 1 ? 'report' : 'reports'}
         </p>
       </div>
@@ -113,13 +113,13 @@ export function AdminStreamReportsTab({
         </div>
       ) : filtered.length === 0 ? (
         <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
-          <AlertTriangle className="w-7 h-7 text-[#FFD100] mx-auto" aria-hidden="true" />
-          <p className="font-display text-lg font-semibold text-white">
+          <AlertTriangle className="w-7 h-7 text-[#FFFFFF] mx-auto" aria-hidden="true" />
+          <p className="font-display text-lg font-semibold text-[#FFFFFF]">
             {reports.length === 0
               ? 'No failed stream reports yet'
               : 'No stream reports match this filter'}
           </p>
-          <p className="text-sm text-[#94A3B8]">
+          <p className="text-sm text-[#B3B3B3]">
             When viewers click Report Issue inside the video player, broken stream alerts arrive here with server and episode details.
           </p>
         </div>
@@ -139,15 +139,15 @@ export function AdminStreamReportsTab({
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span
                       className={`font-mono font-semibold uppercase ${
-                        isResolved ? 'text-emerald-300' : 'text-[#FFD100]'
+                        isResolved ? 'text-emerald-300' : 'text-[#FFFFFF]'
                       }`}
                     >
                       {isResolved ? 'Resolved' : 'Open'}
                     </span>
-                    <span aria-hidden="true" className="text-[#64748B]">
+                    <span aria-hidden="true" className="text-[#808080]">
                       ·
                     </span>
-                    <span className="font-semibold text-white">
+                    <span className="font-semibold text-[#FFFFFF]">
                       {report.title}
                       {report.mediaType === 'tv' && report.seasonNumber > 0
                         ? report.episodeNumber > 0
@@ -155,22 +155,22 @@ export function AdminStreamReportsTab({
                           : ` · Full Season ${report.seasonNumber}`
                         : ''}
                     </span>
-                    <span aria-hidden="true" className="text-[#64748B]">
+                    <span aria-hidden="true" className="text-[#808080]">
                       ·
                     </span>
-                    <span className="font-mono text-[#CBD5E1]">Server: {report.serverId}</span>
-                    <span aria-hidden="true" className="text-[#64748B]">
+                    <span className="font-mono text-[#D2D2D2]">Server: {report.serverId}</span>
+                    <span aria-hidden="true" className="text-[#808080]">
                       ·
                     </span>
-                    <span className="text-[#94A3B8]">by {report.reporterName}</span>
-                    <span className="font-mono text-[#64748B]">
+                    <span className="text-[#B3B3B3]">by {report.reporterName}</span>
+                    <span className="font-mono text-[#808080]">
                       · {formatDate(report.createdAtMs)}
                     </span>
                   </div>
 
                   <p className="text-sm font-semibold text-[#FCA5A5]">{report.errorSummary}</p>
                   {report.details && (
-                    <p className="text-xs text-[#CBD5E1] leading-relaxed whitespace-pre-wrap break-words">
+                    <p className="text-xs text-[#D2D2D2] leading-relaxed whitespace-pre-wrap break-words">
                       {report.details}
                     </p>
                   )}
@@ -224,8 +224,8 @@ export function AdminStreamReportsTab({
                               }}
                               className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 ${
                                 isEpBackupOn
-                                  ? 'glass-gold text-[#090B10]'
-                                  : 'glass-control text-white hover:border-[#FFD100]'
+                                  ? 'glass-gold text-[#141414]'
+                                  : 'glass-control text-[#FFFFFF] hover:border-[#FFFFFF]'
                               }`}
                             >
                               <Server className="w-3.5 h-3.5" aria-hidden="true" />
@@ -253,8 +253,8 @@ export function AdminStreamReportsTab({
                               }}
                               className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 ${
                                 isSeasonOn
-                                  ? 'glass-gold text-[#090B10]'
-                                  : 'glass-control text-white hover:border-[#FFD100]'
+                                  ? 'glass-gold text-[#141414]'
+                                  : 'glass-control text-[#FFFFFF] hover:border-[#FFFFFF]'
                               }`}
                             >
                               <Server className="w-3.5 h-3.5" aria-hidden="true" />
@@ -287,7 +287,7 @@ export function AdminStreamReportsTab({
                           );
                         }
                       }}
-                      className="px-3 py-1.5 rounded-lg glass-cobalt text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg glass-cobalt text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                       <span>Test Stream</span>
@@ -298,9 +298,9 @@ export function AdminStreamReportsTab({
                     <button
                       type="button"
                       onClick={() => onMessageReporter(report)}
-                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFD100] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFFFFF] text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <MessageSquare className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+                      <MessageSquare className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
                       <span>DM Reporter</span>
                     </button>
                   )}
@@ -311,7 +311,7 @@ export function AdminStreamReportsTab({
                     onClick={() => void handleToggleStatus(report)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 ${
                       isResolved
-                        ? 'glass-control text-[#CBD5E1]'
+                        ? 'glass-control text-[#D2D2D2]'
                         : 'glass-gold font-bold'
                     }`}
                   >
@@ -334,14 +334,14 @@ export function AdminStreamReportsTab({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleDelete(report.id)}
-                        className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         Confirm Delete
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#CBD5E1] cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
                       >
                         Cancel
                       </button>

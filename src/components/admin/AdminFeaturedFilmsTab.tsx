@@ -170,10 +170,10 @@ export function AdminFeaturedFilmsTab({
       {/* Search & Feature Film Panel */}
       <div className="glass-surface rounded-2xl p-6 space-y-5">
         <div>
-          <h2 className="font-display text-xl font-bold text-white">
+          <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
             Feature Films on Homepage
           </h2>
-          <p className="text-xs text-[#94A3B8] mt-0.5">
+          <p className="text-xs text-[#B3B3B3] mt-0.5">
             Search films to pin them to the Homepage Hero Spotlight and the Featured Films carousel.
           </p>
         </div>
@@ -184,7 +184,7 @@ export function AdminFeaturedFilmsTab({
         >
           <div className="relative flex-1">
             <Search
-              className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#B3B3B3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -192,7 +192,7 @@ export function AdminFeaturedFilmsTab({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search film title to feature on Homepage..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#2563EB] focus:outline-none text-sm text-white placeholder:text-[#64748B]"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
             />
           </div>
 
@@ -234,17 +234,17 @@ export function AdminFeaturedFilmsTab({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[#64748B]">
+                      <div className="w-full h-full flex items-center justify-center text-[#808080]">
                         <Film className="w-4 h-4" />
                       </div>
                     )}
                   </div>
 
                   <div className="flex-1 min-w-0 space-y-1">
-                    <p className="font-display text-sm font-semibold text-white truncate">
+                    <p className="font-display text-sm font-semibold text-[#FFFFFF] truncate">
                       {title}
                     </p>
-                    <p className="text-xs font-mono text-[#94A3B8] tabular-nums">
+                    <p className="text-xs font-mono text-[#B3B3B3] tabular-nums">
                       {year || 'TBA'}
                       {movie.vote_average > 0 ? ` · ★ ${movie.vote_average.toFixed(1)}` : ''}
                     </p>
@@ -279,8 +279,8 @@ export function AdminFeaturedFilmsTab({
         )}
 
         {customMovieAdditions.length > 0 && (
-          <div className="pt-2 border-t border-white/10 space-y-3">
-            <p className="text-xs font-mono uppercase tracking-wider text-[#94A3B8]">
+          <div className="pt-2 border-t border-[#FFFFFF]/10 space-y-3">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#B3B3B3]">
               Or Feature From Published Admin Films
             </p>
             <div className="flex flex-wrap gap-2">
@@ -295,13 +295,13 @@ export function AdminFeaturedFilmsTab({
                     disabled={alreadyFeatured || busyKey === featureId}
                     onClick={() => void handleFeatureCustomMovie(item)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                      alreadyFeatured ? 'glass-control text-emerald-300' : 'glass-control text-white'
+                      alreadyFeatured ? 'glass-control text-emerald-300' : 'glass-control text-[#FFFFFF]'
                     }`}
                   >
                     {alreadyFeatured ? (
                       <Check className="w-3.5 h-3.5" />
                     ) : (
-                      <Plus className="w-3.5 h-3.5 text-[#FFD100]" />
+                      <Plus className="w-3.5 h-3.5 text-[#FFFFFF]" />
                     )}
                     <span>{item.title}</span>
                   </button>
@@ -314,17 +314,17 @@ export function AdminFeaturedFilmsTab({
 
       {/* Currently Featured List */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-3">
           <div>
-            <h2 className="font-display text-xl font-bold text-white">
+            <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
               Active Homepage Featured Films
             </h2>
-            <p className="text-xs text-[#94A3B8]">
+            <p className="text-xs text-[#B3B3B3]">
               Titles marked Hero Spotlight appear in the main top banner rotation; all titles appear in the Featured Films carousel.
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
+            <span className="text-xs font-mono text-[#B3B3B3] tabular-nums">
               {featuredFilms.length} {featuredFilms.length === 1 ? 'film' : 'films'}
             </span>
             {featuredFilms.length > 0 && (
@@ -355,10 +355,10 @@ export function AdminFeaturedFilmsTab({
 
         {featuredFilms.length === 0 ? (
           <div className="glass-surface rounded-2xl p-8 text-center space-y-1.5">
-            <p className="font-display text-base font-semibold text-white">
+            <p className="font-display text-base font-semibold text-[#FFFFFF]">
               No films featured yet
             </p>
-            <p className="text-sm text-[#94A3B8]">
+            <p className="text-sm text-[#B3B3B3]">
               Search for any film above to feature it at the top of the LIDLFLIX Homepage.
             </p>
           </div>
@@ -375,7 +375,7 @@ export function AdminFeaturedFilmsTab({
                   className="glass-surface rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-4 min-w-0 flex-1">
-                    <span className="font-mono text-xs font-bold text-[#FFD100] tabular-nums w-6 shrink-0">
+                    <span className="font-mono text-xs font-bold text-[#FFFFFF] tabular-nums w-6 shrink-0">
                       #{idx + 1}
                     </span>
 
@@ -388,7 +388,7 @@ export function AdminFeaturedFilmsTab({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[#64748B]">
+                        <div className="w-full h-full flex items-center justify-center text-[#808080]">
                           <Film className="w-4 h-4" />
                         </div>
                       )}
@@ -396,16 +396,16 @@ export function AdminFeaturedFilmsTab({
 
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-display text-base font-bold text-white truncate">
+                        <p className="font-display text-base font-bold text-[#FFFFFF] truncate">
                           {item.title}
                         </p>
                         {item.spotlight && (
-                          <span className="font-mono text-[11px] uppercase text-[#FFD100]">
+                          <span className="font-mono text-[11px] uppercase text-[#FFFFFF]">
                             · Hero Spotlight
                           </span>
                         )}
                       </div>
-                      <p className="text-xs font-mono text-[#94A3B8] tabular-nums">
+                      <p className="text-xs font-mono text-[#B3B3B3] tabular-nums">
                         {item.year || 'TBA'}
                         {item.voteAverage > 0 ? ` · ★ ${item.voteAverage.toFixed(1)}` : ''}
                       </p>
@@ -417,7 +417,7 @@ export function AdminFeaturedFilmsTab({
                       type="button"
                       disabled={idx === 0 || isBusy}
                       onClick={() => void handleMove(idx, -1)}
-                      className="w-8 h-8 rounded-lg glass-control flex items-center justify-center text-[#CBD5E1] hover:text-white cursor-pointer disabled:opacity-35"
+                      className="w-8 h-8 rounded-lg glass-control flex items-center justify-center text-[#D2D2D2] hover:text-[#FFFFFF] cursor-pointer disabled:opacity-35"
                       title="Move up"
                       aria-label={`Move ${item.title} up`}
                     >
@@ -428,7 +428,7 @@ export function AdminFeaturedFilmsTab({
                       type="button"
                       disabled={idx === featuredFilms.length - 1 || isBusy}
                       onClick={() => void handleMove(idx, 1)}
-                      className="w-8 h-8 rounded-lg glass-control flex items-center justify-center text-[#CBD5E1] hover:text-white cursor-pointer disabled:opacity-35"
+                      className="w-8 h-8 rounded-lg glass-control flex items-center justify-center text-[#D2D2D2] hover:text-[#FFFFFF] cursor-pointer disabled:opacity-35"
                       title="Move down"
                       aria-label={`Move ${item.title} down`}
                     >
@@ -446,13 +446,13 @@ export function AdminFeaturedFilmsTab({
                       }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                         item.spotlight
-                          ? 'glass-cobalt text-white'
-                          : 'glass-control text-[#CBD5E1]'
+                          ? 'glass-cobalt text-[#FFFFFF]'
+                          : 'glass-control text-[#D2D2D2]'
                       }`}
                     >
                       <Star
                         className={`w-3.5 h-3.5 ${
-                          item.spotlight ? 'text-[#FFD100] fill-[#FFD100]' : ''
+                          item.spotlight ? 'text-[#FFFFFF] fill-[#FFFFFF]' : ''
                         }`}
                       />
                       <span>{item.spotlight ? 'Spotlight ON' : 'Spotlight OFF'}</span>
@@ -477,7 +477,7 @@ export function AdminFeaturedFilmsTab({
                       <button
                         type="button"
                         onClick={() => onSelectCatalogDetails(item.mediaType, item.tmdbId)}
-                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-white cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#FFFFFF] cursor-pointer"
                       >
                         Details
                       </button>
@@ -494,14 +494,14 @@ export function AdminFeaturedFilmsTab({
                               setConfirmRemoveId(null);
                             });
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-white text-xs font-bold cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer"
                         >
                           Confirm
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmRemoveId(null)}
-                          className="px-2 py-1.5 rounded-lg glass-control text-xs text-[#CBD5E1] cursor-pointer"
+                          className="px-2 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
                         >
                           Cancel
                         </button>

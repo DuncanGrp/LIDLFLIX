@@ -87,7 +87,7 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
       margin: 2,
       width: compact ? 200 : 228,
       color: {
-        dark: '#090B10',
+        dark: '#141414',
         light: '#FFFFFF',
       },
     })
@@ -226,19 +226,19 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
               <p className="text-[10px] font-mono uppercase tracking-wider text-emerald-300">
                 Phone Connected
               </p>
-              <p className="text-sm font-display font-bold text-white truncate">
+              <p className="text-sm font-display font-bold text-[#FFFFFF] truncate">
                 {approvedSession.displayName}{' '}
-                <span className="font-mono text-xs text-[#FFD100] font-semibold">
+                <span className="font-mono text-xs text-[#FFFFFF] font-semibold">
                   @{approvedSession.username}
                 </span>
               </p>
               {approvedSession.accountType === 'key' && approvedSession.loginHint && (
-                <p className="text-[11px] font-mono text-[#CBD5E1] truncate">
+                <p className="text-[11px] font-mono text-[#D2D2D2] truncate">
                   {approvedSession.loginHint}
                 </p>
               )}
               {approvedSession.accountType === 'email' && approvedSession.loginHint && (
-                <p className="text-[11px] font-mono text-[#CBD5E1] truncate">
+                <p className="text-[11px] font-mono text-[#D2D2D2] truncate">
                   {approvedSession.loginHint}
                 </p>
               )}
@@ -249,7 +249,7 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
             type="button"
             disabled={submitting}
             onClick={regenerateQr}
-            className="px-2.5 py-1.5 rounded-lg glass-control text-[11px] font-semibold text-[#CBD5E1] hover:text-white cursor-pointer shrink-0 disabled:opacity-50"
+            className="px-2.5 py-1.5 rounded-lg glass-control text-[11px] font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] cursor-pointer shrink-0 disabled:opacity-50"
           >
             New QR
           </button>
@@ -257,8 +257,8 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
 
         {approvedSession.accountType === 'google' ? (
           <div className="space-y-3">
-            <p className="text-xs text-[#CBD5E1] leading-relaxed text-center">
-              Your phone sent your Google account (<span className="text-white font-semibold">@{approvedSession.username}</span>). Tap below to finish signing in on this device.
+            <p className="text-xs text-[#D2D2D2] leading-relaxed text-center">
+              Your phone sent your Google account (<span className="text-[#FFFFFF] font-semibold">@{approvedSession.username}</span>). Tap below to finish signing in on this device.
             </p>
 
             {errorMsg && (
@@ -275,7 +275,7 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
               type="button"
               disabled={submitting}
               onClick={() => void handleCompleteGoogleSignIn()}
-              className="w-full py-3 px-4 rounded-xl bg-white hover:bg-[#F1F5F9] disabled:opacity-60 text-[#0F172A] font-display font-bold text-sm inline-flex items-center justify-center gap-2.5 cursor-pointer transition-colors"
+              className="w-full py-3 px-4 rounded-xl bg-white hover:bg-[#F2F2F2] disabled:opacity-60 text-[#0F172A] font-display font-bold text-sm inline-flex items-center justify-center gap-2.5 cursor-pointer transition-colors"
             >
               {submitting ? (
                 <>
@@ -313,7 +313,7 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
               <div className="space-y-1.5">
                 <label
                   htmlFor="qr-complete-email"
-                  className="block text-xs font-semibold text-[#E2E8F0]"
+                  className="block text-xs font-semibold text-[#D2D2D2]"
                 >
                   Confirm Account Email
                 </label>
@@ -328,7 +328,7 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
                     setErrorMsg('');
                   }}
                   placeholder={approvedSession.loginHint || 'you@example.com'}
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
                 />
               </div>
             )}
@@ -336,7 +336,7 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
             <div className="space-y-1.5">
               <label
                 htmlFor="qr-complete-password"
-                className="block text-xs font-semibold text-[#E2E8F0]"
+                className="block text-xs font-semibold text-[#D2D2D2]"
               >
                 {approvedSession.accountType === 'key'
                   ? 'Enter Your Password or PIN to Finish'
@@ -360,12 +360,12 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
                       ? 'Your Key Account password or PIN'
                       : 'Your account password'
                   }
-                  className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFD100]/80 focus:outline-none text-sm text-white placeholder:text-[#64748B] bg-[#090B10]"
+                  className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white p-1 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#B3B3B3] hover:text-[#FFFFFF] p-1 cursor-pointer"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? (
@@ -393,11 +393,11 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
                   <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
                     Sign-in link sent! Tap it on your signed-in phone and hit{' '}
-                    <strong className="text-white">Approve</strong> — this device will sign in automatically with no password.
+                    <strong className="text-[#FFFFFF]">Approve</strong> — this device will sign in automatically with no password.
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-[11px] font-mono text-[#FFD100] pl-6">
-                  <span className="w-2 h-2 rounded-full bg-[#FFD100] animate-pulse shrink-0" />
+                <div className="flex items-center gap-2 text-[11px] font-mono text-[#FFFFFF] pl-6">
+                  <span className="w-2 h-2 rounded-full bg-[#FFFFFF] animate-pulse shrink-0" />
                   <span>Waiting for approval from your phone...</span>
                 </div>
               </div>
@@ -406,7 +406,7 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
             <button
               type="submit"
               disabled={submitting || sendingEmailLink}
-              className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#090B10] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
+              className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
             >
               {submitting ? (
                 <>
@@ -430,7 +430,7 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
                 type="button"
                 disabled={submitting || sendingEmailLink}
                 onClick={() => void handleSendQrEmailLink()}
-                className="w-full py-2.5 px-3 rounded-xl glass-control text-xs font-semibold text-[#CBD5E1] hover:text-[#FFD100] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60"
+                className="w-full py-2.5 px-3 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60"
               >
                 {sendingEmailLink ? (
                   <>
@@ -457,30 +457,30 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
 
   return (
     <div className={compact ? 'space-y-3.5' : 'space-y-4'}>
-      <div className="rounded-2xl glass-control p-3.5 border border-white/10 space-y-1">
-        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-white">
+      <div className="rounded-2xl glass-control p-3.5 border border-[#FFFFFF]/10 space-y-1">
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#FFFFFF]">
           <span className="inline-flex items-center gap-1.5">
-            <Smartphone className="w-3.5 h-3.5 text-[#FFD100] shrink-0" aria-hidden="true" />
+            <Smartphone className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" aria-hidden="true" />
             <span>Scan with Your Signed-In Phone</span>
           </span>
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8] tabular-nums">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[#B3B3B3] tabular-nums">
             {isExpired ? 'Expired' : formatCountdown(remainingSec)}
           </span>
         </div>
-        <p className="text-xs text-[#94A3B8] leading-relaxed">
+        <p className="text-xs text-[#B3B3B3] leading-relaxed">
           Point your phone camera at this code to send your LIDLFLIX account straight to this screen.
         </p>
       </div>
 
       <div className="flex flex-col items-center justify-center">
-        <div className="relative rounded-2xl bg-white p-3 shadow-xl border-2 border-[#FFD100]/50">
+        <div className="relative rounded-2xl bg-white p-3 shadow-xl border-2 border-[#FFFFFF]/50">
           {qrGenerating ? (
             <div
               className={`${
                 compact ? 'w-[184px] h-[184px]' : 'w-[208px] h-[208px]'
               } flex items-center justify-center`}
             >
-              <Loader2 className="w-7 h-7 text-[#090B10] animate-spin" aria-hidden="true" />
+              <Loader2 className="w-7 h-7 text-[#141414] animate-spin" aria-hidden="true" />
             </div>
           ) : qrDataUrl ? (
             <img
@@ -494,7 +494,7 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
             <div
               className={`${
                 compact ? 'w-[184px] h-[184px]' : 'w-[208px] h-[208px]'
-              } flex items-center justify-center text-[#090B10]`}
+              } flex items-center justify-center text-[#141414]`}
             >
               <QrCode className="w-10 h-10 opacity-40" aria-hidden="true" />
             </div>
@@ -505,9 +505,9 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
               <button
                 type="button"
                 onClick={regenerateQr}
-                className="px-4 py-2 rounded-xl bg-[#090B10] text-white font-display font-bold text-xs inline-flex items-center gap-1.5 shadow-lg cursor-pointer hover:bg-[#1E293B] transition-colors"
+                className="px-4 py-2 rounded-xl bg-[#141414] text-[#FFFFFF] font-display font-bold text-xs inline-flex items-center gap-1.5 shadow-lg cursor-pointer hover:bg-[#1F1F1F] transition-colors"
               >
-                <RefreshCw className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+                <RefreshCw className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
                 <span>Refresh QR Code</span>
               </button>
             </div>
@@ -515,17 +515,17 @@ export function QrLoginPanel({ compact = false, onSuccess }: QrLoginPanelProps) 
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 text-[11px] text-[#94A3B8] px-1">
+      <div className="flex items-center justify-between gap-3 text-[11px] text-[#B3B3B3] px-1">
         <span className="inline-flex items-center gap-1.5">
           {!isExpired && (
-            <span className="w-2 h-2 rounded-full bg-[#FFD100] animate-pulse shrink-0" />
+            <span className="w-2 h-2 rounded-full bg-[#FFFFFF] animate-pulse shrink-0" />
           )}
           <span>{isExpired ? 'Code expired — tap Refresh' : `Waiting for phone · ${deviceLabel}`}</span>
         </span>
         <button
           type="button"
           onClick={regenerateQr}
-          className="text-[#FFD100] font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+          className="text-[#FFFFFF] font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
         >
           <RefreshCw className="w-3 h-3" aria-hidden="true" />
           <span>Refresh</span>

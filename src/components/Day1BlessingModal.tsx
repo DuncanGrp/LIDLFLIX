@@ -81,7 +81,7 @@ export function Day1BlessingModal({
           type="button"
           disabled={Boolean(busyAction)}
           onClick={() => void handleKeepClassic()}
-          className="absolute top-4 right-4 w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 border border-[#F6D365]/25 text-[#C4B89B] hover:text-white flex items-center justify-center cursor-pointer transition-colors disabled:opacity-50"
+          className="absolute top-4 right-4 w-8 h-8 rounded-xl bg-[#FFFFFF]/5 hover:bg-[#FFFFFF]/10 border border-[#F6D365]/25 text-[#C4B89B] hover:text-[#FFFFFF] flex items-center justify-center cursor-pointer transition-colors disabled:opacity-50"
           aria-label="Close blessing reveal"
         >
           <X className="w-4 h-4" aria-hidden="true" />
@@ -171,7 +171,7 @@ export function Day1BlessingModal({
               type="button"
               disabled={Boolean(busyAction)}
               onClick={() => void handleKeepClassic()}
-              className="w-full sm:w-auto px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-[#F6D365]/25 text-sm font-semibold text-[#E5DEC9] hover:text-white cursor-pointer whitespace-nowrap disabled:opacity-60 transition-colors"
+              className="w-full sm:w-auto px-5 py-3 rounded-xl bg-[#FFFFFF]/5 hover:bg-[#FFFFFF]/10 border border-[#F6D365]/25 text-sm font-semibold text-[#E5DEC9] hover:text-[#FFFFFF] cursor-pointer whitespace-nowrap disabled:opacity-60 transition-colors"
             >
               {busyAction === 'classic' ? 'Saving...' : 'Keep Classic Theme'}
             </button>

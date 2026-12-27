@@ -29,12 +29,12 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#090B10] text-[#F8FAFC] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-[#11141C] border border-[#FFFFFF]/10 rounded-2xl p-8 space-y-5">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-[#F8FAFC]">
+        <div className="min-h-screen bg-[#141414] text-[#FFFFFF] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full bg-[#181818] border border-[#FFFFFF]/10 rounded-2xl p-8 space-y-5">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-[#FFFFFF]">
               Something went wrong
             </h1>
-            <p className="text-sm text-[#9CA3AF] leading-relaxed">
+            <p className="text-sm text-[#A3A3A3] leading-relaxed">
               LIDLFLIX encountered an unexpected error while syncing your library. You can reload the app to recover.
             </p>
             <div className="p-3 rounded-lg bg-black/40 border border-[#FFFFFF]/10 text-xs font-mono text-red-300 break-words max-h-40 overflow-y-auto">

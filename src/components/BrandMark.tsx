@@ -20,7 +20,7 @@ export function BrandMark({
       <span
         className={`inline-flex items-center font-display font-extrabold uppercase leading-none ${textSize}`}
       >
-        <span className="text-[#F8FAFC]">LIDL</span>
+        <span className="text-[#FFFFFF]">LIDL</span>
         <span className="text-[#E61E2A]">FLIX</span>
       </span>
       <span className="grant-brand-subtext">

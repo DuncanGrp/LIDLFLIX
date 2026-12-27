@@ -62,12 +62,12 @@ export function TmdbMediaCard({
 
   if (variant === 'landscape') {
     return (
-      <article className="group flex flex-col gap-2 w-full">
-        <div className="relative aspect-video rounded-xl overflow-hidden bg-[#11141C] border border-white/[0.08] group-hover:border-[#FFD100]/75 group-hover:-translate-y-0.5 group-hover:shadow-[0_14px_30px_-14px_rgba(0,0,0,0.85)] transition-all duration-200 will-change-transform">
+      <article className="group relative flex flex-col gap-2 w-full">
+        <div className="relative aspect-video rounded-[4px] overflow-hidden bg-[#181818] transition-transform duration-200 ease-out group-hover:scale-[1.05] group-hover:z-10 will-change-transform">
           <button
             type="button"
             onClick={() => onSelectDetails(kind, item.id)}
-            className="w-full h-full block text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFD100]"
+            className="w-full h-full block text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFFFFF]"
             aria-label={`View details for ${title}`}
           >
             {landscapeUrl && !imgFailed ? (
@@ -78,26 +78,26 @@ export function TmdbMediaCard({
                 draggable={false}
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
-                className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                className="w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full p-4 flex flex-col justify-between bg-gradient-to-br from-[#162036] via-[#11141C] to-[#090B10]">
-                <div className="flex items-center justify-between text-xs font-mono text-[#9CA3AF]">
+              <div className="w-full h-full p-4 flex flex-col justify-between bg-gradient-to-br from-[#222222] via-[#181818] to-[#141414]">
+                <div className="flex items-center justify-between text-xs font-mono text-[#A3A3A3]">
                   <span>{year || 'TBA'}</span>
                   {kind === 'tv' ? (
-                    <Tv className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
+                    <Tv className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
                   ) : (
-                    <Film className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
+                    <Film className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
                   )}
                 </div>
-                <span className="font-display text-sm font-semibold text-[#F8FAFC] line-clamp-2">
+                <span className="font-display text-sm font-semibold text-[#FFFFFF] line-clamp-2">
                   {title}
                 </span>
               </div>
             )}
 
             <div
-              className="absolute inset-0 bg-gradient-to-t from-[#090B10]/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
+              className="absolute inset-0 bg-gradient-to-t from-[#141414]/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
               aria-hidden="true"
             />
           </button>
@@ -136,8 +136,8 @@ export function TmdbMediaCard({
                 }}
                 className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
                   saved
-                    ? 'bg-[#2563EB] text-white border border-[#60A5FA]'
-                    : 'bg-[#090B10]/85 text-[#F8FAFC] border border-white/20 hover:border-[#FFD100]'
+                    ? 'bg-[#FFFFFF] text-[#141414] border border-[#FFFFFF]'
+                    : 'bg-[#141414]/80 text-[#FFFFFF] border border-[#FFFFFF]/50 hover:border-[#FFFFFF]'
                 }`}
                 title={saved ? 'Remove from My List' : 'Save to My List'}
                 aria-label={saved ? `Remove ${title} from My List` : `Save ${title} to My List`}
@@ -152,18 +152,18 @@ export function TmdbMediaCard({
                 e.stopPropagation();
                 onQuickWatch(kind, item.id);
               }}
-              className="w-9 h-9 rounded-full glass-gold flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+              className="w-10 h-10 rounded-full bg-[#FFFFFF] hover:bg-[#FFFFFF]/80 text-[#141414] flex items-center justify-center cursor-pointer active:scale-95 transition-colors"
               title={`Watch ${title}`}
               aria-label={`Watch ${title}`}
             >
-              <Play className="w-4 h-4 fill-current ml-0.5" aria-hidden="true" />
+              <Play className="w-5 h-5 fill-current ml-0.5" aria-hidden="true" />
             </button>
           </div>
 
           {progressPct > 0 && (
-            <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-white/15 pointer-events-none">
+            <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-[#FFFFFF]/15 pointer-events-none">
               <div
-                className="h-full bg-[#FFD100]"
+                className="h-full bg-[#E61E2A]"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -175,12 +175,12 @@ export function TmdbMediaCard({
           <button
             type="button"
             onClick={() => onSelectDetails(kind, item.id)}
-            className="font-display text-sm sm:text-[15px] font-semibold text-[#F8FAFC] group-hover:text-[#FFD100] transition-colors truncate block w-full text-left cursor-pointer"
+            className="font-sans text-sm font-medium text-[#FFFFFF] truncate block w-full text-left cursor-pointer hover:text-[#D2D2D2] transition-colors"
           >
             {title}
           </button>
           {metaLine && (
-            <p className="text-xs font-mono text-[#9CA3AF] tabular-nums truncate">
+            <p className="text-xs font-sans text-[#A3A3A3] tabular-nums truncate">
               {metaLine}
             </p>
           )}
@@ -190,12 +190,12 @@ export function TmdbMediaCard({
   }
 
   return (
-    <article className="group flex flex-col gap-2 w-full">
-      <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-[#11141C] border border-white/[0.08] group-hover:border-[#FFD100]/75 group-hover:-translate-y-0.5 group-hover:shadow-[0_14px_30px_-14px_rgba(0,0,0,0.85)] transition-all duration-200 will-change-transform">
+    <article className="group relative flex flex-col gap-2 w-full">
+      <div className="relative aspect-[2/3] rounded-[4px] overflow-hidden bg-[#181818] transition-transform duration-200 ease-out group-hover:scale-[1.05] group-hover:z-10 will-change-transform">
         <button
           type="button"
           onClick={() => onSelectDetails(kind, item.id)}
-          className="w-full h-full block text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFD100]"
+          className="w-full h-full block text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFFFFF]"
           aria-label={`View details for ${title}`}
         >
           {posterUrl && !imgFailed ? (
@@ -206,27 +206,27 @@ export function TmdbMediaCard({
               draggable={false}
               referrerPolicy="no-referrer"
               onError={() => setImgFailed(true)}
-              className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+              className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full p-4 flex flex-col justify-between bg-gradient-to-br from-[#162036] via-[#11141C] to-[#090B10]">
-              <div className="flex items-center justify-between text-xs font-mono text-[#9CA3AF]">
+            <div className="w-full h-full p-4 flex flex-col justify-between bg-gradient-to-br from-[#222222] via-[#181818] to-[#141414]">
+              <div className="flex items-center justify-between text-xs font-mono text-[#A3A3A3]">
                 <span>{year || 'TBA'}</span>
                 {kind === 'tv' ? (
-                  <Tv className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
+                  <Tv className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
                 ) : (
-                  <Film className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
+                  <Film className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
                 )}
               </div>
-              <h4 className="font-display text-base font-bold text-[#F8FAFC] line-clamp-3 leading-snug">
+              <h4 className="font-display text-base font-bold text-[#FFFFFF] line-clamp-3 leading-snug">
                 {title}
               </h4>
-              <div className="h-0.5 w-7 bg-[#2563EB] rounded-full" aria-hidden="true" />
+              <div className="h-0.5 w-7 bg-[#E61E2A] rounded-full" aria-hidden="true" />
             </div>
           )}
 
           <div
-            className="absolute inset-0 bg-gradient-to-t from-[#090B10]/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
+            className="absolute inset-0 bg-gradient-to-t from-[#141414]/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
             aria-hidden="true"
           />
         </button>
@@ -265,7 +265,7 @@ export function TmdbMediaCard({
               className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
                 saved
                   ? 'glass-gold'
-                  : 'bg-[#090B10]/82 border border-white/20 text-[#F8FAFC] hover:border-[#FFD100]'
+                  : 'bg-[#141414]/80 border border-[#FFFFFF]/50 text-[#FFFFFF] hover:border-[#FFFFFF]'
               }`}
               title={saved ? 'Remove from My List' : 'Save to My List'}
               aria-label={saved ? `Remove ${title} from My List` : `Save ${title} to My List`}
@@ -281,17 +281,17 @@ export function TmdbMediaCard({
             e.stopPropagation();
             onQuickWatch(kind, item.id);
           }}
-          className="absolute bottom-2.5 right-2.5 z-10 w-9 h-9 rounded-full glass-gold flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity duration-150 active:scale-95 cursor-pointer"
+          className="absolute bottom-2.5 right-2.5 z-10 w-10 h-10 rounded-full bg-[#FFFFFF] hover:bg-[#FFFFFF]/80 text-[#141414] flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all duration-150 active:scale-95 cursor-pointer"
           aria-label={`Watch ${title}`}
           title={`Watch ${title}`}
         >
-          <Play className="w-4 h-4 fill-current ml-0.5" aria-hidden="true" />
+          <Play className="w-5 h-5 fill-current ml-0.5" aria-hidden="true" />
         </button>
 
         {progressPct > 0 && (
-          <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-white/15 pointer-events-none">
+          <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-[#FFFFFF]/15 pointer-events-none">
             <div
-              className="h-full bg-[#FFD100]"
+              className="h-full bg-[#FFFFFF]"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -302,12 +302,12 @@ export function TmdbMediaCard({
         <button
           type="button"
           onClick={() => onSelectDetails(kind, item.id)}
-          className="font-display text-sm sm:text-[15px] font-semibold text-[#F8FAFC] group-hover:text-[#FFD100] transition-colors truncate block w-full text-left cursor-pointer"
+          className="font-sans text-sm font-medium text-[#FFFFFF] truncate block w-full text-left cursor-pointer hover:text-[#D2D2D2] transition-colors"
         >
           {title}
         </button>
         {metaLine && (
-          <p className="text-xs font-mono text-[#9CA3AF] tabular-nums truncate">
+          <p className="text-xs font-sans text-[#A3A3A3] tabular-nums truncate">
             {metaLine}
           </p>
         )}

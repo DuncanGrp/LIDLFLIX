@@ -10,7 +10,6 @@ import {
   Layers,
   LayoutGrid,
   Lock,
-  LogIn,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -53,6 +52,7 @@ interface NavbarProps {
   onOpenProfiles?: () => void;
   onOpenAdminDashboard?: () => void;
   onOpenAdminKeys?: () => void;
+  overlayNav?: boolean;
 }
 
 export function Navbar({
@@ -64,6 +64,7 @@ export function Navbar({
   onOpenProfiles,
   onOpenAdminDashboard,
   onOpenAdminKeys,
+  overlayNav = false,
 }: NavbarProps) {
   const { user, openAuthModal, openAccountModal } = useAccount();
   const { isAdminAuthenticated, adminDay1Preview } = useAdmin();
@@ -89,6 +90,7 @@ export function Navbar({
   );
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const logoTapCountRef = useRef(0);
   const logoTapResetRef = useRef<number | null>(null);
@@ -132,6 +134,19 @@ export function Navbar({
   }, [activeTab]);
 
   useEffect(() => {
+    if (!overlayNav) {
+      setScrolled(false);
+      return;
+    }
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [overlayNav]);
+
+  const transparentNav = overlayNav && !scrolled;
+
+  useEffect(() => {
     if (!moreSheetOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMoreSheetOpen(false);
@@ -159,20 +174,11 @@ export function Navbar({
   }, [profileMenuOpen]);
 
   const linkClass = (tab: NavTab) =>
-    `relative whitespace-nowrap shrink-0 cursor-pointer py-1.5 text-[13px] lg:text-sm tracking-[-0.01em] transition-colors ${
+    `whitespace-nowrap shrink-0 cursor-pointer py-1 text-sm transition-colors ${
       activeTab === tab
-        ? 'text-[#F8FAFC] font-semibold'
-        : 'text-[#9CA3AF] font-medium hover:text-[#F8FAFC]'
+        ? 'text-[#FFFFFF] font-semibold'
+        : 'text-[#B3B3B3] font-normal hover:text-[#FFFFFF]'
     }`;
-
-  const activeUnderline = (tab: NavTab) =>
-    activeTab === tab ? (
-      <motion.span
-        layoutId="nav-active-underline"
-        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-        className="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-[#FFD100]"
-      />
-    ) : null;
 
   const isMoreTabActive =
     moreSheetOpen ||
@@ -184,13 +190,20 @@ export function Navbar({
 
   return (
     <>
-    <header className="sticky top-0 z-40 glass-bar border-b border-white/[0.07]">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-[60px] lg:h-[64px] flex items-center justify-between gap-3 sm:gap-6">
-        {/* Modern LIDLFLIX Emblem & Wordmark (Triple-tap to lock back to cover) */}
+    <header
+      className={`${overlayNav ? 'fixed' : 'sticky'} inset-x-0 top-0 z-40 transition-colors duration-300 ${
+        transparentNav
+          ? 'bg-gradient-to-b from-black/85 via-black/45 to-transparent'
+          : 'glass-bar border-b border-[#FFFFFF]/[0.07]'
+      }`}
+    >
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 h-[60px] lg:h-[68px] flex items-center justify-between gap-3 sm:gap-6">
+        <div className="flex items-center gap-5 lg:gap-9 min-w-0">
+        {/* LIDLFLIX Emblem & Wordmark (Triple-tap to lock back to cover) */}
         <button
           type="button"
           onClick={handleBrandLogoTap}
-          className="relative whitespace-nowrap shrink-0 flex items-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFD100] rounded-lg py-1"
+          className="relative whitespace-nowrap shrink-0 flex items-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFFFFF] rounded-lg py-1"
           aria-label="LIDLFLIX Home"
         >
           {siteConfig.holidayThemeEnabled && (
@@ -208,37 +221,30 @@ export function Navbar({
         <nav className="hidden lg:flex items-center gap-5 xl:gap-6" aria-label="Main navigation">
           <button type="button" onClick={() => onNavigateTab('home')} className={linkClass('home')}>
             Home
-            {activeUnderline('home')}
           </button>
           <button type="button" onClick={() => onNavigateTab('platforms')} className={linkClass('platforms')}>
             Platforms
-            {activeUnderline('platforms')}
           </button>
           <button type="button" onClick={() => onNavigateTab('movies')} className={linkClass('movies')}>
             Movies
-            {activeUnderline('movies')}
           </button>
           <button type="button" onClick={() => onNavigateTab('tv')} className={linkClass('tv')}>
             TV Shows
-            {activeUnderline('tv')}
           </button>
           <button type="button" onClick={() => onNavigateTab('coming-soon')} className={linkClass('coming-soon')}>
             Coming Soon
-            {activeUnderline('coming-soon')}
           </button>
           <button type="button" onClick={() => onNavigateTab('bodycams')} className={linkClass('bodycams')}>
             Body Cams
-            {activeUnderline('bodycams')}
           </button>
           <button type="button" onClick={() => onNavigateTab('surprise')} className={linkClass('surprise')}>
             Surprise Me
-            {activeUnderline('surprise')}
           </button>
           <button type="button" onClick={() => onNavigateTab('mylist')} className={linkClass('mylist')}>
             My List
-            {activeUnderline('mylist')}
           </button>
         </nav>
+        </div>
 
         {/* Right Utility Cluster */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
@@ -247,7 +253,7 @@ export function Navbar({
               <button
                 type="button"
                 onClick={() => onOpenAdminDashboard?.()}
-                className="px-2.5 py-1.5 rounded-full bg-[#FFD100]/12 border border-[#FFD100]/35 hover:border-[#FFD100]/70 text-[#FFD100] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="px-2.5 py-1.5 rounded-full bg-[#FFFFFF]/12 border border-[#FFFFFF]/35 hover:border-[#FFFFFF]/70 text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 aria-label="Open Admin Panel"
                 title="Admin Panel"
               >
@@ -257,7 +263,7 @@ export function Navbar({
               <button
                 type="button"
                 onClick={() => onOpenAdminKeys?.()}
-                className="px-2.5 py-1.5 rounded-full bg-[#FFD100]/12 border border-[#FFD100]/35 hover:border-[#FFD100]/70 text-[#FFD100] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="px-2.5 py-1.5 rounded-full bg-[#FFFFFF]/12 border border-[#FFFFFF]/35 hover:border-[#FFFFFF]/70 text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 aria-label="Open Key Panel"
                 title="Key Panel"
               >
@@ -272,8 +278,8 @@ export function Navbar({
             onClick={() => onNavigateTab('search')}
             className={`hidden lg:flex w-9 h-9 rounded-full items-center justify-center transition-colors cursor-pointer ${
               activeTab === 'search'
-                ? 'bg-[#FFD100] text-[#090B10]'
-                : 'text-[#A1A8B8] hover:text-[#F8FAFC] hover:bg-white/[0.08]'
+                ? 'bg-[#FFFFFF] text-[#141414]'
+                : 'text-[#CCCCCC] hover:text-[#FFFFFF] hover:bg-[#FFFFFF]/[0.08]'
             }`}
             aria-label="Search movies and TV shows"
             title="Search"
@@ -285,11 +291,11 @@ export function Navbar({
             <button
               type="button"
               onClick={() => onOpenActiveParty?.()}
-              className="px-3 py-1.5 rounded-full glass-cobalt text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:brightness-110"
+              className="px-3 py-1.5 rounded-full glass-cobalt text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:brightness-110"
             >
-              <Users className="w-3.5 h-3.5 text-[#FFD100]" aria-hidden="true" />
+              <Users className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
               <span className="font-mono">{room.code}</span>
-              <span className="text-white/80 font-normal tabular-nums hidden sm:inline">
+              <span className="text-[#FFFFFF]/80 font-normal tabular-nums hidden sm:inline">
                 ({room.members.length})
               </span>
             </button>
@@ -297,10 +303,10 @@ export function Navbar({
             <button
               type="button"
               onClick={() => openJoinModal()}
-              className="px-3.5 py-1.5 rounded-full bg-white/[0.05] border border-white/[0.1] hover:border-white/[0.24] text-[#F8FAFC] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-3.5 py-1.5 rounded-full bg-[#FFFFFF]/[0.05] border border-[#FFFFFF]/[0.1] hover:border-[#FFFFFF]/[0.24] text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               title="Watch Together"
             >
-              <Users className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" aria-hidden="true" />
+              <Users className="w-3.5 h-3.5 text-[#E61E2A] shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">Watch Party</span>
             </button>
           )}
@@ -309,7 +315,7 @@ export function Navbar({
             <button
               type="button"
               onClick={() => openAccountModal(unreadCount > 0 ? 'messages' : 'profile')}
-              className={`relative px-3 py-1.5 rounded-full bg-white/[0.05] border border-white/[0.1] hover:border-white/[0.24] text-[#F8FAFC] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`relative px-3 py-1.5 rounded-full bg-[#FFFFFF]/[0.05] border border-[#FFFFFF]/[0.1] hover:border-[#FFFFFF]/[0.24] text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 isWinterThemeActive
                   ? 'winter-avatar-halo hover:!border-[#FBCFE8]'
                   : isLgbtqThemeActive
@@ -327,13 +333,13 @@ export function Navbar({
               ) : isLgbtqThemeActive ? (
                 <PrideBadge size="xs" />
               ) : (
-                <User className="w-3.5 h-3.5 text-[#FFD100] shrink-0" aria-hidden="true" />
+                <User className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" aria-hidden="true" />
               )}
               <span className="hidden xl:inline max-w-[96px] truncate">{user.displayName}</span>
               {user.verified && <VerifiedBadge size="sm" />}
               {user.day1Blessed && <Day1Badge size="sm" />}
               {unreadCount > 0 && (
-                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#E61E2A] text-white text-[10px] font-bold font-mono inline-flex items-center justify-center leading-none tabular-nums">
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#E61E2A] text-[#FFFFFF] text-[10px] font-bold font-mono inline-flex items-center justify-center leading-none tabular-nums">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -342,9 +348,8 @@ export function Navbar({
             <button
               type="button"
               onClick={() => openAuthModal('login')}
-              className="px-4 py-1.5 rounded-full glass-gold text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-1.5 rounded-[4px] glass-cobalt text-white text-xs sm:text-sm font-semibold inline-flex items-center whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Sign In</span>
             </button>
           )}
@@ -357,7 +362,7 @@ export function Navbar({
                 aria-haspopup="menu"
                 aria-expanded={profileMenuOpen}
                 onClick={() => setProfileMenuOpen((prev) => !prev)}
-                className="p-0.5 pr-2 rounded-full bg-white/[0.06] border border-white/[0.14] hover:border-[#FFD100]/70 text-[#F8FAFC] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="p-0.5 pr-2 rounded-full bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/[0.14] hover:border-[#FFFFFF]/70 text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 aria-label={`Family profile: ${activeProfile.name}`}
               >
                 <ProfileAvatar
@@ -366,7 +371,7 @@ export function Navbar({
                   className={`rounded-full ${isDay1ThemeActive ? 'day1-avatar-halo' : ''}`}
                 />
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-[#9CA3AF] transition-transform ${
+                  className={`w-3.5 h-3.5 text-[#A3A3A3] transition-transform ${
                     profileMenuOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -382,8 +387,8 @@ export function Navbar({
                     transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                     className="absolute right-0 top-full mt-2 z-50 w-60 sm:w-64 rounded-2xl glass-elevated p-2 space-y-2 text-xs origin-top-right"
                   >
-                    <div className="px-3 py-1.5 border-b border-white/[0.08] text-[11px] text-[#9CA3AF]">
-                      Watching as <span className="font-bold text-[#F8FAFC]">{activeProfile.name}</span>
+                    <div className="px-3 py-1.5 border-b border-[#FFFFFF]/[0.08] text-[11px] text-[#A3A3A3]">
+                      Watching as <span className="font-bold text-[#FFFFFF]">{activeProfile.name}</span>
                     </div>
 
                     <div className="space-y-0.5">
@@ -400,8 +405,8 @@ export function Navbar({
                             }}
                             className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
                               isCurrent
-                                ? 'glass-cobalt text-white font-bold'
-                                : 'text-[#D1D5DB] hover:bg-white/[0.08] hover:text-white'
+                                ? 'glass-cobalt text-[#FFFFFF] font-bold'
+                                : 'text-[#D2D2D2] hover:bg-[#FFFFFF]/[0.08] hover:text-[#FFFFFF]'
                             }`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
@@ -409,23 +414,23 @@ export function Navbar({
                               <span className="truncate">{p.name}</span>
                             </div>
                             {isCurrent && (
-                              <span className="text-[10px] uppercase font-bold text-[#FFD100]">Active</span>
+                              <span className="text-[10px] uppercase font-bold text-[#FFFFFF]">Active</span>
                             )}
                           </button>
                         );
                       })}
                     </div>
 
-                    <div className="border-t border-white/[0.08] pt-1 space-y-1">
+                    <div className="border-t border-[#FFFFFF]/[0.08] pt-1 space-y-1">
                       <button
                         type="button"
                         onClick={() => {
                           setProfileMenuOpen(false);
                           onOpenProfiles?.();
                         }}
-                        className="w-full px-2.5 py-2 rounded-xl text-left text-[#F8FAFC] hover:bg-white/[0.08] flex items-center gap-2 cursor-pointer transition-colors font-semibold"
+                        className="w-full px-2.5 py-2 rounded-xl text-left text-[#FFFFFF] hover:bg-[#FFFFFF]/[0.08] flex items-center gap-2 cursor-pointer transition-colors font-semibold"
                       >
-                        <Users className="w-3.5 h-3.5 text-[#FFD100]" />
+                        <Users className="w-3.5 h-3.5 text-[#FFFFFF]" />
                         <span>Switch / Manage Profiles</span>
                       </button>
                       <button
@@ -434,22 +439,22 @@ export function Navbar({
                           setProfileMenuOpen(false);
                           onNavigateTab('mylist');
                         }}
-                        className="w-full px-2.5 py-2 rounded-xl text-left text-[#D1D5DB] hover:bg-white/[0.08] hover:text-white flex items-center gap-2 cursor-pointer transition-colors"
+                        className="w-full px-2.5 py-2 rounded-xl text-left text-[#D2D2D2] hover:bg-[#FFFFFF]/[0.08] hover:text-[#FFFFFF] flex items-center gap-2 cursor-pointer transition-colors"
                       >
-                        <Bookmark className="w-3.5 h-3.5 text-[#FFD100]" />
+                        <Bookmark className="w-3.5 h-3.5 text-[#FFFFFF]" />
                         <span>{activeProfile.name}&#39;s My List</span>
                       </button>
                     </div>
 
                     {isAdminAuthenticated && (
-                      <div className="border-t border-white/[0.08] pt-1 space-y-1">
+                      <div className="border-t border-[#FFFFFF]/[0.08] pt-1 space-y-1">
                         <button
                           type="button"
                           onClick={() => {
                             setProfileMenuOpen(false);
                             onOpenAdminDashboard?.();
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl text-left text-[#FFD100] hover:bg-white/[0.08] flex items-center gap-2 cursor-pointer transition-colors font-semibold"
+                          className="w-full px-2.5 py-2 rounded-xl text-left text-[#FFFFFF] hover:bg-[#FFFFFF]/[0.08] flex items-center gap-2 cursor-pointer transition-colors font-semibold"
                         >
                           <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>Admin Panel</span>
@@ -460,7 +465,7 @@ export function Navbar({
                             setProfileMenuOpen(false);
                             onOpenAdminKeys?.();
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl text-left text-[#FFD100] hover:bg-white/[0.08] flex items-center gap-2 cursor-pointer transition-colors font-semibold"
+                          className="w-full px-2.5 py-2 rounded-xl text-left text-[#FFFFFF] hover:bg-[#FFFFFF]/[0.08] flex items-center gap-2 cursor-pointer transition-colors font-semibold"
                         >
                           <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>Key Panel</span>
@@ -495,13 +500,13 @@ export function Navbar({
             onClick={(e) => e.stopPropagation()}
             className="w-full rounded-t-3xl glass-elevated border-b-0 px-4 pt-3 pb-24 space-y-3.5 shadow-2xl"
           >
-            <div className="w-10 h-1 rounded-full bg-white/20 mx-auto" aria-hidden="true" />
+            <div className="w-10 h-1 rounded-full bg-[#FFFFFF]/20 mx-auto" aria-hidden="true" />
             <div className="flex items-center justify-between px-1">
-              <h2 className="font-display text-base font-bold text-white">Browse LIDLFLIX</h2>
+              <h2 className="font-display text-base font-bold text-[#FFFFFF]">Browse LIDLFLIX</h2>
               <button
                 type="button"
                 onClick={() => setMoreSheetOpen(false)}
-                className="w-8 h-8 rounded-xl glass-control text-[#CBD5E1] hover:text-white flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-xl glass-control text-[#D2D2D2] hover:text-[#FFFFFF] flex items-center justify-center cursor-pointer"
                 aria-label="Close browse menu"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -529,20 +534,20 @@ export function Navbar({
                     }}
                     className={`p-3.5 rounded-2xl text-left flex items-center gap-3 transition-all active:scale-[0.97] cursor-pointer ${
                       isActive
-                        ? 'glass-cobalt !border-[#FFD100]/80 text-white'
-                        : 'glass-control text-white'
+                        ? 'glass-cobalt !border-[#FFFFFF]/80 text-[#FFFFFF]'
+                        : 'glass-control text-[#FFFFFF]'
                     }`}
                   >
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                        isActive ? 'bg-[#FFD100] text-[#090B10]' : 'bg-white/[0.06] text-[#FFD100]'
+                        isActive ? 'bg-[#FFFFFF] text-[#141414]' : 'bg-[#FFFFFF]/[0.06] text-[#FFFFFF]'
                       }`}
                     >
                       <Icon className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
                       <p className="font-display text-sm font-bold truncate">{label}</p>
-                      <p className="text-[11px] text-[#94A3B8] truncate">{desc}</p>
+                      <p className="text-[11px] text-[#B3B3B3] truncate">{desc}</p>
                     </div>
                   </button>
                 );
@@ -559,17 +564,17 @@ export function Navbar({
                   }
                 }}
                 className={`p-3.5 rounded-2xl text-left flex items-center gap-3 transition-all active:scale-[0.97] cursor-pointer ${
-                  room ? 'glass-cobalt text-white' : 'glass-control text-white'
+                  room ? 'glass-cobalt text-[#FFFFFF]' : 'glass-control text-[#FFFFFF]'
                 }`}
               >
-                <div className="w-10 h-10 rounded-xl bg-white/[0.06] text-[#60A5FA] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#FFFFFF]/[0.06] text-[#FFD100] flex items-center justify-center shrink-0">
                   <Users className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   <p className="font-display text-sm font-bold truncate">
                     {room ? `Room ${room.code}` : 'Watch Party'}
                   </p>
-                  <p className="text-[11px] text-[#94A3B8] truncate">
+                  <p className="text-[11px] text-[#B3B3B3] truncate">
                     {room ? `${room.members.length} watching` : 'Watch together'}
                   </p>
                 </div>
@@ -583,16 +588,16 @@ export function Navbar({
                       setMoreSheetOpen(false);
                       onOpenAdminDashboard?.();
                     }}
-                    className="p-3.5 rounded-2xl text-left flex items-center gap-3 transition-all active:scale-[0.97] cursor-pointer glass-control !border-[#FFD100]/45 text-white"
+                    className="p-3.5 rounded-2xl text-left flex items-center gap-3 transition-all active:scale-[0.97] cursor-pointer glass-control !border-[#FFFFFF]/45 text-[#FFFFFF]"
                   >
-                    <div className="w-10 h-10 rounded-xl bg-[#FFD100]/15 text-[#FFD100] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#FFFFFF]/15 text-[#FFFFFF] flex items-center justify-center shrink-0">
                       <ShieldCheck className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-display text-sm font-bold truncate text-[#FFD100]">
+                      <p className="font-display text-sm font-bold truncate text-[#FFFFFF]">
                         Admin Panel
                       </p>
-                      <p className="text-[11px] text-[#94A3B8] truncate">Site dashboard</p>
+                      <p className="text-[11px] text-[#B3B3B3] truncate">Site dashboard</p>
                     </div>
                   </button>
 
@@ -602,16 +607,16 @@ export function Navbar({
                       setMoreSheetOpen(false);
                       onOpenAdminKeys?.();
                     }}
-                    className="p-3.5 rounded-2xl text-left flex items-center gap-3 transition-all active:scale-[0.97] cursor-pointer glass-control !border-[#FFD100]/45 text-white"
+                    className="p-3.5 rounded-2xl text-left flex items-center gap-3 transition-all active:scale-[0.97] cursor-pointer glass-control !border-[#FFFFFF]/45 text-[#FFFFFF]"
                   >
-                    <div className="w-10 h-10 rounded-xl bg-[#FFD100]/15 text-[#FFD100] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#FFFFFF]/15 text-[#FFFFFF] flex items-center justify-center shrink-0">
                       <KeyRound className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-display text-sm font-bold truncate text-[#FFD100]">
+                      <p className="font-display text-sm font-bold truncate text-[#FFFFFF]">
                         Key Panel
                       </p>
-                      <p className="text-[11px] text-[#94A3B8] truncate">Access keys</p>
+                      <p className="text-[11px] text-[#B3B3B3] truncate">Access keys</p>
                     </div>
                   </button>
                 </>
@@ -624,22 +629,22 @@ export function Navbar({
                     setMoreSheetOpen(false);
                     onQuickLock();
                   }}
-                  className="col-span-2 p-3 rounded-2xl text-left flex items-center justify-between gap-3 transition-all active:scale-[0.98] cursor-pointer glass-control text-white"
+                  className="col-span-2 p-3 rounded-2xl text-left flex items-center justify-between gap-3 transition-all active:scale-[0.98] cursor-pointer glass-control text-[#FFFFFF]"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-white/[0.06] text-[#94A3B8] flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-[#FFFFFF]/[0.06] text-[#B3B3B3] flex items-center justify-center shrink-0">
                       <Lock className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-display text-sm font-semibold text-white truncate">
+                      <p className="font-display text-sm font-semibold text-[#FFFFFF] truncate">
                         Lock Screen
                       </p>
-                      <p className="text-[11px] text-[#94A3B8] truncate">
+                      <p className="text-[11px] text-[#B3B3B3] truncate">
                         Return to cover site · or triple-tap logo
                       </p>
                     </div>
                   </div>
-                  <span className="text-[11px] font-mono text-[#94A3B8] shrink-0">Shift+L</span>
+                  <span className="text-[11px] font-mono text-[#B3B3B3] shrink-0">Shift+L</span>
                 </button>
               )}
             </div>
@@ -651,8 +656,12 @@ export function Navbar({
     {/* Native-Style Fixed Mobile Bottom Navigation Bar */}
     <nav
       aria-label="Mobile bottom navigation"
-      className="lg:hidden mobile-bottom-nav mobile-bottom-nav-safe fixed inset-x-0 bottom-0 z-40 glass-bar border-t border-white/[0.1]"
+      className="lg:hidden mobile-bottom-nav mobile-bottom-nav-safe fixed inset-x-0 bottom-0 z-40 glass-bar border-t border-[#FFFFFF]/[0.1]"
     >
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#FFFFFF]/45 to-transparent"
+        aria-hidden="true"
+      />
       <div className="grid grid-cols-5 h-[58px] px-1.5 max-w-xl mx-auto">
         {(
           [
@@ -673,14 +682,14 @@ export function Navbar({
               }}
               aria-current={isActive ? 'page' : undefined}
               className={`relative flex flex-col items-center justify-center gap-1 rounded-xl transition-colors active:scale-95 cursor-pointer ${
-                isActive ? 'text-[#FFD100]' : 'text-[#9CA3AF] hover:text-white'
+                isActive ? 'text-[#FFFFFF]' : 'text-[#A3A3A3] hover:text-[#FFFFFF]'
               }`}
             >
               {isActive && (
                 <motion.span
                   layoutId="mobile-bottom-nav-pill"
                   transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                  className="absolute top-0.5 w-7 h-[2.5px] rounded-full bg-[#FFD100]"
+                  className="absolute top-0.5 w-7 h-[2.5px] rounded-full bg-[#FFFFFF]"
                 />
               )}
               <Icon className="w-[20px] h-[20px] shrink-0" aria-hidden="true" />
@@ -696,14 +705,14 @@ export function Navbar({
           onClick={() => setMoreSheetOpen((prev) => !prev)}
           aria-expanded={moreSheetOpen}
           className={`relative flex flex-col items-center justify-center gap-1 rounded-xl transition-colors active:scale-95 cursor-pointer ${
-            isMoreTabActive ? 'text-[#FFD100]' : 'text-[#9CA3AF] hover:text-white'
+            isMoreTabActive ? 'text-[#FFFFFF]' : 'text-[#A3A3A3] hover:text-[#FFFFFF]'
           }`}
         >
           {isMoreTabActive && (
             <motion.span
               layoutId="mobile-bottom-nav-pill"
               transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-              className="absolute top-0.5 w-7 h-[2.5px] rounded-full bg-[#FFD100]"
+              className="absolute top-0.5 w-7 h-[2.5px] rounded-full bg-[#FFFFFF]"
             />
           )}
           <LayoutGrid className="w-[20px] h-[20px] shrink-0" aria-hidden="true" />
