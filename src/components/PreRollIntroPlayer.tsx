@@ -49,12 +49,19 @@ export function PreRollIntroPlayer({
   onCompleteRef.current = onComplete;
 
   const [muted, setMuted] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
   const [duration, setDuration] = useState(0);
   const [started, setStarted] = useState(false);
   const [phase, setPhase] = useState<TransitionPhase>('playing');
   const [transitionDurationMs, setTransitionDurationMs] = useState(880);
   const [hudVisible, setHudVisible] = useState(true);
+  const [canSkip, setCanSkip] = useState(false);
+  const [closingSoon, setClosingSoon] = useState(false);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const skipLabelRef = useRef<HTMLSpanElement>(null);
+  const durationRef = useRef(0);
+  durationRef.current = duration;
+  const canSkipRef = useRef(false);
+  const closingSoonRef = useRef(false);
 
   const {
     isFullscreen: localFullscreen,
@@ -69,17 +76,8 @@ export function PreRollIntroPlayer({
     controlledFullscreen !== undefined ? controlledFullscreen : localFullscreen;
 
   const safeSkipAfter = Math.max(0, Math.min(60, Math.round(skipAfterSeconds)));
-  const remainingToSkip = Math.max(0, Math.ceil(safeSkipAfter - elapsed));
-  const canSkip = remainingToSkip === 0;
-  const progressPct =
-    duration > 0 ? Math.min(100, Math.max(0, (elapsed / duration) * 100)) : 0;
-
-  const effectiveLeadOut =
-    duration > 0 ? Math.min(leadOutSeconds, Math.max(0.35, duration * 0.28)) : leadOutSeconds;
-  const remainingSeconds = duration > 0 ? Math.max(0, duration - elapsed) : Infinity;
   // Fade all pre-roll chrome away smoothly just before the final dissolve so the bumper feels baked into the film
-  const inClosingWindow =
-    phase !== 'playing' || (duration > 1.8 && remainingSeconds <= effectiveLeadOut + 0.65);
+  const inClosingWindow = phase !== 'playing' || closingSoon;
 
   const clearTimers = useCallback(() => {
     if (dissolveTimerRef.current !== null) {
@@ -256,6 +254,52 @@ export function PreRollIntroPlayer({
   const beginTransitionRef = useRef(beginTransition);
   beginTransitionRef.current = beginTransition;
 
+  // Drive the progress bar, skip countdown and lead-out trigger straight from the video clock.
+  // Avoids a React re-render on every timeupdate tick so low-power TV devices keep smooth frame pacing.
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    let rafId = 0;
+    const tick = () => {
+      const video = videoRef.current;
+      if (video) {
+        const dur =
+          Number.isFinite(video.duration) && video.duration > 0
+            ? video.duration
+            : durationRef.current;
+        const current = video.currentTime;
+        if (progressBarRef.current) {
+          const pct = dur > 0 ? Math.min(100, Math.max(0, (current / dur) * 100)) : 0;
+          progressBarRef.current.style.width = `${pct}%`;
+        }
+        const skipReady = current >= safeSkipAfter;
+        if (canSkipRef.current !== skipReady) {
+          canSkipRef.current = skipReady;
+          setCanSkip(skipReady);
+        }
+        if (!skipReady && skipLabelRef.current) {
+          const label = `Skip in ${Math.max(1, Math.ceil(safeSkipAfter - current))}s`;
+          if (skipLabelRef.current.textContent !== label) {
+            skipLabelRef.current.textContent = label;
+          }
+        }
+        if (dur > 0) {
+          const lead = Math.min(leadOutSeconds, Math.max(0.35, dur * 0.28));
+          const nextClosing = dur > 1.8 && dur - current <= lead + 0.65;
+          if (closingSoonRef.current !== nextClosing) {
+            closingSoonRef.current = nextClosing;
+            setClosingSoon(nextClosing);
+          }
+          if (dur > 1.2 && dur - current <= lead && !transitionStartedRef.current) {
+            beginTransitionRef.current(false);
+          }
+        }
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [leadOutSeconds, phase, safeSkipAfter]);
+
   // As soon as the underlying movie/show finishes warming up during a black cinema bridge, dissolve right into it
   useEffect(() => {
     if (phase === 'bridging' && targetReady) {
@@ -280,12 +324,40 @@ export function PreRollIntroPlayer({
     let cancelled = false;
     setPhase('playing');
     setTransitionDurationMs(880);
-    setElapsed(0);
     setDuration(0);
     setStarted(false);
     setHudVisible(true);
+    canSkipRef.current = false;
+    closingSoonRef.current = false;
+    setCanSkip(false);
+    setClosingSoon(false);
+    if (progressBarRef.current) {
+      progressBarRef.current.style.width = '0%';
+    }
+
+    // Give the browser a brief moment to buffer ahead so playback starts smooth instead of stuttering
+    const waitForEnoughData = () =>
+      new Promise<void>((resolve) => {
+        if (video.readyState >= 3 || video.error) {
+          resolve();
+          return;
+        }
+        let settled = false;
+        let timer = 0;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          video.removeEventListener('canplay', finish);
+          resolve();
+        };
+        timer = window.setTimeout(finish, 1200);
+        video.addEventListener('canplay', finish);
+      });
 
     const startPlayback = async () => {
+      await waitForEnoughData();
+      if (cancelled) return;
       video.muted = false;
       try {
         video.volume = 1;
@@ -382,19 +454,11 @@ export function PreRollIntroPlayer({
             const dur = e.currentTarget.duration;
             if (Number.isFinite(dur) && dur > 0) setDuration(dur);
           }}
-          onPlaying={() => setStarted(true)}
-          onTimeUpdate={(e) => {
-            const current = e.currentTarget.currentTime;
+          onDurationChange={(e) => {
             const dur = e.currentTarget.duration;
-            setElapsed(current);
-            if (Number.isFinite(dur) && dur > 0) {
-              setDuration(dur);
-              const lead = Math.min(leadOutSeconds, Math.max(0.35, dur * 0.28));
-              if (dur > 1.2 && dur - current <= lead && !transitionStartedRef.current) {
-                beginTransition(false);
-              }
-            }
+            if (Number.isFinite(dur) && dur > 0) setDuration(dur);
           }}
+          onPlaying={() => setStarted(true)}
           onEnded={() => beginTransition(false)}
           onError={() => beginTransition(true)}
           className="w-full h-full object-contain bg-black"
@@ -458,7 +522,9 @@ export function PreRollIntroPlayer({
               : 'glass-player-hud text-[#D2D2D2] cursor-default'
           }`}
         >
-          <span>{canSkip ? 'Skip Intro' : `Skip in ${remainingToSkip}s`}</span>
+          <span ref={skipLabelRef}>
+            {canSkip ? 'Skip Intro' : `Skip in ${safeSkipAfter}s`}
+          </span>
           {canSkip && <FastForward className="w-3.5 h-3.5 fill-current" aria-hidden="true" />}
         </button>
 
@@ -483,10 +549,7 @@ export function PreRollIntroPlayer({
           inClosingWindow ? 'opacity-0' : 'opacity-100'
         }`}
       >
-        <div
-          className="h-full bg-[#FFFFFF]/90 transition-[width] duration-150 ease-linear"
-          style={{ width: `${progressPct}%` }}
-        />
+        <div ref={progressBarRef} className="h-full w-0 bg-[#FFFFFF]/90" />
       </div>
     </motion.div>
   );

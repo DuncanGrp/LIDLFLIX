@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { auth } from '../firebase';
 import { STATIC_BACKEND_FALLBACK, resolveApiBase } from '../services/tmdb';
 
-export const DEFAULT_INTRO_VIDEO_URL =
-  'https://github.com/DuncanGrp/LIDLFLIX/releases/download/intro/Generated.video.1.mp4';
+// Bundled 1080p (~5.8 Mbps, faststart) default intro — served from the app's own static assets
+// so playback starts instantly without proxying the old 4K/47 Mbps GitHub Release file.
+export const DEFAULT_INTRO_VIDEO_URL = '/assets/aistudio/lidlflix-intro-1080p.mp4';
 export const LEGACY_DEFAULT_INTRO_VIDEO_URL = '/assets/aistudio/Video_Project_2_18a8f9ba.mp4';
+export const REMOTE_LEGACY_DEFAULT_INTRO_VIDEO_URL =
+  'https://github.com/DuncanGrp/LIDLFLIX/releases/download/intro/Generated.video.1.mp4';
 export const DEFAULT_INTRO_SKIP_SECONDS = 3;
 export const MAX_INTRO_VIDEO_UPLOAD_BYTES = 60 * 1024 * 1024; // 60 MB max MP4 upload
 
@@ -50,14 +53,23 @@ export function sanitizeIntroVideoUrlOrEmpty(raw: unknown, maxLen = 500): string
   return isValidIntroVideoUrl(trimmed) ? trimmed : '';
 }
 
+export function isDefaultIntroVideoUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  return (
+    trimmed === DEFAULT_INTRO_VIDEO_URL ||
+    trimmed === LEGACY_DEFAULT_INTRO_VIDEO_URL ||
+    trimmed === REMOTE_LEGACY_DEFAULT_INTRO_VIDEO_URL
+  );
+}
+
 export function resolveIntroVideoPlaybackUrl(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return '';
-  // GitHub Releases serves application/octet-stream + attachment, which Safari/iOS reject in <video>.
-  // Proxy the permanent default intro through our Range-aware /api/media/intro-video endpoint with video/mp4 headers.
-  if (trimmed === DEFAULT_INTRO_VIDEO_URL) {
-    const base = getApiBaseUrl();
-    return base ? `${base}/api/media/intro-video?source=default` : '/api/media/intro-video?source=default';
+  // Saved configs may still point at the legacy local file or the 4K GitHub Releases MP4.
+  // Resolve every default alias to the bundled web-optimized intro so playback never stalls
+  // behind the Render proxy or a 47 Mbps remote stream.
+  if (isDefaultIntroVideoUrl(trimmed)) {
+    return DEFAULT_INTRO_VIDEO_URL;
   }
   if (UPLOADED_INTRO_API_PATTERN.test(trimmed)) {
     const cachedOrigin = resolvedOriginCache.get(trimmed);

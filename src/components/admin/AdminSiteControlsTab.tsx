@@ -20,12 +20,19 @@ import {
   MAX_INTRO_VIDEO_UPLOAD_BYTES,
   deleteUploadedIntroVideo,
   fetchUploadedIntroVideoMeta,
+  isDefaultIntroVideoUrl,
   isUploadedIntroVideoUrl,
   isValidIntroVideoUrl,
   uploadIntroVideoMp4,
   useResolvedIntroVideoUrl,
   type UploadedIntroVideoMeta,
 } from '../../utils/introVideo';
+
+function normalizeDefaultIntroAlias(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed || isDefaultIntroVideoUrl(trimmed)) return DEFAULT_INTRO_VIDEO_URL;
+  return trimmed;
+}
 
 interface AdminSiteControlsTabProps {
   siteConfig: SiteConfig;
@@ -80,8 +87,8 @@ export function AdminSiteControlsTab({
   const [introEnabled, setIntroEnabled] = useState(
     siteConfig.introEnabled === undefined ? true : Boolean(siteConfig.introEnabled)
   );
-  const [introVideoUrl, setIntroVideoUrl] = useState(
-    siteConfig.introVideoUrl || DEFAULT_INTRO_VIDEO_URL
+  const [introVideoUrl, setIntroVideoUrl] = useState(() =>
+    normalizeDefaultIntroAlias(siteConfig.introVideoUrl || '')
   );
   const [introSkipAfterSeconds, setIntroSkipAfterSeconds] = useState(
     String(siteConfig.introSkipAfterSeconds ?? DEFAULT_INTRO_SKIP_SECONDS)
@@ -166,7 +173,7 @@ export function AdminSiteControlsTab({
     setIntroEnabled(
       siteConfig.introEnabled === undefined ? true : Boolean(siteConfig.introEnabled)
     );
-    setIntroVideoUrl(siteConfig.introVideoUrl || DEFAULT_INTRO_VIDEO_URL);
+    setIntroVideoUrl(normalizeDefaultIntroAlias(siteConfig.introVideoUrl || ''));
     setIntroSkipAfterSeconds(
       String(siteConfig.introSkipAfterSeconds ?? DEFAULT_INTRO_SKIP_SECONDS)
     );
@@ -208,7 +215,7 @@ export function AdminSiteControlsTab({
       requireAccessKey: siteConfig.requireAccessKey,
       accessGateMessage: siteConfig.accessGateMessage,
       introEnabled: overrides?.introEnabled ?? introEnabled,
-      introVideoUrl: overrides?.introVideoUrl ?? introVideoUrl.trim(),
+      introVideoUrl: overrides?.introVideoUrl ?? normalizeDefaultIntroAlias(introVideoUrl),
       introSkipAfterSeconds: overrides?.introSkipAfterSeconds ?? safeSkip,
     };
   };
@@ -772,7 +779,7 @@ export function AdminSiteControlsTab({
               </button>
 
               {(uploadedIntroMeta?.hasCustomUpload ||
-                introVideoUrl.trim() !== DEFAULT_INTRO_VIDEO_URL) && (
+                !isDefaultIntroVideoUrl(introVideoUrl)) && (
                 <button
                   type="button"
                   disabled={uploadingIntro || restoringDefaultIntro}
@@ -812,7 +819,7 @@ export function AdminSiteControlsTab({
                 <span className="text-[11px] font-mono text-emerald-300">
                   Using uploaded MP4
                 </span>
-              ) : introVideoUrl.trim() === DEFAULT_INTRO_VIDEO_URL ? (
+              ) : isDefaultIntroVideoUrl(introVideoUrl) ? (
                 <span className="text-[11px] font-mono text-[#FFFFFF]">
                   Default LIDLFLIX intro
                 </span>

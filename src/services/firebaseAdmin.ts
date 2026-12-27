@@ -67,7 +67,7 @@ import { resolveApiBase } from './tmdb';
 import {
   DEFAULT_INTRO_SKIP_SECONDS,
   DEFAULT_INTRO_VIDEO_URL,
-  LEGACY_DEFAULT_INTRO_VIDEO_URL,
+  isDefaultIntroVideoUrl,
   sanitizeIntroVideoUrlOrEmpty,
 } from '../utils/introVideo';
 
@@ -146,7 +146,7 @@ export function mapSiteConfigDoc(data: Record<string, unknown> | undefined): Sit
     : DEFAULT_INTRO_SKIP_SECONDS;
   const savedIntroUrl = sanitizeIntroVideoUrlOrEmpty(data.introVideoUrl, 500);
   const introVideoUrl =
-    !savedIntroUrl || savedIntroUrl === LEGACY_DEFAULT_INTRO_VIDEO_URL
+    !savedIntroUrl || isDefaultIntroVideoUrl(savedIntroUrl)
       ? DEFAULT_INTRO_VIDEO_URL
       : savedIntroUrl;
   const introEnabled =

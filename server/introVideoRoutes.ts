@@ -14,8 +14,10 @@ const PUBLIC_ASSETS_DIR = path.resolve(ROOT_DIR, 'public', 'assets');
 const DIST_ASSETS_DIR = path.resolve(ROOT_DIR, 'dist', 'assets');
 const CUSTOM_INTRO_FILENAME = 'custom-intro.mp4';
 const CUSTOM_INTRO_META_FILENAME = 'custom-intro.meta.json';
+const DEFAULT_LOCAL_INTRO_ASSET = '/assets/aistudio/lidlflix-intro-1080p.mp4';
+const DEFAULT_LOCAL_INTRO_REL = path.join('aistudio', 'lidlflix-intro-1080p.mp4');
 const FALLBACK_LOCAL_INTRO_REL = path.join('aistudio', 'Video_Project_2_18a8f9ba.mp4');
-const DEFAULT_INTRO_URL =
+const REMOTE_DEFAULT_INTRO_URL =
   'https://github.com/DuncanGrp/LIDLFLIX/releases/download/intro/Generated.video.1.mp4';
 
 const ADMIN_BOOTSTRAP_EMAIL = 'tylertroth2929@gmail.com';
@@ -403,6 +405,19 @@ function resolveCustomIntroFile(): string | null {
   return null;
 }
 
+function resolveBundledDefaultIntroFile(): string | null {
+  const candidates = [
+    path.resolve(PUBLIC_ASSETS_DIR, DEFAULT_LOCAL_INTRO_REL),
+    path.resolve(DIST_ASSETS_DIR, DEFAULT_LOCAL_INTRO_REL),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 function resolveFallbackLocalIntroFile(): string | null {
   const defaultCandidates = [
     path.resolve(PUBLIC_ASSETS_DIR, FALLBACK_LOCAL_INTRO_REL),
@@ -441,7 +456,7 @@ async function streamDefaultRemoteIntroMp4(
       headers.Range = rangeHeader;
     }
 
-    const upstream = await fetch(DEFAULT_INTRO_URL, {
+    const upstream = await fetch(REMOTE_DEFAULT_INTRO_URL, {
       method: req.method === 'HEAD' ? 'HEAD' : 'GET',
       headers,
       redirect: 'follow',
@@ -545,7 +560,7 @@ export function attachIntroVideoRoutes(app: Express): void {
     if (!meta) {
       res.json({
         hasCustomUpload: false,
-        defaultIntroVideoUrl: DEFAULT_INTRO_URL,
+        defaultIntroVideoUrl: DEFAULT_LOCAL_INTRO_ASSET,
       });
       return;
     }
@@ -586,7 +601,24 @@ export function attachIntroVideoRoutes(app: Express): void {
       return;
     }
 
-    // Stream permanent default intro MP4 hosted on GitHub Releases with proper video/mp4 & Range headers
+    // Serve the bundled web-optimized default intro from local/static storage first.
+    // This is fast, range-aware and avoids proxying the old 4K GitHub Releases MP4 on every view.
+    const bundledDefault = resolveBundledDefaultIntroFile();
+    if (bundledDefault) {
+      res.sendFile(bundledDefault, {
+        acceptRanges: true,
+        headers: {
+          'Content-Type': 'video/mp4',
+          'Content-Disposition': 'inline; filename="lidlflix-intro-1080p.mp4"',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Intro-Source': 'default',
+          'Cache-Control': forceDefault ? 'public, max-age=86400' : 'public, max-age=300',
+        },
+      });
+      return;
+    }
+
+    // Fallback: stream permanent default intro MP4 hosted on GitHub Releases with proper video/mp4 & Range headers
     const streamedRemote = await streamDefaultRemoteIntroMp4(req, res, forceDefault);
     if (streamedRemote || res.headersSent) {
       return;
@@ -852,7 +884,7 @@ export function attachIntroVideoRoutes(app: Express): void {
 
       res.json({
         ok: true,
-        defaultIntroVideoUrl: DEFAULT_INTRO_URL,
+        defaultIntroVideoUrl: DEFAULT_LOCAL_INTRO_ASSET,
       });
     }
   );
