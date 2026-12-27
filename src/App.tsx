@@ -867,6 +867,9 @@ function LidlflixRouterShell() {
     Boolean(siteConfig.announcementTitle || siteConfig.announcementMessage) &&
     dismissedAnnouncementVersion !== (siteConfig.announcementVersion || 'v1');
 
+  const announcementIsRed =
+    siteConfig.announcementTone !== 'alert' && siteConfig.announcementTone !== 'gold';
+
   const announcementBannerEl = showAnnouncementBanner ? (
     <div className={`relative z-20 max-w-[1440px] w-full mx-auto px-5 sm:px-6 lg:px-10 pt-3 ${overlayNav ? 'mt-[60px] lg:mt-[68px]' : ''}`}>
       <div
@@ -885,17 +888,28 @@ function LidlflixRouterShell() {
             {siteConfig.announcementTone === 'alert' ? (
               <AlertTriangle className="w-4 h-4 text-[#FCA5A5]" aria-hidden="true" />
             ) : (
-              <Megaphone className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+              <Megaphone
+                className={`w-4 h-4 ${announcementIsRed ? 'text-[#141414]' : 'text-[#FFFFFF]'}`}
+                aria-hidden="true"
+              />
             )}
           </div>
           <div className="min-w-0 space-y-0.5">
             {siteConfig.announcementTitle && (
-              <p className="font-display text-sm font-bold text-[#FFFFFF] truncate">
+              <p
+                className={`font-display text-sm font-bold truncate ${
+                  announcementIsRed ? 'text-[#141414]' : 'text-[#FFFFFF]'
+                }`}
+              >
                 {siteConfig.announcementTitle}
               </p>
             )}
             {siteConfig.announcementMessage && (
-              <p className="text-xs sm:text-sm text-[#D2D2D2] leading-snug">
+              <p
+                className={`text-xs sm:text-sm leading-snug ${
+                  announcementIsRed ? 'text-[#141414]/80' : 'text-[#D2D2D2]'
+                }`}
+              >
                 {siteConfig.announcementMessage}
               </p>
             )}
@@ -927,7 +941,11 @@ function LidlflixRouterShell() {
             type="button"
             onClick={handleDismissAnnouncement}
             aria-label="Dismiss announcement"
-            className="w-8 h-8 rounded-xl glass-control text-[#D2D2D2] hover:text-[#FFFFFF] flex items-center justify-center cursor-pointer"
+            className={`w-8 h-8 rounded-xl glass-control flex items-center justify-center cursor-pointer ${
+              announcementIsRed
+                ? 'text-[#141414] hover:text-[#141414]'
+                : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
+            }`}
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -1322,7 +1340,7 @@ function LidlflixRouterShell() {
             <button
               type="button"
               onClick={() => navigate({ view: 'admin' })}
-              className="px-3 py-1 rounded-lg glass-cobalt text-[#FFFFFF] font-semibold cursor-pointer whitespace-nowrap"
+              className="px-3 py-1 rounded-lg glass-cobalt text-[#141414] font-semibold cursor-pointer whitespace-nowrap"
             >
               Manage in Admin
             </button>

@@ -254,11 +254,11 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
         </div>
       ) : (
         <div className="rounded-2xl glass-cobalt p-4 space-y-1">
-          <p className="flex items-center gap-1.5 text-xs font-bold text-[#FFFFFF]">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-[#141414]">
             <Crown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Legend tier — Lifetime keys unlocked</span>
           </p>
-          <p className="text-[11px] text-[#FFFFFF]/80 leading-relaxed">
+          <p className="text-[11px] text-[#141414]/80 leading-relaxed">
             You&apos;ve reached the top tier. Your referral keys now grant lifetime access.
           </p>
         </div>
@@ -287,7 +287,7 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
           type="button"
           onClick={() => void handleGenerate()}
           disabled={!canGenerate}
-          className="w-full px-4 py-3 rounded-xl glass-cobalt text-sm font-bold text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          className="w-full px-4 py-3 rounded-xl glass-cobalt text-sm font-bold text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all"
         >
           {generating ? (
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

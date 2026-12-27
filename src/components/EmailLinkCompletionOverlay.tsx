@@ -169,7 +169,7 @@ export function EmailLinkCompletionOverlay() {
               <div className="rounded-2xl glass-control p-4 border border-[#FFFFFF]/10 space-y-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-                    <MonitorSmartphone className="w-5 h-5 text-[#FFFFFF]" aria-hidden="true" />
+                    <MonitorSmartphone className="w-5 h-5 text-[#141414]" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-[10px] font-mono uppercase tracking-wider text-[#B3B3B3]">

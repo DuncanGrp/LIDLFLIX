@@ -2315,7 +2315,7 @@ export function WatchPage({
             onClick={() => setShowPartySetup((prev) => !prev)}
             className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
               room
-                ? 'glass-cobalt !border-[#FFFFFF]/80 text-[#FFFFFF]'
+                ? 'glass-cobalt !border-[#FFFFFF]/80 text-[#141414]'
                 : showPartySetup
                   ? 'glass-gold font-bold'
                   : 'glass-control hover:!border-[#FFFFFF]/80 text-[#FFFFFF]'
@@ -2428,7 +2428,7 @@ export function WatchPage({
                           )
                         )
                       }
-                      className="px-4 py-2 rounded-xl glass-cobalt text-[#FFFFFF] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                      className="px-4 py-2 rounded-xl glass-cobalt text-[#141414] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                     >
                       Try Next Server
                     </button>
@@ -2813,7 +2813,7 @@ export function WatchPage({
                   <button
                     type="button"
                     onClick={() => setShowMobileSheet(true)}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl glass-cobalt text-xs font-semibold text-[#FFFFFF] whitespace-nowrap cursor-pointer tabular-nums inline-flex items-center gap-1.5"
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl glass-cobalt text-xs font-semibold text-[#141414] whitespace-nowrap cursor-pointer tabular-nums inline-flex items-center gap-1.5"
                   >
                     <span>
                       {room.queue.length > 0 ? `Chat & Queue (${room.queue.length})` : 'Chat & Queue'}
@@ -3042,7 +3042,7 @@ export function WatchPage({
                     }}
                     className={`min-h-[40px] sm:min-h-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                       selectedSeasonTab === s.season_number
-                        ? 'glass-cobalt text-[#FFFFFF]'
+                        ? 'glass-cobalt text-[#141414]'
                         : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                     }`}
                   >
@@ -3114,18 +3114,30 @@ export function WatchPage({
                       </div>
                     )}
                     <div className="p-3 space-y-1">
-                      <div className="flex items-center justify-between text-xs font-mono text-[#B3B3B3] tabular-nums">
-                        <span className={isCurrent ? 'text-[#FFFFFF] font-semibold' : ''}>
+                      <div
+                        className={`flex items-center justify-between text-xs font-mono tabular-nums ${
+                          isCurrent ? 'text-[#141414]/80' : 'text-[#B3B3B3]'
+                        }`}
+                      >
+                        <span className={isCurrent ? 'text-[#141414] font-semibold' : ''}>
                           S{String(ep.season_number).padStart(2, '0')}E
                           {String(ep.episode_number).padStart(2, '0')}
                         </span>
                         {ep.runtime && <span>{ep.runtime}m</span>}
                       </div>
-                      <p className="font-display text-sm font-semibold text-[#FFFFFF] truncate">
+                      <p
+                        className={`font-display text-sm font-semibold truncate ${
+                          isCurrent ? 'text-[#141414]' : 'text-[#FFFFFF]'
+                        }`}
+                      >
                         {ep.name}
                       </p>
                       {ep.overview && (
-                        <p className="text-[11px] text-[#B3B3B3] line-clamp-2 leading-relaxed">
+                        <p
+                          className={`text-[11px] line-clamp-2 leading-relaxed ${
+                            isCurrent ? 'text-[#141414]/80' : 'text-[#B3B3B3]'
+                          }`}
+                        >
                           {ep.overview}
                         </p>
                       )}

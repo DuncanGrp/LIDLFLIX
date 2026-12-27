@@ -81,7 +81,7 @@ export function ReferPage({ onBack }: ReferPageProps) {
         </section>
       ) : (
         <section className="rounded-3xl glass-elevated border border-[#FFFFFF]/10 p-6 sm:p-8 text-center space-y-4 shadow-2xl">
-          <span className="w-12 h-12 rounded-2xl glass-cobalt text-[#FFFFFF] mx-auto flex items-center justify-center">
+          <span className="w-12 h-12 rounded-2xl glass-cobalt text-[#141414] mx-auto flex items-center justify-center">
             <Sparkles className="w-5 h-5" aria-hidden="true" />
           </span>
           <div className="space-y-1.5">

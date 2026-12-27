@@ -579,7 +579,7 @@ export function AccountModal({
             <MessageSquare className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Messages</span>
             {unreadCount > 0 && (
-              <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-[#E61E2A] text-[#FFFFFF] text-[10px] font-bold font-mono inline-flex items-center justify-center leading-none tabular-nums shrink-0">
+              <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-[#E61E2A] text-[#141414] text-[10px] font-bold font-mono inline-flex items-center justify-center leading-none tabular-nums shrink-0">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
@@ -717,7 +717,7 @@ export function AccountModal({
                   disabled={
                     !user.emailVerified || savingName || displayName.trim() === user.displayName
                   }
-                  className="px-4 py-2.5 rounded-xl glass-cobalt disabled:opacity-50 text-[#FFFFFF] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl glass-cobalt disabled:opacity-50 text-[#141414] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {savingName ? 'Saving...' : 'Save'}
                 </button>
@@ -983,7 +983,7 @@ export function AccountModal({
                                   setBusyMsgId(null);
                                 }
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                              className="px-2.5 py-1 rounded-lg bg-[#E61E2A] text-[#141414] text-[11px] font-bold cursor-pointer disabled:opacity-50"
                             >
                               Delete
                             </button>
@@ -1091,21 +1091,29 @@ export function AccountModal({
                     onClick={() => void handleSelectTheme('default')}
                     className={`p-3 rounded-xl text-left border transition-all cursor-pointer disabled:opacity-60 space-y-2 ${
                       (user.activeTheme || 'default') === 'default'
-                        ? 'glass-cobalt border-[#FFFFFF]/70 text-[#FFFFFF]'
+                        ? 'glass-cobalt border-[#FFFFFF]/70 text-[#141414]'
                         : 'glass-control border-[#FFFFFF]/10 text-[#D2D2D2] hover:text-[#FFFFFF]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#FFFFFF]">LIDLFLIX Modern</span>
+                      <span className="text-xs font-bold">LIDLFLIX Modern</span>
                       {(user.activeTheme || 'default') === 'default' && (
-                        <Check className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-[#141414] shrink-0" />
                       )}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span className="w-4 h-4 rounded-md bg-[#0F0F0F] border border-[#FFFFFF]/20" />
                       <span className="w-4 h-4 rounded-md bg-[#E61E2A]" />
                       <span className="w-4 h-4 rounded-md bg-[#FFFFFF]" />
-                      <span className="text-[11px] text-[#B3B3B3] ml-1">Cobalt</span>
+                      <span
+                        className={`text-[11px] ml-1 ${
+                          (user.activeTheme || 'default') === 'default'
+                            ? 'text-[#141414]/80'
+                            : 'text-[#B3B3B3]'
+                        }`}
+                      >
+                        Cobalt
+                      </span>
                     </div>
                   </button>
 
@@ -1295,7 +1303,7 @@ export function AccountModal({
                     <button
                       type="button"
                       onClick={handleApplyUrl}
-                      className="px-3 py-1.5 rounded-lg glass-cobalt text-xs font-semibold text-[#FFFFFF] cursor-pointer shrink-0"
+                      className="px-3 py-1.5 rounded-lg glass-cobalt text-xs font-semibold text-[#141414] cursor-pointer shrink-0"
                     >
                       Apply
                     </button>

@@ -407,11 +407,11 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                   onClick={() => setShowUrlField((prev) => !prev)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                     showUrlField
-                      ? 'glass-cobalt border-[#FFFFFF] text-[#FFFFFF]'
+                      ? 'glass-cobalt border-[#FFFFFF] text-[#141414]'
                       : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                   }`}
                 >
-                  <LinkIcon className="w-3.5 h-3.5 text-[#FFFFFF]" />
+                  <LinkIcon className="w-3.5 h-3.5" />
                   <span>Image URL</span>
                 </button>
 
@@ -506,7 +506,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                       onClick={() => setFormIcon(item.id)}
                       className={`p-2.5 rounded-xl flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
                         formIcon === item.id
-                          ? 'glass-cobalt border-[#FFFFFF] text-[#FFFFFF]'
+                          ? 'glass-cobalt border-[#FFFFFF] text-[#141414]'
                           : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                       }`}
                       aria-label={item.label}

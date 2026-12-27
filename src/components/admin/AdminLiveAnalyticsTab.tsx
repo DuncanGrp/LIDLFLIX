@@ -132,7 +132,7 @@ export function AdminLiveAnalyticsTab({
             type="button"
             onClick={onToggleAutoRefresh}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-all ${
-              autoRefresh ? 'glass-cobalt text-[#FFFFFF]' : 'glass-control text-[#D2D2D2]'
+              autoRefresh ? 'glass-cobalt text-[#141414]' : 'glass-control text-[#D2D2D2]'
             }`}
           >
             <Radio className="w-3.5 h-3.5" aria-hidden="true" />
@@ -332,7 +332,7 @@ export function AdminLiveAnalyticsTab({
                               type="button"
                               disabled={closing}
                               onClick={() => void handleConfirmClose(room.code)}
-                              className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer disabled:opacity-60"
+                              className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer disabled:opacity-60"
                             >
                               {closing ? 'Closing...' : 'Confirm'}
                             </button>

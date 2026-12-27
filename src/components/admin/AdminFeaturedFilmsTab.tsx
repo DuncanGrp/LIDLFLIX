@@ -446,13 +446,13 @@ export function AdminFeaturedFilmsTab({
                       }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                         item.spotlight
-                          ? 'glass-cobalt text-[#FFFFFF]'
+                          ? 'glass-cobalt text-[#141414]'
                           : 'glass-control text-[#D2D2D2]'
                       }`}
                     >
                       <Star
                         className={`w-3.5 h-3.5 ${
-                          item.spotlight ? 'text-[#FFFFFF] fill-[#FFFFFF]' : ''
+                          item.spotlight ? 'text-[#141414] fill-[#141414]' : ''
                         }`}
                       />
                       <span>{item.spotlight ? 'Spotlight ON' : 'Spotlight OFF'}</span>
@@ -494,7 +494,7 @@ export function AdminFeaturedFilmsTab({
                               setConfirmRemoveId(null);
                             });
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer"
                         >
                           Confirm
                         </button>

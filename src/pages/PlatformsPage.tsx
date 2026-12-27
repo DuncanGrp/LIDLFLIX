@@ -489,7 +489,7 @@ export function PlatformsPage({
             <button
               type="button"
               onClick={() => handleChangeRegion('US')}
-              className="px-3 py-1.5 rounded-xl glass-cobalt text-[#FFFFFF] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl glass-cobalt text-[#141414] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               Switch Region to US
             </button>

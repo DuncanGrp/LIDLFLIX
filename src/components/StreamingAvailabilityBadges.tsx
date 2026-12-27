@@ -151,7 +151,7 @@ export function StreamingAvailabilityBadges({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-[9px] font-bold text-[#FFFFFF] bg-[#E61E2A]">
+                <div className="w-full h-full flex items-center justify-center text-[9px] font-bold text-[#141414] bg-[#E61E2A]">
                   {prov.provider_name.slice(0, 1)}
                 </div>
               )}
@@ -201,7 +201,7 @@ export function StreamingAvailabilityBadges({
                   aria-pressed={isSelected}
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                     isSelected
-                      ? 'glass-cobalt text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#141414]'
                       : 'text-[#D2D2D2] hover:text-[#FFFFFF] hover:bg-[#FFFFFF]/10'
                   }`}
                   title={`View streaming availability in ${r.label}`}
@@ -257,7 +257,7 @@ export function StreamingAvailabilityBadges({
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[#FFFFFF] bg-[#E61E2A]">
+                          <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[#141414] bg-[#E61E2A]">
                             {prov.provider_name.slice(0, 1)}
                           </div>
                         )}

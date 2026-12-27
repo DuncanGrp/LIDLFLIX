@@ -307,7 +307,7 @@ export function AdminMaintenanceTab({
               type="button"
               disabled={saving}
               onClick={() => void handleQuickTrigger(false)}
-              className="px-4 py-2.5 rounded-xl glass-cobalt text-xs font-bold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl glass-cobalt text-xs font-bold text-[#141414] inline-flex items-center gap-2 cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current text-emerald-300" />
               <span>Bring Site Online Now</span>
@@ -468,7 +468,7 @@ export function AdminMaintenanceTab({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-            <Mail className="w-5 h-5 text-[#FFFFFF]" aria-hidden="true" />
+            <Mail className="w-5 h-5 text-[#141414]" aria-hidden="true" />
           </div>
           <div>
             <h3 className="font-display text-lg font-bold text-[#FFFFFF]">
@@ -503,7 +503,7 @@ export function AdminMaintenanceTab({
             type="button"
             onClick={handleExportCsv}
             disabled={signups.length === 0}
-            className="px-3 py-2 rounded-xl glass-cobalt text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-3 py-2 rounded-xl glass-cobalt text-xs font-semibold text-[#141414] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export CSV</span>

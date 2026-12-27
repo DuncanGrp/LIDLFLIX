@@ -313,7 +313,7 @@ export function CommentsSection({
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center font-display font-bold text-sm shrink-0 ${
                     comment.verified
-                      ? 'glass-cobalt !border-[#0EA5E9] text-[#FFFFFF]'
+                      ? 'glass-cobalt !border-[#0EA5E9] text-[#141414]'
                       : 'glass-control text-[#D2D2D2]'
                   }`}
                   aria-hidden="true"
@@ -350,7 +350,7 @@ export function CommentsSection({
                               type="button"
                               disabled={isDeleting}
                               onClick={() => void handleDelete(comment)}
-                              className="px-2.5 py-1 rounded-md bg-[#E61E2A] text-[#FFFFFF] text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                              className="px-2.5 py-1 rounded-md bg-[#E61E2A] text-[#141414] text-[11px] font-bold cursor-pointer disabled:opacity-60"
                             >
                               {isDeleting ? 'Deleting...' : 'Confirm'}
                             </button>

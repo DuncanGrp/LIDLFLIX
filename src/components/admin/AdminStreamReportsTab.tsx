@@ -91,7 +91,7 @@ export function AdminStreamReportsTab({
               onClick={() => setFilter(tab.id)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all tabular-nums ${
                 filter === tab.id
-                  ? 'glass-cobalt text-[#FFFFFF]'
+                  ? 'glass-cobalt text-[#141414]'
                   : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
               }`}
             >
@@ -287,7 +287,7 @@ export function AdminStreamReportsTab({
                           );
                         }
                       }}
-                      className="px-3 py-1.5 rounded-lg glass-cobalt text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg glass-cobalt text-[#141414] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                       <span>Test Stream</span>
@@ -334,7 +334,7 @@ export function AdminStreamReportsTab({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleDelete(report.id)}
-                        className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         Confirm Delete
                       </button>

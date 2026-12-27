@@ -1178,7 +1178,7 @@ export function MovieTinderDeck({
               <button
                 type="button"
                 onClick={handleShuffleFresh}
-                className="px-5 py-2.5 rounded-xl glass-cobalt text-[#FFFFFF] text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+                className="px-5 py-2.5 rounded-xl glass-cobalt text-[#141414] text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Reload Deck</span>
@@ -1314,7 +1314,7 @@ export function MovieTinderDeck({
                 onClick={() => onMediaChoiceChange(choice)}
                 className={`min-h-[40px] py-2 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                   mediaChoice === choice
-                    ? 'glass-cobalt text-[#FFFFFF]'
+                    ? 'glass-cobalt text-[#141414]'
                     : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                 }`}
               >

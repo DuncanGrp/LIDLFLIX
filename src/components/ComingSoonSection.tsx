@@ -182,7 +182,7 @@ export function ComingSoonSection({
               onClick={() => setMediaFilter(tab)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 mediaFilter === tab
-                  ? 'glass-cobalt text-[#FFFFFF]'
+                  ? 'glass-cobalt text-[#141414]'
                   : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
               }`}
             >
@@ -307,7 +307,7 @@ export function ComingSoonSection({
                   setMediaFilter('all');
                   setSelectedDay('all');
                 }}
-                className="px-4 py-2 rounded-xl glass-cobalt text-[#FFFFFF] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-4 py-2 rounded-xl glass-cobalt text-[#141414] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Show Full Week
               </button>
@@ -469,7 +469,7 @@ export function ComingSoonSection({
                                   onClick={() => handleToggleMyList(item)}
                                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                                     saved
-                                      ? 'glass-cobalt text-[#FFFFFF]'
+                                      ? 'glass-cobalt text-[#141414]'
                                       : 'glass-control text-[#FFFFFF]'
                                   }`}
                                 >
@@ -593,7 +593,7 @@ export function ComingSoonSection({
                   onClick={() => handleToggleMyList(trailerModal.item)}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                     isInWatchlist(trailerModal.item.mediaType, trailerModal.item.tmdbId)
-                      ? 'glass-cobalt text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#141414]'
                       : 'glass-control text-[#FFFFFF]'
                   }`}
                 >

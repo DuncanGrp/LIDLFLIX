@@ -124,7 +124,7 @@ export function AdminAuthGate({
         <div className="glass-elevated rounded-3xl p-6 sm:p-8 space-y-6">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-              <Lock className="w-5 h-5 text-[#FFFFFF]" aria-hidden="true" />
+              <Lock className="w-5 h-5 text-[#141414]" aria-hidden="true" />
             </div>
             <div>
               <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#FFFFFF]">
@@ -235,7 +235,7 @@ export function AdminAuthGate({
                   }}
                   className={`py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                     adminEmailMode === 'signin'
-                      ? 'glass-cobalt text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#141414]'
                       : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                   }`}
                 >
@@ -249,7 +249,7 @@ export function AdminAuthGate({
                   }}
                   className={`py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                     adminEmailMode === 'signup'
-                      ? 'glass-cobalt text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#141414]'
                       : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                   }`}
                 >
@@ -322,7 +322,7 @@ export function AdminAuthGate({
                 <button
                   type="submit"
                   disabled={authSubmitting}
-                  className="w-full px-5 py-2.5 rounded-xl glass-cobalt text-[#FFFFFF] font-display font-bold text-sm cursor-pointer disabled:opacity-60"
+                  className="w-full px-5 py-2.5 rounded-xl glass-cobalt text-[#141414] font-display font-bold text-sm cursor-pointer disabled:opacity-60"
                 >
                   {authSubmitting
                     ? 'Verifying...'

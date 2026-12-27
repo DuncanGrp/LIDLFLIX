@@ -451,7 +451,7 @@ export function AdminBodyCamsTab() {
                   onClick={() => void handleToggleChannel(ch, 'enabled')}
                   className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
                     ch.enabled
-                      ? 'glass-cobalt text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#141414]'
                       : 'glass-control text-[#B3B3B3] hover:text-[#FFFFFF]'
                   }`}
                 >

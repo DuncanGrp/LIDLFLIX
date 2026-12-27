@@ -486,7 +486,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                       <button
                         type="submit"
                         disabled={signingIn}
-                        className="w-full h-12 rounded-[4px] glass-cobalt disabled:opacity-60 font-display font-bold text-base text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer"
+                        className="w-full h-12 rounded-[4px] glass-cobalt disabled:opacity-60 font-display font-bold text-base text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer"
                       >
                         {signingIn ? (
                           <>
@@ -673,7 +673,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                       type="button"
                       disabled={checkingVerify}
                       onClick={() => void handleCheckVerify()}
-                      className="w-full h-12 rounded-[4px] glass-cobalt font-display font-bold text-base text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                      className="w-full h-12 rounded-[4px] glass-cobalt font-display font-bold text-base text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                     >
                       <RefreshCw className={`w-4 h-4 ${checkingVerify ? 'animate-spin' : ''}`} aria-hidden="true" />
                       <span>{checkingVerify ? 'Checking...' : "I've Verified — Continue"}</span>
@@ -793,7 +793,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                     <button
                       type="submit"
                       disabled={submitting || !isFullAccessKeyFormat(keyCode)}
-                      className="w-full h-12 rounded-[4px] glass-cobalt disabled:opacity-50 font-display font-bold text-base text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full h-12 rounded-[4px] glass-cobalt disabled:opacity-50 font-display font-bold text-base text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>{submitting ? 'Unlocking...' : 'Unlock LIDLFLIX'}</span>

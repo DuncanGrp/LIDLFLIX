@@ -105,7 +105,7 @@ export function AdminMessagesTab({
               onClick={() => setFilter(tab.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all tabular-nums ${
                 filter === tab.id
-                  ? 'glass-cobalt text-[#FFFFFF]'
+                  ? 'glass-cobalt text-[#141414]'
                   : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
               }`}
             >
@@ -202,7 +202,7 @@ export function AdminMessagesTab({
                         type="button"
                         disabled={isDeleting}
                         onClick={() => void handleDelete(msg)}
-                        className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         {isDeleting ? 'Deleting...' : 'Confirm Delete'}
                       </button>

@@ -398,7 +398,7 @@ export function KeyAccountSetupForm({
         <button
           type="submit"
           disabled={!isKeyFormatValid || checkingKey || isBlockedKey}
-          className="w-full h-12 px-4 rounded-[4px] glass-cobalt disabled:opacity-50 font-display font-bold text-sm text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
+          className="w-full h-12 px-4 rounded-[4px] glass-cobalt disabled:opacity-50 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
         >
           {checkingKey ? (
             <>
@@ -512,7 +512,7 @@ export function KeyAccountSetupForm({
         <button
           type="submit"
           disabled={submitting}
-          className="w-full h-12 px-4 rounded-[4px] glass-cobalt disabled:opacity-60 font-display font-bold text-sm text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
+          className="w-full h-12 px-4 rounded-[4px] glass-cobalt disabled:opacity-60 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
         >
           {submitting ? (
             <>

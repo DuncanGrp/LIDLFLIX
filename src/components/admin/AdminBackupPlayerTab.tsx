@@ -289,7 +289,7 @@ export function AdminBackupPlayerTab({
             }`}
           >
             {serverConfigured ? (
-              <Server className="w-5 h-5 text-[#FFFFFF]" aria-hidden="true" />
+              <Server className="w-5 h-5 text-[#141414]" aria-hidden="true" />
             ) : (
               <AlertTriangle className="w-5 h-5 text-[#FCA5A5]" aria-hidden="true" />
             )}
@@ -362,7 +362,7 @@ export function AdminBackupPlayerTab({
                   setSelectedItem(null);
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  searchKind === id ? 'glass-cobalt text-[#FFFFFF]' : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
+                  searchKind === id ? 'glass-cobalt text-[#141414]' : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -393,7 +393,7 @@ export function AdminBackupPlayerTab({
           <button
             type="submit"
             disabled={searching || !searchQuery.trim()}
-            className="px-5 py-2.5 rounded-xl glass-cobalt text-xs font-bold text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55 whitespace-nowrap"
+            className="px-5 py-2.5 rounded-xl glass-cobalt text-xs font-bold text-[#141414] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55 whitespace-nowrap"
           >
             {searching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
             <span>Search</span>
@@ -505,7 +505,7 @@ export function AdminBackupPlayerTab({
                         onClick={() => setTvScope(opt.id)}
                         className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                           tvScope === opt.id
-                            ? 'glass-cobalt text-[#FFFFFF]'
+                            ? 'glass-cobalt text-[#141414]'
                             : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
                         }`}
                       >
@@ -651,7 +651,7 @@ export function AdminBackupPlayerTab({
                 type="button"
                 onClick={() => setFilter(tab.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer tabular-nums ${
-                  filter === tab.id ? 'glass-cobalt text-[#FFFFFF]' : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
+                  filter === tab.id ? 'glass-cobalt text-[#141414]' : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                 }`}
               >
                 {tab.label}
@@ -822,7 +822,7 @@ export function AdminBackupPlayerTab({
                             : undefined
                         )
                       }
-                      className="px-3 py-1.5 rounded-lg glass-cobalt text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg glass-cobalt text-[#141414] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                       <span>Test Stream</span>
@@ -834,7 +834,7 @@ export function AdminBackupPlayerTab({
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleDeleteOverride(item)}
-                          className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer disabled:opacity-55"
+                          className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer disabled:opacity-55"
                         >
                           Confirm
                         </button>

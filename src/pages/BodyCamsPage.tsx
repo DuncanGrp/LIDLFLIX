@@ -332,7 +332,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
               onClick={() => setSelectedChannel('all')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 selectedChannel === 'all'
-                  ? 'glass-cobalt text-[#FFFFFF]'
+                  ? 'glass-cobalt text-[#141414]'
                   : 'text-[#B3B3B3] hover:text-[#FFFFFF] bg-[#FFFFFF]/[0.04] hover:bg-[#FFFFFF]/[0.08]'
               }`}
             >
@@ -345,7 +345,7 @@ export function BodyCamsPage({ onSelectVideo }: BodyCamsPageProps) {
                 onClick={() => setSelectedChannel(ch.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   selectedChannel === ch.id
-                    ? 'glass-cobalt text-[#FFFFFF]'
+                    ? 'glass-cobalt text-[#141414]'
                     : 'text-[#B3B3B3] hover:text-[#FFFFFF] bg-[#FFFFFF]/[0.04] hover:bg-[#FFFFFF]/[0.08]'
                 }`}
               >

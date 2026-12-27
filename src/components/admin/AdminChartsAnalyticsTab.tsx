@@ -261,7 +261,7 @@ export function AdminChartsAnalyticsTab({
       <div className="glass-surface rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-            <BarChart3 className="w-5 h-5 text-[#FFFFFF]" aria-hidden="true" />
+            <BarChart3 className="w-5 h-5 text-[#141414]" aria-hidden="true" />
           </div>
           <div>
             <h2 className="font-display text-lg font-bold text-[#FFFFFF]">
@@ -279,11 +279,11 @@ export function AdminChartsAnalyticsTab({
             type="button"
             onClick={onToggleAutoRefresh}
             className={`px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-              autoRefresh ? 'glass-cobalt text-[#FFFFFF]' : 'glass-control text-[#D2D2D2]'
+              autoRefresh ? 'glass-cobalt text-[#141414]' : 'glass-control text-[#D2D2D2]'
             }`}
           >
             {autoRefresh ? (
-              <Pause className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+              <Pause className="w-3.5 h-3.5 text-[#141414]" aria-hidden="true" />
             ) : (
               <Play className="w-3.5 h-3.5" aria-hidden="true" />
             )}
@@ -464,7 +464,7 @@ export function AdminChartsAnalyticsTab({
                 onClick={() => setPopularFilter(opt.id)}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                   popularFilter === opt.id
-                    ? 'glass-cobalt text-[#FFFFFF]'
+                    ? 'glass-cobalt text-[#141414]'
                     : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
                 }`}
               >

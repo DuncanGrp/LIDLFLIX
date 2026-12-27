@@ -779,18 +779,22 @@ export function AdminKeysPage({
                   onClick={() => setActiveTab(item.id)}
                   className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer whitespace-nowrap ${
                     isActive
-                      ? 'glass-cobalt text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#141414]'
                       : 'text-[#D2D2D2] hover:bg-[#FFFFFF]/10 hover:text-[#FFFFFF]'
                   }`}
                 >
                   <span className="inline-flex items-center gap-2.5 min-w-0">
                     <Icon
-                      className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#FFFFFF]' : 'text-[#B3B3B3]'}`}
+                      className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#141414]' : 'text-[#B3B3B3]'}`}
                     />
                     <span className="truncate">{item.label}</span>
                   </span>
                   {typeof item.count === 'number' && (
-                    <span className="text-xs font-mono tabular-nums text-[#FFFFFF]">
+                    <span
+                      className={`text-xs font-mono tabular-nums ${
+                        isActive ? 'text-[#141414]' : 'text-[#FFFFFF]'
+                      }`}
+                    >
                       {item.count}
                     </span>
                   )}
@@ -804,9 +808,9 @@ export function AdminKeysPage({
           <button
             type="button"
             onClick={onOpenAdminDashboard}
-            className="w-full px-3.5 py-2 rounded-xl glass-cobalt text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer"
+            className="w-full px-3.5 py-2 rounded-xl glass-cobalt text-xs font-semibold text-[#141414] inline-flex items-center gap-2 cursor-pointer"
           >
-            <LayoutDashboard className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+            <LayoutDashboard className="w-3.5 h-3.5 text-[#141414]" aria-hidden="true" />
             <span>Admin Dashboard</span>
           </button>
           <button
@@ -876,9 +880,9 @@ export function AdminKeysPage({
               <button
                 type="button"
                 onClick={onOpenAdminDashboard}
-                className="lg:hidden px-3 py-2 rounded-xl glass-cobalt text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="lg:hidden px-3 py-2 rounded-xl glass-cobalt text-xs font-semibold text-[#141414] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <LayoutDashboard className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                <LayoutDashboard className="w-3.5 h-3.5 text-[#141414]" aria-hidden="true" />
                 <span>Admin</span>
               </button>
 
@@ -1113,7 +1117,7 @@ export function AdminKeysPage({
                         onClick={() => setGenPresetId('custom')}
                         className={`px-3 py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all whitespace-nowrap col-span-2 sm:col-span-3 ${
                           genPresetId === 'custom'
-                            ? 'glass-cobalt text-[#FFFFFF]'
+                            ? 'glass-cobalt text-[#141414]'
                             : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                         }`}
                       >
@@ -1367,7 +1371,7 @@ export function AdminKeysPage({
                       onClick={() => setGrantMode('new')}
                       className={`py-2 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                         grantMode === 'new'
-                          ? 'glass-cobalt text-[#FFFFFF]'
+                          ? 'glass-cobalt text-[#141414]'
                           : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                       }`}
                     >
@@ -1378,7 +1382,7 @@ export function AdminKeysPage({
                       onClick={() => setGrantMode('existing')}
                       className={`py-2 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                         grantMode === 'existing'
-                          ? 'glass-cobalt text-[#FFFFFF]'
+                          ? 'glass-cobalt text-[#141414]'
                           : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                       }`}
                     >
@@ -1414,7 +1418,7 @@ export function AdminKeysPage({
                           onClick={() => setGrantPresetId('custom')}
                           className={`px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all whitespace-nowrap col-span-2 sm:col-span-3 ${
                             grantPresetId === 'custom'
-                              ? 'glass-cobalt text-[#FFFFFF]'
+                              ? 'glass-cobalt text-[#141414]'
                               : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                           }`}
                         >
@@ -1482,9 +1486,9 @@ export function AdminKeysPage({
                       !selectedUserObj ||
                       (grantMode === 'existing' && !selectedExistingKeyId)
                     }
-                    className="w-full px-5 py-3 rounded-xl glass-cobalt disabled:opacity-50 font-display font-bold text-sm text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full px-5 py-3 rounded-xl glass-cobalt disabled:opacity-50 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <UserPlus className="w-4 h-4 text-[#FFFFFF] shrink-0" aria-hidden="true" />
+                    <UserPlus className="w-4 h-4 text-[#141414] shrink-0" aria-hidden="true" />
                     <span>
                       {granting
                         ? 'Adding Key...'
@@ -1569,7 +1573,7 @@ export function AdminKeysPage({
                       onClick={() => setLedgerFilter(f.id)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer tabular-nums ${
                         ledgerFilter === f.id
-                          ? 'glass-cobalt text-[#FFFFFF]'
+                          ? 'glass-cobalt text-[#141414]'
                           : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                       }`}
                     >
@@ -1691,9 +1695,9 @@ export function AdminKeysPage({
                                 setSelectedExistingKeyId(key.id);
                                 setActiveTab('generate');
                               }}
-                              className="px-3 py-1.5 rounded-lg glass-cobalt text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg glass-cobalt text-xs font-semibold text-[#141414] inline-flex items-center gap-1.5 cursor-pointer"
                             >
-                              <UserPlus className="w-3.5 h-3.5 text-[#FFFFFF]" />
+                              <UserPlus className="w-3.5 h-3.5 text-[#141414]" />
                               <span>Add to User</span>
                             </button>
                           )}
@@ -1717,7 +1721,7 @@ export function AdminKeysPage({
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => void handleDeleteKey(key.id)}
-                                  className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer"
+                                  className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer"
                                 >
                                   Delete
                                 </button>
@@ -1791,7 +1795,7 @@ export function AdminKeysPage({
                       onClick={() => setPassesFilter(f.id)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer tabular-nums ${
                         passesFilter === f.id
-                          ? 'glass-cobalt text-[#FFFFFF]'
+                          ? 'glass-cobalt text-[#141414]'
                           : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                       }`}
                     >
@@ -1888,9 +1892,9 @@ export function AdminKeysPage({
                               setGrantMode('new');
                               setActiveTab('generate');
                             }}
-                            className="px-3 py-1.5 rounded-lg glass-cobalt text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg glass-cobalt text-xs font-semibold text-[#141414] inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <UserPlus className="w-3.5 h-3.5 text-[#FFFFFF]" />
+                            <UserPlus className="w-3.5 h-3.5 text-[#141414]" />
                             <span>{active ? 'Replace Key' : 'Add Key'}</span>
                           </button>
 

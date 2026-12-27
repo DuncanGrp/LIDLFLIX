@@ -129,7 +129,7 @@ export function GlassSelect({
                     }}
                     className={`w-full px-3 py-2 rounded-xl text-left flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                       isSelected
-                        ? 'glass-cobalt text-[#FFFFFF]'
+                        ? 'glass-cobalt text-[#141414]'
                         : 'text-[#D2D2D2] hover:bg-[#FFFFFF]/10 hover:text-[#FFFFFF]'
                     }`}
                   >
@@ -142,7 +142,13 @@ export function GlassSelect({
                         {opt.label}
                       </p>
                       {opt.sublabel && (
-                        <p className="truncate text-[11px] text-[#B3B3B3]">{opt.sublabel}</p>
+                        <p
+                          className={`truncate text-[11px] ${
+                            isSelected ? 'text-[#141414]/80' : 'text-[#B3B3B3]'
+                          }`}
+                        >
+                          {opt.sublabel}
+                        </p>
                       )}
                     </div>
 
@@ -157,7 +163,7 @@ export function GlassSelect({
                         </span>
                       )}
                       {isSelected && (
-                        <Check className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" aria-hidden="true" />
+                        <Check className="w-3.5 h-3.5 text-[#141414] shrink-0" aria-hidden="true" />
                       )}
                     </div>
                   </button>

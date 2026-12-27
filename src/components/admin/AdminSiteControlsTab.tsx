@@ -393,7 +393,7 @@ export function AdminSiteControlsTab({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-              <Megaphone className="w-5 h-5 text-[#FFFFFF]" aria-hidden="true" />
+              <Megaphone className="w-5 h-5 text-[#141414]" aria-hidden="true" />
             </div>
             <div>
               <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
@@ -574,7 +574,7 @@ export function AdminSiteControlsTab({
               }`}
             >
               <Snowflake
-                className={`w-5 h-5 ${holidayThemeEnabled ? 'text-[#FFFFFF]' : 'text-[#B3B3B3]'}`}
+                className={`w-5 h-5 ${holidayThemeEnabled ? 'text-[#141414]' : 'text-[#B3B3B3]'}`}
                 aria-hidden="true"
               />
             </div>
@@ -649,7 +649,7 @@ export function AdminSiteControlsTab({
               }`}
             >
               <Film
-                className={`w-5 h-5 ${introEnabled ? 'text-[#FFFFFF]' : 'text-[#B3B3B3]'}`}
+                className={`w-5 h-5 ${introEnabled ? 'text-[#141414]' : 'text-[#B3B3B3]'}`}
                 aria-hidden="true"
               />
             </div>

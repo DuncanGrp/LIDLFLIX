@@ -180,7 +180,7 @@ export function SendDmModal({
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-              <MessageSquare className="w-5 h-5 text-[#FFFFFF]" aria-hidden="true" />
+              <MessageSquare className="w-5 h-5 text-[#141414]" aria-hidden="true" />
             </div>
             <div>
               <h2 id="send-dm-modal-title" className="font-display text-xl font-bold text-[#FFFFFF]">

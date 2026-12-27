@@ -95,7 +95,7 @@ export function MovieDetailsPage({
           <button
             type="button"
             onClick={onBack}
-            className="px-4 py-2 rounded-xl glass-cobalt text-[#FFFFFF] text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl glass-cobalt text-[#141414] text-xs font-semibold cursor-pointer"
           >
             Go Back
           </button>
@@ -274,7 +274,7 @@ export function MovieDetailsPage({
                   }
                   className={`px-5 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-all ${
                     saved
-                      ? 'glass-cobalt text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#141414]'
                       : 'glass-control text-[#FFFFFF]'
                   }`}
                 >

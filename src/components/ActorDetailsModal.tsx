@@ -454,7 +454,7 @@ export function ActorDetailsModal({
                     onClick={() => setCreditFilter(tab.id)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                       creditFilter === tab.id
-                        ? 'glass-cobalt text-[#FFFFFF]'
+                        ? 'glass-cobalt text-[#141414]'
                         : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                     }`}
                   >

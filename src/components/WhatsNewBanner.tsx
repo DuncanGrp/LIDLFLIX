@@ -50,7 +50,7 @@ export function WhatsNewBanner({ onOpenRefer, overlayNav = false }: WhatsNewBann
           </div>
           <div className="min-w-0 space-y-0.5">
             <p className="font-display text-sm font-bold text-[#FFFFFF] flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#E61E2A] text-[#FFFFFF] text-[10px] font-mono uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#E61E2A] text-[#141414] text-[10px] font-mono uppercase tracking-wider">
                 <Sparkles className="w-3 h-3" aria-hidden="true" />
                 New
               </span>

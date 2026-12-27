@@ -179,7 +179,7 @@ export function ServerSelector({
                         isSelected
                           ? 'glass-gold font-bold'
                           : isPlayingNow
-                            ? 'glass-cobalt text-[#FFFFFF]'
+                            ? 'glass-cobalt text-[#141414]'
                             : health === 'failed'
                               ? 'text-[#B3B3B3]/70 hover:bg-[#FFFFFF]/10 hover:text-[#FFFFFF]'
                               : 'text-[#D2D2D2] hover:bg-[#FFFFFF]/10 hover:text-[#FFFFFF]'
@@ -257,7 +257,7 @@ export function ServerSelector({
                   type="button"
                   disabled={!hasNextEpisode}
                   onClick={onNextEpisode}
-                  className="min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl glass-cobalt disabled:opacity-30 disabled:cursor-not-allowed text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  className="min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl glass-cobalt disabled:opacity-30 disabled:cursor-not-allowed text-[#141414] text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                   title="Next Episode (N)"
                 >
                   <span className="hidden sm:inline">Next</span>
@@ -273,7 +273,7 @@ export function ServerSelector({
               onClick={onToggleStreamMenu}
               className={`min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 streamMenuUnlocked
-                  ? 'glass-cobalt !border-[#FFFFFF]/80 text-[#FFFFFF]'
+                  ? 'glass-cobalt !border-[#FFFFFF]/80 text-[#141414]'
                   : 'glass-control hover:!border-[#FFFFFF]/80 text-[#D2D2D2] hover:text-[#FFFFFF]'
               }`}
               title={
@@ -282,7 +282,7 @@ export function ServerSelector({
                   : 'Unlock CineSRC native player menu to view internal server list and stream qualities'
               }
             >
-              <Sliders className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+              <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{streamMenuUnlocked ? 'Lock Controls' : 'Native Menu'}</span>
             </button>
           )}

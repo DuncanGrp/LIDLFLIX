@@ -385,7 +385,7 @@ export function WatchTogetherPanel({
               <button
                 type="button"
                 onClick={() => openAuthModal('register')}
-                className="w-full py-2.5 px-4 rounded-xl glass-cobalt text-xs font-semibold text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl glass-cobalt text-xs font-semibold text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Create Account</span>
@@ -427,7 +427,7 @@ export function WatchTogetherPanel({
                 }}
                 className={`py-2 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                   setupMode === 'create'
-                    ? 'glass-cobalt text-[#FFFFFF]'
+                    ? 'glass-cobalt text-[#141414]'
                     : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                 }`}
               >
@@ -441,7 +441,7 @@ export function WatchTogetherPanel({
                 }}
                 className={`py-2 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                   setupMode === 'join'
-                    ? 'glass-cobalt text-[#FFFFFF]'
+                    ? 'glass-cobalt text-[#141414]'
                     : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                 }`}
               >
@@ -627,7 +627,7 @@ export function WatchTogetherPanel({
               type="button"
               onClick={() => void handleCopyInviteLink()}
               title="Copy Invite Link"
-              className="min-h-[36px] px-2.5 py-1.5 rounded-xl glass-cobalt text-[11px] font-semibold text-[#FFFFFF] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-transform active:scale-95"
+              className="min-h-[36px] px-2.5 py-1.5 rounded-xl glass-cobalt text-[11px] font-semibold text-[#141414] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-transform active:scale-95"
             >
               {copiedType === 'link' ? (
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
@@ -815,7 +815,7 @@ export function WatchTogetherPanel({
               type="button"
               onClick={() => setActiveTab('chat')}
               className={`min-h-[38px] sm:min-h-0 py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
-                activeTab === 'chat' ? 'glass-cobalt text-[#FFFFFF]' : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                activeTab === 'chat' ? 'glass-cobalt text-[#141414]' : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
               }`}
             >
               <MessageSquare className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -826,7 +826,7 @@ export function WatchTogetherPanel({
               type="button"
               onClick={() => setActiveTab('queue')}
               className={`min-h-[38px] sm:min-h-0 py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
-                activeTab === 'queue' ? 'glass-cobalt text-[#FFFFFF]' : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                activeTab === 'queue' ? 'glass-cobalt text-[#141414]' : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
               }`}
             >
               <ListVideo className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -837,7 +837,7 @@ export function WatchTogetherPanel({
               type="button"
               onClick={() => setActiveTab('viewers')}
               className={`min-h-[38px] sm:min-h-0 py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
-                activeTab === 'viewers' ? 'glass-cobalt text-[#FFFFFF]' : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                activeTab === 'viewers' ? 'glass-cobalt text-[#141414]' : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
               }`}
             >
               <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -992,7 +992,7 @@ export function WatchTogetherPanel({
                   onClick={() => setShowQueueAdder((prev) => !prev)}
                   className={`flex-1 px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                     showQueueAdder
-                      ? 'glass-cobalt text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#141414]'
                       : 'glass-control hover:!border-[#FFFFFF]/80 text-[#FFFFFF]'
                   }`}
                 >

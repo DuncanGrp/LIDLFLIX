@@ -222,7 +222,7 @@ export function JoinPartyModal({ onJoinedRoom, onDismissInvite }: JoinPartyModal
                   closeJoinModal();
                   openAuthModal('register');
                 }}
-                className="px-4 py-2.5 rounded-xl glass-cobalt text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="px-4 py-2.5 rounded-xl glass-cobalt text-xs font-semibold text-[#141414] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Create Account</span>

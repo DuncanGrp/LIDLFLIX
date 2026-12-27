@@ -549,7 +549,7 @@ export function AuthModal() {
                 onClick={() => openAuthModal('login')}
                 className={`py-2 px-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   !isRegister && !isKeyMode
-                    ? 'glass-cobalt text-[#FFFFFF]'
+                    ? 'glass-cobalt text-[#141414]'
                     : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                 }`}
               >
@@ -574,7 +574,7 @@ export function AuthModal() {
                 onClick={() => openAuthModal('register')}
                 className={`py-2 px-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isRegister
-                    ? 'glass-cobalt text-[#FFFFFF]'
+                    ? 'glass-cobalt text-[#141414]'
                     : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                 }`}
               >

@@ -482,7 +482,7 @@ export function HomePage({
                     aria-expanded={showGenres}
                     className={`min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-[4px] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                       showGenres
-                        ? 'glass-cobalt !border-[#FFFFFF]/75 text-[#FFFFFF]'
+                        ? 'glass-cobalt !border-[#FFFFFF]/75 text-[#141414]'
                         : 'bg-transparent border border-[#FFFFFF]/30 text-[#FFFFFF] hover:border-[#FFFFFF]'
                     }`}
                   >

@@ -331,7 +331,7 @@ export function WatchPartyTitleFinder({
               onClick={() => setScope(tab.id)}
               className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 scope === tab.id
-                  ? 'glass-cobalt text-[#FFFFFF]'
+                  ? 'glass-cobalt text-[#141414]'
                   : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
               }`}
             >
@@ -436,13 +436,27 @@ export function WatchPartyTitleFinder({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs sm:text-sm font-semibold text-[#FFFFFF] truncate">
+                  <p
+                    className={`text-xs sm:text-sm font-semibold truncate ${
+                      isSelected ? 'text-[#141414]' : 'text-[#FFFFFF]'
+                    }`}
+                  >
                     {item.title}
                   </p>
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#B3B3B3] tabular-nums mt-0.5 truncate">
+                  <div
+                    className={`flex items-center gap-1.5 text-[11px] tabular-nums mt-0.5 truncate ${
+                      isSelected ? 'text-[#141414]/80' : 'text-[#B3B3B3]'
+                    }`}
+                  >
                     {item.mediaType === 'bodycam' ? (
                       <>
-                        <span className="text-[#FFFFFF]/90 font-medium shrink-0">Body Cam</span>
+                        <span
+                          className={`font-medium shrink-0 ${
+                            isSelected ? 'text-[#141414]/90' : 'text-[#FFFFFF]/90'
+                          }`}
+                        >
+                          Body Cam
+                        </span>
                         {item.subtitle && (
                           <>
                             <span aria-hidden="true">·</span>
@@ -462,7 +476,9 @@ export function WatchPartyTitleFinder({
                         {item.voteAverage > 0 && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="text-[#FFFFFF]">★ {item.voteAverage.toFixed(1)}</span>
+                            <span className={isSelected ? 'text-[#141414]' : 'text-[#FFFFFF]'}>
+                              ★ {item.voteAverage.toFixed(1)}
+                            </span>
                           </>
                         )}
                       </>

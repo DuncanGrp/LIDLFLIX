@@ -330,7 +330,7 @@ export function Navbar({
                         }}
                         className={`w-full px-3 py-2 rounded-lg text-left whitespace-nowrap cursor-pointer transition-colors ${
                           isActive
-                            ? 'glass-cobalt text-[#FFFFFF] font-bold'
+                            ? 'glass-cobalt text-[#141414] font-bold'
                             : 'text-[#D2D2D2] hover:bg-[#FFFFFF]/[0.08] hover:text-[#FFFFFF]'
                         }`}
                       >
@@ -404,11 +404,11 @@ export function Navbar({
             <button
               type="button"
               onClick={() => onOpenActiveParty?.()}
-              className="px-3 py-1.5 rounded-full glass-cobalt text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:brightness-110"
+              className="px-3 py-1.5 rounded-full glass-cobalt text-[#141414] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer hover:brightness-110"
             >
-              <Users className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+              <Users className="w-3.5 h-3.5 text-[#141414]" aria-hidden="true" />
               <span className="font-mono">{room.code}</span>
-              <span className="text-[#FFFFFF]/80 font-normal tabular-nums hidden sm:inline">
+              <span className="text-[#141414]/80 font-normal tabular-nums hidden sm:inline">
                 ({room.members.length})
               </span>
             </button>
@@ -452,7 +452,7 @@ export function Navbar({
               {user.verified && <VerifiedBadge size="sm" />}
               {user.day1Blessed && <Day1Badge size="sm" />}
               {unreadCount > 0 && (
-                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#E61E2A] text-[#FFFFFF] text-[10px] font-bold font-mono inline-flex items-center justify-center leading-none tabular-nums">
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#E61E2A] text-[#141414] text-[10px] font-bold font-mono inline-flex items-center justify-center leading-none tabular-nums">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -461,7 +461,7 @@ export function Navbar({
             <button
               type="button"
               onClick={() => openAuthModal('login')}
-              className="px-4 py-1.5 rounded-[4px] glass-cobalt text-white text-xs sm:text-sm font-semibold inline-flex items-center whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-1.5 rounded-[4px] glass-cobalt text-[#141414] text-xs sm:text-sm font-semibold inline-flex items-center whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Sign In</span>
             </button>
@@ -518,7 +518,7 @@ export function Navbar({
                             }}
                             className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
                               isCurrent
-                                ? 'glass-cobalt text-[#FFFFFF] font-bold'
+                                ? 'glass-cobalt text-[#141414] font-bold'
                                 : 'text-[#D2D2D2] hover:bg-[#FFFFFF]/[0.08] hover:text-[#FFFFFF]'
                             }`}
                           >
@@ -527,7 +527,7 @@ export function Navbar({
                               <span className="truncate">{p.name}</span>
                             </div>
                             {isCurrent && (
-                              <span className="text-[10px] uppercase font-bold text-[#FFFFFF]">Active</span>
+                              <span className="text-[10px] uppercase font-bold text-[#141414]">Active</span>
                             )}
                           </button>
                         );
@@ -648,7 +648,7 @@ export function Navbar({
                     }}
                     className={`p-3.5 rounded-2xl text-left flex items-center gap-3 transition-all active:scale-[0.97] cursor-pointer ${
                       isActive
-                        ? 'glass-cobalt !border-[#FFFFFF]/80 text-[#FFFFFF]'
+                        ? 'glass-cobalt !border-[#FFFFFF]/80 text-[#141414]'
                         : 'glass-control text-[#FFFFFF]'
                     }`}
                   >
@@ -661,7 +661,13 @@ export function Navbar({
                     </div>
                     <div className="min-w-0">
                       <p className="font-display text-sm font-bold truncate">{label}</p>
-                      <p className="text-[11px] text-[#B3B3B3] truncate">{desc}</p>
+                      <p
+                        className={`text-[11px] truncate ${
+                          isActive ? 'text-[#141414]/80' : 'text-[#B3B3B3]'
+                        }`}
+                      >
+                        {desc}
+                      </p>
                     </div>
                   </button>
                 );
@@ -678,7 +684,7 @@ export function Navbar({
                   }
                 }}
                 className={`p-3.5 rounded-2xl text-left flex items-center gap-3 transition-all active:scale-[0.97] cursor-pointer ${
-                  room ? 'glass-cobalt text-[#FFFFFF]' : 'glass-control text-[#FFFFFF]'
+                  room ? 'glass-cobalt text-[#141414]' : 'glass-control text-[#FFFFFF]'
                 }`}
               >
                 <div className="w-10 h-10 rounded-xl bg-[#FFFFFF]/[0.06] text-[#FFD100] flex items-center justify-center shrink-0">
@@ -688,7 +694,11 @@ export function Navbar({
                   <p className="font-display text-sm font-bold truncate">
                     {room ? `Room ${room.code}` : 'Watch Party'}
                   </p>
-                  <p className="text-[11px] text-[#B3B3B3] truncate">
+                  <p
+                    className={`text-[11px] truncate ${
+                      room ? 'text-[#141414]/80' : 'text-[#B3B3B3]'
+                    }`}
+                  >
                     {room ? `${room.members.length} watching` : 'Watch together'}
                   </p>
                 </div>

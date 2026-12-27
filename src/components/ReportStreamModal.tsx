@@ -200,7 +200,7 @@ export function ReportStreamModal({
                     disabled={!episodeNumber || episodeNumber < 1}
                     className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                       !isWholeSeason
-                        ? 'glass-cobalt text-[#FFFFFF]'
+                        ? 'glass-cobalt text-[#141414]'
                         : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                     }`}
                   >

@@ -1115,18 +1115,22 @@ export function AdminPage({
                       onClick={() => setActiveTab(item.id)}
                       className={`w-full px-3 py-2 rounded-xl text-[13px] font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer whitespace-nowrap ${
                         isActive
-                          ? 'glass-cobalt text-[#FFFFFF]'
+                          ? 'glass-cobalt text-[#141414]'
                           : 'text-[#D2D2D2] hover:bg-[#FFFFFF]/10 hover:text-[#FFFFFF]'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2.5 min-w-0">
                         <Icon
-                          className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#FFFFFF]' : 'text-[#B3B3B3]'}`}
+                          className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#141414]' : 'text-[#B3B3B3]'}`}
                         />
                         <span className="truncate">{item.label}</span>
                       </span>
                       {typeof item.count === 'number' && (
-                        <span className="text-xs font-mono tabular-nums text-[#FFFFFF]">
+                        <span
+                          className={`text-xs font-mono tabular-nums ${
+                            isActive ? 'text-[#141414]' : 'text-[#FFFFFF]'
+                          }`}
+                        >
                           {item.count}
                         </span>
                       )}
@@ -1737,7 +1741,7 @@ export function AdminPage({
                       onClick={() => setInboxFilter(tab.id)}
                       className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all ${
                         inboxFilter === tab.id
-                          ? 'glass-cobalt text-[#FFFFFF]'
+                          ? 'glass-cobalt text-[#141414]'
                           : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                       }`}
                     >
@@ -1808,7 +1812,7 @@ export function AdminPage({
                             <button
                               type="button"
                               onClick={() => handleFindFromRequest(entry)}
-                              className="px-3 py-1.5 rounded-lg glass-cobalt text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg glass-cobalt text-[#141414] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <Search className="w-3.5 h-3.5" />
                               <span>Find &amp; Add</span>
@@ -1851,7 +1855,7 @@ export function AdminPage({
                               <button
                                 type="button"
                                 onClick={() => void handleDeleteFeedback(entry.id)}
-                                className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer"
                               >
                                 Confirm Delete
                               </button>
@@ -1916,7 +1920,7 @@ export function AdminPage({
                       onClick={() => setAddMode('search')}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                         addMode === 'search'
-                          ? 'glass-cobalt text-[#FFFFFF]'
+                          ? 'glass-cobalt text-[#141414]'
                           : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                       }`}
                     >
@@ -1928,7 +1932,7 @@ export function AdminPage({
                       onClick={() => setAddMode('custom')}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                         addMode === 'custom'
-                          ? 'glass-cobalt text-[#FFFFFF]'
+                          ? 'glass-cobalt text-[#141414]'
                           : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                       }`}
                     >
@@ -2282,7 +2286,7 @@ export function AdminPage({
                                 <button
                                   type="button"
                                   onClick={() => void handleDeleteCatalogItem(item)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer"
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer"
                                 >
                                   Remove
                                 </button>
@@ -2351,7 +2355,7 @@ export function AdminPage({
                         onClick={() => setUserFilter(tab.id)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap transition-all tabular-nums ${
                           userFilter === tab.id
-                            ? 'glass-cobalt text-[#FFFFFF]'
+                            ? 'glass-cobalt text-[#141414]'
                             : 'glass-control text-[#D2D2D2]'
                         }`}
                       >
@@ -2478,11 +2482,11 @@ export function AdminPage({
                               }
                               className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                                 isEditing
-                                  ? 'glass-cobalt text-[#FFFFFF] font-bold'
+                                  ? 'glass-cobalt text-[#141414] font-bold'
                                   : 'glass-control text-[#FFFFFF] hover:!border-[#FFFFFF]/70'
                               }`}
                             >
-                              <Pencil className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>{isEditing ? 'Close Manage' : 'Manage'}</span>
                             </button>
 
@@ -2491,7 +2495,7 @@ export function AdminPage({
                                 <button
                                   type="button"
                                   onClick={() => void handleDeleteUser(userItem)}
-                                  className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold cursor-pointer"
+                                  className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer"
                                 >
                                   Confirm Delete
                                 </button>
@@ -2661,7 +2665,7 @@ export function AdminPage({
                                         onClick={() => setEditActiveTheme(opt.id)}
                                         className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                                           editActiveTheme === opt.id
-                                            ? 'glass-cobalt text-[#FFFFFF] font-bold'
+                                            ? 'glass-cobalt text-[#141414] font-bold'
                                             : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                                         }`}
                                       >

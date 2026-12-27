@@ -726,14 +726,14 @@ export function LidlflixPlayerControls({
             <button
               type="button"
               onClick={onSkipSegment}
-              className="px-4 py-2.5 text-xs sm:text-sm font-display font-bold text-[#FFFFFF] hover:bg-[#E61E2A] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+              className="px-4 py-2.5 text-xs sm:text-sm font-display font-bold text-[#FFFFFF] hover:bg-[#E61E2A] hover:text-[#141414] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
               title={
                 activeSkipSegment.isApproximate
                   ? 'Jump forward 85 seconds past opening credits'
                   : `Jump to ${formatPlayerClock(activeSkipSegment.endSeconds)}`
               }
             >
-              <SkipForward className="w-4 h-4 text-[#FFFFFF] shrink-0" aria-hidden="true" />
+              <SkipForward className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{activeSkipSegment.label}</span>
             </button>
             {onDismissSkipSegment && (
@@ -943,18 +943,30 @@ export function LidlflixPlayerControls({
                       </div>
 
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#B3B3B3] tabular-nums">
-                          <span className={isCurrent ? 'text-[#FFFFFF] font-bold' : ''}>
+                        <div
+                          className={`flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums ${
+                            isCurrent ? 'text-[#141414]/80' : 'text-[#B3B3B3]'
+                          }`}
+                        >
+                          <span className={isCurrent ? 'text-[#141414] font-bold' : ''}>
                             S{String(ep.seasonNumber).padStart(2, '0')}E
                             {String(ep.episodeNumber).padStart(2, '0')}
                           </span>
                           {ep.runtime ? <span>{ep.runtime}m</span> : null}
                         </div>
-                        <p className="text-xs sm:text-sm font-display font-semibold text-[#FFFFFF] truncate">
+                        <p
+                          className={`text-xs sm:text-sm font-display font-semibold truncate ${
+                            isCurrent ? 'text-[#141414]' : 'text-[#FFFFFF]'
+                          }`}
+                        >
                           {ep.name}
                         </p>
                         {ep.overview && (
-                          <p className="text-[11px] text-[#B3B3B3] line-clamp-1">
+                          <p
+                            className={`text-[11px] line-clamp-1 ${
+                              isCurrent ? 'text-[#141414]/80' : 'text-[#B3B3B3]'
+                            }`}
+                          >
                             {ep.overview}
                           </p>
                         )}
@@ -1029,12 +1041,12 @@ export function LidlflixPlayerControls({
                         }}
                         className={`w-full px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium flex items-center justify-between cursor-pointer transition-colors ${
                           selected
-                            ? 'glass-cobalt text-[#FFFFFF] font-semibold'
+                            ? 'glass-cobalt text-[#141414] font-semibold'
                             : 'text-[#D2D2D2] hover:bg-[#FFFFFF]/10 hover:text-[#FFFFFF]'
                         }`}
                       >
                         <span className="truncate">{opt.label}</span>
-                        {selected && <Check className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" />}
+                        {selected && <Check className="w-3.5 h-3.5 text-[#141414] shrink-0" />}
                       </button>
                     );
                   })}
@@ -1152,12 +1164,12 @@ export function LidlflixPlayerControls({
                         }}
                         className={`w-full px-3 py-2 sm:py-1.5 rounded-xl text-xs font-medium flex items-center justify-between cursor-pointer transition-colors ${
                           selected
-                            ? 'glass-cobalt text-[#FFFFFF] font-semibold'
+                            ? 'glass-cobalt text-[#141414] font-semibold'
                             : 'text-[#D2D2D2] hover:bg-[#FFFFFF]/10 hover:text-[#FFFFFF]'
                         }`}
                       >
                         <span className="truncate">{opt.label}</span>
-                        {selected && <Check className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" />}
+                        {selected && <Check className="w-3.5 h-3.5 text-[#141414] shrink-0" />}
                       </button>
                     );
                   })}
@@ -1412,7 +1424,7 @@ export function LidlflixPlayerControls({
                       onClick={onNextEpisode}
                       title="Next Episode (N)"
                       aria-label="Next Episode"
-                      className="h-11 min-w-[44px] sm:h-9 sm:min-w-0 px-2.5 rounded-xl glass-cobalt text-xs font-bold text-[#FFFFFF] inline-flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                      className="h-11 min-w-[44px] sm:h-9 sm:min-w-0 px-2.5 rounded-xl glass-cobalt text-xs font-bold text-[#141414] inline-flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap shrink-0"
                     >
                       <span className="hidden lg:inline">Next Ep</span>
                       <ChevronRight className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
@@ -1430,11 +1442,11 @@ export function LidlflixPlayerControls({
                   aria-expanded={activeMenu === 'subtitles'}
                   className={`h-11 min-w-[44px] sm:h-9 sm:min-w-0 px-2.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                     activeMenu === 'subtitles' || subtitlesActive
-                      ? 'glass-cobalt !border-[#FFFFFF]/80 text-[#FFFFFF]'
+                      ? 'glass-cobalt !border-[#FFFFFF]/80 text-[#141414]'
                       : 'glass-control hover:!border-[#FFFFFF]/80 text-[#FFFFFF]'
                   }`}
                 >
-                  <Captions className={`w-4 h-4 ${subtitlesActive ? 'text-[#FFFFFF]' : ''}`} />
+                  <Captions className="w-4 h-4" />
                   <span className="hidden md:inline">Subtitles</span>
                 </button>
               )}
@@ -1448,11 +1460,11 @@ export function LidlflixPlayerControls({
                   aria-expanded={activeMenu === 'audio'}
                   className={`h-11 min-w-[44px] sm:h-9 sm:min-w-0 px-2.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                     activeMenu === 'audio'
-                      ? 'glass-cobalt !border-[#FFFFFF]/80 text-[#FFFFFF]'
+                      ? 'glass-cobalt !border-[#FFFFFF]/80 text-[#141414]'
                       : 'glass-control hover:!border-[#FFFFFF]/80 text-[#FFFFFF]'
                   }`}
                 >
-                  <AudioLines className="w-4 h-4 text-[#FFFFFF]" />
+                  <AudioLines className="w-4 h-4" />
                   <span className="hidden md:inline">Audio</span>
                 </button>
               )}

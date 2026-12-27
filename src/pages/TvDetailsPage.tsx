@@ -120,7 +120,7 @@ export function TvDetailsPage({
           <button
             type="button"
             onClick={onBack}
-            className="px-4 py-2 rounded-xl glass-cobalt text-[#FFFFFF] text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl glass-cobalt text-[#141414] text-xs font-semibold cursor-pointer"
           >
             Go Back
           </button>
@@ -285,7 +285,7 @@ export function TvDetailsPage({
                   }
                   className={`px-5 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-all ${
                     saved
-                      ? 'glass-cobalt text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#141414]'
                       : 'glass-control text-[#FFFFFF]'
                   }`}
                 >
@@ -314,7 +314,7 @@ export function TvDetailsPage({
                   onClick={() => setSelectedSeason(s.season_number)}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                     selectedSeason === s.season_number
-                      ? 'glass-cobalt text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#141414]'
                       : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
                   }`}
                 >

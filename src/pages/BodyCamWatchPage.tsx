@@ -884,7 +884,7 @@ export function BodyCamWatchPage({
             }}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
               room
-                ? 'glass-cobalt text-[#FFFFFF]'
+                ? 'glass-cobalt text-[#141414]'
                 : showPartySetup
                   ? 'glass-gold text-[#141414] font-bold'
                   : 'glass-control hover:!border-[#FFFFFF] text-[#FFFFFF]'
@@ -1173,7 +1173,7 @@ export function BodyCamWatchPage({
                   <button
                     type="button"
                     onClick={() => setShowMobileSheet(true)}
-                    className="px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-[#FFFFFF] whitespace-nowrap cursor-pointer tabular-nums"
+                    className="px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-[#141414] whitespace-nowrap cursor-pointer tabular-nums"
                   >
                     {room.queue.length > 0 ? `Chat & Queue (${room.queue.length})` : 'Chat & Queue'}
                   </button>
