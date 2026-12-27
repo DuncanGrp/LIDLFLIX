@@ -45,7 +45,6 @@ import { LandingPage } from './pages/LandingPage';
 import { MovieDetailsPage } from './pages/MovieDetailsPage';
 import { PlatformsPage } from './pages/PlatformsPage';
 import { ProfilesPage } from './pages/ProfilesPage';
-import { QrLoginApprovePage } from './pages/QrLoginApprovePage';
 import { SurpriseMePage } from './pages/SurpriseMePage';
 import { TvDetailsPage } from './pages/TvDetailsPage';
 import { WatchPage } from './pages/WatchPage';
@@ -84,7 +83,6 @@ type AppRoute =
   | { view: 'mylist' }
   | { view: 'admin' }
   | { view: 'keys'; targetUid?: string }
-  | { view: 'qr-login'; sessionId: string; deviceLabel?: string }
   | { view: 'watch-custom'; customId: string }
   | { view: 'movie-details'; tmdbId: number }
   | { view: 'tv-details'; tmdbId: number }
@@ -180,14 +178,6 @@ function parsePageParam(raw: string | null): number {
 function parseLocationToRoute(): AppRoute {
   const { pathname, rawPathname, params } = getLocationParts();
   const queryPartyCode = normalizePartyCode(params.get('party'));
-
-  const qrLoginMatch =
-    pathname.match(/\/qr-login\/(qr_[a-zA-Z0-9]{24,48})\/?$/) ||
-    rawPathname.match(/\/qr-login\/(qr_[a-zA-Z0-9]{24,48})\/?$/);
-  if (qrLoginMatch) {
-    const deviceLabel = params.get('device')?.trim().slice(0, 60) || undefined;
-    return { view: 'qr-login', sessionId: qrLoginMatch[1], deviceLabel };
-  }
 
   const partyRouteMatch =
     pathname.match(/\/party\/([a-zA-Z0-9_-]{4,12})\/?$/i) ||
@@ -363,10 +353,6 @@ function routeToHash(route: AppRoute): string {
       return route.targetUid
         ? `#/keys?uid=${encodeURIComponent(route.targetUid)}`
         : '#/keys';
-    case 'qr-login':
-      return route.deviceLabel
-        ? `#/qr-login/${encodeURIComponent(route.sessionId)}?device=${encodeURIComponent(route.deviceLabel)}`
-        : `#/qr-login/${encodeURIComponent(route.sessionId)}`;
     case 'watch-custom':
       return `#/watch/custom/${route.customId}`;
     case 'movie-details':
@@ -604,8 +590,7 @@ function LidlflixRouterShell() {
       !isSuspendedBlocked &&
       !isAccessKeyBlocked &&
       route.view !== 'admin' &&
-      route.view !== 'keys' &&
-      route.view !== 'qr-login'
+      route.view !== 'keys'
   );
 
   // Seamlessly resolve shared Watch Together invite links once gates & auth settle
@@ -803,7 +788,6 @@ function LidlflixRouterShell() {
       route.view !== 'landing' &&
       route.view !== 'admin' &&
       route.view !== 'keys' &&
-      route.view !== 'qr-login' &&
       route.view !== 'watch' &&
       route.view !== 'watch-custom' &&
       !(siteConfig.maintenanceMode && !isAdminAuthenticated) &&
@@ -1172,19 +1156,6 @@ function LidlflixRouterShell() {
         </div>
         {globalModals}
       </div>
-    );
-  }
-
-  if (route.view === 'qr-login') {
-    return (
-      <>
-        <QrLoginApprovePage
-          sessionId={route.sessionId}
-          deviceLabel={route.deviceLabel}
-          onDone={() => navigate({ view: 'browse' })}
-        />
-        {globalModals}
-      </>
     );
   }
 

@@ -38,7 +38,6 @@ import {
 } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
-import { detectFriendlyDeviceLabel } from './firebaseQrLogin';
 import type { AccountLibrarySnapshot, AccountThemeId, AccountType, AccountUser } from '../types/account';
 import type { UserAccessPass } from '../types/admin';
 import type { HistoryRecord, WatchlistRecord } from '../types/tmdb';
@@ -66,6 +65,42 @@ export function normalizeStrictKeyUsername(raw: string): string {
 
 export function isValidStrictKeyUsername(raw: string): boolean {
   return STRICT_USERNAME_REGEX.test(normalizeStrictKeyUsername(raw));
+}
+
+export function detectFriendlyDeviceLabel(): string {
+  if (typeof navigator === 'undefined') return 'Another Device';
+  const ua = navigator.userAgent || '';
+
+  let os = 'Desktop';
+  if (/SmartTV|Tizen|Web0S|AppleTV|Roku|FireTV|Android TV|BRAVIA|AFT/i.test(ua)) {
+    os = 'Smart TV';
+  } else if (
+    /iPad|Macintosh/i.test(ua) &&
+    typeof navigator.maxTouchPoints === 'number' &&
+    navigator.maxTouchPoints > 1
+  ) {
+    os = 'iPad';
+  } else if (/iPhone/i.test(ua)) {
+    os = 'iPhone';
+  } else if (/Android/i.test(ua)) {
+    os = 'Android';
+  } else if (/Mac OS X|Macintosh/i.test(ua)) {
+    os = 'Mac';
+  } else if (/Windows/i.test(ua)) {
+    os = 'Windows';
+  } else if (/CrOS/i.test(ua)) {
+    os = 'Chromebook';
+  } else if (/Linux/i.test(ua)) {
+    os = 'Linux';
+  }
+
+  let browser = 'Browser';
+  if (/Edg\//i.test(ua)) browser = 'Edge';
+  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+  else if (/Chrome\//i.test(ua) || /CriOS\//i.test(ua)) browser = 'Chrome';
+  else if (/Safari\//i.test(ua)) browser = 'Safari';
+
+  return `${os} · ${browser}`.slice(0, 60);
 }
 
 export function buildKeyAccountSyntheticEmail(username: string): string {

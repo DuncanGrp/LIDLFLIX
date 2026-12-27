@@ -42,7 +42,7 @@ import {
 import type { AccountThemeId, AccountUser } from '../types/account';
 import type { UserAccessPass } from '../types/admin';
 
-export type AuthModalMode = 'login' | 'register' | 'key' | 'qr';
+export type AuthModalMode = 'login' | 'register' | 'key';
 export type AuthOriginKind = 'interactive' | 'restored' | null;
 export type AccountModalTab = 'profile' | 'messages' | 'personalize' | 'security';
 

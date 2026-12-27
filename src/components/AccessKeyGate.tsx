@@ -9,16 +9,20 @@ import {
   KeyRound,
   Loader2,
   Lock,
-  LogIn,
   LogOut,
   Mail,
-  QrCode,
   RefreshCw,
-  UserPlus,
 } from 'lucide-react';
+import bgCinemaSpotlight from '../assets/images/hero_cinema_spotlight_1797127894871.jpg';
+import bgModernCinema from '../assets/images/lidlflix_modern_cinema_1798154109143.jpg';
+import bgNocturneLounge from '../assets/images/nocturne_cinema_lounge_1798147922147.jpg';
+import bgPosterGeneral from '../assets/images/poster_the_general_1797127895263.jpg';
+import bgPosterMetropolis from '../assets/images/poster_metropolis_1797127896395.jpg';
+import bgPosterNight from '../assets/images/poster_night_living_dead_1797127895286.jpg';
+import bgPosterNosferatu from '../assets/images/poster_nosferatu_1797127896485.jpg';
+import bgPosterSherlock from '../assets/images/poster_sherlock_tv_1797127895660.jpg';
 import { BrandMark } from './BrandMark';
 import { KeyAccountSetupForm } from './KeyAccountSetupForm';
-import { QrLoginPanel } from './QrLoginPanel';
 import { useAccount } from '../context/AccountContext';
 import {
   ACCESS_KEY_PREFIX,
@@ -33,8 +37,83 @@ interface AccessKeyGateProps {
   customMessage?: string;
 }
 
+const GATE_BG_IMAGES = [
+  bgModernCinema,
+  bgPosterMetropolis,
+  bgNocturneLounge,
+  bgPosterNight,
+  bgCinemaSpotlight,
+  bgPosterNosferatu,
+  bgPosterSherlock,
+  bgPosterGeneral,
+];
+
 function formatDateTime(ms: number): string {
   return formatUkDateTime(ms, { fallback: '' });
+}
+
+interface GateFieldProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  type?: string;
+  autoComplete?: string;
+  autoCapitalize?: string;
+  autoCorrect?: string;
+  spellCheck?: boolean;
+  maxLength?: number;
+  mono?: boolean;
+  rightPaddingClass?: string;
+  rightSlot?: React.ReactNode;
+}
+
+function GateField({
+  id,
+  label,
+  value,
+  onChange,
+  type = 'text',
+  autoComplete,
+  autoCapitalize,
+  autoCorrect,
+  spellCheck,
+  maxLength,
+  mono = false,
+  rightPaddingClass = 'pr-4',
+  rightSlot,
+}: GateFieldProps) {
+  return (
+    <div className="relative">
+      <input
+        id={id}
+        name={id}
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder=" "
+        autoComplete={autoComplete}
+        autoCapitalize={autoCapitalize}
+        autoCorrect={autoCorrect}
+        spellCheck={spellCheck}
+        maxLength={maxLength}
+        className={`peer w-full h-14 rounded-[4px] bg-[#161616]/90 border border-[#5a5a5a] pl-4 ${rightPaddingClass} pt-4 text-[15px] text-[#FFFFFF] placeholder-transparent transition-colors focus:outline-none focus:border-[#FFFFFF] focus:bg-[#1c1c1c] ${
+          mono ? 'font-mono uppercase tracking-wider' : ''
+        }`}
+      />
+      <label
+        htmlFor={id}
+        className="absolute left-4 top-1/2 -translate-y-1/2 text-[15px] leading-none text-[#8c8c8c] pointer-events-none transition-all duration-150 peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-[11px] peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[11px]"
+      >
+        {label}
+      </label>
+      {rightSlot && (
+        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
+          {rightSlot}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
@@ -54,7 +133,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
     logout,
   } = useAccount();
 
-  const [signedOutTab, setSignedOutTab] = useState<'key' | 'signin' | 'qr'>('key');
+  const [signedOutTab, setSignedOutTab] = useState<'key' | 'signin'>('signin');
 
   // Inline returning Sign In state (supports Key Account Username + PIN or Email + Password)
   const [loginIdentifier, setLoginIdentifier] = useState('');
@@ -224,509 +303,512 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
     accessPass && !accessPass.revoked && !accessPass.isLifetime && accessPass.expiresAtMs > 0
   );
 
+  const gateHeading = isCheckingState
+    ? 'Sign In'
+    : !user
+      ? signedOutTab === 'key'
+        ? 'Activate Your Key'
+        : 'Sign In'
+      : !user.emailVerified && !user.isKeyAccount
+        ? 'Verify Your Email'
+        : accessPass?.revoked
+          ? 'Access Revoked'
+          : isExpiredPass
+            ? 'Access Expired'
+            : 'Enter Your Access Key';
+
+  const gateSubcopy = isCheckingState
+    ? ''
+    : !user
+      ? signedOutTab === 'key'
+        ? 'Have an access key? Enter it to create your LIDLFLIX username and start watching.'
+        : 'Sign in with your access key, username, email, or Google.'
+      : !user.emailVerified && !user.isKeyAccount
+        ? 'One quick step so your saved list and comments sync securely across devices.'
+        : accessPass?.revoked
+          ? 'Your pass was revoked by an administrator. Enter a new access key to restore access.'
+          : isExpiredPass
+            ? 'Your pass has ended. Enter a new access key to keep watching.'
+            : 'Enter your access key to unlock LIDLFLIX.';
+
   return (
-    <div className="min-h-screen relative text-[#FFFFFF] flex flex-col items-center justify-center px-5 py-12 selection:bg-[#FFFFFF] selection:text-[#141414]">
-      <div className="apple-glass-backdrop" aria-hidden="true" />
-
-      <div className="relative z-10 w-full max-w-md space-y-6">
-        {/* Brand Header */}
-        <div className="text-center space-y-3 flex flex-col items-center">
-          <BrandMark size="lg" />
-
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#FFFFFF]">
-              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Private Access Gate</span>
-            </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#FFFFFF] tracking-tight">
-              Access Key Required
-            </h1>
-            <p className="text-sm text-[#D2D2D2] leading-relaxed">
-              {customMessage?.trim() ||
-                'Use an access key to create your own LIDLFLIX username right away, or sign back in with your existing account.'}
-            </p>
-          </div>
+    <div className="min-h-screen relative text-[#FFFFFF] flex flex-col selection:bg-[#FFFFFF] selection:text-[#141414]">
+      {/* Cinematic poster collage backdrop */}
+      <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 grid-rows-4 sm:grid-rows-2 lg:grid-rows-1 h-full w-full opacity-45">
+          {GATE_BG_IMAGES.map((src, idx) => (
+            <img
+              key={idx}
+              src={src}
+              alt=""
+              className="w-full h-full object-cover select-none"
+              draggable={false}
+            />
+          ))}
         </div>
+        <div className="absolute inset-0 bg-black/55" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/90 via-black/35 to-black/95" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(0,0,0,0.7)_80%)]" />
+      </div>
 
-        {/* Main Card */}
-        <div className="glass-elevated rounded-3xl p-6 sm:p-7 space-y-5 border border-[#FFFFFF]/15 shadow-2xl">
-          {isCheckingState ? (
-            <div className="py-10 flex flex-col items-center justify-center gap-3 text-center">
-              <div className="w-9 h-9 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin" />
-              <p className="text-xs font-mono text-[#B3B3B3]">Checking access pass...</p>
-            </div>
-          ) : !user ? (
-            <div className="space-y-5">
-              {/* Primary Mode Switcher: Use Key, Returning Sign In, or QR Code */}
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl glass-control">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSignedOutTab('key');
-                    setLoginError('');
-                  }}
-                  className={`py-2.5 px-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                    signedOutTab === 'key'
-                      ? 'glass-gold text-[#141414]'
-                      : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
-                  }`}
-                >
-                  <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Use Key</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSignedOutTab('signin');
-                    setLoginError('');
-                  }}
-                  className={`py-2.5 px-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                    signedOutTab === 'signin'
-                      ? 'glass-cobalt text-[#FFFFFF]'
-                      : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
-                  }`}
-                >
-                  <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Sign In</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSignedOutTab('qr');
-                    setLoginError('');
-                  }}
-                  className={`py-2.5 px-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                    signedOutTab === 'qr'
-                      ? 'glass-cobalt text-[#FFFFFF]'
-                      : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
-                  }`}
-                >
-                  <QrCode className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>QR Code</span>
-                </button>
-              </div>
+      {/* Top bar */}
+      <header className="relative z-10 w-full px-5 sm:px-10 lg:px-14 py-5 sm:py-7 flex items-center justify-between">
+        <BrandMark size="lg" />
+        <span className="hidden sm:inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#D2D2D2]/80">
+          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Private Access Gate</span>
+        </span>
+      </header>
 
-              {signedOutTab === 'key' ? (
-                <KeyAccountSetupForm
-                  onSwitchToSignIn={() => {
-                    setSignedOutTab('signin');
-                    setLoginError('');
-                  }}
-                />
-              ) : signedOutTab === 'qr' ? (
-                <QrLoginPanel />
-              ) : (
-                <div className="space-y-4">
-                  <button
-                    type="button"
-                    disabled={signingIn}
-                    onClick={() => void handleGoogleSignIn()}
-                    className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F2F2F2] disabled:opacity-60 text-[#0F172A] font-display font-bold text-sm inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer transition-colors"
-                  >
-                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        fill="#4285F4"
-                        d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z"
-                      />
-                      <path
-                        fill="#34A853"
-                        d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.02 21.17 7.19 24 12 24z"
-                      />
-                      <path
-                        fill="#FBBC05"
-                        d="M5.02 14.03c-.25-.74-.39-1.53-.39-2.35s.14-1.61.39-2.35V6.19H1.01C.37 7.47 0 8.9 0 11.68s.37 4.21 1.01 5.49l4.01-3.14z"
-                      />
-                      <path
-                        fill="#EA4335"
-                        d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.19 0 3.02 2.83 1.01 6.86l4.01 3.14c.98-2.95 3.73-5.25 6.98-5.25z"
-                      />
-                    </svg>
-                    <span>{signingIn ? 'Connecting...' : 'Continue with Google'}</span>
-                  </button>
+      {/* Main */}
+      <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-4 pb-10 sm:pb-14">
+        <div className="w-full max-w-[450px]">
+          {customMessage?.trim() && (
+            <p className="mb-5 text-center text-sm sm:text-[15px] text-[#E5E5E5] leading-relaxed drop-shadow-lg max-w-md mx-auto">
+              {customMessage.trim()}
+            </p>
+          )}
 
-                  <div className="flex items-center gap-3 text-[11px] font-mono uppercase text-[#808080]">
-                    <span className="flex-1 h-px bg-[#FFFFFF]/10" aria-hidden="true" />
-                    <span>or key, username &amp; email</span>
-                    <span className="flex-1 h-px bg-[#FFFFFF]/10" aria-hidden="true" />
-                  </div>
+          <div className="bg-black/75 sm:bg-black/70 backdrop-blur-[2px] rounded-[4px] px-6 py-8 sm:px-14 sm:py-12 shadow-[0_24px_70px_-18px_rgba(0,0,0,0.95)]">
+            <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold tracking-tight text-[#FFFFFF] leading-tight">
+              {gateHeading}
+            </h1>
+            {gateSubcopy && (
+              <p className="mt-2 text-sm text-[#B3B3B3] leading-relaxed">{gateSubcopy}</p>
+            )}
 
-                  <form onSubmit={(e) => void handleInlineSignIn(e)} className="space-y-3.5" noValidate>
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <label
-                          htmlFor="gate-login-identifier"
-                          className="block text-xs font-semibold text-[#D2D2D2]"
+            <div className="mt-6">
+              {isCheckingState ? (
+                <div className="py-10 flex flex-col items-center justify-center gap-3 text-center">
+                  <div className="w-9 h-9 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin" />
+                  <p className="text-xs font-mono text-[#B3B3B3]">Checking access pass...</p>
+                </div>
+              ) : !user ? (
+                signedOutTab === 'key' ? (
+                  <div className="space-y-6">
+                    <KeyAccountSetupForm
+                      onSwitchToSignIn={() => {
+                        setSignedOutTab('signin');
+                        setLoginError('');
+                      }}
+                    />
+                    <div className="pt-6 border-t border-white/10 text-center">
+                      <p className="text-[15px] text-[#8C8C8C]">
+                        Already have an account?{' '}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSignedOutTab('signin');
+                            setLoginError('');
+                          }}
+                          className="text-[#FFFFFF] font-semibold hover:underline cursor-pointer"
                         >
-                          Access Key, Username, or Email
-                        </label>
-                        {!loginIdentifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setLoginIdentifier(ACCESS_KEY_PREFIX);
-                              setLoginError('');
-                            }}
-                            className="text-[11px] font-mono font-semibold text-[#FFFFFF] hover:underline cursor-pointer"
-                          >
-                            Fill LIDL-
-                          </button>
-                        )}
-                      </div>
-                      <input
+                          Sign In
+                        </button>
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    <form
+                      onSubmit={(e) => void handleInlineSignIn(e)}
+                      className="space-y-4"
+                      noValidate
+                    >
+                      <GateField
                         id="gate-login-identifier"
-                        type="text"
+                        label="Access key, username, or email"
+                        value={loginIdentifier}
+                        onChange={handleLoginIdentifierChange}
                         autoComplete="username"
                         autoCapitalize="none"
                         autoCorrect="off"
-                        value={loginIdentifier}
-                        onChange={(e) => handleLoginIdentifierChange(e.target.value)}
-                        placeholder="LIDL-XXXX-XXXX-XXXX, username, or email"
-                        className={`w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414] ${
-                          loginIdentifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX)
-                            ? 'font-mono tracking-wider uppercase'
-                            : ''
-                        }`}
+                        spellCheck={false}
+                        mono={loginIdentifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX)}
+                        rightPaddingClass={
+                          !loginIdentifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX)
+                            ? 'pr-24'
+                            : 'pr-4'
+                        }
+                        rightSlot={
+                          !loginIdentifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX) ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLoginIdentifier(ACCESS_KEY_PREFIX);
+                                setLoginError('');
+                              }}
+                              className="px-2 py-1 text-[11px] font-mono font-semibold text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer transition-colors"
+                            >
+                              Fill LIDL-
+                            </button>
+                          ) : undefined
+                        }
                       />
-                    </div>
 
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="gate-login-password"
-                        className="block text-xs font-semibold text-[#D2D2D2]"
+                      <GateField
+                        id="gate-login-password"
+                        label="Password or PIN"
+                        type={showLoginPassword ? 'text' : 'password'}
+                        value={loginPassword}
+                        onChange={(val) => {
+                          setLoginPassword(val);
+                          setLoginError('');
+                        }}
+                        autoComplete="current-password"
+                        rightPaddingClass="pr-12"
+                        rightSlot={
+                          <button
+                            type="button"
+                            onClick={() => setShowLoginPassword((prev) => !prev)}
+                            className="text-[#B3B3B3] hover:text-[#FFFFFF] p-1.5 cursor-pointer transition-colors"
+                            aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                          >
+                            {showLoginPassword ? (
+                              <EyeOff className="w-4 h-4" aria-hidden="true" />
+                            ) : (
+                              <Eye className="w-4 h-4" aria-hidden="true" />
+                            )}
+                          </button>
+                        }
+                      />
+
+                      {loginError && (
+                        <div
+                          role="alert"
+                          className="flex items-start gap-2 rounded-[4px] bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-[#FCA5A5]"
+                        >
+                          <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>{loginError}</span>
+                        </div>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={signingIn}
+                        className="w-full h-12 rounded-[4px] glass-cobalt disabled:opacity-60 font-display font-bold text-base text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer"
                       >
-                        Password or PIN
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="gate-login-password"
-                          type={showLoginPassword ? 'text' : 'password'}
-                          autoComplete="current-password"
-                          value={loginPassword}
-                          onChange={(e) => {
-                            setLoginPassword(e.target.value);
-                            setLoginError('');
-                          }}
-                          placeholder="Enter your password or PIN"
-                          className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
-                        />
+                        {signingIn ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                            <span>Signing In...</span>
+                          </>
+                        ) : (
+                          <span>Sign In</span>
+                        )}
+                      </button>
+
+                      <div className="text-center">
                         <button
                           type="button"
-                          onClick={() => setShowLoginPassword((prev) => !prev)}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#B3B3B3] hover:text-[#FFFFFF] p-1 cursor-pointer"
-                          aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                          disabled={signingIn}
+                          onClick={() => {
+                            setEmailLinkMode((prev) => !prev);
+                            setEmailLinkSent(false);
+                            setEmailLinkError('');
+                            setLoginError('');
+                            if (loginIdentifier.includes('@')) {
+                              setEmailLinkInput(loginIdentifier.trim());
+                            }
+                          }}
+                          className="text-[13px] text-[#B3B3B3] hover:text-[#FFFFFF] hover:underline cursor-pointer transition-colors disabled:opacity-60"
                         >
-                          {showLoginPassword ? (
-                            <EyeOff className="w-4 h-4" aria-hidden="true" />
-                          ) : (
-                            <Eye className="w-4 h-4" aria-hidden="true" />
-                          )}
+                          {emailLinkMode
+                            ? 'Use password sign-in instead'
+                            : 'Email me a sign-in link'}
                         </button>
                       </div>
+                    </form>
+
+                    {emailLinkMode && (
+                      <form
+                        onSubmit={(e) => void handleSendGateEmailLink(e)}
+                        className="space-y-3.5 rounded-[4px] border border-white/10 bg-[#161616]/70 p-4"
+                        noValidate
+                      >
+                        <p className="text-xs text-[#B3B3B3] leading-relaxed">
+                          We&apos;ll email you a one-tap link — no password needed. Works for email accounts.
+                        </p>
+                        <GateField
+                          id="gate-email-link-input"
+                          label="Email address"
+                          type="email"
+                          value={emailLinkInput}
+                          onChange={(val) => {
+                            setEmailLinkInput(val);
+                            setEmailLinkSent(false);
+                            setEmailLinkError('');
+                          }}
+                          autoComplete="email"
+                        />
+                        {emailLinkError && (
+                          <div
+                            role="alert"
+                            className="flex items-start gap-2 rounded-[4px] bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3 py-2 text-xs text-[#FCA5A5]"
+                          >
+                            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+                            <span>{emailLinkError}</span>
+                          </div>
+                        )}
+                        {(emailLinkSent || pendingEmailLink) && (
+                          <div className="rounded-[4px] bg-emerald-500/15 border border-emerald-500/40 px-3 py-2.5 text-xs text-emerald-200 leading-relaxed space-y-1.5">
+                            <div className="flex items-start gap-2">
+                              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                              <span>
+                                Sign-in link sent! Open it on this device (or approve it from your phone) — this screen will log in automatically.
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 text-[11px] font-mono text-[#FFFFFF] pl-6">
+                              <span className="w-2 h-2 rounded-full bg-[#FFFFFF] animate-pulse shrink-0" />
+                              <span>Waiting for approval from your email link...</span>
+                            </div>
+                          </div>
+                        )}
+                        <button
+                          type="submit"
+                          disabled={sendingEmailLink}
+                          className="w-full h-11 rounded-[4px] bg-[#2A2A2A] hover:bg-[#3A3A3A] border border-white/10 disabled:opacity-60 font-display font-bold text-sm text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                        >
+                          {sendingEmailLink ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                              <span>Sending Link...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <span>{emailLinkSent ? 'Resend Sign-In Link' : 'Send Sign-In Link'}</span>
+                            </>
+                          )}
+                        </button>
+                      </form>
+                    )}
+
+                    <div className="flex items-center gap-3 text-[11px] font-mono uppercase tracking-wider text-[#8C8C8C]">
+                      <span className="h-px flex-1 bg-white/10" aria-hidden="true" />
+                      <span>OR</span>
+                      <span className="h-px flex-1 bg-white/10" aria-hidden="true" />
                     </div>
 
-                    {loginError && (
-                      <div
-                        role="alert"
-                        className="flex items-start gap-2 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-red-200"
+                    <button
+                      type="button"
+                      disabled={signingIn}
+                      onClick={() => void handleGoogleSignIn()}
+                      className="w-full h-12 rounded-[4px] bg-[#2A2A2A] hover:bg-[#3A3A3A] border border-white/10 disabled:opacity-60 text-[#FFFFFF] font-display font-bold text-sm inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          fill="#4285F4"
+                          d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.02 21.17 7.19 24 12 24z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.02 14.03c-.25-.74-.39-1.53-.39-2.35s.14-1.61.39-2.35V6.19H1.01C.37 7.47 0 8.9 0 11.68s.37 4.21 1.01 5.49l4.01-3.14z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.19 0 3.02 2.83 1.01 6.86l4.01 3.14c.98-2.95 3.73-5.25 6.98-5.25z"
+                        />
+                      </svg>
+                      <span>{signingIn ? 'Connecting...' : 'Continue with Google'}</span>
+                    </button>
+
+                    <div className="pt-5 border-t border-white/10 space-y-2 text-center">
+                      <p className="text-[15px] text-[#8C8C8C]">
+                        New to LIDLFLIX?{' '}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSignedOutTab('key');
+                            setLoginError('');
+                          }}
+                          className="text-[#FFFFFF] font-semibold hover:underline cursor-pointer"
+                        >
+                          Activate your key
+                        </button>
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => openAuthModal('register')}
+                        className="text-xs text-[#8C8C8C] hover:text-[#FFFFFF] hover:underline cursor-pointer transition-colors"
                       >
-                        <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
-                        <span>{loginError}</span>
+                        Create an email account instead
+                      </button>
+                    </div>
+                  </div>
+                )
+              ) : !user.emailVerified && !user.isKeyAccount ? (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 text-xs">
+                    <span className="font-mono text-[#D2D2D2] truncate">@{user.username}</span>
+                    <button
+                      type="button"
+                      onClick={() => void logout()}
+                      className="inline-flex items-center gap-1 text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer shrink-0"
+                    >
+                      <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+
+                  <div className="rounded-[4px] border border-white/15 bg-[#161616]/80 p-4 space-y-2">
+                    <p className="text-xs font-semibold text-[#FFFFFF] flex items-center gap-2">
+                      <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>Verify your email to redeem a key</span>
+                    </p>
+                    <p className="text-xs text-[#B3B3B3] leading-relaxed">
+                      Open the verification link sent to{' '}
+                      <span className="text-[#FFFFFF] font-semibold">{user.email}</span>, then click below.
+                    </p>
+                  </div>
+
+                  {verifyMsg && <p className="text-xs text-[#FFFFFF] font-medium">{verifyMsg}</p>}
+
+                  <div className="space-y-2.5">
+                    <button
+                      type="button"
+                      disabled={checkingVerify}
+                      onClick={() => void handleCheckVerify()}
+                      className="w-full h-12 rounded-[4px] glass-cobalt font-display font-bold text-base text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    >
+                      <RefreshCw className={`w-4 h-4 ${checkingVerify ? 'animate-spin' : ''}`} aria-hidden="true" />
+                      <span>{checkingVerify ? 'Checking...' : "I've Verified — Continue"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={resendingVerify}
+                      onClick={() => void handleResendVerify()}
+                      className="w-full h-11 rounded-[4px] bg-[#2A2A2A] hover:bg-[#3A3A3A] border border-white/10 text-xs font-semibold text-[#FFFFFF] cursor-pointer disabled:opacity-60 transition-colors"
+                    >
+                      {resendingVerify ? 'Sending...' : 'Resend Verification Email'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {/* Signed-in account row */}
+                  <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-[#2A2A2A] border border-white/15 flex items-center justify-center font-display font-bold text-sm text-[#FFFFFF] shrink-0">
+                        {(user.displayName || user.username || 'L').slice(0, 1).toUpperCase()}
                       </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-xs font-semibold text-[#FFFFFF] truncate">{user.displayName}</p>
+                          {user.isKeyAccount && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-[#B3B3B3] shrink-0">
+                              <KeyRound className="w-3 h-3" aria-hidden="true" />
+                              <span>Key Account</span>
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] font-mono text-[#8C8C8C] truncate">
+                          @{user.username}
+                          {user.email && !user.isKeyAccount ? ` · ${user.email}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void logout()}
+                      className="px-2.5 py-1.5 rounded-[4px] bg-[#2A2A2A] hover:bg-[#3A3A3A] border border-white/10 text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                    >
+                      <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+
+                  {/* Previous pass status callout if revoked */}
+                  {accessPass?.revoked && (
+                    <div className="rounded-[4px] bg-[#E61E2A]/15 border border-[#E61E2A]/45 p-3.5 text-xs text-[#FCA5A5] flex items-start gap-2.5">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>
+                        Your previous access pass ({accessPass.activeKeyId || 'account pass'}) was revoked by an administrator.
+                        {user.isKeyAccount
+                          ? ' Your username, My List, and watch history are still saved — enter a new access key to restore access.'
+                          : ' Enter a new access key to restore access.'}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Previous pass status callout if expired */}
+                  {isExpiredPass && accessPass && (
+                    <div className="rounded-[4px] bg-white/[0.06] border border-white/20 p-3.5 text-xs text-[#FDE68A] flex items-start gap-2.5">
+                      <Clock className="w-4 h-4 shrink-0 mt-0.5 text-[#FFFFFF]" aria-hidden="true" />
+                      <span>
+                        Your {formatAccessDuration(accessPass.durationHours, false)} access pass expired on{' '}
+                        <span className="font-mono font-semibold text-[#FFFFFF]">
+                          {formatDateTime(accessPass.expiresAtMs)}
+                        </span>
+                        . Your @{user.username} profile, My List, and history are safely saved — redeem a fresh key to continue watching.
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Key Redemption / Renewal Form */}
+                  <form onSubmit={(e) => void handleRedeem(e)} className="space-y-4" noValidate>
+                    <GateField
+                      id="visitor-access-key-input"
+                      label="Access key (LIDL-XXXX-XXXX-XXXX)"
+                      value={keyCode}
+                      onChange={(val) => {
+                        setKeyCode(formatAccessKeyInputAuto(val, keyCode));
+                        setError('');
+                        setSuccessNote('');
+                      }}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      maxLength={19}
+                      mono
+                    />
+                    <p className="text-[11px] text-[#8C8C8C] leading-relaxed">
+                      LIDL- and hyphens fill automatically · Your duration starts the moment you unlock.
+                    </p>
+
+                    {error && (
+                      <p
+                        role="alert"
+                        className="flex items-start gap-2 rounded-[4px] bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-[#FCA5A5]"
+                      >
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>{error}</span>
+                      </p>
+                    )}
+
+                    {successNote && (
+                      <p
+                        role="status"
+                        className="flex items-center gap-2 rounded-[4px] bg-emerald-500/15 border border-emerald-500/40 px-3.5 py-2.5 text-xs text-emerald-300 font-semibold"
+                      >
+                        <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>{successNote}</span>
+                      </p>
                     )}
 
                     <button
                       type="submit"
-                      disabled={signingIn}
-                      className="w-full py-2.5 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer"
+                      disabled={submitting || !isFullAccessKeyFormat(keyCode)}
+                      className="w-full h-12 rounded-[4px] glass-cobalt disabled:opacity-50 font-display font-bold text-base text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      {signingIn ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-                          <span>Signing In...</span>
-                        </>
-                      ) : (
-                        <>
-                          <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
-                          <span>Sign In</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={signingIn}
-                      onClick={() => {
-                        setEmailLinkMode((prev) => !prev);
-                        setEmailLinkSent(false);
-                        setEmailLinkError('');
-                        setLoginError('');
-                        if (loginIdentifier.includes('@')) {
-                          setEmailLinkInput(loginIdentifier.trim());
-                        }
-                      }}
-                      className="w-full py-2 px-3 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                    >
-                      <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>
-                        {emailLinkMode
-                          ? 'Hide email link sign-in'
-                          : 'Email me a no-password sign-in link'}
-                      </span>
+                      <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{submitting ? 'Unlocking...' : 'Unlock LIDLFLIX'}</span>
                     </button>
                   </form>
-
-                  {emailLinkMode && (
-                    <form
-                      onSubmit={(e) => void handleSendGateEmailLink(e)}
-                      className="rounded-2xl glass-control p-3.5 border border-[#FFFFFF]/30 space-y-3"
-                      noValidate
-                    >
-                      <div className="space-y-1">
-                        <label
-                          htmlFor="gate-email-link-input"
-                          className="block text-xs font-semibold text-[#FFFFFF]"
-                        >
-                          No-Password Email Sign-In Link
-                        </label>
-                        <p className="text-[11px] text-[#B3B3B3] leading-relaxed">
-                          Enter your email and tap the link we send to sign straight in without a password.
-                        </p>
-                      </div>
-                      <input
-                        id="gate-email-link-input"
-                        type="email"
-                        autoComplete="email"
-                        value={emailLinkInput}
-                        onChange={(e) => {
-                          setEmailLinkInput(e.target.value);
-                          setEmailLinkSent(false);
-                          setEmailLinkError('');
-                        }}
-                        placeholder="you@example.com"
-                        className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
-                      />
-                      {emailLinkError && (
-                        <div
-                          role="alert"
-                          className="flex items-start gap-2 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3 py-2 text-xs text-red-200"
-                        >
-                          <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
-                          <span>{emailLinkError}</span>
-                        </div>
-                      )}
-                      {(emailLinkSent || pendingEmailLink) && (
-                        <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3 py-2.5 text-xs text-emerald-200 leading-relaxed space-y-1.5">
-                          <div className="flex items-start gap-2">
-                            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                            <span>
-                              Sign-in link sent! Tap it on your signed-in phone and hit{' '}
-                              <strong className="text-[#FFFFFF]">Approve</strong> (or open it on this device) — this screen will log in automatically.
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2 text-[11px] font-mono text-[#FFFFFF] pl-6">
-                            <span className="w-2 h-2 rounded-full bg-[#FFFFFF] animate-pulse shrink-0" />
-                            <span>Waiting for approval from your email link...</span>
-                          </div>
-                        </div>
-                      )}
-                      <button
-                        type="submit"
-                        disabled={sendingEmailLink}
-                        className="w-full py-2.5 px-4 rounded-xl glass-cobalt disabled:opacity-60 font-display font-bold text-xs text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        {sendingEmailLink ? (
-                          <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
-                            <span>Sending Link...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span>{emailLinkSent ? 'Resend Sign-In Link' : 'Send Sign-In Link'}</span>
-                          </>
-                        )}
-                      </button>
-                    </form>
-                  )}
-
-                  <div className="pt-1 border-t border-[#FFFFFF]/10 text-center">
-                    <button
-                      type="button"
-                      onClick={() => openAuthModal('register')}
-                      className="inline-flex items-center gap-1.5 text-xs text-[#B3B3B3] hover:text-[#FFFFFF] font-semibold cursor-pointer transition-colors"
-                    >
-                      <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Create an email account instead</span>
-                    </button>
-                  </div>
                 </div>
               )}
             </div>
-          ) : !user.emailVerified && !user.isKeyAccount ? (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#FFFFFF]/10 text-xs">
-                <span className="font-mono text-[#D2D2D2] truncate">@{user.username}</span>
-                <button
-                  type="button"
-                  onClick={() => void logout()}
-                  className="inline-flex items-center gap-1 text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer shrink-0"
-                >
-                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Sign Out</span>
-                </button>
-              </div>
+          </div>
 
-              <div className="rounded-2xl glass-control !border-[#FFFFFF]/45 p-4 space-y-2">
-                <p className="text-xs font-semibold text-[#FFFFFF] flex items-center gap-2">
-                  <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Verify your email to redeem a key</span>
-                </p>
-                <p className="text-xs text-[#D2D2D2] leading-relaxed">
-                  Open the verification link sent to{' '}
-                  <span className="text-[#FFFFFF] font-semibold">{user.email}</span>, then click below.
-                </p>
-              </div>
-
-              {verifyMsg && <p className="text-xs text-[#FFFFFF] font-medium">{verifyMsg}</p>}
-
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  disabled={checkingVerify}
-                  onClick={() => void handleCheckVerify()}
-                  className="w-full px-5 py-3 rounded-xl glass-gold font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                >
-                  <RefreshCw className={`w-4 h-4 ${checkingVerify ? 'animate-spin' : ''}`} />
-                  <span>{checkingVerify ? 'Checking...' : "I've Verified — Continue"}</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={resendingVerify}
-                  onClick={() => void handleResendVerify()}
-                  className="w-full px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] cursor-pointer disabled:opacity-60"
-                >
-                  {resendingVerify ? 'Sending...' : 'Resend Verification Email'}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {/* Signed-in user bar */}
-              <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#FFFFFF]/10">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-xs font-semibold text-[#FFFFFF] truncate">{user.displayName}</p>
-                    {user.isKeyAccount && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-[#FFFFFF] shrink-0">
-                        <KeyRound className="w-3 h-3" aria-hidden="true" />
-                        <span>Key Account</span>
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] font-mono text-[#B3B3B3] truncate">
-                    @{user.username}
-                    {user.email ? ` · ${user.email}` : ''}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void logout()}
-                  className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                >
-                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Sign Out</span>
-                </button>
-              </div>
-
-              {/* Previous pass status callout if revoked or expired */}
-              {accessPass?.revoked && (
-                <div className="rounded-2xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 p-3.5 text-xs text-[#FCA5A5] flex items-start gap-2.5">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>
-                    Your previous access pass ({accessPass.activeKeyId || 'account pass'}) was revoked by an administrator.
-                    {user.isKeyAccount
-                      ? ' Your username, My List, and watch history are still saved — enter a new access key to restore access.'
-                      : ' Enter a new access key to restore access.'}
-                  </span>
-                </div>
-              )}
-
-              {isExpiredPass && accessPass && (
-                <div className="rounded-2xl bg-[#FFFFFF]/10 border border-[#FFFFFF]/35 p-3.5 text-xs text-[#FDE68A] flex items-start gap-2.5">
-                  <Clock className="w-4 h-4 shrink-0 mt-0.5 text-[#FFFFFF]" aria-hidden="true" />
-                  <span>
-                    Your {formatAccessDuration(accessPass.durationHours, false)} access pass expired on{' '}
-                    <span className="font-mono font-semibold text-[#FFFFFF]">
-                      {formatDateTime(accessPass.expiresAtMs)}
-                    </span>
-                    . Your @{user.username} profile, My List, and history are safely saved — redeem a fresh key to continue watching.
-                  </span>
-                </div>
-              )}
-
-              {/* Key Redemption / Renewal Form */}
-              <form onSubmit={(e) => void handleRedeem(e)} className="space-y-4" noValidate>
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="visitor-access-key-input"
-                    className="block text-xs font-semibold text-[#D2D2D2]"
-                  >
-                    {isExpiredPass || accessPass?.revoked ? 'Enter New Access Key' : 'Enter Access Key'}
-                  </label>
-                  <input
-                    id="visitor-access-key-input"
-                    type="text"
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    maxLength={19}
-                    value={keyCode}
-                    onChange={(e) => {
-                      setKeyCode(formatAccessKeyInputAuto(e.target.value, keyCode));
-                      setError('');
-                      setSuccessNote('');
-                    }}
-                    placeholder="LIDL-XXXX-XXXX-XXXX"
-                    className="w-full px-4 py-3 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-sm sm:text-base font-mono uppercase tracking-[0.14em] text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414] text-center"
-                  />
-                  <p className="text-[11px] text-[#B3B3B3] text-center">
-                    LIDL- and hyphens fill automatically · Duration begins when you unlock
-                  </p>
-                </div>
-
-                {error && (
-                  <p
-                    role="alert"
-                    className="flex items-start gap-2 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-[#FCA5A5]"
-                  >
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>{error}</span>
-                  </p>
-                )}
-
-                {successNote && (
-                  <p
-                    role="status"
-                    className="flex items-center gap-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3.5 py-2.5 text-xs text-emerald-300 font-semibold"
-                  >
-                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{successNote}</span>
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submitting || !isFullAccessKeyFormat(keyCode)}
-                  className="w-full px-5 py-3 rounded-xl glass-gold disabled:opacity-50 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{submitting ? 'Unlocking...' : 'Unlock LIDLFLIX'}</span>
-                </button>
-              </form>
-            </div>
-          )}
+          <p className="mt-6 text-center text-[11px] text-[#8C8C8C]">
+            LIDLFLIX · Private access — sign in or activate your key.
+          </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
