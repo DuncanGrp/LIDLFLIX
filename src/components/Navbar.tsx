@@ -89,9 +89,11 @@ export function Navbar({
       user?.activeTheme === 'lgbtq'
   );
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
   const logoTapCountRef = useRef(0);
   const logoTapResetRef = useRef<number | null>(null);
 
@@ -131,6 +133,7 @@ export function Navbar({
 
   useEffect(() => {
     setMoreSheetOpen(false);
+    setMoreMenuOpen(false);
   }, [activeTab]);
 
   useEffect(() => {
@@ -154,6 +157,24 @@ export function Navbar({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [moreSheetOpen]);
+
+  useEffect(() => {
+    if (!moreMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreMenuOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [moreMenuOpen]);
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -188,6 +209,13 @@ export function Navbar({
     activeTab === 'bodycams' ||
     activeTab === 'surprise';
 
+  const moreMenuLinks: Array<{ id: NavTab; label: string }> = [
+    { id: 'coming-soon', label: 'Coming Soon' },
+    { id: 'bodycams', label: 'Body Cams' },
+    { id: 'surprise', label: 'Surprise Me' },
+  ];
+  const isMoreMenuTabActive = moreMenuLinks.some((l) => l.id === activeTab);
+
   return (
     <>
     <header
@@ -197,8 +225,8 @@ export function Navbar({
           : 'glass-bar border-b border-[#FFFFFF]/[0.07]'
       }`}
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 h-[60px] lg:h-[68px] flex items-center justify-between gap-3 sm:gap-6">
-        <div className="flex items-center gap-5 lg:gap-9 min-w-0">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 h-[60px] lg:h-[68px] flex items-center justify-between gap-3 sm:gap-6">
+        <div className="flex items-center gap-5 lg:gap-6 xl:gap-8 flex-1 min-w-0">
         {/* LIDLFLIX Emblem & Wordmark (Triple-tap to lock back to cover) */}
         <button
           type="button"
@@ -218,7 +246,7 @@ export function Navbar({
         </button>
 
         {/* Clean Single-Line Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-5 xl:gap-6" aria-label="Main navigation">
+        <nav className="hidden lg:flex items-center gap-5 xl:gap-6 min-w-0" aria-label="Main navigation">
           <button type="button" onClick={() => onNavigateTab('home')} className={linkClass('home')}>
             Home
           </button>
@@ -231,18 +259,85 @@ export function Navbar({
           <button type="button" onClick={() => onNavigateTab('tv')} className={linkClass('tv')}>
             TV Shows
           </button>
-          <button type="button" onClick={() => onNavigateTab('coming-soon')} className={linkClass('coming-soon')}>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('coming-soon')}
+            className={`${linkClass('coming-soon')} hidden xl:inline`}
+          >
             Coming Soon
           </button>
-          <button type="button" onClick={() => onNavigateTab('bodycams')} className={linkClass('bodycams')}>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('bodycams')}
+            className={`${linkClass('bodycams')} hidden xl:inline`}
+          >
             Body Cams
           </button>
-          <button type="button" onClick={() => onNavigateTab('surprise')} className={linkClass('surprise')}>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('surprise')}
+            className={`${linkClass('surprise')} hidden xl:inline`}
+          >
             Surprise Me
           </button>
           <button type="button" onClick={() => onNavigateTab('mylist')} className={linkClass('mylist')}>
             My List
           </button>
+
+          {/* Compact overflow menu shown only while the full link list doesn't fit */}
+          <div ref={moreMenuRef} className="relative xl:hidden">
+            <button
+              type="button"
+              onClick={() => setMoreMenuOpen((prev) => !prev)}
+              aria-haspopup="menu"
+              aria-expanded={moreMenuOpen}
+              className={`whitespace-nowrap shrink-0 cursor-pointer py-1 text-sm transition-colors inline-flex items-center gap-1 ${
+                isMoreMenuTabActive
+                  ? 'text-[#FFFFFF] font-semibold'
+                  : 'text-[#B3B3B3] font-normal hover:text-[#FFFFFF]'
+              }`}
+            >
+              <span>More</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${moreMenuOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+            <AnimatePresence>
+              {moreMenuOpen && (
+                <motion.div
+                  role="menu"
+                  initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute left-0 top-full mt-3 z-50 w-48 rounded-xl glass-elevated p-1.5 space-y-0.5 text-sm origin-top-left"
+                >
+                  {moreMenuLinks.map((link) => {
+                    const isActive = activeTab === link.id;
+                    return (
+                      <button
+                        key={link.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          onNavigateTab(link.id);
+                        }}
+                        className={`w-full px-3 py-2 rounded-lg text-left whitespace-nowrap cursor-pointer transition-colors ${
+                          isActive
+                            ? 'glass-cobalt text-[#FFFFFF] font-bold'
+                            : 'text-[#D2D2D2] hover:bg-[#FFFFFF]/[0.08] hover:text-[#FFFFFF]'
+                        }`}
+                      >
+                        {link.label}
+                      </button>
+                    );
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </nav>
         </div>
 
@@ -258,7 +353,7 @@ export function Navbar({
                 title="Admin Panel"
               >
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="hidden xl:inline">Admin</span>
+                <span className="hidden 2xl:inline">Admin</span>
               </button>
               <button
                 type="button"
@@ -268,7 +363,7 @@ export function Navbar({
                 title="Key Panel"
               >
                 <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="hidden xl:inline">Keys</span>
+                <span className="hidden 2xl:inline">Keys</span>
               </button>
             </div>
           )}
@@ -307,7 +402,7 @@ export function Navbar({
               title="Watch Together"
             >
               <Users className="w-3.5 h-3.5 text-[#E61E2A] shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Watch Party</span>
+              <span className="hidden 2xl:inline">Watch Party</span>
             </button>
           )}
 
@@ -335,7 +430,7 @@ export function Navbar({
               ) : (
                 <User className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" aria-hidden="true" />
               )}
-              <span className="hidden xl:inline max-w-[96px] truncate">{user.displayName}</span>
+              <span className="hidden 2xl:inline max-w-[96px] truncate">{user.displayName}</span>
               {user.verified && <VerifiedBadge size="sm" />}
               {user.day1Blessed && <Day1Badge size="sm" />}
               {unreadCount > 0 && (
