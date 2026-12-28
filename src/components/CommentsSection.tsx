@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAccount } from '../context/AccountContext';
 import { useAdmin } from '../context/AdminContext';
+import { useSiteConfig } from '../context/SiteConfigContext';
 import {
   deleteCommentFromFirestore,
   fetchCommentsFromFirestore,
@@ -49,6 +50,8 @@ export function CommentsSection({
 }: CommentsSectionProps) {
   const { user, openAuthModal, openAccountModal } = useAccount();
   const { isAdminAuthenticated } = useAdmin();
+  const { siteConfig } = useSiteConfig();
+  const commentsDisabled = siteConfig.commentsEnabled === false;
 
   const [comments, setComments] = useState<MediaComment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,11 +78,12 @@ export function CommentsSection({
   }, [targetKey]);
 
   useEffect(() => {
+    if (commentsDisabled) return;
     void loadComments();
     setDraftText('');
     setPostError('');
     setConfirmDeleteId(null);
-  }, [loadComments]);
+  }, [commentsDisabled, loadComments]);
 
   const submitDraft = async () => {
     if (!user) return;
@@ -133,6 +137,10 @@ export function CommentsSection({
     mediaType === 'tv' && seasonNumber && episodeNumber
       ? `S${String(seasonNumber).padStart(2, '0')}E${String(episodeNumber).padStart(2, '0')}`
       : null;
+
+  if (commentsDisabled) {
+    return null;
+  }
 
   return (
     <section

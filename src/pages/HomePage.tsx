@@ -416,7 +416,8 @@ export function HomePage({
   const showTv = showAll || feedLens === 'tv';
   const showAnime = showAll || feedLens === 'anime' || feedLens === 'tv';
   const showPlatforms = showAll || feedLens === 'platforms';
-  const showBodyCams = showAll || feedLens === 'bodycams';
+  const bodyCamsEnabled = siteConfig.bodyCamsEnabled !== false;
+  const showBodyCams = bodyCamsEnabled && (showAll || feedLens === 'bodycams');
 
   return (
     <div className="pb-24 relative">
@@ -458,7 +459,9 @@ export function HomePage({
                 className="min-w-0 flex-1"
                 trackClassName="gap-1.5 py-0.5"
               >
-                {FEED_LENS_OPTIONS.map((opt) => {
+                {FEED_LENS_OPTIONS.filter(
+                  (opt) => opt.id !== 'bodycams' || bodyCamsEnabled
+                ).map((opt) => {
                   const isActive = feedLens === opt.id;
                   return (
                     <button

@@ -35,6 +35,7 @@ import { useAdmin } from '../context/AdminContext';
 import { useLibrary } from '../context/LibraryContext';
 import { useMessages } from '../context/MessagesContext';
 import { useProfile } from '../context/ProfileContext';
+import { useSiteConfig } from '../context/SiteConfigContext';
 import {
   ACCESS_KEY_PREFIX,
   formatAccessKeyInputAuto,
@@ -117,6 +118,7 @@ export function AccountModal({
   const { messages, unreadCount, loading: messagesLoading, markRead, markAllRead, deleteMessage } =
     useMessages();
   const { profiles, activeProfile, updateProfile } = useProfile();
+  const { siteConfig } = useSiteConfig();
 
   const activeTab = accountModalTab;
   const setActiveTab = setAccountModalTab;
@@ -596,6 +598,7 @@ export function AccountModal({
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Style</span>
           </button>
+          {siteConfig.referralsEnabled !== false && (
           <button
             type="button"
             onClick={() => setActiveTab('refer')}
@@ -608,6 +611,7 @@ export function AccountModal({
             <Gift className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Refer</span>
           </button>
+          )}
           <button
             type="button"
             onClick={() => setActiveTab('security')}
@@ -1438,7 +1442,7 @@ export function AccountModal({
         {/* ============================================================== */}
         {/* TAB 4: REFER A FRIEND                                          */}
         {/* ============================================================== */}
-        {activeTab === 'refer' && <ReferFriendPanel />}
+        {activeTab === 'refer' && siteConfig.referralsEnabled !== false && <ReferFriendPanel />}
 
         {/* ============================================================== */}
         {/* TAB 5: SECURITY & SIGN OUT                                     */}

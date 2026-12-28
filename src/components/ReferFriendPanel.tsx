@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAccount } from '../context/AccountContext';
 import { useLibrary } from '../context/LibraryContext';
+import { useSiteConfig } from '../context/SiteConfigContext';
 import { formatAccessDuration } from '../services/firebaseAdmin';
 import {
   generateReferralKey,
@@ -49,6 +50,7 @@ interface ReferFriendPanelProps {
 export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
   const { user } = useAccount();
   const { showToast } = useLibrary();
+  const { siteConfig } = useSiteConfig();
 
   const [referralState, setReferralState] = useState<ReferralState | null>(null);
   const [stateLoaded, setStateLoaded] = useState(false);
@@ -161,6 +163,10 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
       setCopiedKeyId((prev) => (prev === keyId ? '' : prev));
     }, 2000);
   };
+
+  if (siteConfig.referralsEnabled === false) {
+    return null;
+  }
 
   return (
     <div className="space-y-5">

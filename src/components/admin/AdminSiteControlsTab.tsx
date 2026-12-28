@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Save,
   ShieldAlert,
+  SlidersHorizontal,
   Snowflake,
   Sparkles,
   Upload,
@@ -40,7 +41,7 @@ interface AdminSiteControlsTabProps {
   onSaveSiteConfig: (next: Omit<SiteConfig, 'id' | 'updatedAtMs'>) => Promise<void>;
 }
 
-type SiteSectionId = 'announcement' | 'holiday' | 'intro' | 'maintenance' | 'all';
+type SiteSectionId = 'announcement' | 'holiday' | 'features' | 'intro' | 'maintenance' | 'all';
 
 function toLocalDatetimeInput(ms?: number): string {
   if (!ms || !Number.isFinite(ms)) return '';
@@ -70,6 +71,12 @@ export function AdminSiteControlsTab({
     siteConfig.announcementCtaLabel
   );
   const [announcementCtaUrl, setAnnouncementCtaUrl] = useState(siteConfig.announcementCtaUrl);
+  const [announcementStartsAt, setAnnouncementStartsAt] = useState(() =>
+    toLocalDatetimeInput(siteConfig.announcementStartsAtMs)
+  );
+  const [announcementEndsAt, setAnnouncementEndsAt] = useState(() =>
+    toLocalDatetimeInput(siteConfig.announcementEndsAtMs)
+  );
   const [reshowToDismissed, setReshowToDismissed] = useState(true);
 
   const [maintenanceMode, setMaintenanceMode] = useState(siteConfig.maintenanceMode);
@@ -85,6 +92,14 @@ export function AdminSiteControlsTab({
   const [holidayThemeEnabled, setHolidayThemeEnabled] = useState(
     siteConfig.holidayThemeEnabled
   );
+  const [commentsEnabled, setCommentsEnabled] = useState(siteConfig.commentsEnabled !== false);
+  const [watchTogetherEnabled, setWatchTogetherEnabled] = useState(
+    siteConfig.watchTogetherEnabled !== false
+  );
+  const [referralsEnabled, setReferralsEnabled] = useState(
+    siteConfig.referralsEnabled !== false
+  );
+  const [bodyCamsEnabled, setBodyCamsEnabled] = useState(siteConfig.bodyCamsEnabled !== false);
   const [introEnabled, setIntroEnabled] = useState(
     siteConfig.introEnabled === undefined ? true : Boolean(siteConfig.introEnabled)
   );
@@ -164,6 +179,8 @@ export function AdminSiteControlsTab({
     setAnnouncementTone(siteConfig.announcementTone);
     setAnnouncementCtaLabel(siteConfig.announcementCtaLabel);
     setAnnouncementCtaUrl(siteConfig.announcementCtaUrl);
+    setAnnouncementStartsAt(toLocalDatetimeInput(siteConfig.announcementStartsAtMs));
+    setAnnouncementEndsAt(toLocalDatetimeInput(siteConfig.announcementEndsAtMs));
     setMaintenanceMode(siteConfig.maintenanceMode);
     setMaintenanceTitle(siteConfig.maintenanceTitle);
     setMaintenanceMessage(siteConfig.maintenanceMessage);
@@ -171,6 +188,10 @@ export function AdminSiteControlsTab({
     setMaintenanceStartsAt(toLocalDatetimeInput(siteConfig.maintenanceStartsAtMs));
     setMaintenanceEndsAt(toLocalDatetimeInput(siteConfig.maintenanceEndsAtMs));
     setHolidayThemeEnabled(siteConfig.holidayThemeEnabled);
+    setCommentsEnabled(siteConfig.commentsEnabled !== false);
+    setWatchTogetherEnabled(siteConfig.watchTogetherEnabled !== false);
+    setReferralsEnabled(siteConfig.referralsEnabled !== false);
+    setBodyCamsEnabled(siteConfig.bodyCamsEnabled !== false);
     setIntroEnabled(
       siteConfig.introEnabled === undefined ? true : Boolean(siteConfig.introEnabled)
     );
@@ -206,6 +227,8 @@ export function AdminSiteControlsTab({
       announcementCtaLabel,
       announcementCtaUrl,
       announcementVersion: nextVersion,
+      announcementStartsAtMs: fromLocalDatetimeInput(announcementStartsAt),
+      announcementEndsAtMs: fromLocalDatetimeInput(announcementEndsAt),
       maintenanceMode,
       maintenanceTitle,
       maintenanceMessage,
@@ -213,6 +236,10 @@ export function AdminSiteControlsTab({
       maintenanceStartsAtMs: fromLocalDatetimeInput(maintenanceStartsAt),
       maintenanceEndsAtMs: fromLocalDatetimeInput(maintenanceEndsAt),
       holidayThemeEnabled,
+      commentsEnabled,
+      watchTogetherEnabled,
+      referralsEnabled,
+      bodyCamsEnabled,
       requireAccessKey: siteConfig.requireAccessKey,
       accessGateMessage: siteConfig.accessGateMessage,
       introEnabled: overrides?.introEnabled ?? introEnabled,
@@ -237,6 +264,18 @@ export function AdminSiteControlsTab({
         return;
       }
       setIntroUrlError('');
+    }
+
+    if (section === 'announcement' || section === 'all') {
+      const startMs = fromLocalDatetimeInput(announcementStartsAt);
+      const endMs = fromLocalDatetimeInput(announcementEndsAt);
+      if (startMs && endMs && endMs <= startMs) {
+        setSectionError({
+          section,
+          message: 'Banner end time must be after the banner start time.',
+        });
+        return;
+      }
     }
 
     setSectionError(null);
@@ -495,6 +534,37 @@ export function AdminSiteControlsTab({
           </label>
         </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label className="block space-y-1.5">
+            <span className="text-xs font-semibold text-[#D2D2D2]">
+              Banner Start Date &amp; Time (Optional)
+            </span>
+            <input
+              type="datetime-local"
+              value={announcementStartsAt}
+              onChange={(e) => setAnnouncementStartsAt(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818]"
+            />
+            <span className="block text-[11px] text-[#808080]">
+              Leave blank to show the banner immediately while enabled.
+            </span>
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-semibold text-[#D2D2D2]">
+              Banner End Date &amp; Time (Optional)
+            </span>
+            <input
+              type="datetime-local"
+              value={announcementEndsAt}
+              onChange={(e) => setAnnouncementEndsAt(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818]"
+            />
+            <span className="block text-[11px] text-[#808080]">
+              Once the end time passes the banner hides automatically for everyone.
+            </span>
+          </label>
+        </div>
+
         <label className="inline-flex items-center gap-2.5 cursor-pointer select-none text-xs text-[#D2D2D2]">
           <input
             type="checkbox"
@@ -562,6 +632,111 @@ export function AdminSiteControlsTab({
             <span>
               {savingSection === 'announcement' ? 'Saving...' : 'Save Announcement'}
             </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Feature Flags */}
+      <div className="glass-surface rounded-2xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
+          <AdminSectionHeader
+            icon={SlidersHorizontal}
+            accent="emerald"
+            eyebrow="Controls"
+            title="Feature Flags"
+            description="Instantly switch major LIDLFLIX features on or off for every visitor without a redeploy."
+          />
+          <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl glass-control text-xs font-mono text-[#D2D2D2] shrink-0 tabular-nums">
+            {[commentsEnabled, watchTogetherEnabled, referralsEnabled, bodyCamsEnabled].filter(Boolean).length}/4 enabled
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {[
+            {
+              id: 'comments',
+              label: 'Viewer Comments',
+              description: 'Comments on movie, TV episode and custom watch pages.',
+              checked: commentsEnabled,
+              onChange: setCommentsEnabled,
+            },
+            {
+              id: 'together',
+              label: 'Watch Together',
+              description: 'Live synchronized watch parties and room creation.',
+              checked: watchTogetherEnabled,
+              onChange: setWatchTogetherEnabled,
+            },
+            {
+              id: 'referrals',
+              label: 'Referral Rewards',
+              description: 'Referral links and the share & earn panel.',
+              checked: referralsEnabled,
+              onChange: setReferralsEnabled,
+            },
+            {
+              id: 'bodycams',
+              label: 'Body Cams',
+              description: 'Police body cam browsing and watch routes.',
+              checked: bodyCamsEnabled,
+              onChange: setBodyCamsEnabled,
+            },
+          ].map((flag) => (
+            <label
+              key={flag.id}
+              className="flex items-start justify-between gap-3 rounded-xl px-4 py-3 cursor-pointer select-none glass-control"
+            >
+              <span className="min-w-0 space-y-0.5">
+                <span className="block text-sm font-semibold text-[#FFFFFF]">{flag.label}</span>
+                <span className="block text-[11px] text-[#B3B3B3] leading-relaxed">
+                  {flag.description}
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-2 shrink-0 pt-0.5">
+                <span
+                  className={`text-[10px] font-mono uppercase tracking-wider ${
+                    flag.checked ? 'text-emerald-300' : 'text-[#808080]'
+                  }`}
+                >
+                  {flag.checked ? 'On' : 'Off'}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={flag.checked}
+                  onChange={(e) => flag.onChange(e.target.checked)}
+                  className="w-4 h-4 accent-[#34D399] cursor-pointer"
+                />
+              </span>
+            </label>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#FFFFFF]/10">
+          <div className="min-h-[20px] flex items-center gap-2 text-xs">
+            {savedSection === 'features' && (
+              <span className="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Feature flags saved!</span>
+              </span>
+            )}
+            {sectionError?.section === 'features' && (
+              <span role="alert" className="text-[#FCA5A5] font-medium">
+                {sectionError.message}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={saving || uploadingIntro}
+            onClick={() => void handleSaveSection('features')}
+            className="px-5 py-2 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+          >
+            {savingSection === 'features' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>{savingSection === 'features' ? 'Saving...' : 'Save Feature Flags'}</span>
           </button>
         </div>
       </div>

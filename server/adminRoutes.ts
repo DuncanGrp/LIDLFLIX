@@ -274,6 +274,7 @@ export function attachAdminRoutes(app: Express): void {
     >;
     const name = sanitizeText(body.name, 80);
     const email = sanitizeText(body.email, 120);
+    const uid = sanitizeText(body.uid, 128);
     const topicRaw = sanitizeText(body.topic, 40);
     const message = sanitizeMultiline(body.message, 1000);
 
@@ -298,6 +299,7 @@ export function attachAdminRoutes(app: Express): void {
 
     const saved = addFeedback({
       id: `fb_${crypto.randomUUID()}`,
+      uid,
       name,
       email,
       topic,

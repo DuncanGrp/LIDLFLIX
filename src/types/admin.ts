@@ -9,6 +9,7 @@ export type FeedbackStatus = 'pending' | 'added';
 
 export interface FeedbackSubmission {
   id: string;
+  uid: string;
   name: string;
   email: string;
   topic: FeedbackTopic;
@@ -69,6 +70,8 @@ export interface SiteConfig {
   announcementCtaLabel: string;
   announcementCtaUrl: string;
   announcementVersion: string;
+  announcementStartsAtMs?: number;
+  announcementEndsAtMs?: number;
   maintenanceMode: boolean;
   maintenanceTitle: string;
   maintenanceMessage: string;
@@ -81,6 +84,10 @@ export interface SiteConfig {
   introEnabled?: boolean;
   introVideoUrl?: string;
   introSkipAfterSeconds?: number;
+  commentsEnabled?: boolean;
+  watchTogetherEnabled?: boolean;
+  referralsEnabled?: boolean;
+  bodyCamsEnabled?: boolean;
   updatedAtMs: number;
 }
 
@@ -338,5 +345,121 @@ export const ACCESS_DURATION_PRESETS: AccessDurationPreset[] = [
   { id: '1y', label: '1 Year', durationHours: 24 * 365, isLifetime: false },
   { id: 'lifetime', label: 'Lifetime', durationHours: 0, isLifetime: true },
 ];
+
+// ==========================================
+// Admin Audit Log
+// ==========================================
+
+export interface AdminAuditLogEntry {
+  id: string;
+  actorUid: string;
+  actorEmail: string;
+  actorName: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  targetLabel: string;
+  detail: string;
+  createdAtMs: number;
+}
+
+export type AuditTargetType =
+  | 'general'
+  | 'admin'
+  | 'user'
+  | 'catalog'
+  | 'featured'
+  | 'comment'
+  | 'feedback'
+  | 'report'
+  | 'dm'
+  | 'key'
+  | 'pass'
+  | 'site'
+  | 'maintenance'
+  | 'backup'
+  | 'party';
+
+export interface AdminAuditTargetInput {
+  targetType?: AuditTargetType | string;
+  targetId?: string;
+  targetLabel?: string;
+  detail?: string;
+}
+
+// ==========================================
+// Catalog Link Health
+// ==========================================
+
+export type CatalogLinkStatus = 'reachable' | 'unreachable' | 'unchecked';
+
+export interface CatalogLinkHealthItem {
+  id: string;
+  itemId: string;
+  status: CatalogLinkStatus;
+  checkedAtMs: number;
+}
+
+// ==========================================
+// Comment Moderation
+// ==========================================
+
+export interface AdminModerationComment {
+  id: string;
+  targetKey: string;
+  authorId: string;
+  username: string;
+  displayName: string;
+  text: string;
+  seasonNumber: number;
+  episodeNumber: number;
+  createdAtMs: number;
+}
+
+// ==========================================
+// User 360 View
+// ==========================================
+
+export interface UserWatchHistoryItem {
+  mediaId: string;
+  tmdbId: number;
+  mediaType: AdminMediaType;
+  title: string;
+  posterPath: string;
+  seasonNumber: number;
+  episodeNumber: number;
+  episodeTitle: string;
+  progressSeconds: number;
+  durationSeconds: number;
+  completed: boolean;
+  lastWatchedAtMs: number;
+}
+
+export interface UserDmItem {
+  id: string;
+  subject: string;
+  body: string;
+  category: DirectMessageCategory;
+  relatedTitle: string;
+  read: boolean;
+  createdAtMs: number;
+}
+
+export interface UserReferralSummary {
+  totalWatchSeconds: number;
+  windowStartedAtMs: number;
+  generatedInWindow: number;
+  totalGenerated: number;
+  updatedAtMs: number;
+}
+
+export interface AdminUser360 {
+  uid: string;
+  pass: UserAccessPass | null;
+  linkedKeys: AccessKeyItem[];
+  history: UserWatchHistoryItem[];
+  messages: UserDmItem[];
+  referral: UserReferralSummary | null;
+}
 
 

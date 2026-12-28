@@ -2310,6 +2310,7 @@ export function WatchPage({
         </button>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {siteConfig.watchTogetherEnabled !== false && (
           <button
             type="button"
             onClick={() => setShowPartySetup((prev) => !prev)}
@@ -2328,6 +2329,7 @@ export function WatchPage({
                 : 'Watch Together'}
             </span>
           </button>
+          )}
 
           {activeDetails && (
             <button

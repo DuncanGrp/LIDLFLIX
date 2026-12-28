@@ -1,12 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Download,
   KeyRound,
   MessageSquare,
   Pencil,
   Save,
+  Send,
   ShieldCheck,
   Snowflake,
   Trash2,
+  UserCheck,
+  UserX,
+  X,
 } from 'lucide-react';
 import { Day1Badge } from '../Day1Badge';
 import { PrideBadge } from '../PrideBadge';
@@ -21,12 +26,16 @@ import {
 import type { DmComposerContext } from './SendDmModal';
 import {
   deleteAdminUserFromFirestore,
+  grantAccessKeyToUserInFirestore,
   grantAdminRoleInFirestore,
   revokeAdminRoleInFirestore,
+  sendAdminDirectMessage,
   updateAdminUserInFirestore,
 } from '../../services/firebaseAdmin';
+import { downloadCsv } from '../../utils/csvExport';
+import { ACCESS_DURATION_PRESETS } from '../../types/admin';
 import type { AccountThemeId } from '../../types/account';
-import type { AdminUserSummary } from '../../types/admin';
+import type { AdminUserSummary, DirectMessageCategory } from '../../types/admin';
 
 type UserFilter = 'all' | 'verified' | 'day1' | 'winter' | 'lgbtq' | 'suspended';
 
@@ -41,6 +50,7 @@ interface AdminUsersTabProps {
   onUserDeleted: (userId: string) => void;
   onAdminUidAdded: (uid: string) => void;
   onAdminUidRemoved: (uid: string) => void;
+  onOpenUser: (user: AdminUserSummary) => void;
   onOpenKeysConsole: (targetUid?: string) => void;
   onOpenDm: (ctx: DmComposerContext) => void;
   onBanner: (msg: string) => void;
@@ -58,6 +68,7 @@ export function AdminUsersTab({
   onUserDeleted,
   onAdminUidAdded,
   onAdminUidRemoved,
+  onOpenUser,
   onOpenKeysConsole,
   onOpenDm,
   onBanner,
@@ -77,6 +88,17 @@ export function AdminUsersTab({
   const [savingUserEdit, setSavingUserEdit] = useState(false);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
   const [localError, setLocalError] = useState('');
+
+  // Multi-select bulk actions
+  const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(() => new Set());
+  const [bulkDmOpen, setBulkDmOpen] = useState(false);
+  const [bulkDmSubject, setBulkDmSubject] = useState('');
+  const [bulkDmBody, setBulkDmBody] = useState('');
+  const [bulkDmCategory, setBulkDmCategory] = useState<DirectMessageCategory>('general');
+  const [bulkKeyOpen, setBulkKeyOpen] = useState(false);
+  const [bulkKeyPresetId, setBulkKeyPresetId] = useState('30d');
+  const [bulkKeyNote, setBulkKeyNote] = useState('');
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const suspendedUsersCount = useMemo(
     () => usersList.filter((u) => u.suspended).length,
@@ -115,6 +137,180 @@ export function AdminUsersTab({
       );
     });
   }, [userFilter, userSearchQuery, usersList]);
+
+  const selectedUsers = useMemo(
+    () => usersList.filter((u) => selectedUserIds.has(u.id)),
+    [selectedUserIds, usersList]
+  );
+  const selectedSuspendedCount = selectedUsers.filter((u) => u.suspended).length;
+  const selectedActiveCount = selectedUsers.length - selectedSuspendedCount;
+  const allFilteredSelected =
+    filteredUsers.length > 0 && filteredUsers.every((u) => selectedUserIds.has(u.id));
+
+  const toggleUserSelected = (userId: string) => {
+    setSelectedUserIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(userId)) next.delete(userId);
+      else next.add(userId);
+      return next;
+    });
+  };
+
+  const toggleSelectAllFiltered = () => {
+    setSelectedUserIds((prev) => {
+      const next = new Set(prev);
+      if (allFilteredSelected) {
+        filteredUsers.forEach((u) => next.delete(u.id));
+      } else {
+        filteredUsers.forEach((u) => next.add(u.id));
+      }
+      return next;
+    });
+  };
+
+  const clearUserSelection = () => setSelectedUserIds(new Set());
+
+  const handleExportUsersCsv = () => {
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    downloadCsv(
+      `lidlflix-users-${stamp}.csv`,
+      [
+        'Username',
+        'Display Name',
+        'UID',
+        'Account Type',
+        'Verified',
+        'Suspended',
+        'Day 1',
+        'Winter',
+        'Grant',
+        'Active Theme',
+        'Watchlist Count',
+        'History Count',
+        'Joined (ms)',
+        'Joined (local)',
+      ],
+      filteredUsers.map((u) => [
+        u.username,
+        u.displayName,
+        u.id,
+        u.accountType || '',
+        Boolean(u.verified),
+        Boolean(u.suspended),
+        Boolean(u.day1Blessed),
+        Boolean(u.winterBlessed),
+        Boolean(u.lgbtqBlessed),
+        u.activeTheme || 'default',
+        u.watchlistCount,
+        u.historyCount,
+        u.createdAtMs,
+        formatDate(u.createdAtMs),
+      ])
+    );
+  };
+
+  const handleBulkDmSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedUsers.length === 0) return;
+    const subject = bulkDmSubject.trim();
+    const body = bulkDmBody.trim();
+    if (!subject || !body) {
+      setLocalError('Enter both a subject and a message for the bulk DM.');
+      return;
+    }
+    setBulkBusy(true);
+    setLocalError('');
+    let sent = 0;
+    const failed: string[] = [];
+    for (const target of selectedUsers) {
+      try {
+        await sendAdminDirectMessage({
+          recipientUid: target.id,
+          recipientUsername: target.username,
+          recipientDisplayName: target.displayName,
+          subject,
+          body,
+          category: bulkDmCategory,
+        });
+        sent += 1;
+      } catch {
+        failed.push(`@${target.username}`);
+      }
+    }
+    setBulkBusy(false);
+    setBulkDmOpen(false);
+    setBulkDmSubject('');
+    setBulkDmBody('');
+    onBanner(
+      `Sent DM to ${sent}/${selectedUsers.length} selected account${selectedUsers.length === 1 ? '' : 's'}.` +
+        (failed.length ? ` Failed: ${failed.join(', ')}.` : '')
+    );
+    if (failed.length) setLocalError(`Could not send DM to: ${failed.join(', ')}.`);
+  };
+
+  const handleBulkSuspend = async (nextSuspended: boolean) => {
+    const targets = selectedUsers.filter((u) => Boolean(u.suspended) !== nextSuspended);
+    if (targets.length === 0) {
+      setLocalError(
+        `All selected accounts are already ${nextSuspended ? 'suspended' : 'active'}.`
+      );
+      return;
+    }
+    setBulkBusy(true);
+    setLocalError('');
+    let updatedCount = 0;
+    const failed: string[] = [];
+    for (const target of targets) {
+      try {
+        await updateAdminUserInFirestore(target.id, { suspended: nextSuspended });
+        onUserPatched(target.id, { suspended: nextSuspended, updatedAtMs: Date.now() });
+        updatedCount += 1;
+      } catch {
+        failed.push(`@${target.username}`);
+      }
+    }
+    setBulkBusy(false);
+    onBanner(
+      `${nextSuspended ? 'Suspended' : 'Unsuspended'} ${updatedCount} account${updatedCount === 1 ? '' : 's'}.` +
+        (failed.length ? ` Failed: ${failed.join(', ')}.` : '')
+    );
+    if (failed.length) setLocalError(`Could not update: ${failed.join(', ')}.`);
+  };
+
+  const handleBulkGrantKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedUsers.length === 0) return;
+    const preset =
+      ACCESS_DURATION_PRESETS.find((p) => p.id === bulkKeyPresetId) ||
+      ACCESS_DURATION_PRESETS[2];
+    const note = bulkKeyNote.trim();
+    setBulkBusy(true);
+    setLocalError('');
+    let granted = 0;
+    const failed: string[] = [];
+    for (const target of selectedUsers) {
+      try {
+        await grantAccessKeyToUserInFirestore({
+          targetUid: target.id,
+          targetUsername: target.username,
+          durationHours: preset.durationHours,
+          isLifetime: preset.isLifetime,
+          note: note || undefined,
+        });
+        granted += 1;
+      } catch {
+        failed.push(`@${target.username}`);
+      }
+    }
+    setBulkBusy(false);
+    setBulkKeyOpen(false);
+    setBulkKeyNote('');
+    onBanner(
+      `Granted a ${preset.label} access key to ${granted}/${selectedUsers.length} selected account${selectedUsers.length === 1 ? '' : 's'}.` +
+        (failed.length ? ` Failed: ${failed.join(', ')}.` : '')
+    );
+    if (failed.length) setLocalError(`Could not grant keys to: ${failed.join(', ')}.`);
+  };
 
   const startEditingUser = (u: AdminUserSummary) => {
     setEditingUserId(u.id);
@@ -236,6 +432,12 @@ export function AdminUsersTab({
     try {
       await deleteAdminUserFromFirestore(userItem.id);
       onUserDeleted(userItem.id);
+      setSelectedUserIds((prev) => {
+        if (!prev.has(userItem.id)) return prev;
+        const next = new Set(prev);
+        next.delete(userItem.id);
+        return next;
+      });
       setConfirmDeleteUserId(null);
       if (editingUserId === userItem.id) setEditingUserId(null);
       onBanner(`Deleted account @${userItem.username} and its saved library.`);
@@ -283,6 +485,25 @@ export function AdminUsersTab({
         {suspendedUsersCount > 0 && (
           <AdminPill tone="danger">Suspended {suspendedUsersCount}</AdminPill>
         )}
+        <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-[#D2D2D2] px-2">
+          <input
+            type="checkbox"
+            checked={allFilteredSelected}
+            onChange={toggleSelectAllFiltered}
+            disabled={filteredUsers.length === 0}
+            className="w-4 h-4 accent-[#E61E2A] cursor-pointer"
+          />
+          <span>Select all</span>
+        </label>
+        <button
+          type="button"
+          onClick={handleExportUsersCsv}
+          disabled={filteredUsers.length === 0}
+          className="ml-auto px-3.5 py-2 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Export CSV</span>
+        </button>
       </div>
 
       {localError && (
@@ -298,6 +519,213 @@ export function AdminUsersTab({
           >
             Dismiss
           </button>
+        </div>
+      )}
+
+      {selectedUsers.length > 0 && (
+        <div className="glass-surface rounded-2xl p-3.5 space-y-3 admin-rise">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminPill tone="info">{selectedUsers.length} selected</AdminPill>
+              <span className="text-[11px] font-mono text-[#808080]">
+                {selectedActiveCount} active · {selectedSuspendedCount} suspended
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={clearUserSelection}
+              disabled={bulkBusy}
+              className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Clear selection</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => {
+                setBulkDmOpen((prev) => !prev);
+                setBulkKeyOpen(false);
+              }}
+              className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            >
+              <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Send DM to selected</span>
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy || selectedActiveCount === 0}
+              onClick={() => void handleBulkSuspend(true)}
+              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <UserX className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Suspend{selectedActiveCount > 0 ? ` (${selectedActiveCount})` : ''}</span>
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy || selectedSuspendedCount === 0}
+              onClick={() => void handleBulkSuspend(false)}
+              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-emerald-300 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                Unsuspend{selectedSuspendedCount > 0 ? ` (${selectedSuspendedCount})` : ''}
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => {
+                setBulkKeyOpen((prev) => !prev);
+                setBulkDmOpen(false);
+              }}
+              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            >
+              <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Grant Access Key</span>
+            </button>
+            {bulkBusy && (
+              <span className="text-[11px] font-mono text-[#B3B3B3]">
+                Working through selected accounts...
+              </span>
+            )}
+          </div>
+
+          {bulkDmOpen && (
+            <form
+              onSubmit={(e) => void handleBulkDmSubmit(e)}
+              className="space-y-3 pt-3 border-t border-[#FFFFFF]/10"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold text-[#D2D2D2]">Subject</span>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={bulkDmSubject}
+                    onChange={(e) => setBulkDmSubject(e.target.value)}
+                    placeholder="e.g. LIDLFLIX service update"
+                    className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                  />
+                </label>
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold text-[#D2D2D2]">Category</span>
+                  <select
+                    value={bulkDmCategory}
+                    onChange={(e) =>
+                      setBulkDmCategory(e.target.value as DirectMessageCategory)
+                    }
+                    className="w-full px-3 py-2 rounded-lg glass-control bg-[#181818] text-sm text-[#FFFFFF]"
+                  >
+                    <option value="general" className="bg-[#181818] text-[#FFFFFF]">
+                      General
+                    </option>
+                    <option value="stream_fixed" className="bg-[#181818] text-[#FFFFFF]">
+                      Stream Sorted
+                    </option>
+                    <option value="request_added" className="bg-[#181818] text-[#FFFFFF]">
+                      Request Added
+                    </option>
+                  </select>
+                </label>
+              </div>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-[#D2D2D2]">Message</span>
+                <textarea
+                  rows={3}
+                  maxLength={1500}
+                  value={bulkDmBody}
+                  onChange={(e) => setBulkDmBody(e.target.value)}
+                  placeholder="Write the message every selected viewer will receive..."
+                  className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                />
+              </label>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBulkDmOpen(false)}
+                  disabled={bulkBusy}
+                  className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] cursor-pointer disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={bulkBusy}
+                  className="px-4 py-2 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{bulkBusy ? 'Sending...' : `Send to ${selectedUsers.length}`}</span>
+                </button>
+              </div>
+            </form>
+          )}
+
+          {bulkKeyOpen && (
+            <form
+              onSubmit={(e) => void handleBulkGrantKey(e)}
+              className="space-y-3 pt-3 border-t border-[#FFFFFF]/10"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold text-[#D2D2D2]">Access Duration</span>
+                  <select
+                    value={bulkKeyPresetId}
+                    onChange={(e) => setBulkKeyPresetId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg glass-control bg-[#181818] text-sm text-[#FFFFFF]"
+                  >
+                    {ACCESS_DURATION_PRESETS.map((preset) => (
+                      <option
+                        key={preset.id}
+                        value={preset.id}
+                        className="bg-[#181818] text-[#FFFFFF]"
+                      >
+                        {preset.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold text-[#D2D2D2]">Note (optional)</span>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={bulkKeyNote}
+                    onChange={(e) => setBulkKeyNote(e.target.value)}
+                    placeholder="e.g. Community giveaway"
+                    className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                  />
+                </label>
+              </div>
+              <p className="text-[11px] text-[#808080]">
+                Each selected account receives its own newly issued access key for the chosen
+                duration and is activated immediately.
+              </p>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBulkKeyOpen(false)}
+                  disabled={bulkBusy}
+                  className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] cursor-pointer disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={bulkBusy}
+                  className="px-4 py-2 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    {bulkBusy ? 'Granting...' : `Grant to ${selectedUsers.length}`}
+                  </span>
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       )}
 
@@ -319,9 +747,29 @@ export function AdminUsersTab({
             const confirmingDelete = confirmDeleteUserId === userItem.id;
 
             return (
-              <div key={userItem.id} className="p-5 space-y-4">
+              <div
+                key={userItem.id}
+                className={`p-5 space-y-4 transition-colors ${
+                  selectedUserIds.has(userItem.id) ? 'bg-[#E61E2A]/10' : ''
+                }`}
+              >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                    <label className="inline-flex items-center justify-center pt-3 cursor-pointer select-none shrink-0">
+                      <input
+                        type="checkbox"
+                        checked={selectedUserIds.has(userItem.id)}
+                        onChange={() => toggleUserSelected(userItem.id)}
+                        aria-label={`Select @${userItem.username}`}
+                        className="w-4 h-4 accent-[#E61E2A] cursor-pointer"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => onOpenUser(userItem)}
+                      title={`Open Account 360 for @${userItem.username}`}
+                      className="flex items-start gap-3 min-w-0 flex-1 text-left cursor-pointer group"
+                    >
                     <div
                       className="w-10 h-10 rounded-full glass-control flex items-center justify-center font-display text-sm font-bold text-[#FFFFFF] shrink-0"
                       aria-hidden="true"
@@ -374,9 +822,13 @@ export function AdminUsersTab({
                       </div>
                       <p className="text-xs text-[#B3B3B3] font-mono tabular-nums">
                         {userItem.watchlistCount} in My List · {userItem.historyCount} in
-                        Continue Watching · Joined {formatDate(userItem.createdAtMs)}
+                        Continue Watching · Joined {formatDate(userItem.createdAtMs)}{' '}
+                        <span className="text-[#FFFFFF] underline decoration-dotted underline-offset-2 group-hover:text-[#FFD100]">
+                          Open 360 →
+                        </span>
                       </p>
                     </div>
+                    </button>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">

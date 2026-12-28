@@ -214,9 +214,13 @@ export function Navbar({
 
   const moreMenuLinks: Array<{ id: NavTab; label: string }> = [
     { id: 'coming-soon', label: 'Coming Soon' },
-    { id: 'bodycams', label: 'Body Cams' },
+    ...(siteConfig.bodyCamsEnabled !== false
+      ? [{ id: 'bodycams' as const, label: 'Body Cams' }]
+      : []),
     { id: 'surprise', label: 'Surprise Me' },
-    { id: 'refer', label: 'Refer a Friend' },
+    ...(siteConfig.referralsEnabled !== false
+      ? [{ id: 'refer' as const, label: 'Refer a Friend' }]
+      : []),
   ];
   const isMoreMenuTabActive = moreMenuLinks.some((l) => l.id === activeTab);
 
@@ -270,13 +274,15 @@ export function Navbar({
           >
             Coming Soon
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigateTab('bodycams')}
-            className={`${linkClass('bodycams')} hidden xl:inline`}
-          >
-            Body Cams
-          </button>
+          {siteConfig.bodyCamsEnabled !== false && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('bodycams')}
+              className={`${linkClass('bodycams')} hidden xl:inline`}
+            >
+              Body Cams
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onNavigateTab('surprise')}
@@ -386,21 +392,23 @@ export function Navbar({
             <Search className="w-[18px] h-[18px]" aria-hidden="true" />
           </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigateTab('refer')}
-            className={`hidden lg:flex w-9 h-9 rounded-full items-center justify-center transition-colors cursor-pointer ${
-              activeTab === 'refer'
-                ? 'bg-[#FFFFFF] text-[#141414]'
-                : 'text-[#CCCCCC] hover:text-[#FFFFFF] hover:bg-[#FFFFFF]/[0.08]'
-            }`}
-            aria-label="Refer a Friend"
-            title="Refer a Friend"
-          >
-            <Gift className="w-[18px] h-[18px]" aria-hidden="true" />
-          </button>
+          {siteConfig.referralsEnabled !== false && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('refer')}
+              className={`hidden lg:flex w-9 h-9 rounded-full items-center justify-center transition-colors cursor-pointer ${
+                activeTab === 'refer'
+                  ? 'bg-[#FFFFFF] text-[#141414]'
+                  : 'text-[#CCCCCC] hover:text-[#FFFFFF] hover:bg-[#FFFFFF]/[0.08]'
+              }`}
+              aria-label="Refer a Friend"
+              title="Refer a Friend"
+            >
+              <Gift className="w-[18px] h-[18px]" aria-hidden="true" />
+            </button>
+          )}
 
-          {room ? (
+          {siteConfig.watchTogetherEnabled !== false && (room ? (
             <button
               type="button"
               onClick={() => onOpenActiveParty?.()}
@@ -422,7 +430,7 @@ export function Navbar({
               <Users className="w-3.5 h-3.5 text-[#E61E2A] shrink-0" aria-hidden="true" />
               <span className="hidden 2xl:inline">Watch Party</span>
             </button>
-          )}
+          ))}
 
           {user ? (
             <button
@@ -632,10 +640,14 @@ export function Navbar({
                   { id: 'movies', label: 'Movies', desc: 'Feature films', icon: Clapperboard },
                   { id: 'tv', label: 'TV Shows', desc: 'Series & seasons', icon: Tv },
                   { id: 'coming-soon', label: 'Coming Soon', desc: 'Upcoming drops', icon: CalendarClock },
-                  { id: 'bodycams', label: 'Body Cams', desc: 'Real footage', icon: ShieldAlert },
+                  ...(siteConfig.bodyCamsEnabled !== false
+                    ? [{ id: 'bodycams', label: 'Body Cams', desc: 'Real footage', icon: ShieldAlert }]
+                    : []),
                   { id: 'surprise', label: 'Surprise Me', desc: 'Movie Tinder', icon: Shuffle },
-                  { id: 'refer', label: 'Refer a Friend', desc: 'Share access keys', icon: Gift },
-                ] as const
+                  ...(siteConfig.referralsEnabled !== false
+                    ? [{ id: 'refer', label: 'Refer a Friend', desc: 'Share access keys', icon: Gift }]
+                    : []),
+                ] as Array<{ id: NavTab; label: string; desc: string; icon: typeof Clapperboard }>
               ).map(({ id, label, desc, icon: Icon }) => {
                 const isActive = activeTab === id;
                 return (
@@ -673,6 +685,7 @@ export function Navbar({
                 );
               })}
 
+              {siteConfig.watchTogetherEnabled !== false && (
               <button
                 type="button"
                 onClick={() => {
@@ -703,6 +716,7 @@ export function Navbar({
                   </p>
                 </div>
               </button>
+              )}
 
               {isAdminAuthenticated && (
                 <>

@@ -395,6 +395,9 @@ function LidlflixRouterShell() {
     setAdminDay1Preview,
   } = useAdmin();
   const { siteConfig, siteConfigLoaded } = useSiteConfig();
+  const bodyCamsDisabled = siteConfig.bodyCamsEnabled === false;
+  const referralsDisabled = siteConfig.referralsEnabled === false;
+  const watchTogetherDisabled = siteConfig.watchTogetherEnabled === false;
   const { setCurrentView } = usePresence();
   const { room, accountDisplayName, openJoinModal, joinRoom } = useWatchParty();
   const [route, setRoute] = useState<AppRoute>(() => parseLocationToRoute());
@@ -604,7 +607,7 @@ function LidlflixRouterShell() {
 
   // Seamlessly resolve shared Watch Together invite links once gates & auth settle
   useEffect(() => {
-    if (!pendingInviteCode || !isAppUnlocked) return;
+    if (!pendingInviteCode || !isAppUnlocked || watchTogetherDisabled) return;
 
     // An auto-join request for this exact code is already in flight
     if (autoJoiningCodeRef.current === pendingInviteCode) return;
@@ -665,6 +668,7 @@ function LidlflixRouterShell() {
     route.view,
     showToast,
     user,
+    watchTogetherDisabled,
   ]);
 
   const toastEl = toastMessage ? (
@@ -805,10 +809,12 @@ function LidlflixRouterShell() {
 
   const globalModals = (
     <>
-      <JoinPartyModal
-        onJoinedRoom={(joined) => handleJoinedPartyRoom(joined, route.view === 'party-invite')}
-        onDismissInvite={handleDismissInvite}
-      />
+      {!watchTogetherDisabled && (
+        <JoinPartyModal
+          onJoinedRoom={(joined) => handleJoinedPartyRoom(joined, route.view === 'party-invite')}
+          onDismissInvite={handleDismissInvite}
+        />
+      )}
       <AuthModal />
       <EmailLinkCompletionOverlay />
       <AccountModal
@@ -850,6 +856,27 @@ function LidlflixRouterShell() {
     }
   }, [adminAuthChecking, isAdminAuthenticated, navigate, route.view]);
 
+  // Feature flags: bounce visitors away from surfaces an admin has disabled
+  useEffect(() => {
+    if (bodyCamsDisabled && (route.view === 'bodycams' || route.view === 'bodycams-watch')) {
+      navigate({ view: 'browse' }, true);
+    }
+    if (referralsDisabled && route.view === 'refer') {
+      navigate({ view: 'browse' }, true);
+    }
+    if (watchTogetherDisabled && route.view === 'party-invite') {
+      clearPendingInvite();
+      navigate({ view: 'browse' }, true);
+    }
+  }, [
+    bodyCamsDisabled,
+    clearPendingInvite,
+    navigate,
+    referralsDisabled,
+    route.view,
+    watchTogetherDisabled,
+  ]);
+
   const handleDismissAnnouncement = useCallback(() => {
     const ver = siteConfig.announcementVersion || 'v1';
     setDismissedAnnouncementVersion(ver);
@@ -862,8 +889,14 @@ function LidlflixRouterShell() {
 
   const overlayNav = route.view === 'browse';
 
+  const announcementNowMs = Date.now();
+  const announcementWindowActive =
+    (!siteConfig.announcementStartsAtMs || announcementNowMs >= siteConfig.announcementStartsAtMs) &&
+    (!siteConfig.announcementEndsAtMs || announcementNowMs <= siteConfig.announcementEndsAtMs);
+
   const showAnnouncementBanner =
     siteConfig.announcementEnabled &&
+    announcementWindowActive &&
     Boolean(siteConfig.announcementTitle || siteConfig.announcementMessage) &&
     dismissedAnnouncementVersion !== (siteConfig.announcementVersion || 'v1');
 
@@ -1375,7 +1408,8 @@ function LidlflixRouterShell() {
         </div>
       )}
 
-      {route.view !== 'watch' &&
+      {!referralsDisabled &&
+        route.view !== 'watch' &&
         route.view !== 'watch-custom' &&
         route.view !== 'bodycams-watch' &&
         route.view !== 'refer' && (
@@ -1430,7 +1464,7 @@ function LidlflixRouterShell() {
           <ComingSoonPage onSelectDetails={handleSelectDetails} />
         )}
 
-        {route.view === 'bodycams' && (
+        {route.view === 'bodycams' && !bodyCamsDisabled && (
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-6">
             <BodyCamsPage
               onSelectVideo={(videoId) => navigate({ view: 'bodycams-watch', videoId })}
@@ -1438,7 +1472,7 @@ function LidlflixRouterShell() {
           </div>
         )}
 
-        {route.view === 'bodycams-watch' && (
+        {route.view === 'bodycams-watch' && !bodyCamsDisabled && (
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-6">
             <BodyCamWatchPage
               videoId={route.videoId}
@@ -1456,7 +1490,7 @@ function LidlflixRouterShell() {
           />
         )}
 
-        {route.view === 'refer' && (
+        {route.view === 'refer' && !referralsDisabled && (
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-6">
             <ReferPage onBack={() => navigate({ view: 'browse' })} />
           </div>
@@ -1580,13 +1614,15 @@ function LidlflixRouterShell() {
             >
               Coming Soon
             </button>
-            <button
-              type="button"
-              onClick={() => navigate({ view: 'bodycams' })}
-              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
-            >
-              Body Cams
-            </button>
+            {!bodyCamsDisabled && (
+              <button
+                type="button"
+                onClick={() => navigate({ view: 'bodycams' })}
+                className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+              >
+                Body Cams
+              </button>
+            )}
             <button
               type="button"
               onClick={() => navigate({ view: 'surprise' })}
@@ -1601,13 +1637,15 @@ function LidlflixRouterShell() {
             >
               My List
             </button>
-            <button
-              type="button"
-              onClick={() => navigate({ view: 'refer' })}
-              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
-            >
-              Refer a Friend
-            </button>
+            {!referralsDisabled && (
+              <button
+                type="button"
+                onClick={() => navigate({ view: 'refer' })}
+                className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+              >
+                Refer a Friend
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setIsDonateOpen(true)}

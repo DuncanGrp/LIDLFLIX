@@ -31,14 +31,19 @@ import type { AccountThemeId } from '../types/account';
 import type {
   AccessKeyItem,
   AccessKeyStatus,
+  AdminAuditLogEntry,
+  AdminAuditTargetInput,
   AdminCatalogItem,
   AdminCatalogSource,
   AdminLiveTelemetryResponse,
   AdminMediaType,
   AdminSentMessageItem,
+  AdminUser360,
   AdminUserSummary,
   AnnouncementTone,
   BackupPlayerOverride,
+  CatalogLinkHealthItem,
+  CatalogLinkStatus,
   DirectMessageCategory,
   DirectMessageItem,
   FeaturedFilmItem,
@@ -52,6 +57,9 @@ import type {
   StreamReportItem,
   StreamReportStatus,
   UserAccessPass,
+  UserDmItem,
+  UserReferralSummary,
+  UserWatchHistoryItem,
 } from '../types/admin';
 import { buildBackupOverrideId } from '../types/admin';
 import {
@@ -111,6 +119,72 @@ function sanitizeCtaUrl(val: string | undefined): string {
   return '';
 }
 
+// ==========================================
+// Admin Audit Log (best-effort, never blocks the action itself)
+// ==========================================
+
+export function mapAdminAuditLogDoc(id: string, data: Record<string, unknown>): AdminAuditLogEntry {
+  return {
+    id: typeof data.id === 'string' && data.id ? data.id : id,
+    actorUid: clampStr(data.actorUid, 128),
+    actorEmail: clampStr(data.actorEmail, 120),
+    actorName: clampStr(data.actorName, 80) || 'Admin',
+    action: clampStr(data.action, 80) || 'admin.action',
+    targetType: clampStr(data.targetType, 40) || 'general',
+    targetId: clampStr(data.targetId, 160),
+    targetLabel: clampStr(data.targetLabel, 160),
+    detail: clampStr(data.detail, 300),
+    createdAtMs: toMillis(data.createdAt, 0),
+  };
+}
+
+export async function logAdminAudit(
+  action: string,
+  target: AdminAuditTargetInput = {}
+): Promise<void> {
+  try {
+    const actor = auth.currentUser;
+    if (!actor) return;
+    const ref = doc(collection(db, 'adminAuditLog'));
+    await setDoc(ref, {
+      id: ref.id,
+      actorUid: actor.uid,
+      actorEmail: clampStr(actor.email, 120),
+      actorName:
+        clampStr(actor.displayName, 80) ||
+        clampStr(actor.email?.split('@')[0], 80) ||
+        'Admin',
+      action: clampStr(action, 80) || 'admin.action',
+      targetType: clampStr(target.targetType, 40) || 'general',
+      targetId: clampStr(target.targetId, 160),
+      targetLabel: clampStr(target.targetLabel, 160),
+      detail: clampStr(target.detail, 300),
+      createdAt: serverTimestamp(),
+    });
+  } catch {
+    // Audit logging is best-effort — a failed log write must never fail the admin action.
+  }
+}
+
+export async function fetchAdminAuditLogFromFirestore(maxItems = 300): Promise<AdminAuditLogEntry[]> {
+  const safeLimit = clampInt(maxItems, 1, 500, 300);
+  let snap;
+  try {
+    snap = await getDocs(
+      query(collection(db, 'adminAuditLog'), orderBy('createdAt', 'desc'), limit(safeLimit))
+    );
+  } catch {
+    try {
+      snap = await getDocs(query(collection(db, 'adminAuditLog'), limit(safeLimit)));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'adminAuditLog');
+    }
+  }
+  return snap.docs
+    .map((d) => mapAdminAuditLogDoc(d.id, d.data() as Record<string, unknown>))
+    .sort((a, b) => b.createdAtMs - a.createdAtMs);
+}
+
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   id: 'global',
   announcementEnabled: false,
@@ -131,6 +205,10 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   introEnabled: true,
   introVideoUrl: DEFAULT_INTRO_VIDEO_URL,
   introSkipAfterSeconds: DEFAULT_INTRO_SKIP_SECONDS,
+  commentsEnabled: true,
+  watchTogetherEnabled: true,
+  referralsEnabled: true,
+  bodyCamsEnabled: true,
   updatedAtMs: 0,
 };
 
@@ -162,6 +240,18 @@ export function mapSiteConfigDoc(data: Record<string, unknown> | undefined): Sit
     announcementCtaLabel: clampStr(data.announcementCtaLabel, 40),
     announcementCtaUrl: sanitizeCtaUrl(typeof data.announcementCtaUrl === 'string' ? data.announcementCtaUrl : ''),
     announcementVersion: clampStr(data.announcementVersion, 40) || 'v1',
+    announcementStartsAtMs:
+      typeof data.announcementStartsAtMs === 'number' &&
+      Number.isFinite(data.announcementStartsAtMs) &&
+      data.announcementStartsAtMs > 0
+        ? data.announcementStartsAtMs
+        : undefined,
+    announcementEndsAtMs:
+      typeof data.announcementEndsAtMs === 'number' &&
+      Number.isFinite(data.announcementEndsAtMs) &&
+      data.announcementEndsAtMs > 0
+        ? data.announcementEndsAtMs
+        : undefined,
     maintenanceMode: Boolean(data.maintenanceMode),
     maintenanceTitle:
       clampStr(data.maintenanceTitle, 120) || DEFAULT_SITE_CONFIG.maintenanceTitle,
@@ -176,6 +266,11 @@ export function mapSiteConfigDoc(data: Record<string, unknown> | undefined): Sit
     introEnabled,
     introVideoUrl,
     introSkipAfterSeconds,
+    commentsEnabled: data.commentsEnabled === undefined ? true : Boolean(data.commentsEnabled),
+    watchTogetherEnabled:
+      data.watchTogetherEnabled === undefined ? true : Boolean(data.watchTogetherEnabled),
+    referralsEnabled: data.referralsEnabled === undefined ? true : Boolean(data.referralsEnabled),
+    bodyCamsEnabled: data.bodyCamsEnabled === undefined ? true : Boolean(data.bodyCamsEnabled),
     updatedAtMs: toMillis(data.updatedAt, 0),
   };
 }
@@ -230,6 +325,12 @@ export async function grantAdminRoleInFirestore(uid: string): Promise<void> {
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `admins/${cleanUid}`);
   }
+  void logAdminAudit('admin.grant', {
+    targetType: 'admin',
+    targetId: cleanUid,
+    targetLabel: cleanUid,
+    detail: 'Granted admin console access',
+  });
 }
 
 export async function revokeAdminRoleInFirestore(uid: string): Promise<void> {
@@ -248,6 +349,12 @@ export async function revokeAdminRoleInFirestore(uid: string): Promise<void> {
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `admins/${cleanUid}`);
   }
+  void logAdminAudit('admin.revoke', {
+    targetType: 'admin',
+    targetId: cleanUid,
+    targetLabel: cleanUid,
+    detail: 'Revoked admin console access',
+  });
 }
 
 export async function signInAdminWithGoogle(): Promise<User> {
@@ -297,10 +404,12 @@ export async function submitFeedbackToFirestore(input: {
   const feedbackRef = doc(collection(db, 'feedback'));
   const id = feedbackRef.id;
   const cleanEmail = input.email.trim().slice(0, 120);
+  const uid = auth.currentUser?.uid || '';
 
   try {
     await setDoc(feedbackRef, {
       id,
+      uid,
       name: input.name.trim().slice(0, 80),
       email: cleanEmail,
       topic: input.topic,
@@ -368,6 +477,7 @@ export async function fetchAdminFeedbackFromFirestore(): Promise<FeedbackSubmiss
       const data = d.data() as Record<string, unknown>;
       return {
         id: String(data.id || d.id),
+        uid: clampStr(data.uid, 128),
         name: clampStr(data.name, 80),
         email: clampStr(data.email, 120),
         topic: (data.topic as FeedbackTopic) || 'General Question',
@@ -390,6 +500,11 @@ export async function updateFeedbackStatusInFirestore(
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
+  void logAdminAudit('feedback.status', {
+    targetType: 'feedback',
+    targetId: id,
+    detail: `Marked ${status}`,
+  });
 
   let snap;
   try {
@@ -401,6 +516,7 @@ export async function updateFeedbackStatusInFirestore(
   const data = (snap.data() || {}) as Record<string, unknown>;
   return {
     id,
+    uid: clampStr(data.uid, 128),
     name: clampStr(data.name, 80),
     email: clampStr(data.email, 120),
     topic: (data.topic as FeedbackTopic) || 'General Question',
@@ -416,6 +532,7 @@ export async function deleteFeedbackFromFirestore(id: string): Promise<void> {
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `feedback/${id}`);
   }
+  void logAdminAudit('feedback.delete', { targetType: 'feedback', targetId: id });
 }
 
 export interface CreateFirestoreCatalogItemInput {
@@ -469,6 +586,13 @@ export async function createAdminCatalogItemInFirestore(
     handleFirestoreError(error, OperationType.CREATE, `catalogItems/${id}`);
   }
 
+  void logAdminAudit('catalog.create', {
+    targetType: 'catalog',
+    targetId: id,
+    targetLabel: `${mediaType === 'tv' ? 'TV' : 'Movie'} · ${title}`,
+    detail: source === 'custom' ? 'Custom stream link published' : 'TMDB title added to catalog',
+  });
+
   return {
     id,
     source,
@@ -487,11 +611,27 @@ export async function createAdminCatalogItemInFirestore(
 }
 
 export async function deleteAdminCatalogItemFromFirestore(id: string): Promise<void> {
+  let label = id;
+  try {
+    const snap = await getDoc(doc(db, 'catalogItems', id));
+    if (snap.exists()) {
+      const data = snap.data() as Record<string, unknown>;
+      label = clampStr(data.title, 140) || id;
+    }
+  } catch {
+    // Label lookup is best-effort only
+  }
   try {
     await deleteDoc(doc(db, 'catalogItems', id));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `catalogItems/${id}`);
   }
+  void deleteCatalogLinkHealthFromFirestore(id);
+  void logAdminAudit('catalog.delete', {
+    targetType: 'catalog',
+    targetId: id,
+    targetLabel: label,
+  });
 }
 
 export async function fetchTotalRegisteredUsersCount(): Promise<number> {
@@ -668,6 +808,16 @@ export async function updateAdminUserInFirestore(
     handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
   }
 
+  const changedKeys = Object.keys(input).filter(
+    (key) => (input as Record<string, unknown>)[key] !== undefined
+  );
+  void logAdminAudit('user.update', {
+    targetType: 'user',
+    targetId: uid,
+    targetLabel: `@${safeUsername}`,
+    detail: changedKeys.length > 0 ? `Changed ${changedKeys.join(', ')}` : 'Saved account settings',
+  });
+
   return {
     id: uid,
     username: safeUsername,
@@ -698,6 +848,11 @@ export async function deleteAdminUserFromFirestore(uid: string): Promise<void> {
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `users/${uid}`);
   }
+  void logAdminAudit('user.delete', {
+    targetType: 'user',
+    targetId: uid,
+    detail: 'Deleted account, watchlist and history',
+  });
 }
 
 // ==========================================
@@ -730,6 +885,25 @@ export async function saveSiteConfigInFirestore(
     input.maintenanceEndsAtMs > 0
       ? Math.round(input.maintenanceEndsAtMs)
       : null;
+  const announcementStartsAt =
+    typeof input.announcementStartsAtMs === 'number' &&
+    Number.isFinite(input.announcementStartsAtMs) &&
+    input.announcementStartsAtMs > 0
+      ? Math.round(input.announcementStartsAtMs)
+      : null;
+  const announcementEndsAt =
+    typeof input.announcementEndsAtMs === 'number' &&
+    Number.isFinite(input.announcementEndsAtMs) &&
+    input.announcementEndsAtMs > 0
+      ? Math.round(input.announcementEndsAtMs)
+      : null;
+  const commentsEnabled = input.commentsEnabled === undefined ? true : Boolean(input.commentsEnabled);
+  const watchTogetherEnabled =
+    input.watchTogetherEnabled === undefined ? true : Boolean(input.watchTogetherEnabled);
+  const referralsEnabled =
+    input.referralsEnabled === undefined ? true : Boolean(input.referralsEnabled);
+  const bodyCamsEnabled =
+    input.bodyCamsEnabled === undefined ? true : Boolean(input.bodyCamsEnabled);
 
   const payload = {
     id: 'global' as const,
@@ -744,6 +918,8 @@ export async function saveSiteConfigInFirestore(
     announcementCtaLabel: clampStr(input.announcementCtaLabel, 40),
     announcementCtaUrl: sanitizeCtaUrl(input.announcementCtaUrl),
     announcementVersion: clampStr(input.announcementVersion, 40) || `v_${Date.now()}`,
+    announcementStartsAtMs: announcementStartsAt,
+    announcementEndsAtMs: announcementEndsAt,
     maintenanceMode: Boolean(input.maintenanceMode),
     maintenanceTitle:
       clampStr(input.maintenanceTitle, 120) || DEFAULT_SITE_CONFIG.maintenanceTitle,
@@ -762,6 +938,10 @@ export async function saveSiteConfigInFirestore(
     introSkipAfterSeconds: Number.isFinite(Number(input.introSkipAfterSeconds))
       ? Math.max(0, Math.min(60, Math.round(Number(input.introSkipAfterSeconds))))
       : DEFAULT_INTRO_SKIP_SECONDS,
+    commentsEnabled,
+    watchTogetherEnabled,
+    referralsEnabled,
+    bodyCamsEnabled,
     updatedAt: serverTimestamp(),
   };
 
@@ -771,8 +951,17 @@ export async function saveSiteConfigInFirestore(
     handleFirestoreError(error, OperationType.WRITE, 'siteConfig/global');
   }
 
+  void logAdminAudit('site.update', {
+    targetType: 'site',
+    targetId: 'global',
+    targetLabel: 'Global site configuration',
+    detail: `Announcement ${payload.announcementEnabled ? 'on' : 'off'} · Maintenance ${payload.maintenanceMode ? 'on' : 'off'} · Flags c:${commentsEnabled ? 'on' : 'off'} wt:${watchTogetherEnabled ? 'on' : 'off'} ref:${referralsEnabled ? 'on' : 'off'} bc:${bodyCamsEnabled ? 'on' : 'off'}`,
+  });
+
   return {
     ...payload,
+    announcementStartsAtMs: announcementStartsAt ?? undefined,
+    announcementEndsAtMs: announcementEndsAt ?? undefined,
     maintenanceStartsAtMs: startsAt ?? undefined,
     maintenanceEndsAtMs: endsAt ?? undefined,
     updatedAtMs: Date.now(),
@@ -841,6 +1030,11 @@ export async function updateMaintenanceSignupStatusInFirestore(
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `maintenanceSignups/${id}`);
   }
+  void logAdminAudit('maintenance.signup_status', {
+    targetType: 'maintenance',
+    targetId: id,
+    detail: `Marked ${status}`,
+  });
 }
 
 export async function deleteMaintenanceSignupFromFirestore(id: string): Promise<void> {
@@ -849,6 +1043,10 @@ export async function deleteMaintenanceSignupFromFirestore(id: string): Promise<
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `maintenanceSignups/${id}`);
   }
+  void logAdminAudit('maintenance.signup_delete', {
+    targetType: 'maintenance',
+    targetId: id,
+  });
 }
 
 // ==========================================
@@ -922,8 +1120,10 @@ export async function addFeaturedFilmInFirestore(input: {
   const order = clampInt(input.order, 0, 1000, 0);
 
   const ref = doc(db, 'featuredFilms', id);
+  let isUpdate = false;
   try {
     const existing = await getDoc(ref);
+    isUpdate = existing.exists();
     await setDoc(ref, {
       id,
       mediaType,
@@ -942,6 +1142,13 @@ export async function addFeaturedFilmInFirestore(input: {
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `featuredFilms/${id}`);
   }
+
+  void logAdminAudit(isUpdate ? 'featured.update' : 'featured.create', {
+    targetType: 'featured',
+    targetId: id,
+    targetLabel: title,
+    detail: spotlight ? 'Spotlight hero item' : 'Featured rail item',
+  });
 
   return {
     id,
@@ -993,6 +1200,13 @@ export async function updateFeaturedFilmInFirestore(
     handleFirestoreError(error, OperationType.UPDATE, `featuredFilms/${item.id}`);
   }
 
+  void logAdminAudit('featured.update', {
+    targetType: 'featured',
+    targetId: item.id,
+    targetLabel: item.title,
+    detail: `spotlight:${nextSpotlight ? 'yes' : 'no'} order:${nextOrder}`,
+  });
+
   return {
     ...item,
     spotlight: nextSpotlight,
@@ -1006,6 +1220,7 @@ export async function deleteFeaturedFilmFromFirestore(id: string): Promise<void>
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `featuredFilms/${id}`);
   }
+  void logAdminAudit('featured.delete', { targetType: 'featured', targetId: id });
 }
 
 // ==========================================
@@ -1120,6 +1335,11 @@ export async function updateStreamReportStatusInFirestore(
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `streamReports/${id}`);
   }
+  void logAdminAudit('report.status', {
+    targetType: 'report',
+    targetId: id,
+    detail: `Marked ${status}`,
+  });
   return status;
 }
 
@@ -1129,6 +1349,7 @@ export async function deleteStreamReportFromFirestore(id: string): Promise<void>
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `streamReports/${id}`);
   }
+  void logAdminAudit('report.delete', { targetType: 'report', targetId: id });
 }
 
 // ==========================================
@@ -1284,6 +1505,11 @@ export async function closeWatchPartyRoomAdmin(code: string): Promise<void> {
     const data = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(data.error || `Could not close Watch Together room (${res.status}).`);
   }
+  void logAdminAudit('party.close', {
+    targetType: 'party',
+    targetId: code,
+    targetLabel: `Watch Together room ${code}`,
+  });
 }
 
 export function sendPresenceHeartbeat(payload: {
@@ -1390,6 +1616,12 @@ export async function saveBackupPlayerOverrideInFirestore(input: {
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `backupPlayerOverrides/${id}`);
   }
+  void logAdminAudit('backup.save', {
+    targetType: 'backup',
+    targetId: id,
+    targetLabel: payload.title,
+    detail: payload.enabled ? 'Backup player enabled' : 'Backup player disabled',
+  });
 
   return {
     ...payload,
@@ -1403,6 +1635,7 @@ export async function deleteBackupPlayerOverrideFromFirestore(id: string): Promi
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `backupPlayerOverrides/${id}`);
   }
+  void logAdminAudit('backup.delete', { targetType: 'backup', targetId: id });
 }
 
 export async function fetchBackupPlayerStatus(): Promise<{ configured: boolean }> {
@@ -1523,6 +1756,13 @@ export async function sendAdminDirectMessage(input: {
     handleFirestoreError(error, OperationType.CREATE, `users/${recipientUid}/messages/${messageId}`);
   }
 
+  void logAdminAudit('dm.send', {
+    targetType: 'dm',
+    targetId: messageId,
+    targetLabel: `@${recipientUsername}`,
+    detail: subject,
+  });
+
   return {
     id: messageId,
     recipientUid,
@@ -1573,6 +1813,11 @@ export async function deleteAdminSentMessageFromFirestore(
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `adminSentMessages/${message.id}`);
   }
+  void logAdminAudit('dm.delete', {
+    targetType: 'dm',
+    targetId: message.id,
+    targetLabel: message.recipientUid ? `@${message.recipientUid}` : message.id,
+  });
 }
 
 export async function markDirectMessageReadInFirestore(
@@ -1830,6 +2075,13 @@ export async function createAccessKeysInFirestore(input: {
     handleFirestoreError(error, OperationType.CREATE, 'accessKeys');
   }
 
+  void logAdminAudit('key.create', {
+    targetType: 'key',
+    targetId: createdItems[0]?.id || '',
+    targetLabel: `${count} key${count === 1 ? '' : 's'}`,
+    detail: `${formatAccessDuration(durationHours, isLifetime)}${note ? ` · ${note}` : ''}`,
+  });
+
   return createdItems;
 }
 
@@ -1957,6 +2209,12 @@ export async function grantAccessKeyToUserInFirestore(input: {
       handleFirestoreError(error, OperationType.WRITE, `userAccess/${targetUid}`);
     });
 
+    void logAdminAudit('key.grant', {
+      targetType: 'key',
+      targetId: result.key.id,
+      targetLabel: `@${targetUsername}`,
+      detail: `Granted existing key (${formatAccessDuration(result.key.durationHours, result.key.isLifetime)})`,
+    });
     return result;
   }
 
@@ -2007,6 +2265,13 @@ export async function grantAccessKeyToUserInFirestore(input: {
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `userAccess/${targetUid}`);
   }
+
+  void logAdminAudit('key.grant', {
+    targetType: 'key',
+    targetId: keyId,
+    targetLabel: `@${targetUsername}`,
+    detail: `Issued new key (${formatAccessDuration(durationHours, isLifetime)})`,
+  });
 
   return {
     key: {
@@ -2065,6 +2330,11 @@ export async function revokeAccessKeyInFirestore(key: AccessKeyItem): Promise<vo
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `accessKeys/${key.id}`);
   }
+  void logAdminAudit('key.revoke', {
+    targetType: 'key',
+    targetId: key.id,
+    targetLabel: key.redeemedByUsername ? `@${key.redeemedByUsername}` : key.id,
+  });
 }
 
 export async function deleteAccessKeyFromFirestore(keyId: string): Promise<void> {
@@ -2076,6 +2346,7 @@ export async function deleteAccessKeyFromFirestore(keyId: string): Promise<void>
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `accessKeys/${keyId}`);
   }
+  void logAdminAudit('key.delete', { targetType: 'key', targetId: keyId, targetLabel: keyId });
 }
 
 export async function revokeUserAccessPassInFirestore(targetUid: string): Promise<void> {
@@ -2099,16 +2370,20 @@ export async function revokeUserAccessPassInFirestore(targetUid: string): Promis
         expiresAtMs: 0,
         updatedAt: serverTimestamp(),
       });
-      return;
+    } else {
+      await updateDoc(doc(db, 'userAccess', safeUid), {
+        revoked: true,
+        updatedAt: serverTimestamp(),
+      });
     }
-
-    await updateDoc(doc(db, 'userAccess', safeUid), {
-      revoked: true,
-      updatedAt: serverTimestamp(),
-    });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `userAccess/${safeUid}`);
   }
+  void logAdminAudit('pass.revoke', {
+    targetType: 'pass',
+    targetId: safeUid,
+    detail: 'Revoked user access pass',
+  });
 }
 
 export async function redeemAccessKeyForCurrentUser(
@@ -2231,5 +2506,173 @@ export async function redeemAccessKeyForCurrentUser(
   });
 
   return pass;
+}
+
+// ==========================================
+// Catalog Link Health (best-effort stream reachability probes)
+// ==========================================
+
+export function mapCatalogLinkHealthDoc(
+  id: string,
+  data: Record<string, unknown>
+): CatalogLinkHealthItem {
+  const status: CatalogLinkStatus =
+    data.status === 'reachable' || data.status === 'unreachable' ? data.status : 'unchecked';
+  return {
+    id: typeof data.id === 'string' && data.id ? data.id : id,
+    itemId: clampStr(data.itemId, 128) || id,
+    status,
+    checkedAtMs: clampInt(data.checkedAtMs, 0, 9999999999999, 0),
+  };
+}
+
+export async function fetchCatalogLinkHealthFromFirestore(): Promise<CatalogLinkHealthItem[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'catalogLinkHealth'), limit(500)));
+    return snap.docs.map((d) =>
+      mapCatalogLinkHealthDoc(d.id, d.data() as Record<string, unknown>)
+    );
+  } catch {
+    // Link health is additive — an unavailable collection must not break the catalog tab.
+    return [];
+  }
+}
+
+export async function saveCatalogLinkHealthInFirestore(
+  itemId: string,
+  status: CatalogLinkStatus
+): Promise<CatalogLinkHealthItem> {
+  const safeId = clampStr(itemId, 128);
+  if (!/^[a-zA-Z0-9_-]+$/.test(safeId)) {
+    throw new Error('Invalid catalogue item.');
+  }
+  const checkedAtMs = Date.now();
+  const payload = { id: safeId, itemId: safeId, status, checkedAtMs };
+  try {
+    await setDoc(doc(db, 'catalogLinkHealth', safeId), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `catalogLinkHealth/${safeId}`);
+  }
+  return payload;
+}
+
+export async function deleteCatalogLinkHealthFromFirestore(itemId: string): Promise<void> {
+  const safeId = clampStr(itemId, 128);
+  if (!/^[a-zA-Z0-9_-]+$/.test(safeId)) return;
+  try {
+    await deleteDoc(doc(db, 'catalogLinkHealth', safeId));
+  } catch {
+    // Non-fatal cleanup
+  }
+}
+
+export async function probeStreamUrlReachability(
+  url: string,
+  timeoutMs = 8000
+): Promise<'reachable' | 'unreachable'> {
+  const clean = (url || '').trim();
+  if (!/^https:\/\/.+/.test(clean)) return 'unreachable';
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    await fetch(clean, {
+      method: 'GET',
+      mode: 'no-cors',
+      cache: 'no-store',
+      redirect: 'follow',
+      signal: controller.signal,
+    });
+    return 'reachable';
+  } catch {
+    return 'unreachable';
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+// ==========================================
+// User 360 (consolidated admin view of a single account)
+// ==========================================
+
+export async function fetchUser360FromFirestore(uid: string): Promise<AdminUser360> {
+  const safeUid = clampStr(uid, 128);
+  if (!/^[a-zA-Z0-9_-]+$/.test(safeUid)) {
+    throw new Error('Invalid user account.');
+  }
+
+  const [passRes, keysRes, historyRes, messagesRes, referralRes] = await Promise.allSettled([
+    getDoc(doc(db, 'userAccess', safeUid)),
+    getDocs(query(collection(db, 'accessKeys'), where('redeemedByUid', '==', safeUid), limit(100))),
+    getDocs(query(collection(db, 'users', safeUid, 'history'), limit(50))),
+    getDocs(query(collection(db, 'users', safeUid, 'messages'), limit(50))),
+    getDoc(doc(db, 'referralState', safeUid)),
+  ]);
+
+  let pass: UserAccessPass | null = null;
+  if (passRes.status === 'fulfilled' && passRes.value.exists()) {
+    pass = mapUserAccessPassDoc(safeUid, passRes.value.data() as Record<string, unknown>);
+  }
+
+  const linkedKeys: AccessKeyItem[] =
+    keysRes.status === 'fulfilled'
+      ? keysRes.value.docs
+          .map((d) => mapAccessKeyDoc(d.id, d.data() as Record<string, unknown>))
+          .sort((a, b) => b.redeemedAtMs - a.redeemedAtMs)
+      : [];
+
+  const history: UserWatchHistoryItem[] =
+    historyRes.status === 'fulfilled'
+      ? historyRes.value.docs
+          .map((d) => {
+            const data = d.data() as Record<string, unknown>;
+            return {
+              mediaId: String(data.mediaId || d.id),
+              tmdbId: clampInt(data.tmdbId, 0, 999999999, 0),
+              mediaType: (data.mediaType === 'tv' ? 'tv' : 'movie') as AdminMediaType,
+              title: clampStr(data.title, 200) || 'Untitled',
+              posterPath: clampStr(data.posterPath, 500),
+              seasonNumber: clampInt(data.seasonNumber, 0, 200, 0),
+              episodeNumber: clampInt(data.episodeNumber, 0, 2000, 0),
+              episodeTitle: clampStr(data.episodeTitle, 200),
+              progressSeconds: clampNum(data.progressSeconds, 0, 86400, 0),
+              durationSeconds: clampNum(data.durationSeconds, 0, 86400, 0),
+              completed: Boolean(data.completed),
+              lastWatchedAtMs: toMillis(data.lastWatchedAt, 0),
+            } satisfies UserWatchHistoryItem;
+          })
+          .sort((a, b) => b.lastWatchedAtMs - a.lastWatchedAtMs)
+      : [];
+
+  const messages: UserDmItem[] =
+    messagesRes.status === 'fulfilled'
+      ? messagesRes.value.docs
+          .map((d) => {
+            const data = d.data() as Record<string, unknown>;
+            return {
+              id: typeof data.id === 'string' && data.id ? data.id : d.id,
+              subject: clampStr(data.subject, 120) || 'Message from Admin',
+              body: clampStr(data.body, 1500),
+              category: sanitizeMessageCategory(data.category),
+              relatedTitle: clampStr(data.relatedTitle, 200),
+              read: Boolean(data.read),
+              createdAtMs: toMillis(data.createdAt, 0),
+            } satisfies UserDmItem;
+          })
+          .sort((a, b) => b.createdAtMs - a.createdAtMs)
+      : [];
+
+  let referral: UserReferralSummary | null = null;
+  if (referralRes.status === 'fulfilled' && referralRes.value.exists()) {
+    const data = referralRes.value.data() as Record<string, unknown>;
+    referral = {
+      totalWatchSeconds: clampInt(data.totalWatchSeconds, 0, 999999999, 0),
+      windowStartedAtMs: toMillis(data.windowStartedAt, 0),
+      generatedInWindow: clampInt(data.generatedInWindow, 0, 1000, 0),
+      totalGenerated: clampInt(data.totalGenerated, 0, 100000, 0),
+      updatedAtMs: toMillis(data.updatedAt, 0),
+    };
+  }
+
+  return { uid: safeUid, pass, linkedKeys, history, messages, referral };
 }
 

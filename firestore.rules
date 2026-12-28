@@ -333,9 +333,10 @@ service cloud.firestore {
 
     function isValidFeedbackEntry(data, feedbackId) {
       return data.keys().hasAll(['id', 'name', 'email', 'topic', 'message', 'status', 'createdAt'])
-        && data.keys().hasOnly(['id', 'name', 'email', 'topic', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'uid', 'name', 'email', 'topic', 'message', 'status', 'createdAt'])
         && data.id == feedbackId
         && isValidId(data.id)
+        && (!('uid' in data) || (data.uid is string && data.uid.size() <= 128))
         && data.name is string
         && data.name.size() >= 1
         && data.name.size() <= 80
@@ -362,9 +363,12 @@ service cloud.firestore {
           'id', 'announcementEnabled', 'announcementTitle', 'announcementMessage',
           'announcementTone', 'announcementCtaLabel', 'announcementCtaUrl', 'announcementVersion',
           'maintenanceMode', 'maintenanceTitle', 'maintenanceMessage', 'maintenanceEta',
-          'maintenanceStartsAtMs', 'maintenanceEndsAtMs', 'holidayThemeEnabled',
+          'maintenanceStartsAtMs', 'maintenanceEndsAtMs', 'announcementStartsAtMs', 'announcementEndsAtMs',
+          'holidayThemeEnabled',
           'requireAccessKey', 'accessGateMessage',
-          'introEnabled', 'introVideoUrl', 'introSkipAfterSeconds', 'updatedAt'
+          'introEnabled', 'introVideoUrl', 'introSkipAfterSeconds',
+          'commentsEnabled', 'watchTogetherEnabled', 'referralsEnabled', 'bodyCamsEnabled',
+          'updatedAt'
         ])
         && data.id == 'global'
         && data.announcementEnabled is bool
@@ -387,6 +391,12 @@ service cloud.firestore {
         && data.maintenanceEta.size() <= 80
         && (data.maintenanceStartsAtMs is int || data.maintenanceStartsAtMs == null)
         && (data.maintenanceEndsAtMs is int || data.maintenanceEndsAtMs == null)
+        && (!('announcementStartsAtMs' in data) || data.announcementStartsAtMs is int || data.announcementStartsAtMs == null)
+        && (!('announcementEndsAtMs' in data) || data.announcementEndsAtMs is int || data.announcementEndsAtMs == null)
+        && (!('commentsEnabled' in data) || data.commentsEnabled is bool)
+        && (!('watchTogetherEnabled' in data) || data.watchTogetherEnabled is bool)
+        && (!('referralsEnabled' in data) || data.referralsEnabled is bool)
+        && (!('bodyCamsEnabled' in data) || data.bodyCamsEnabled is bool)
         && (!('holidayThemeEnabled' in data) || data.holidayThemeEnabled is bool)
         && (!('requireAccessKey' in data) || data.requireAccessKey is bool)
         && (!('accessGateMessage' in data) || (data.accessGateMessage is string && data.accessGateMessage.size() <= 300))
@@ -1131,7 +1141,8 @@ service cloud.firestore {
       allow create: if isValidId(feedbackId)
         && isValidFeedbackEntry(incoming(), feedbackId)
         && incoming().status == 'pending'
-        && incoming().createdAt == request.time;
+        && incoming().createdAt == request.time
+        && (!('uid' in incoming()) || incoming().uid == '' || (isSignedIn() && incoming().uid == request.auth.uid));
       allow update: if isAdmin()
         && isValidId(feedbackId)
         && isValidFeedbackEntry(incoming(), feedbackId)
@@ -1587,6 +1598,66 @@ service cloud.firestore {
           isAdmin() ||
           (isVerified() && existing().approvedByUid == request.auth.uid)
         );
+    }
+
+    function isValidAdminAuditLog(data, entryId) {
+      return data.keys().hasAll([
+          'id', 'actorUid', 'actorEmail', 'actorName', 'action',
+          'targetType', 'targetId', 'targetLabel', 'detail', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'actorUid', 'actorEmail', 'actorName', 'action',
+          'targetType', 'targetId', 'targetLabel', 'detail', 'createdAt'
+        ])
+        && data.id == entryId
+        && isValidId(data.id)
+        && isValidId(data.actorUid)
+        && data.actorEmail is string
+        && data.actorEmail.size() <= 120
+        && data.actorName is string
+        && data.actorName.size() >= 1
+        && data.actorName.size() <= 80
+        && data.action is string
+        && data.action.size() >= 1
+        && data.action.size() <= 80
+        && data.targetType is string
+        && data.targetType.size() <= 40
+        && data.targetId is string
+        && data.targetId.size() <= 160
+        && data.targetLabel is string
+        && data.targetLabel.size() <= 160
+        && data.detail is string
+        && data.detail.size() <= 300
+        && data.createdAt == request.time;
+    }
+
+    match /adminAuditLog/{entryId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(entryId)
+        && isValidAdminAuditLog(incoming(), entryId)
+        && incoming().actorUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    function isValidCatalogLinkHealth(data, itemId) {
+      return data.keys().hasAll(['id', 'itemId', 'status', 'checkedAtMs'])
+        && data.keys().hasOnly(['id', 'itemId', 'status', 'checkedAtMs'])
+        && data.id == itemId
+        && isValidId(data.id)
+        && data.itemId == itemId
+        && data.status in ['reachable', 'unreachable', 'unchecked']
+        && data.checkedAtMs is int
+        && data.checkedAtMs >= 0
+        && data.checkedAtMs <= 4102444800000;
+    }
+
+    match /catalogLinkHealth/{itemId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin()
+        && isValidId(itemId)
+        && isValidCatalogLinkHealth(incoming(), itemId);
+      allow delete: if isAdmin() && isValidId(itemId);
     }
   }
 }

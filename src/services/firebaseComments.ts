@@ -14,7 +14,9 @@ import {
 import { db } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import type { AccountUser } from '../types/account';
+import type { AdminModerationComment } from '../types/admin';
 import type { MediaComment } from '../types/comment';
+import { logAdminAudit } from './firebaseAdmin';
 
 function toMillis(val: unknown, fallback = Date.now()): number {
   if (typeof val === 'number' && Number.isFinite(val)) return val;
@@ -168,4 +170,42 @@ export async function deleteCommentFromFirestore(commentId: string): Promise<voi
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
+}
+
+export async function fetchAllCommentsForModeration(): Promise<AdminModerationComment[]> {
+  let snap;
+  try {
+    snap = await getDocs(query(collection(db, 'comments'), limit(300)));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'comments');
+  }
+
+  return snap.docs
+    .map((d) => {
+      const data = d.data() as Record<string, unknown>;
+      return {
+        id: String(data.id || d.id),
+        targetKey: String(data.targetKey || ''),
+        authorId: String(data.authorId || ''),
+        username: String(data.username || 'viewer'),
+        displayName: String(data.displayName || 'Viewer'),
+        text: String(data.text || ''),
+        seasonNumber: Number(data.seasonNumber) || 0,
+        episodeNumber: Number(data.episodeNumber) || 0,
+        createdAtMs: toMillis(data.createdAt, 0),
+      } satisfies AdminModerationComment;
+    })
+    .sort((a, b) => b.createdAtMs - a.createdAtMs);
+}
+
+export async function deleteCommentForModeration(
+  comment: Pick<AdminModerationComment, 'id' | 'authorId' | 'username' | 'text' | 'targetKey'>
+): Promise<void> {
+  await deleteCommentFromFirestore(comment.id);
+  void logAdminAudit('comment.delete', {
+    targetType: 'comment',
+    targetId: comment.id,
+    targetLabel: `@${comment.username} · ${comment.targetKey}`,
+    detail: comment.text.slice(0, 160),
+  });
 }

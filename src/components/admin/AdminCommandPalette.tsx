@@ -16,6 +16,8 @@ export interface CommandPaletteAction {
   description?: string;
   icon: AdminIconComponent;
   keywords?: string;
+  group?: string;
+  searchOnly?: boolean;
   onRun: () => void;
 }
 
@@ -71,15 +73,16 @@ export function AdminCommandPalette({
     const actionMatches = actions
       .filter(
         (action) =>
-          !q ||
-          action.label.toLowerCase().includes(q) ||
-          (action.description || '').toLowerCase().includes(q) ||
-          (action.keywords || '').toLowerCase().includes(q)
+          (!action.searchOnly || Boolean(q)) &&
+          (!q ||
+            action.label.toLowerCase().includes(q) ||
+            (action.description || '').toLowerCase().includes(q) ||
+            (action.keywords || '').toLowerCase().includes(q))
       )
       .map<PaletteEntry>((item) => ({
         kind: 'action',
         key: `action_${item.id}`,
-        group: 'Quick Actions',
+        group: item.group || 'Quick Actions',
         item,
       }));
     return [...navMatches, ...actionMatches];

@@ -869,6 +869,7 @@ export function BodyCamWatchPage({
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
+          {siteConfig.watchTogetherEnabled !== false && (
           <button
             type="button"
             onClick={() => {
@@ -900,6 +901,7 @@ export function BodyCamWatchPage({
                 : 'Watch Together'}
             </span>
           </button>
+          )}
 
           <button
             type="button"

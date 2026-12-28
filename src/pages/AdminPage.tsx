@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   Film,
+  Gavel,
   Inbox,
   KeyRound,
   LayoutDashboard,
@@ -20,6 +21,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  ScrollText,
   Server,
   ShieldAlert,
   ShieldCheck,
@@ -27,10 +29,13 @@ import {
   Trophy,
   Tv,
   Users,
+  Volume2,
+  VolumeX,
   Wrench,
   X,
 } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
+import { AdminAuditLogTab } from '../components/admin/AdminAuditLogTab';
 import { AdminAuthGate } from '../components/admin/AdminAuthGate';
 import { AdminBackupPlayerTab } from '../components/admin/AdminBackupPlayerTab';
 import { AdminBodyCamsTab } from '../components/admin/AdminBodyCamsTab';
@@ -49,6 +54,7 @@ import { AdminFeedbackTab } from '../components/admin/AdminFeedbackTab';
 import { AdminLiveAnalyticsTab } from '../components/admin/AdminLiveAnalyticsTab';
 import { AdminMaintenanceTab } from '../components/admin/AdminMaintenanceTab';
 import { AdminMessagesTab } from '../components/admin/AdminMessagesTab';
+import { AdminModerationTab } from '../components/admin/AdminModerationTab';
 import { AdminSiteControlsTab } from '../components/admin/AdminSiteControlsTab';
 import { AdminStreamReportsTab } from '../components/admin/AdminStreamReportsTab';
 import {
@@ -58,6 +64,7 @@ import {
   AdminStatCard,
 } from '../components/admin/AdminUI';
 import { AdminUsersTab } from '../components/admin/AdminUsersTab';
+import { AdminUserDrawer } from '../components/admin/AdminUserDrawer';
 import { SendDmModal, type DmComposerContext } from '../components/admin/SendDmModal';
 import { useAdmin } from '../context/AdminContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
@@ -68,6 +75,7 @@ import {
   deleteFeaturedFilmFromFirestore,
   deleteFeedbackFromFirestore,
   deleteStreamReportFromFirestore,
+  fetchAdminAuditLogFromFirestore,
   fetchAdminFeedbackFromFirestore,
   fetchAdminLiveTelemetry,
   fetchAdminSentMessagesFromFirestore,
@@ -82,10 +90,13 @@ import {
   updateFeedbackStatusInFirestore,
   updateStreamReportStatusInFirestore,
 } from '../services/firebaseAdmin';
+import { fetchAllCommentsForModeration } from '../services/firebaseComments';
 import { getTmdbPosterUrl } from '../services/tmdb';
 import { formatUkDateTime, formatUkNumber, formatUkTime } from '../utils/ukFormat';
 import type {
+  AdminAuditLogEntry,
   AdminLiveTelemetryResponse,
+  AdminModerationComment,
   AdminSentMessageItem,
   AdminUserSummary,
   FeaturedFilmItem,
@@ -119,6 +130,8 @@ type AdminTab =
   | 'maintenance'
   | 'inbox'
   | 'messages'
+  | 'moderation'
+  | 'audit'
   | 'catalog'
   | 'users';
 
@@ -183,6 +196,16 @@ const SECTION_META: Record<
     description: 'History of replies sent to viewers from the admin console.',
     icon: MessageSquare,
   },
+  moderation: {
+    label: 'Comment Moderation',
+    description: 'Review and remove viewer comments across every title and episode.',
+    icon: Gavel,
+  },
+  audit: {
+    label: 'Activity Log',
+    description: 'Audit trail of every admin action — actor, action, target and timestamp.',
+    icon: ScrollText,
+  },
   catalog: {
     label: 'Movies & TV',
     description: 'Add titles via TMDB search or publish a custom stream link.',
@@ -197,6 +220,14 @@ const SECTION_META: Record<
 
 function formatDate(ms: number): string {
   return formatUkDateTime(ms, { fallback: '' });
+}
+
+interface LiveAdminAlert {
+  id: string;
+  kind: 'report' | 'feedback';
+  title: string;
+  message: string;
+  tab: AdminTab;
 }
 
 function getHiddenDashboardUrl(): string {
@@ -238,6 +269,11 @@ export function AdminPage({
   const [lastRefreshedAt, setLastRefreshedAt] = useState<number | null>(null);
   const [catalogJump, setCatalogJump] = useState<CatalogJumpRequest | null>(null);
 
+  // Comment moderation, audit log & User 360 drawer
+  const [moderationComments, setModerationComments] = useState<AdminModerationComment[]>([]);
+  const [auditLog, setAuditLog] = useState<AdminAuditLogEntry[]>([]);
+  const [drawerUserId, setDrawerUserId] = useState<string | null>(null);
+
   // Inbox, reports & messaging state
   const [feedbackList, setFeedbackList] = useState<FeedbackSubmission[]>([]);
   const [streamReports, setStreamReports] = useState<StreamReportItem[]>([]);
@@ -262,6 +298,18 @@ export function AdminPage({
   const [usersList, setUsersList] = useState<AdminUserSummary[]>([]);
   const [adminUids, setAdminUids] = useState<Set<string>>(() => new Set());
 
+  // Live alerts (new stream reports & feedback while the dashboard is open)
+  const [liveAlerts, setLiveAlerts] = useState<LiveAdminAlert[]>([]);
+  const [alertSoundEnabled, setAlertSoundEnabled] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('lidlflix_admin_alert_sound') !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const knownAlertIdsRef = useRef<Set<string>>(new Set());
+  const alertsInitializedRef = useRef(false);
+
   const goToTab = useCallback((tab: AdminTab) => {
     setActiveTab(tab);
     setMobileNavOpen(false);
@@ -269,6 +317,32 @@ export function AdminPage({
 
   const handleAuthError = useCallback((err: unknown) => {
     setActionError(err instanceof Error ? err.message : 'Admin request failed.');
+  }, []);
+
+  const playAlertChime = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const AudioCtor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtor) return;
+      const ctx = new AudioCtor();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.32);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.34);
+      window.setTimeout(() => void ctx.close().catch(() => {}), 600);
+    } catch {
+      // Non-fatal — audio may be blocked until the admin interacts with the page
+    }
   }, []);
 
   const loadTelemetry = useCallback(async () => {
@@ -307,6 +381,8 @@ export function AdminPage({
         showsLeaderboard,
         sentDmHistory,
         adminUidList,
+        auditEntries,
+        moderation,
       ] = await Promise.all([
         fetchAdminFeedbackFromFirestore(),
         fetchAdminUsersFromFirestore(),
@@ -316,6 +392,8 @@ export function AdminPage({
         fetchTopWatchedMediaFromFirestore('tv', 12),
         fetchAdminSentMessagesFromFirestore(),
         isSiteOwner ? fetchAdminUidsFromFirestore().catch(() => []) : Promise.resolve([]),
+        fetchAdminAuditLogFromFirestore().catch(() => []),
+        fetchAllCommentsForModeration().catch(() => []),
         refreshCustomCatalog(),
         refreshFeaturedFilms(),
         loadTelemetry(),
@@ -324,6 +402,8 @@ export function AdminPage({
       setUsersList(users);
       setTotalRegisteredUsers(exactUserCount);
       setStreamReports(reports);
+      setModerationComments(moderation);
+      setAuditLog(auditEntries);
       setTopMovies(moviesLeaderboard);
       setTopShows(showsLeaderboard);
       setSentMessages(sentDmHistory);
@@ -332,6 +412,9 @@ export function AdminPage({
       } else {
         setAdminUids(new Set());
       }
+      reports.forEach((r) => knownAlertIdsRef.current.add(`report_${r.id}`));
+      items.forEach((f) => knownAlertIdsRef.current.add(`feedback_${f.id}`));
+      alertsInitializedRef.current = true;
       setLastRefreshedAt(Date.now());
     } catch (err) {
       handleAuthError(err);
@@ -360,6 +443,107 @@ export function AdminPage({
     }, 15_000);
     return () => window.clearInterval(timer);
   }, [autoRefreshTelemetry, isAdminAuthenticated, loadTelemetry]);
+
+  // Persist the live alert sound preference
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('lidlflix_admin_alert_sound', alertSoundEnabled ? 'on' : 'off');
+    } catch {
+      // Non-fatal
+    }
+  }, [alertSoundEnabled]);
+
+  // Poll for brand-new stream reports & feedback while the dashboard is open
+  const pollForLiveAlerts = useCallback(async () => {
+    if (!isAdminAuthenticated) return;
+    try {
+      const [reports, items] = await Promise.all([
+        fetchStreamReportsFromFirestore(),
+        fetchAdminFeedbackFromFirestore(),
+      ]);
+      setStreamReports(reports);
+      setFeedbackList(items);
+      if (!alertsInitializedRef.current) {
+        alertsInitializedRef.current = true;
+        reports.forEach((r) => knownAlertIdsRef.current.add(`report_${r.id}`));
+        items.forEach((f) => knownAlertIdsRef.current.add(`feedback_${f.id}`));
+        return;
+      }
+      const fresh: LiveAdminAlert[] = [];
+      reports.forEach((r) => {
+        const key = `report_${r.id}`;
+        if (!knownAlertIdsRef.current.has(key)) {
+          knownAlertIdsRef.current.add(key);
+          fresh.push({
+            id: key,
+            kind: 'report',
+            title: 'New stream report',
+            message: `${r.reporterName} reported "${r.title}" · Server ${r.serverId}`,
+            tab: 'reports',
+          });
+        }
+      });
+      items.forEach((f) => {
+        const key = `feedback_${f.id}`;
+        if (!knownAlertIdsRef.current.has(key)) {
+          knownAlertIdsRef.current.add(key);
+          fresh.push({
+            id: key,
+            kind: 'feedback',
+            title: 'New feedback / request',
+            message: `${f.name} · ${f.topic}: ${f.message.slice(0, 80)}${f.message.length > 80 ? '…' : ''}`,
+            tab: 'inbox',
+          });
+        }
+      });
+      if (fresh.length > 0) {
+        setLiveAlerts((prev) => [...fresh, ...prev].slice(0, 5));
+        if (alertSoundEnabled) playAlertChime();
+        fresh.forEach((alert) => {
+          window.setTimeout(() => {
+            setLiveAlerts((prev) => prev.filter((a) => a.id !== alert.id));
+          }, 10_000);
+        });
+      }
+    } catch {
+      // Non-fatal — the next poll retries
+    }
+  }, [alertSoundEnabled, isAdminAuthenticated, playAlertChime]);
+
+  useEffect(() => {
+    if (!isAdminAuthenticated) return;
+    const timer = window.setInterval(() => {
+      void pollForLiveAlerts();
+    }, 20_000);
+    return () => window.clearInterval(timer);
+  }, [isAdminAuthenticated, pollForLiveAlerts]);
+
+  // Refresh the audit log and moderation queue whenever their tabs are opened
+  useEffect(() => {
+    if (!isAdminAuthenticated || activeTab !== 'audit') return;
+    let cancelled = false;
+    void fetchAdminAuditLogFromFirestore()
+      .then((entries) => {
+        if (!cancelled) setAuditLog(entries);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, isAdminAuthenticated]);
+
+  useEffect(() => {
+    if (!isAdminAuthenticated || activeTab !== 'moderation') return;
+    let cancelled = false;
+    void fetchAllCommentsForModeration()
+      .then((items) => {
+        if (!cancelled) setModerationComments(items);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, isAdminAuthenticated]);
 
   // Auto-dismiss success banners after a few seconds
   useEffect(() => {
@@ -456,6 +640,7 @@ export function AdminPage({
     setTotalRegisteredUsers((prev) =>
       typeof prev === 'number' ? Math.max(0, prev - 1) : prev
     );
+    setDrawerUserId((prev) => (prev === userId ? null : prev));
   };
 
   const handleAdminUidAdded = (uid: string) => {
@@ -678,6 +863,33 @@ export function AdminPage({
 
   const displayedTotalUsers = totalRegisteredUsers ?? usersList.length;
 
+  const drawerUser = useMemo(
+    () => (drawerUserId ? usersList.find((u) => u.id === drawerUserId) ?? null : null),
+    [drawerUserId, usersList]
+  );
+
+  const moderationTitleLookup = useMemo(() => {
+    const lookup: Record<string, string> = {};
+    for (const item of customCatalog) {
+      lookup[`custom_${item.id}`] = item.title;
+      if (item.id.startsWith('custom_')) lookup[item.id] = item.title;
+      if (item.source === 'catalog' && item.tmdbId) {
+        lookup[`${item.mediaType}_${item.tmdbId}`] = item.title;
+      }
+    }
+    for (const film of featuredFilms) {
+      const key = `${film.mediaType}_${film.tmdbId}`;
+      if (!lookup[key]) lookup[key] = film.title;
+      if (film.customId) {
+        const customKey = film.customId.startsWith('custom_')
+          ? film.customId
+          : `custom_${film.customId}`;
+        if (!lookup[customKey]) lookup[customKey] = film.title;
+      }
+    }
+    return lookup;
+  }, [customCatalog, featuredFilms]);
+
   // Locked View (Private Hidden Dashboard Sign-In via Firebase Auth)
   if (!isAdminAuthenticated) {
     return (
@@ -749,6 +961,12 @@ export function AdminPage({
         { id: 'users', label: 'User Accounts', icon: Users, count: displayedTotalUsers },
         { id: 'inbox', label: 'Requests & Feedback', icon: Inbox, count: feedbackList.length },
         { id: 'messages', label: 'Direct Messages', icon: MessageSquare, count: sentMessages.length },
+        {
+          id: 'moderation',
+          label: 'Comment Moderation',
+          icon: Gavel,
+          count: moderationComments.length,
+        },
       ],
     },
     {
@@ -756,6 +974,7 @@ export function AdminPage({
       items: [
         { id: 'site', label: 'Site & Alerts', icon: Megaphone },
         { id: 'maintenance', label: 'Maintenance', icon: Wrench },
+        { id: 'audit', label: 'Activity Log', icon: ScrollText, count: auditLog.length },
       ],
     },
   ];
@@ -813,6 +1032,46 @@ export function AdminPage({
       keywords: 'catalogue catalog add title',
       onRun: () => goToTab('catalog'),
     },
+  ];
+
+  const paletteUserActions: CommandPaletteAction[] = usersList.slice(0, 80).map((u) => ({
+    id: `user_${u.id}`,
+    label: u.displayName || u.username,
+    description: `@${u.username} · ${
+      u.suspended ? 'Suspended' : u.verified ? 'Verified' : 'Viewer'
+    } · Account 360`,
+    icon: Users,
+    keywords: `${u.username} ${u.displayName} ${u.id} account 360 user`,
+    group: 'Accounts',
+    searchOnly: true,
+    onRun: () => {
+      goToTab('users');
+      setDrawerUserId(u.id);
+    },
+  }));
+
+  const paletteCatalogActions: CommandPaletteAction[] = customCatalog
+    .slice(0, 80)
+    .map((item) => ({
+      id: `catalog_${item.id}`,
+      label: item.title,
+      description: `${item.mediaType === 'tv' ? 'TV Show' : 'Movie'}${
+        item.year ? ` · ${item.year}` : ''
+      } · ${item.source === 'custom' ? 'Custom stream' : 'TMDB catalogue'}`,
+      icon: item.mediaType === 'tv' ? Tv : Film,
+      keywords: `${item.title} ${item.genre} ${item.year} catalogue catalog title`,
+      group: 'Catalogue',
+      searchOnly: true,
+      onRun: () => {
+        setCatalogJump({ query: item.title, nonce: Date.now() });
+        goToTab('catalog');
+      },
+    }));
+
+  const paletteAllActions: CommandPaletteAction[] = [
+    ...paletteActions,
+    ...paletteUserActions,
+    ...paletteCatalogActions,
   ];
 
   const renderSidebarBody = (onNavigate?: () => void) => (
@@ -1081,6 +1340,22 @@ export function AdminPage({
                 />
                 {liveViewers} live
               </span>
+
+              <button
+                type="button"
+                onClick={() => setAlertSoundEnabled((prev) => !prev)}
+                className="min-h-[40px] w-10 rounded-xl glass-control text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+                title={alertSoundEnabled ? 'Live alert sound: On' : 'Live alert sound: Off'}
+                aria-label={
+                  alertSoundEnabled ? 'Turn live alert sound off' : 'Turn live alert sound on'
+                }
+              >
+                {alertSoundEnabled ? (
+                  <Volume2 className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <VolumeX className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
 
               <button
                 type="button"
@@ -1737,6 +2012,29 @@ export function AdminPage({
               />
             )}
 
+            {/* COMMENT MODERATION TAB */}
+            {activeTab === 'moderation' && (
+              <AdminModerationTab
+                comments={moderationComments}
+                titleLookup={moderationTitleLookup}
+                loading={dashboardLoading}
+                formatDate={formatDate}
+                onCommentDeleted={(commentId) =>
+                  setModerationComments((prev) => prev.filter((c) => c.id !== commentId))
+                }
+                onBanner={setActionBanner}
+              />
+            )}
+
+            {/* ACTIVITY LOG / AUDIT TRAIL TAB */}
+            {activeTab === 'audit' && (
+              <AdminAuditLogTab
+                entries={auditLog}
+                loading={dashboardLoading}
+                formatDate={formatDate}
+              />
+            )}
+
             {/* MOVIES & TV MANAGER TAB */}
             {activeTab === 'catalog' && (
               <AdminCatalogTab
@@ -1745,6 +2043,7 @@ export function AdminPage({
                 onSelectCatalogDetails={onSelectCatalogDetails}
                 onWatchCustom={onWatchCustom}
                 onBanner={setActionBanner}
+                formatDate={formatDate}
               />
             )}
 
@@ -1761,6 +2060,7 @@ export function AdminPage({
                 onUserDeleted={handleUserDeleted}
                 onAdminUidAdded={handleAdminUidAdded}
                 onAdminUidRemoved={handleAdminUidRemoved}
+                onOpenUser={(user) => setDrawerUserId(user.id)}
                 onOpenKeysConsole={onOpenKeysConsole}
                 onOpenDm={openDmComposer}
                 onBanner={setActionBanner}
@@ -1777,7 +2077,7 @@ export function AdminPage({
         navItems={paletteNavItems}
         activeNavId={activeTab}
         onNavigate={(id) => goToTab(id as AdminTab)}
-        actions={paletteActions}
+        actions={paletteAllActions}
       />
 
       <SendDmModal
@@ -1787,6 +2087,66 @@ export function AdminPage({
         onClose={() => setDmModalOpen(false)}
         onSent={handleDmSent}
       />
+
+      <AdminUserDrawer
+        user={drawerUser}
+        isSiteOwner={isSiteOwner}
+        currentOwnerUid={adminUser?.uid}
+        adminUids={adminUids}
+        reports={streamReports}
+        feedback={feedbackList}
+        formatDate={formatDate}
+        onOpenDm={openDmComposer}
+        onOpenKeysConsole={(targetUid) => onOpenKeysConsole(targetUid)}
+        onClose={() => setDrawerUserId(null)}
+      />
+
+      {/* Live alert toasts for new stream reports & feedback */}
+      {liveAlerts.length > 0 && (
+        <div
+          className="fixed bottom-4 right-4 z-[95] flex flex-col gap-2 w-[min(360px,calc(100vw-2rem))]"
+          aria-live="polite"
+        >
+          {liveAlerts.map((alert) => (
+            <div
+              key={alert.id}
+              className="glass-elevated rounded-2xl p-3.5 flex items-start gap-3 admin-rise"
+            >
+              <AdminIconTile
+                icon={alert.kind === 'report' ? AlertTriangle : Inbox}
+                accent={alert.kind === 'report' ? 'rose' : 'sky'}
+                size="sm"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setLiveAlerts((prev) => prev.filter((a) => a.id !== alert.id));
+                  goToTab(alert.tab);
+                }}
+                className="min-w-0 flex-1 text-left cursor-pointer"
+              >
+                <span className="block text-xs font-bold text-[#FFFFFF]">{alert.title}</span>
+                <span className="block text-[11px] text-[#D2D2D2] leading-relaxed break-words">
+                  {alert.message}
+                </span>
+                <span className="block text-[10px] font-mono uppercase tracking-wider text-[#808080] mt-1">
+                  Open {SECTION_META[alert.tab].label}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setLiveAlerts((prev) => prev.filter((a) => a.id !== alert.id))
+                }
+                aria-label="Dismiss alert"
+                className="w-6 h-6 rounded-md glass-control flex items-center justify-center text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer shrink-0"
+              >
+                <X className="w-3 h-3" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

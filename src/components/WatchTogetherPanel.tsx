@@ -33,6 +33,7 @@ import {
   type WatchPartyTitleSelection,
 } from './WatchPartyTitleFinder';
 import { useAccount } from '../context/AccountContext';
+import { useSiteConfig } from '../context/SiteConfigContext';
 import { useWatchParty } from '../context/WatchPartyContext';
 import { getTmdbPosterUrl } from '../services/tmdb';
 import type { WatchPartyMediaType, WatchPartyRoomState } from '../types/watchParty';
@@ -108,6 +109,7 @@ export function WatchTogetherPanel({
   onCloseSetup,
 }: WatchTogetherPanelProps) {
   const { user, openAuthModal } = useAccount();
+  const { siteConfig } = useSiteConfig();
   const {
     room,
     memberId,
@@ -327,6 +329,10 @@ export function WatchTogetherPanel({
     sendChat(text);
     setChatDraft('');
   };
+
+  if (siteConfig.watchTogetherEnabled === false) {
+    return null;
+  }
 
   const isLiveConnected = Boolean(room && connectionStatus === 'connected');
   const containerClasses = isMobileSheet

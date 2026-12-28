@@ -1,5 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Film, Play, Plus, Save, Search, Trash2, Tv } from 'lucide-react';
+import {
+  Activity,
+  Check,
+  Download,
+  Film,
+  Loader2,
+  Play,
+  Plus,
+  Save,
+  Search,
+  Trash2,
+  Tv,
+} from 'lucide-react';
 import {
   AdminEmptyState,
   AdminIconTile,
@@ -12,6 +24,9 @@ import { useAdmin } from '../../context/AdminContext';
 import {
   createAdminCatalogItemInFirestore,
   deleteAdminCatalogItemFromFirestore,
+  fetchCatalogLinkHealthFromFirestore,
+  probeStreamUrlReachability,
+  saveCatalogLinkHealthInFirestore,
 } from '../../services/firebaseAdmin';
 import {
   getGenres,
@@ -21,7 +36,8 @@ import {
   searchMovies,
   searchTvShows,
 } from '../../services/tmdb';
-import type { AdminMediaType } from '../../types/admin';
+import { downloadCsv } from '../../utils/csvExport';
+import type { AdminMediaType, CatalogLinkHealthItem, CatalogLinkStatus } from '../../types/admin';
 import type { MediaKind, TmdbGenre, TmdbMediaSummary } from '../../types/tmdb';
 
 type AddMode = 'search' | 'custom';
@@ -42,6 +58,7 @@ interface AdminCatalogTabProps {
   onSelectCatalogDetails: (mediaType: MediaKind, tmdbId: number) => void;
   onWatchCustom: (customId: string) => void;
   onBanner: (msg: string) => void;
+  formatDate: (ms: number) => string;
 }
 
 const CUSTOM_GENRE_OPTIONS = [
@@ -69,6 +86,7 @@ export function AdminCatalogTab({
   onSelectCatalogDetails,
   onWatchCustom,
   onBanner,
+  formatDate,
 }: AdminCatalogTabProps) {
   const { customCatalog, refreshCustomCatalog } = useAdmin();
 
@@ -82,6 +100,14 @@ export function AdminCatalogTab({
   const [addingItemKey, setAddingItemKey] = useState<string | null>(null);
   const [confirmDeleteCatalogId, setConfirmDeleteCatalogId] = useState<string | null>(null);
   const [error, setError] = useState('');
+
+  // Link health (stored in the separate catalogLinkHealth collection)
+  const [linkHealthMap, setLinkHealthMap] = useState<Record<string, CatalogLinkHealthItem>>({});
+  const [checkingLinks, setCheckingLinks] = useState(false);
+  const [checkProgress, setCheckProgress] = useState<{ done: number; total: number } | null>(
+    null
+  );
+  const [checkingItemIds, setCheckingItemIds] = useState<Set<string>>(() => new Set());
 
   // Custom Stream Form
   const [customType, setCustomType] = useState<AdminMediaType>('movie');
@@ -111,6 +137,21 @@ export function AdminCatalogTab({
       .catch(() => {
         // Non-fatal
       });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchCatalogLinkHealthFromFirestore().then((items) => {
+      if (cancelled) return;
+      const next: Record<string, CatalogLinkHealthItem> = {};
+      items.forEach((item) => {
+        next[item.itemId] = item;
+      });
+      setLinkHealthMap(next);
+    });
     return () => {
       cancelled = true;
     };
@@ -295,11 +336,124 @@ export function AdminCatalogTab({
     try {
       await deleteAdminCatalogItemFromFirestore(item.id);
       await refreshCustomCatalog();
+      setLinkHealthMap((prev) => {
+        if (!prev[item.id]) return prev;
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
       setConfirmDeleteCatalogId(null);
       onBanner(`Removed "${item.title}" from Admin additions.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Admin request failed.');
     }
+  };
+
+  const checkableLinksCount = useMemo(
+    () => customCatalog.filter((item) => Boolean((item.streamUrl || '').trim())).length,
+    [customCatalog]
+  );
+  const reachableLinksCount = useMemo(
+    () =>
+      customCatalog.filter(
+        (item) =>
+          Boolean((item.streamUrl || '').trim()) &&
+          linkHealthMap[item.id]?.status === 'reachable'
+      ).length,
+    [customCatalog, linkHealthMap]
+  );
+  const unreachableLinksCount = useMemo(
+    () =>
+      customCatalog.filter(
+        (item) =>
+          Boolean((item.streamUrl || '').trim()) &&
+          linkHealthMap[item.id]?.status === 'unreachable'
+      ).length,
+    [customCatalog, linkHealthMap]
+  );
+
+  const handleCheckLinks = async () => {
+    const targets = customCatalog.filter((item) => Boolean((item.streamUrl || '').trim()));
+    if (targets.length === 0) {
+      onBanner('No custom stream links to check yet — publish a Custom Stream Link first.');
+      return;
+    }
+    setCheckingLinks(true);
+    setCheckProgress({ done: 0, total: targets.length });
+    setError('');
+    let reachable = 0;
+    let unreachable = 0;
+    for (let i = 0; i < targets.length; i += 1) {
+      const item = targets[i];
+      setCheckingItemIds((prev) => new Set(prev).add(item.id));
+      try {
+        const status: CatalogLinkStatus = await probeStreamUrlReachability(item.streamUrl || '');
+        const saved = await saveCatalogLinkHealthInFirestore(item.id, status);
+        setLinkHealthMap((prev) => ({ ...prev, [item.id]: saved }));
+        if (status === 'reachable') reachable += 1;
+        else unreachable += 1;
+      } catch {
+        unreachable += 1;
+        try {
+          const saved = await saveCatalogLinkHealthInFirestore(item.id, 'unreachable');
+          setLinkHealthMap((prev) => ({ ...prev, [item.id]: saved }));
+        } catch {
+          // Non-fatal — the next Check Links run will retry
+        }
+      } finally {
+        setCheckingItemIds((prev) => {
+          const next = new Set(prev);
+          next.delete(item.id);
+          return next;
+        });
+        setCheckProgress({ done: i + 1, total: targets.length });
+      }
+    }
+    setCheckingLinks(false);
+    setCheckProgress(null);
+    onBanner(
+      `Link check finished — ${reachable} reachable, ${unreachable} unreachable out of ${targets.length}.`
+    );
+  };
+
+  const handleExportCatalogCsv = () => {
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    downloadCsv(
+      `lidlflix-catalog-${stamp}.csv`,
+      [
+        'ID',
+        'Title',
+        'Source',
+        'Media Type',
+        'Year',
+        'Genre',
+        'TMDB ID',
+        'Stream URL',
+        'Link Status',
+        'Link Checked (ms)',
+        'Link Checked (local)',
+        'Created (ms)',
+        'Created (local)',
+      ],
+      customCatalog.map((item) => {
+        const health = linkHealthMap[item.id];
+        return [
+          item.id,
+          item.title,
+          item.source,
+          item.mediaType,
+          item.year,
+          item.genre,
+          item.tmdbId ?? '',
+          item.streamUrl || '',
+          health?.status || 'unchecked',
+          health?.checkedAtMs || '',
+          health?.checkedAtMs ? formatDate(health.checkedAtMs) : '',
+          item.createdAtMs,
+          formatDate(item.createdAtMs),
+        ];
+      })
+    );
   };
 
   const existingCatalogKeys = useMemo(() => {
@@ -626,9 +780,56 @@ export function AdminCatalogTab({
               </p>
             </div>
           </div>
-          <AdminPill tone="info">
-            {customCatalog.length} {customCatalog.length === 1 ? 'title' : 'titles'}
-          </AdminPill>
+          <div className="flex flex-wrap items-center gap-2">
+            <AdminPill tone="info">
+              {customCatalog.length} {customCatalog.length === 1 ? 'title' : 'titles'}
+            </AdminPill>
+            {checkableLinksCount > 0 && (
+              <AdminPill
+                tone={
+                  unreachableLinksCount > 0
+                    ? 'danger'
+                    : reachableLinksCount > 0
+                      ? 'success'
+                      : 'neutral'
+                }
+                dot={unreachableLinksCount > 0}
+              >
+                {reachableLinksCount} reachable · {unreachableLinksCount} down
+              </AdminPill>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleCheckLinks()}
+              disabled={checkingLinks || checkableLinksCount === 0}
+              className="px-3.5 py-2 rounded-xl glass-cobalt text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              title={
+                checkableLinksCount === 0
+                  ? 'Publish a Custom Stream Link first to check reachability'
+                  : 'Probe every custom stream URL and save link health'
+              }
+            >
+              {checkingLinks ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Activity className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+              <span>
+                {checkingLinks && checkProgress
+                  ? `Checking ${checkProgress.done}/${checkProgress.total}...`
+                  : 'Check Links'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCatalogCsv}
+              disabled={customCatalog.length === 0}
+              className="px-3.5 py-2 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Export CSV</span>
+            </button>
+          </div>
         </div>
 
         {customCatalog.length === 0 ? (
@@ -643,6 +844,9 @@ export function AdminCatalogTab({
             {customCatalog.map((item) => {
               const poster = getTmdbPosterUrl(item.posterUrl, 'w185');
               const confirmingDelete = confirmDeleteCatalogId === item.id;
+              const hasStream = Boolean((item.streamUrl || '').trim());
+              const health = linkHealthMap[item.id];
+              const isCheckingItem = checkingItemIds.has(item.id);
 
               return (
                 <article
@@ -679,6 +883,30 @@ export function AdminCatalogTab({
                     <p className="font-display text-base font-bold text-[#FFFFFF] truncate">
                       {item.title}
                     </p>
+                    {hasStream && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        {isCheckingItem ? (
+                          <AdminPill tone="info" dot pulse>
+                            Checking...
+                          </AdminPill>
+                        ) : health?.status === 'reachable' ? (
+                          <AdminPill tone="success" dot>
+                            Reachable
+                          </AdminPill>
+                        ) : health?.status === 'unreachable' ? (
+                          <AdminPill tone="danger" dot>
+                            Unreachable
+                          </AdminPill>
+                        ) : (
+                          <AdminPill tone="neutral">Link unchecked</AdminPill>
+                        )}
+                        {health?.checkedAtMs ? (
+                          <span className="text-[10px] font-mono text-[#808080] tabular-nums">
+                            Checked {formatDate(health.checkedAtMs)}
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
