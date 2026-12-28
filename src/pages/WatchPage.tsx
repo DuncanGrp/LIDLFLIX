@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Bookmark,
   Check,
+  Copy,
   Flag,
   Minimize,
   Play,
@@ -76,6 +77,8 @@ import {
   writePreferredCineSrcServer,
 } from '../utils/streamingServers';
 import { sanitizeIntroVideoUrlOrEmpty } from '../utils/introVideo';
+import { detectIOSInAppBrowser } from '../utils/inAppBrowser';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 interface WatchPageProps {
   mediaType: MediaKind;
@@ -319,7 +322,11 @@ export function WatchPage({
   const [skipSegments, setSkipSegments] = useState<SkipSegment[]>([]);
   const [dismissedSkipKeys, setDismissedSkipKeys] = useState<Record<string, boolean>>({});
   const [trackSeekOverride, setTrackSeekOverride] = useState<number | null>(null);
-  const [streamMenuUnlocked, setStreamMenuUnlocked] = useState(false);
+  // iOS in-app browsers (WhatsApp, Instagram, Messenger...) block autoplay, so hand the embed its own controls
+  const [iosInAppBrowser] = useState(() => detectIOSInAppBrowser());
+  const preferNativePlayer = iosInAppBrowser !== null;
+  const [streamMenuUnlocked, setStreamMenuUnlocked] = useState(preferNativePlayer);
+  const [iosLinkCopied, setIosLinkCopied] = useState(false);
   useWatchTimeTracker(isPlaying);
   const {
     isFullscreen,
@@ -424,7 +431,7 @@ export function WatchPage({
     });
     setPlayerReady(false);
     setPlayerError(null);
-    setStreamMenuUnlocked(false);
+    setStreamMenuUnlocked(preferNativePlayer);
     setIsPlaying(false);
     setIsSeeking(false);
 
@@ -573,7 +580,7 @@ export function WatchPage({
       setPlayerError(null);
       setIsPlaying(false);
       setIsSeeking(false);
-      setStreamMenuUnlocked(false);
+      setStreamMenuUnlocked(preferNativePlayer);
     }
   }, [isUsingBackupPlayer]);
 
@@ -608,7 +615,7 @@ export function WatchPage({
       setPlayerError(null);
       setActiveCineSrcSourceId(null);
       setTrackSeekOverride(null);
-      setStreamMenuUnlocked(false);
+      setStreamMenuUnlocked(preferNativePlayer);
       setCurrentTime(0);
       setDuration(0);
       setIframeTarget((t) => ({
@@ -629,7 +636,7 @@ export function WatchPage({
       setPlayerError(null);
       setActiveCineSrcSourceId(null);
       setTrackSeekOverride(null);
-      setStreamMenuUnlocked(false);
+      setStreamMenuUnlocked(preferNativePlayer);
       setCurrentTime(0);
       setDuration(0);
       setIframeTarget((prev) => ({
@@ -2183,6 +2190,13 @@ export function WatchPage({
     [hasOverlayControls]
   );
 
+  const handleCopyWatchLink = useCallback(async () => {
+    const ok = await copyTextToClipboard(window.location.href);
+    if (!ok) return;
+    setIosLinkCopied(true);
+    window.setTimeout(() => setIosLinkCopied(false), 2200);
+  }, []);
+
   const handleRetryPlayer = () => {
     cineSrcReadyRef.current = false;
     preRollWarmedRef.current = false;
@@ -2203,7 +2217,7 @@ export function WatchPage({
     setActiveCineSrcSourceId(null);
     setPlayerError(null);
     setPlayerReady(false);
-    setStreamMenuUnlocked(false);
+    setStreamMenuUnlocked(preferNativePlayer);
     setIsPlaying(false);
     setIsSeeking(false);
     setTrackSeekOverride(currentTimeRef.current > 5 ? Math.floor(currentTimeRef.current) : null);
@@ -2407,6 +2421,33 @@ export function WatchPage({
                   <h2 className="font-display text-lg font-bold text-[#FFFFFF]">Playback Error</h2>
                   <p className="text-sm text-[#D2D2D2]">{playerError}</p>
                 </div>
+                {iosInAppBrowser && (
+                  <div className="max-w-md rounded-xl glass-surface !border-[#FFFFFF]/30 px-4 py-3 space-y-2.5 text-left">
+                    <p className="text-xs text-[#D2D2D2] leading-relaxed">
+                      You&apos;re in {iosInAppBrowser} on iPhone. In-app browsers block embedded
+                      video players. Tap the <strong className="text-[#FFFFFF]">•••</strong> or{' '}
+                      <strong className="text-[#FFFFFF]">Share</strong> button at the top and choose{' '}
+                      <strong className="text-[#FFFFFF]">Open in Safari</strong> to keep watching.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyWatchLink()}
+                      className="w-full px-3 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/80 text-[#FFFFFF] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      {iosLinkCopied ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Link copied — paste it into Safari</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Copy link for Safari</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center justify-center gap-2.5">
                   <button
                     type="button"
@@ -2589,7 +2630,9 @@ export function WatchPage({
               <div className="absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 z-30 max-w-[92%]">
                 <div className="glass-elevated !border-[#FFFFFF]/65 rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-center gap-2.5 shadow-2xl">
                   <span className="text-xs font-medium text-[#D2D2D2]">
-                    Stream taking a while?
+                    {iosInAppBrowser
+                      ? `Tap the video's play button — ${iosInAppBrowser} blocks autoplay`
+                      : 'Stream taking a while?'}
                   </span>
                   <button
                     type="button"
