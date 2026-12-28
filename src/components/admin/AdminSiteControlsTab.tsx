@@ -27,6 +27,7 @@ import {
   useResolvedIntroVideoUrl,
   type UploadedIntroVideoMeta,
 } from '../../utils/introVideo';
+import { AdminSectionHeader } from './AdminUI';
 
 function normalizeDefaultIntroAlias(raw: string): string {
   const trimmed = raw.trim();
@@ -398,19 +399,13 @@ export function AdminSiteControlsTab({
       {/* Announcement System for All Users */}
       <div className="glass-surface rounded-2xl p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-              <Megaphone className="w-5 h-5 text-[#141414]" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
-                Global Announcement Banner
-              </h2>
-              <p className="text-xs text-[#B3B3B3] mt-0.5">
-                Broadcast a live Liquid Glass notice across all LIDLFLIX pages in real time.
-              </p>
-            </div>
-          </div>
+          <AdminSectionHeader
+            icon={Megaphone}
+            accent="red"
+            eyebrow="Broadcast"
+            title="Global Announcement Banner"
+            description="Broadcast a live Liquid Glass notice across all LIDLFLIX pages in real time."
+          />
 
           <label className="inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2 rounded-xl glass-control">
             <input
@@ -574,26 +569,13 @@ export function AdminSiteControlsTab({
       {/* Seasonal Holiday Theme Toggle */}
       <div className="glass-surface rounded-2xl p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                holidayThemeEnabled ? 'glass-cobalt' : 'glass-control'
-              }`}
-            >
-              <Snowflake
-                className={`w-5 h-5 ${holidayThemeEnabled ? 'text-[#141414]' : 'text-[#B3B3B3]'}`}
-                aria-hidden="true"
-              />
-            </div>
-            <div>
-              <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
-                Seasonal Holiday Theme
-              </h2>
-              <p className="text-xs text-[#B3B3B3] mt-0.5">
-                Toggle snowfall, Santa hats, Christmas greeting banners, the Holiday Specials carousel, and festive Surprise Me copy site-wide.
-              </p>
-            </div>
-          </div>
+          <AdminSectionHeader
+            icon={Snowflake}
+            accent={holidayThemeEnabled ? 'sky' : 'neutral'}
+            eyebrow="Seasonal"
+            title="Seasonal Holiday Theme"
+            description="Toggle snowfall, Santa hats, Christmas greeting banners, the Holiday Specials carousel, and festive Surprise Me copy site-wide."
+          />
 
           <label
             className={`inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2 rounded-xl border shrink-0 ${
@@ -649,26 +631,13 @@ export function AdminSiteControlsTab({
       {/* Pre-Roll MP4 Intro Video */}
       <div className="glass-surface rounded-2xl p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
-          <div className="flex items-start gap-3">
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                introEnabled ? 'glass-cobalt' : 'glass-control'
-              }`}
-            >
-              <Film
-                className={`w-5 h-5 ${introEnabled ? 'text-[#141414]' : 'text-[#B3B3B3]'}`}
-                aria-hidden="true"
-              />
-            </div>
-            <div>
-              <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
-                Pre-Roll Intro Video (MP4)
-              </h2>
-              <p className="text-xs text-[#B3B3B3] mt-0.5">
-                Play a short MP4 bumper before every movie and TV episode starts.
-              </p>
-            </div>
-          </div>
+          <AdminSectionHeader
+            icon={Film}
+            accent={introEnabled ? 'red' : 'neutral'}
+            eyebrow="Bumper"
+            title="Pre-Roll Intro Video (MP4)"
+            description="Play a short MP4 bumper before every movie and TV episode starts."
+          />
 
           <label
             className={`inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2 rounded-xl border shrink-0 ${
@@ -924,27 +893,13 @@ export function AdminSiteControlsTab({
       {/* Website Maintenance Mode */}
       <div className="glass-surface rounded-2xl p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
-          <div className="flex items-start gap-3">
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                maintenanceMode ? 'bg-[#E61E2A]/25 border border-[#E61E2A]/50' : 'glass-control'
-              }`}
-            >
-              <Wrench
-                className={`w-5 h-5 ${maintenanceMode ? 'text-[#FCA5A5]' : 'text-[#FFFFFF]'}`}
-                aria-hidden="true"
-              />
-            </div>
-            <div>
-              <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
-                Website Maintenance Mode
-              </h2>
-              <p className="text-xs text-[#B3B3B3] mt-0.5">
-                Temporarily lock public streaming access with a maintenance screen. Verified admins and{' '}
-                <code className="font-mono text-[#FFFFFF]">#/admin</code> always remain accessible.
-              </p>
-            </div>
-          </div>
+          <AdminSectionHeader
+            icon={Wrench}
+            accent={maintenanceMode ? 'rose' : 'neutral'}
+            eyebrow="Site Lock"
+            title="Website Maintenance Mode"
+            description="Temporarily lock public streaming access with a maintenance screen. Verified admins and #/admin always remain accessible."
+          />
 
           <label
             className={`inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2 rounded-xl border ${

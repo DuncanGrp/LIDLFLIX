@@ -1,6 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { MessageSquare, Plus, Search, Trash2 } from 'lucide-react';
+import { MessageSquare, Plus, Trash2 } from 'lucide-react';
 import type { AdminSentMessageItem, DirectMessageCategory } from '../../types/admin';
+import {
+  AdminEmptyState,
+  AdminPill,
+  AdminSearchField,
+  AdminSegmented,
+  AdminSkeleton,
+  type AdminPillTone,
+} from './AdminUI';
 
 interface AdminMessagesTabProps {
   sentMessages: AdminSentMessageItem[];
@@ -18,10 +26,10 @@ function getCategoryLabel(category: DirectMessageCategory): string {
   return 'General';
 }
 
-function getCategoryToneClass(category: DirectMessageCategory): string {
-  if (category === 'stream_fixed') return 'text-emerald-300';
-  if (category === 'request_added') return 'text-[#FFFFFF]';
-  return 'text-[#FFD100]';
+function getCategoryTone(category: DirectMessageCategory): AdminPillTone {
+  if (category === 'stream_fixed') return 'success';
+  if (category === 'request_added') return 'gold';
+  return 'neutral';
 }
 
 export function AdminMessagesTab({
@@ -81,72 +89,48 @@ export function AdminMessagesTab({
       </div>
 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: 'all', label: `All (${sentMessages.length})` },
-              {
-                id: 'stream_fixed',
-                label: `Stream Sorted (${sentMessages.filter((m) => m.category === 'stream_fixed').length})`,
-              },
-              {
-                id: 'request_added',
-                label: `Request Added (${sentMessages.filter((m) => m.category === 'request_added').length})`,
-              },
-              {
-                id: 'general',
-                label: `General (${sentMessages.filter((m) => m.category === 'general').length})`,
-              },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all tabular-nums ${
-                filter === tab.id
-                  ? 'glass-cobalt text-[#141414]'
-                  : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <AdminSegmented<CategoryFilter>
+          ariaLabel="Filter sent messages"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { id: 'all', label: `All (${sentMessages.length})` },
+            {
+              id: 'stream_fixed',
+              label: `Stream Sorted (${sentMessages.filter((m) => m.category === 'stream_fixed').length})`,
+            },
+            {
+              id: 'request_added',
+              label: `Request Added (${sentMessages.filter((m) => m.category === 'request_added').length})`,
+            },
+            {
+              id: 'general',
+              label: `General (${sentMessages.filter((m) => m.category === 'general').length})`,
+            },
+          ]}
+        />
 
-        <div className="relative w-full lg:w-72">
-          <Search
-            className="w-4 h-4 text-[#B3B3B3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search sent messages..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-xs text-[#FFFFFF] placeholder:text-[#808080]"
-          />
-        </div>
+        <AdminSearchField
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="Search sent messages..."
+          className="w-full lg:w-72"
+        />
       </div>
 
       {loading && sentMessages.length === 0 ? (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-24 rounded-2xl glass-surface animate-pulse" />
-          ))}
-        </div>
+        <AdminSkeleton rows={3} />
       ) : filtered.length === 0 ? (
-        <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
-          <MessageSquare className="w-7 h-7 text-[#FFFFFF] mx-auto" aria-hidden="true" />
-          <p className="font-display text-lg font-semibold text-[#FFFFFF]">
-            {sentMessages.length === 0
+        <AdminEmptyState
+          icon={MessageSquare}
+          accent="sky"
+          title={
+            sentMessages.length === 0
               ? 'No direct messages sent yet'
-              : 'No messages match this filter'}
-          </p>
-          <p className="text-sm text-[#B3B3B3]">
-            Use New Direct Message above, or click DM Reporter from Stream Reports to let a user know their issue is sorted.
-          </p>
-        </div>
+              : 'No messages match this filter'
+          }
+          description="Use New Direct Message above, or click DM Reporter from Stream Reports to let a user know their issue is sorted."
+        />
       ) : (
         <div className="space-y-3">
           {filtered.map((msg) => {
@@ -160,13 +144,9 @@ export function AdminMessagesTab({
               >
                 <div className="space-y-2 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span
-                      className={`font-mono font-semibold uppercase ${getCategoryToneClass(
-                        msg.category
-                      )}`}
-                    >
+                    <AdminPill tone={getCategoryTone(msg.category)}>
                       {getCategoryLabel(msg.category)}
-                    </span>
+                    </AdminPill>
                     <span aria-hidden="true" className="text-[#808080]">
                       ·
                     </span>

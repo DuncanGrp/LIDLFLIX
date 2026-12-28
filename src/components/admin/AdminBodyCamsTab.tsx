@@ -26,6 +26,7 @@ import {
   type BodyCamIncidentType,
   type BodyCamVideo,
 } from '../../types/bodycam';
+import { AdminSectionHeader } from './AdminUI';
 
 export function AdminBodyCamsTab() {
   const {
@@ -328,30 +329,27 @@ export function AdminBodyCamsTab() {
   return (
     <section className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h2 className="font-display text-xl font-bold text-[#FFFFFF] flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-[#FFFFFF]" aria-hidden="true" />
-            <span>Police Body Cams</span>
-          </h2>
-          <p className="text-xs text-[#B3B3B3]">
-            Manage public YouTube channel feeds and per-video viewer discretion warnings, agency tags, city labels, or visibility.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => void refreshFeed(true)}
-          disabled={loading || refreshing}
-          className="px-4 py-2 rounded-xl glass-control hover:!border-[#FFFFFF] text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw
-            className={`w-3.5 h-3.5 text-[#FFFFFF] ${refreshing ? 'animate-spin' : ''}`}
-            aria-hidden="true"
-          />
-          <span>{refreshing ? 'Refreshing...' : 'Refresh Feeds Now'}</span>
-        </button>
-      </div>
+      <AdminSectionHeader
+        icon={ShieldAlert}
+        accent="red"
+        eyebrow="Live Feeds"
+        title="Police Body Cams"
+        description="Manage public YouTube channel feeds and per-video viewer discretion warnings, agency tags, city labels, or visibility."
+        actions={
+          <button
+            type="button"
+            onClick={() => void refreshFeed(true)}
+            disabled={loading || refreshing}
+            className="px-4 py-2 rounded-xl glass-control hover:!border-[#FFFFFF] text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 text-[#FFFFFF] ${refreshing ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span>{refreshing ? 'Refreshing...' : 'Refresh Feeds Now'}</span>
+          </button>
+        }
+      />
 
       {statusMsg && (
         <div className="glass-control !border-[#34D399]/40 rounded-xl px-4 py-2.5 text-xs text-[#6EE7B7]">

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
 import { sendEmailVerification } from 'firebase/auth';
+import { BrandMark } from '../BrandMark';
 import { useAdmin } from '../../context/AdminContext';
 import { ADMIN_BOOTSTRAP_EMAIL } from '../../firebase';
 import { requestPasswordReset } from '../../services/firebaseAccount';
@@ -110,16 +111,23 @@ export function AdminAuthGate({
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-5 py-12">
-      <div className="w-full max-w-md space-y-4">
-        <button
-          type="button"
-          onClick={onBackToSite}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Back to LIDLFLIX</span>
-        </button>
+    <div className="admin-shell min-h-screen flex flex-col items-center justify-center px-5 py-12 relative overflow-hidden">
+      <div
+        className="absolute inset-0 pointer-events-none bg-[radial-gradient(720px_320px_at_50%_-10%,rgba(230,30,42,0.22),transparent_65%)]"
+        aria-hidden="true"
+      />
+      <div className="relative w-full max-w-md space-y-4 admin-rise">
+        <div className="flex items-center justify-between gap-3">
+          <BrandMark size="sm" />
+          <button
+            type="button"
+            onClick={onBackToSite}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Back to LIDLFLIX</span>
+          </button>
+        </div>
 
         <div className="glass-elevated rounded-3xl p-6 sm:p-8 space-y-6">
           <div className="flex items-center gap-3">
@@ -127,7 +135,7 @@ export function AdminAuthGate({
               <Lock className="w-5 h-5 text-[#141414]" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#FFFFFF]">
+              <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
                 {eyebrow}
               </p>
               <h1 className="font-display text-2xl font-bold text-[#FFFFFF]">{title}</h1>

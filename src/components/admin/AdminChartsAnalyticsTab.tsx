@@ -31,6 +31,7 @@ import type {
   TelemetrySnapshot,
 } from '../../types/admin';
 import type { MediaKind } from '../../types/tmdb';
+import { AdminSectionHeader, AdminStatCard } from './AdminUI';
 
 interface AdminChartsAnalyticsTabProps {
   telemetry: AdminLiveTelemetryResponse | null;
@@ -259,20 +260,15 @@ export function AdminChartsAnalyticsTab({
     <div className="space-y-6">
       {/* Controls & Header */}
       <div className="glass-surface rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-            <BarChart3 className="w-5 h-5 text-[#141414]" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="font-display text-lg font-bold text-[#FFFFFF]">
-              Streaming Analytics Charts
-            </h2>
-            <p className="text-xs text-[#B3B3B3] mt-0.5">
-              Live streaming counts ({chartAreaData.length}{' '}
-              {chartAreaData.length === 1 ? 'snapshot' : 'snapshots'} this session) and top-played catalog titles.
-            </p>
-          </div>
-        </div>
+        <AdminSectionHeader
+          icon={BarChart3}
+          accent="red"
+          eyebrow="Insights"
+          title="Streaming Analytics Charts"
+          description={`Live streaming counts (${chartAreaData.length} ${
+            chartAreaData.length === 1 ? 'snapshot' : 'snapshots'
+          } this session) and top-played catalog titles.`}
+        />
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
@@ -307,45 +303,30 @@ export function AdminChartsAnalyticsTab({
 
       {/* KPI Summary Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="glass-surface rounded-2xl p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-[#B3B3B3]">
-            <span className="text-[11px] font-mono uppercase tracking-wider">Online Viewers</span>
-            <Users className="w-4 h-4 text-[#38BDF8]" aria-hidden="true" />
-          </div>
-          <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
-            {telemetry?.activeViewersCount ?? 0}
-          </p>
-        </div>
-
-        <div className="glass-surface rounded-2xl p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-[#B3B3B3]">
-            <span className="text-[11px] font-mono uppercase tracking-wider">Streaming Now</span>
-            <Activity className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
-          </div>
-          <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
-            {telemetry?.activeWatchingCount ?? 0}
-          </p>
-        </div>
-
-        <div className="glass-surface rounded-2xl p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-[#B3B3B3]">
-            <span className="text-[11px] font-mono uppercase tracking-wider">Tracked Plays</span>
-            <Film className="w-4 h-4 text-[#FFD100]" aria-hidden="true" />
-          </div>
-          <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
-            {formatUkNumber(totalTrackedPlays)}
-          </p>
-        </div>
-
-        <div className="glass-surface rounded-2xl p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-[#B3B3B3]">
-            <span className="text-[11px] font-mono uppercase tracking-wider">Active Parties</span>
-            <Tv className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-          </div>
-          <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums">
-            {telemetry?.activeRooms.length ?? 0}
-          </p>
-        </div>
+        <AdminStatCard
+          icon={Users}
+          accent="sky"
+          label="Online Viewers"
+          value={telemetry?.activeViewersCount ?? 0}
+        />
+        <AdminStatCard
+          icon={Activity}
+          accent="emerald"
+          label="Streaming Now"
+          value={telemetry?.activeWatchingCount ?? 0}
+        />
+        <AdminStatCard
+          icon={Film}
+          accent="gold"
+          label="Tracked Plays"
+          value={formatUkNumber(totalTrackedPlays)}
+        />
+        <AdminStatCard
+          icon={Tv}
+          accent="violet"
+          label="Active Parties"
+          value={telemetry?.activeRooms.length ?? 0}
+        />
       </div>
 
       {/* Chart 1: Active Streaming Counts Over Time */}

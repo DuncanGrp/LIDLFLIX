@@ -8,13 +8,18 @@ import {
   Play,
   Plus,
   Save,
-  Search,
   Star,
   Trash2,
 } from 'lucide-react';
 import type { AdminCatalogItem, FeaturedFilmItem } from '../../types/admin';
 import type { MediaKind, TmdbMediaSummary } from '../../types/tmdb';
 import { getMediaTitle, getMediaYear, getTmdbPosterUrl, searchMovies } from '../../services/tmdb';
+import {
+  AdminIconTile,
+  AdminPill,
+  AdminSearchField,
+  AdminSectionHeader,
+} from './AdminUI';
 
 interface AdminFeaturedFilmsTabProps {
   featuredFilms: FeaturedFilmItem[];
@@ -169,32 +174,25 @@ export function AdminFeaturedFilmsTab({
     <section className="space-y-8">
       {/* Search & Feature Film Panel */}
       <div className="glass-surface rounded-2xl p-6 space-y-5">
-        <div>
-          <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
-            Feature Films on Homepage
-          </h2>
-          <p className="text-xs text-[#B3B3B3] mt-0.5">
-            Search films to pin them to the Homepage Hero Spotlight and the Featured Films carousel.
-          </p>
-        </div>
+        <AdminSectionHeader
+          icon={Film}
+          accent="gold"
+          eyebrow="Homepage Spotlight"
+          title="Feature Films on Homepage"
+          description="Search films to pin them to the Homepage Hero Spotlight and the Featured Films carousel."
+          className="border-b border-[#FFFFFF]/10 pb-4"
+        />
 
         <form
           onSubmit={(e) => void handleSearch(e)}
           className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
         >
-          <div className="relative flex-1">
-            <Search
-              className="w-4 h-4 text-[#B3B3B3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search film title to feature on Homepage..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
-            />
-          </div>
+          <AdminSearchField
+            value={query}
+            onChange={setQuery}
+            placeholder="Search film title to feature on Homepage..."
+            className="flex-1"
+          />
 
           <button
             type="submit"
@@ -315,18 +313,21 @@ export function AdminFeaturedFilmsTab({
       {/* Currently Featured List */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-3">
-          <div>
-            <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
-              Active Homepage Featured Films
-            </h2>
-            <p className="text-xs text-[#B3B3B3]">
-              Titles marked Hero Spotlight appear in the main top banner rotation; all titles appear in the Featured Films carousel.
-            </p>
+          <div className="flex items-center gap-3 min-w-0">
+            <AdminIconTile icon={Film} accent="gold" size="md" />
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
+                Active Homepage Featured Films
+              </h2>
+              <p className="text-xs text-[#B3B3B3]">
+                Titles marked Hero Spotlight appear in the main top banner rotation; all titles appear in the Featured Films carousel.
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-xs font-mono text-[#B3B3B3] tabular-nums">
+            <AdminPill tone="gold">
               {featuredFilms.length} {featuredFilms.length === 1 ? 'film' : 'films'}
-            </span>
+            </AdminPill>
             {featuredFilms.length > 0 && (
               <button
                 type="button"

@@ -23,6 +23,7 @@ import {
   updateMaintenanceSignupStatusInFirestore,
 } from '../../services/firebaseAdmin';
 import type { MaintenanceSignupItem, SiteConfig } from '../../types/admin';
+import { AdminIconTile, AdminPill, AdminSectionHeader } from './AdminUI';
 
 interface AdminMaintenanceTabProps {
   siteConfig: SiteConfig;
@@ -262,28 +263,20 @@ export function AdminMaintenanceTab({
         }`}
       >
         <div className="flex items-start gap-4">
-          <div
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-              isCurrentlyDown ? 'bg-[#E61E2A]/25 text-[#FCA5A5]' : 'glass-cobalt text-emerald-300'
-            }`}
-          >
-            <Wrench className="w-6 h-6" />
-          </div>
+          <AdminIconTile
+            icon={Wrench}
+            accent={isCurrentlyDown ? 'rose' : 'emerald'}
+            size="lg"
+          />
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span
-                className={`text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                  isCurrentlyDown
-                    ? 'bg-[#E61E2A]/30 text-[#FCA5A5]'
-                    : 'bg-emerald-500/20 text-emerald-300'
-                }`}
-              >
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminPill tone={isCurrentlyDown ? 'danger' : 'success'} dot pulse>
                 {isCurrentlyDown ? 'Downtime Active' : 'Site Online'}
-              </span>
+              </AdminPill>
               {startsMs > nowTick && (
-                <span className="text-[11px] font-mono text-[#FFFFFF] bg-[#FFFFFF]/10 px-2 py-0.5 rounded-full">
+                <AdminPill tone="warning" dot>
                   Scheduled Upcoming
-                </span>
+                </AdminPill>
               )}
             </div>
             <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
@@ -329,19 +322,13 @@ export function AdminMaintenanceTab({
       {/* Scheduler Form */}
       <div className="glass-surface rounded-3xl p-6 sm:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl glass-control flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5 text-[#FFFFFF]" />
-            </div>
-            <div>
-              <h3 className="font-display text-lg font-bold text-[#FFFFFF]">
-                Automated Maintenance Schedule
-              </h3>
-              <p className="text-xs text-[#B3B3B3]">
-                Configure precise start and end timestamps. The site will automatically go down and return online.
-              </p>
-            </div>
-          </div>
+          <AdminSectionHeader
+            icon={Calendar}
+            accent="gold"
+            eyebrow="Automation"
+            title="Automated Maintenance Schedule"
+            description="Configure precise start and end timestamps. The site will automatically go down and return online."
+          />
 
           {(maintenanceStartsAt || maintenanceEndsAt) && (
             <button

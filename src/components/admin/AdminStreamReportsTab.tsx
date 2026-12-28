@@ -7,6 +7,12 @@ import type {
   StreamReportStatus,
 } from '../../types/admin';
 import type { MediaKind } from '../../types/tmdb';
+import {
+  AdminEmptyState,
+  AdminPill,
+  AdminSegmented,
+  AdminSkeleton,
+} from './AdminUI';
 
 interface AdminStreamReportsTabProps {
   reports: StreamReportItem[];
@@ -77,52 +83,35 @@ export function AdminStreamReportsTab({
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          {(
-            [
-              { id: 'all', label: `All (${reports.length})` },
-              { id: 'open', label: `Open (${openCount})` },
-              { id: 'resolved', label: `Resolved (${reports.length - openCount})` },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all tabular-nums ${
-                filter === tab.id
-                  ? 'glass-cobalt text-[#141414]'
-                  : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <AdminSegmented<ReportFilter>
+          ariaLabel="Filter stream reports"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { id: 'all', label: `All (${reports.length})` },
+            { id: 'open', label: `Open (${openCount})` },
+            { id: 'resolved', label: `Resolved (${reports.length - openCount})` },
+          ]}
+        />
 
-        <p className="text-xs font-mono text-[#B3B3B3] tabular-nums">
+        <AdminPill tone={openCount > 0 ? 'danger' : 'neutral'} dot>
           {openCount} open {openCount === 1 ? 'report' : 'reports'}
-        </p>
+        </AdminPill>
       </div>
 
       {loading && reports.length === 0 ? (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-28 rounded-2xl glass-surface animate-pulse" />
-          ))}
-        </div>
+        <AdminSkeleton rows={3} className="[&>div]:h-28" />
       ) : filtered.length === 0 ? (
-        <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
-          <AlertTriangle className="w-7 h-7 text-[#FFFFFF] mx-auto" aria-hidden="true" />
-          <p className="font-display text-lg font-semibold text-[#FFFFFF]">
-            {reports.length === 0
+        <AdminEmptyState
+          icon={AlertTriangle}
+          accent="rose"
+          title={
+            reports.length === 0
               ? 'No failed stream reports yet'
-              : 'No stream reports match this filter'}
-          </p>
-          <p className="text-sm text-[#B3B3B3]">
-            When viewers click Report Issue inside the video player, broken stream alerts arrive here with server and episode details.
-          </p>
-        </div>
+              : 'No stream reports match this filter'
+          }
+          description="When viewers click Report Issue inside the video player, broken stream alerts arrive here with server and episode details."
+        />
       ) : (
         <div className="space-y-3">
           {filtered.map((report) => {
@@ -137,13 +126,9 @@ export function AdminStreamReportsTab({
               >
                 <div className="space-y-2 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span
-                      className={`font-mono font-semibold uppercase ${
-                        isResolved ? 'text-emerald-300' : 'text-[#FFFFFF]'
-                      }`}
-                    >
+                    <AdminPill tone={isResolved ? 'success' : 'danger'} dot>
                       {isResolved ? 'Resolved' : 'Open'}
-                    </span>
+                    </AdminPill>
                     <span aria-hidden="true" className="text-[#808080]">
                       ·
                     </span>

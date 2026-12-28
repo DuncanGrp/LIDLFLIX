@@ -17,6 +17,7 @@ import type {
 } from '../../types/admin';
 import type { MediaKind } from '../../types/tmdb';
 import { getTmdbPosterUrl } from '../../services/tmdb';
+import { AdminIconTile, AdminPill } from './AdminUI';
 
 interface AdminLiveAnalyticsTabProps {
   telemetry: AdminLiveTelemetryResponse | null;
@@ -112,19 +113,24 @@ export function AdminLiveAnalyticsTab({
     <section className="space-y-8">
       {/* Live Status Bar */}
       <div className="glass-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-xs font-mono uppercase tracking-wider text-emerald-300">
-              Real-Time Server Telemetry
-            </span>
+        <div className="flex items-start gap-3.5 min-w-0">
+          <AdminIconTile icon={Activity} accent="emerald" size="lg" />
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminPill tone="success" dot pulse>
+                Live
+              </AdminPill>
+              <span className="text-xs font-mono uppercase tracking-wider text-emerald-300">
+                Real-Time Server Telemetry
+              </span>
+            </div>
+            <p className="text-sm text-[#D2D2D2] tabular-nums">
+              <span className="font-bold text-[#FFFFFF]">{telemetry?.activeViewersCount ?? 0}</span>{' '}
+              active viewers ({telemetry?.activeWatchingCount ?? 0} streaming now) ·{' '}
+              <span className="font-bold text-[#FFFFFF]">{activeRooms.length}</span> active Watch Together{' '}
+              {activeRooms.length === 1 ? 'room' : 'rooms'}
+            </p>
           </div>
-          <p className="text-sm text-[#D2D2D2] tabular-nums">
-            <span className="font-bold text-[#FFFFFF]">{telemetry?.activeViewersCount ?? 0}</span>{' '}
-            active viewers ({telemetry?.activeWatchingCount ?? 0} streaming now) ·{' '}
-            <span className="font-bold text-[#FFFFFF]">{activeRooms.length}</span> active Watch Together{' '}
-            {activeRooms.length === 1 ? 'room' : 'rooms'}
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -159,21 +165,20 @@ export function AdminLiveAnalyticsTab({
         {/* Currently Active Viewers */}
         <div className="glass-surface rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
-            <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+            <div className="flex items-center gap-2.5">
+              <AdminIconTile icon={Activity} accent="emerald" size="sm" />
               <h2 className="font-display text-base font-bold text-[#FFFFFF]">
                 Currently Active Viewers
               </h2>
             </div>
-            <span className="text-xs font-mono text-[#FFFFFF] tabular-nums">
-              {activeViewers.length} online
-            </span>
+            <AdminPill tone="info">{activeViewers.length} online</AdminPill>
           </div>
 
           {activeViewers.length === 0 ? (
-            <div className="py-8 text-center space-y-1.5">
+            <div className="py-8 flex flex-col items-center text-center gap-2">
+              <AdminIconTile icon={Users} accent="emerald" size="md" />
               <p className="text-sm font-semibold text-[#FFFFFF]">No active viewers detected</p>
-              <p className="text-xs text-[#B3B3B3]">
+              <p className="text-xs text-[#B3B3B3] max-w-xs">
                 Active browser tabs heartbeat every 25 seconds while browsing or streaming.
               </p>
             </div>
@@ -243,21 +248,20 @@ export function AdminLiveAnalyticsTab({
         {/* Watch Together Rooms Currently Active */}
         <div className="glass-surface rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+            <div className="flex items-center gap-2.5">
+              <AdminIconTile icon={Users} accent="violet" size="sm" />
               <h2 className="font-display text-base font-bold text-[#FFFFFF]">
                 Watch Together Rooms Active
               </h2>
             </div>
-            <span className="text-xs font-mono text-[#FFFFFF] tabular-nums">
-              {activeRooms.length} live
-            </span>
+            <AdminPill tone="violet">{activeRooms.length} live</AdminPill>
           </div>
 
           {activeRooms.length === 0 ? (
-            <div className="py-8 text-center space-y-1.5">
+            <div className="py-8 flex flex-col items-center text-center gap-2">
+              <AdminIconTile icon={Users} accent="violet" size="md" />
               <p className="text-sm font-semibold text-[#FFFFFF]">No Watch Together rooms active</p>
-              <p className="text-xs text-[#B3B3B3]">
+              <p className="text-xs text-[#B3B3B3] max-w-xs">
                 Rooms created from the video player appear here with live member counts and host controls.
               </p>
             </div>
@@ -369,13 +373,11 @@ export function AdminLiveAnalyticsTab({
         {/* Most Watched Films */}
         <div className="glass-surface rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
-            <div className="flex items-center gap-2">
-              <Film className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+            <div className="flex items-center gap-2.5">
+              <AdminIconTile icon={Film} accent="gold" size="sm" />
               <h2 className="font-display text-base font-bold text-[#FFFFFF]">Most Watched Films</h2>
             </div>
-            <span className="text-xs font-mono text-[#B3B3B3] tabular-nums">
-              Top {topMovies.length}
-            </span>
+            <AdminPill tone="gold">Top {topMovies.length}</AdminPill>
           </div>
 
           {analyticsLoading && topMovies.length === 0 ? (
@@ -385,9 +387,10 @@ export function AdminLiveAnalyticsTab({
               ))}
             </div>
           ) : topMovies.length === 0 ? (
-            <div className="py-8 text-center space-y-1.5">
+            <div className="py-8 flex flex-col items-center text-center gap-2">
+              <AdminIconTile icon={Film} accent="gold" size="md" />
               <p className="text-sm font-semibold text-[#FFFFFF]">No movie playback stats yet</p>
-              <p className="text-xs text-[#B3B3B3]">
+              <p className="text-xs text-[#B3B3B3] max-w-xs">
                 Play counts increment automatically whenever a user opens a movie player.
               </p>
             </div>
@@ -455,15 +458,13 @@ export function AdminLiveAnalyticsTab({
         {/* Most Popular TV Shows */}
         <div className="glass-surface rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
-            <div className="flex items-center gap-2">
-              <Tv className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+            <div className="flex items-center gap-2.5">
+              <AdminIconTile icon={Tv} accent="sky" size="sm" />
               <h2 className="font-display text-base font-bold text-[#FFFFFF]">
                 Most Popular TV Shows
               </h2>
             </div>
-            <span className="text-xs font-mono text-[#B3B3B3] tabular-nums">
-              Top {topShows.length}
-            </span>
+            <AdminPill tone="info">Top {topShows.length}</AdminPill>
           </div>
 
           {analyticsLoading && topShows.length === 0 ? (
@@ -473,9 +474,10 @@ export function AdminLiveAnalyticsTab({
               ))}
             </div>
           ) : topShows.length === 0 ? (
-            <div className="py-8 text-center space-y-1.5">
+            <div className="py-8 flex flex-col items-center text-center gap-2">
+              <AdminIconTile icon={Tv} accent="sky" size="md" />
               <p className="text-sm font-semibold text-[#FFFFFF]">No TV playback stats yet</p>
-              <p className="text-xs text-[#B3B3B3]">
+              <p className="text-xs text-[#B3B3B3] max-w-xs">
                 Play counts increment automatically whenever a user streams an episode.
               </p>
             </div>

@@ -31,6 +31,7 @@ import {
 import { buildBackupOverrideId } from '../../types/admin';
 import type { AdminMediaType, BackupPlayerOverride } from '../../types/admin';
 import type { MediaKind, TmdbMediaSummary, TmdbSeasonSummary } from '../../types/tmdb';
+import { AdminPill } from './AdminUI';
 
 interface AdminBackupPlayerTabProps {
   overrides: BackupPlayerOverride[];
@@ -300,15 +301,14 @@ export function AdminBackupPlayerTab({
                 CodeSpecters Backup Player
               </h2>
               {serverConfigured === true && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 px-2 py-0.5 rounded-full">
-                  <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                  <span>Secret Configured</span>
-                </span>
+                <AdminPill tone="success" dot>
+                  Secret Configured
+                </AdminPill>
               )}
               {serverConfigured === false && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#FCA5A5] bg-[#E61E2A]/20 border border-[#E61E2A]/45 px-2 py-0.5 rounded-full">
-                  <span>Key Missing</span>
-                </span>
+                <AdminPill tone="danger" dot pulse>
+                  Key Missing
+                </AdminPill>
               )}
             </div>
             <p className="text-xs text-[#B3B3B3] leading-relaxed">
