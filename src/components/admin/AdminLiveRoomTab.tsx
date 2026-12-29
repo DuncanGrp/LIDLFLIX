@@ -38,7 +38,7 @@ import {
   getLiveElapsedSeconds,
   getLiveRoomStatus,
 } from '../../utils/liveRoom';
-import { formatUkDateTime, formatUkTime } from '../../utils/ukFormat';
+import { formatGmtDateTime, formatGmtTime } from '../../utils/ukFormat';
 import type {
   AdminCatalogItem,
   AdminMediaType,
@@ -78,7 +78,7 @@ function toDatetimeLocalValue(ms: number): string {
   if (!ms || !Number.isFinite(ms)) return '';
   const d = new Date(ms);
   if (Number.isNaN(d.getTime())) return '';
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 }
 
 function fromDatetimeLocalValue(value: string): number {
@@ -222,7 +222,7 @@ export function AdminLiveRoomTab({
             Countdown Active
           </AdminPill>
         ),
-        detail: `Starts ${formatUkDateTime(liveRoom.startsAtMs)} UK time · ${formatCountdownClock(remainingMs)} to showtime`,
+        detail: `Starts ${formatGmtDateTime(liveRoom.startsAtMs)} · ${formatCountdownClock(remainingMs)} to showtime`,
       };
     }
     if (status === 'live') {
@@ -233,9 +233,9 @@ export function AdminLiveRoomTab({
             Live Now
           </AdminPill>
         ),
-        detail: `Started ${formatUkTime(liveRoom.startsAtMs, true)} · ${elapsed} in${
+        detail: `Started ${formatGmtTime(liveRoom.startsAtMs)} · ${elapsed} in${
           liveRoom.endsAtMs && liveRoom.endsAtMs > liveRoom.startsAtMs
-            ? ` · ends ${formatUkTime(liveRoom.endsAtMs, true)}`
+            ? ` · ends ${formatGmtTime(liveRoom.endsAtMs)}`
             : ''
         }`,
       };
@@ -243,7 +243,7 @@ export function AdminLiveRoomTab({
     return {
       pill: <AdminPill tone="neutral">Ended</AdminPill>,
       detail: liveRoom.endsAtMs
-        ? `Screening ended ${formatUkDateTime(liveRoom.endsAtMs)} UK time.`
+        ? `Screening ended ${formatGmtDateTime(liveRoom.endsAtMs)}.`
         : 'The screening has ended.',
     };
   }, [liveRoom, now, status]);
@@ -345,7 +345,7 @@ export function AdminLiveRoomTab({
     }
     const saved = await persist('schedule', { enabled: true, startsAtMs, endsAtMs });
     if (saved) {
-      onBanner(`Live Movie Room scheduled: ${saved.title} at ${formatUkDateTime(saved.startsAtMs)} UK time.`);
+      onBanner(`Live Movie Room scheduled: ${saved.title} at ${formatGmtDateTime(saved.startsAtMs)}.`);
     }
   }, [endLocal, onBanner, onError, persist, picked, startLocal]);
 
@@ -383,6 +383,7 @@ export function AdminLiveRoomTab({
   }, []);
 
   const isSaving = saving !== null;
+  const startGmtPreview = formatGmtDateTime(fromDatetimeLocalValue(startLocal), { fallback: '' });
   const pickedPoster = picked
     ? getTmdbPosterUrl(picked.posterUrl || picked.backdropUrl, 'w342')
     : '';
@@ -730,6 +731,7 @@ export function AdminLiveRoomTab({
               </span>
               <input
                 type="datetime-local"
+                step={1}
                 value={startLocal}
                 onChange={(e) => setStartLocal(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818] tabular-nums"
@@ -737,6 +739,13 @@ export function AdminLiveRoomTab({
               <span className="text-[11px] text-[#B3B3B3] block">
                 The public countdown runs until this moment, then the movie starts in sync for
                 everyone.
+                {startGmtPreview && (
+                  <>
+                    {' '}
+                    Shown on the live page as{' '}
+                    <span className="text-[#FFFFFF] font-semibold">{startGmtPreview}</span>
+                  </>
+                )}
               </span>
             </label>
 
@@ -747,6 +756,7 @@ export function AdminLiveRoomTab({
               </span>
               <input
                 type="datetime-local"
+                step={1}
                 value={endLocal}
                 onChange={(e) => setEndLocal(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818] tabular-nums"
@@ -758,8 +768,8 @@ export function AdminLiveRoomTab({
             </label>
 
             <p className="text-[11px] text-[#808080] leading-relaxed">
-              Times use your device timezone. The live page displays every showtime in UK time
-              (GMT/BST).{' '}
+              Times use your device timezone. The live page displays every showtime in GMT
+              (Greenwich Mean Time), including seconds.{' '}
               <button
                 type="button"
                 onClick={handleResetTimes}

@@ -10,7 +10,7 @@ import {
   getLiveRoomStatus,
   splitCountdown,
 } from '../utils/liveRoom';
-import { formatUkDateTime, formatUkTime } from '../utils/ukFormat';
+import { formatGmtDateTime, formatGmtTime } from '../utils/ukFormat';
 import { CustomWatchPage } from './CustomWatchPage';
 import { WatchPage } from './WatchPage';
 
@@ -60,7 +60,7 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
                 {liveRoom.title}
               </span>
               <span className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
-                Started {formatUkTime(liveRoom.startsAtMs)} · {formatElapsedSeconds(elapsedSeconds)} in
+                Started {formatGmtTime(liveRoom.startsAtMs, true)} · {formatElapsedSeconds(elapsedSeconds)} in
               </span>
             </div>
             <button
@@ -176,7 +176,7 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
                   )}
                   <span className="inline-flex items-center gap-1.5 text-[#FFFFFF]">
                     <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
-                    Starts {formatUkDateTime(liveRoom.startsAtMs)} UK time
+                    Starts {formatGmtDateTime(liveRoom.startsAtMs)}
                   </span>
                 </div>
                 {liveRoom.overview && (
@@ -218,7 +218,7 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
                 </span>
                 {liveRoom.endsAtMs && liveRoom.endsAtMs > liveRoom.startsAtMs && (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/12">
-                    Ends {formatUkTime(liveRoom.endsAtMs, true)}
+                    Ends {formatGmtTime(liveRoom.endsAtMs, true)}
                   </span>
                 )}
               </div>

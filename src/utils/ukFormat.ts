@@ -69,6 +69,27 @@ const ukIsoDatePartsFmt = new Intl.DateTimeFormat(UK_LOCALE, {
   day: '2-digit',
 });
 
+// GMT is fixed UTC+0 all year round (no BST shift). The label is appended
+// literally so engines that report UTC as the zone name still print "GMT".
+const gmtTimeFmt = new Intl.DateTimeFormat(UK_LOCALE, {
+  timeZone: 'UTC',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
+const gmtDateTimeFmt = new Intl.DateTimeFormat(UK_LOCALE, {
+  timeZone: 'UTC',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
 /** Formats epoch ms as DD/MM/YYYY in Europe/London. */
 export function formatUkDate(ms: number | undefined | null, fallback = '—'): string {
   if (!ms || !Number.isFinite(ms)) return fallback;
@@ -128,6 +149,27 @@ export function formatUkDateTime(
   if (Number.isNaN(d.getTime())) return fallback;
   const includeTz = options?.includeTz ?? true;
   return includeTz ? ukDateTimeFmt.format(d) : ukDateTimeNoTzFmt.format(d);
+}
+
+/** Formats epoch ms as 24-hour HH:mm:ss GMT (Greenwich Mean Time, UTC+0 all year). */
+export function formatGmtTime(ms: number | undefined | null, includeTz = true, fallback = '—'): string {
+  if (!ms || !Number.isFinite(ms)) return fallback;
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return fallback;
+  return `${gmtTimeFmt.format(d)}${includeTz ? ' GMT' : ''}`;
+}
+
+/** Formats epoch ms as DD/MM/YYYY, HH:mm:ss GMT in Greenwich Mean Time (no daylight saving). */
+export function formatGmtDateTime(
+  ms: number | undefined | null,
+  options?: { includeTz?: boolean; fallback?: string }
+): string {
+  const fallback = options?.fallback ?? '—';
+  if (!ms || !Number.isFinite(ms)) return fallback;
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return fallback;
+  const includeTz = options?.includeTz ?? true;
+  return `${gmtDateTimeFmt.format(d)}${includeTz ? ' GMT' : ''}`;
 }
 
 /** Formats a number using UK locale separators. */
