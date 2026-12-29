@@ -19,6 +19,10 @@ export interface AccountUser {
   preferences?: UserPreferences;
   accountType?: AccountType;
   isKeyAccount?: boolean;
+  /** True when the account has an email + password credential (includes key accounts). */
+  hasPassword?: boolean;
+  /** True when the account is linked to Google sign-in. */
+  hasGoogleProvider?: boolean;
   verified: boolean;
   suspended?: boolean;
   day1Blessed?: boolean;

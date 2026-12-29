@@ -108,6 +108,7 @@ export function AccountModal({
     updatePhotoUrl,
     updateThemePreference,
     changePassword,
+    setPassword,
     resendVerificationEmail,
     checkEmailVerification,
     logout,
@@ -168,6 +169,7 @@ export function AccountModal({
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [passwordSaved, setPasswordSaved] = useState(false);
+  const [passwordCreated, setPasswordCreated] = useState(false);
 
   useEffect(() => {
     if (!isAccountModalOpen || !user) return;
@@ -205,6 +207,7 @@ export function AccountModal({
     setConfirmNewPassword('');
     setPasswordError('');
     setPasswordSaved(false);
+    setPasswordCreated(false);
   }, [isAccountModalOpen, user, activeProfile]);
 
   useEffect(() => {
@@ -231,6 +234,12 @@ export function AccountModal({
   }, [closeAccountModal, isAccountModalOpen, savingName, savingPassword, savingPersonalize]);
 
   if (!isAccountModalOpen || !user) return null;
+
+  const hasExistingPassword = Boolean(user.isKeyAccount) || user.hasPassword !== false;
+  // Google-signed-in accounts can always set a password directly (no current password needed),
+  // even if an older unused password provider exists on the account.
+  const usesPasswordForm =
+    !user.isKeyAccount && (Boolean(user.hasGoogleProvider) || !hasExistingPassword);
 
   // Handle Display Name save
   const handleSaveName = async (e: React.FormEvent) => {
@@ -402,7 +411,7 @@ export function AccountModal({
   // Handle Password Save
   const handleSavePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentPassword) {
+    if (!usesPasswordForm && !currentPassword) {
       setPasswordError('Enter your current password.');
       return;
     }
@@ -417,16 +426,29 @@ export function AccountModal({
 
     setPasswordError('');
     setPasswordSaved(false);
+    setPasswordCreated(false);
     setSavingPassword(true);
     try {
-      await changePassword(currentPassword, newPassword);
+      if (!usesPasswordForm) {
+        await changePassword(currentPassword, newPassword);
+        showToast('Password updated successfully.');
+      } else {
+        await setPassword(newPassword);
+        setPasswordCreated(true);
+        showToast('Password created — you can now sign in with your email and password.');
+      }
       setCurrentPassword('');
       setNewPassword('');
       setConfirmNewPassword('');
       setPasswordSaved(true);
-      showToast('Password updated successfully.');
     } catch (err) {
-      setPasswordError(err instanceof Error ? err.message : 'Unable to update password.');
+      setPasswordError(
+        err instanceof Error
+          ? err.message
+          : usesPasswordForm
+            ? 'Unable to set password.'
+            : 'Unable to update password.'
+      );
     } finally {
       setSavingPassword(false);
     }
@@ -1453,23 +1475,35 @@ export function AccountModal({
             <form onSubmit={handleSavePassword} className="space-y-3.5" noValidate>
               <div className="space-y-1">
                 <h3 className="text-xs font-bold text-[#FFFFFF] uppercase tracking-wider font-mono">
-                  {user.isKeyAccount ? 'Change Password or PIN' : 'Change Password'}
+                  {usesPasswordForm
+                    ? hasExistingPassword
+                      ? 'Set a New Password'
+                      : 'Create a Password'
+                    : user.isKeyAccount
+                      ? 'Change Password or PIN'
+                      : 'Change Password'}
                 </h3>
                 <p className="text-xs text-[#B3B3B3]">
-                  {user.isKeyAccount
-                    ? `Sign in on any device using @${user.username} and this password or 6+ character PIN.`
-                    : 'Ensure your account is protected with a strong, memorable password.'}
+                  {usesPasswordForm
+                    ? hasExistingPassword
+                      ? `You signed in with Google. Set a new password for ${user.email || 'your email'} — this replaces any existing password and lets you sign in with email and password.`
+                      : `You signed in with Google. Create a password to also sign in with ${user.email || 'your email'} and password on any device.`
+                    : user.isKeyAccount
+                      ? `Sign in on any device using @${user.username} and this password or 6+ character PIN.`
+                      : 'Ensure your account is protected with a strong, memorable password.'}
                 </p>
               </div>
 
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder={user.isKeyAccount ? 'Current password or PIN' : 'Current password'}
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
-              />
+              {!usesPasswordForm && (
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder={user.isKeyAccount ? 'Current password or PIN' : 'Current password'}
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
+                />
+              )}
               <input
                 type="password"
                 autoComplete="new-password"
@@ -1503,9 +1537,11 @@ export function AccountModal({
                 <p className="flex items-center gap-1.5 text-xs text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>
-                    {user.isKeyAccount
-                      ? 'Password / PIN updated successfully.'
-                      : 'Password updated successfully.'}
+                    {passwordCreated
+                      ? 'Password set. You can now sign in with your email and password.'
+                      : user.isKeyAccount
+                        ? 'Password / PIN updated successfully.'
+                        : 'Password updated successfully.'}
                   </span>
                 </p>
               )}
@@ -1516,10 +1552,18 @@ export function AccountModal({
                 className="px-4 py-2.5 rounded-xl glass-gold disabled:opacity-60 text-xs font-bold text-[#141414] whitespace-nowrap cursor-pointer"
               >
                 {savingPassword
-                  ? 'Updating...'
-                  : user.isKeyAccount
-                    ? 'Update Password / PIN'
-                    : 'Update Password'}
+                  ? usesPasswordForm
+                    ? hasExistingPassword
+                      ? 'Saving...'
+                      : 'Creating...'
+                    : 'Updating...'
+                  : usesPasswordForm
+                    ? hasExistingPassword
+                      ? 'Set New Password'
+                      : 'Create Password'
+                    : user.isKeyAccount
+                      ? 'Update Password / PIN'
+                      : 'Update Password'}
               </button>
             </form>
 

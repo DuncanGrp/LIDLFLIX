@@ -28,6 +28,7 @@ import {
   resendVerificationForCurrentUser,
   sanitizeAvatarUrl,
   sanitizeDisplayName,
+  setFirebaseUserPassword,
   subscribeToEmailLinkHandoff,
   updateFirebaseDisplayName,
   updateFirebasePhotoUrl,
@@ -105,6 +106,7 @@ interface AccountContextValue {
   updateThemePreference: (theme: AccountThemeId, options?: { markSeen?: boolean }) => Promise<void>;
   markDay1BlessingSeen: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  setPassword: (newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
   clearExpiredSession: () => void;
@@ -739,6 +741,26 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       } catch (err) {
         throw new Error(mapFirebaseAuthError(err));
       }
+      setUser((prev) =>
+        prev && prev.uid === user.uid ? { ...prev, hasPassword: true, updatedAtMs: Date.now() } : prev
+      );
+    },
+    [user]
+  );
+
+  const setPassword = useCallback(
+    async (newPassword: string) => {
+      if (!user) {
+        throw new Error('Please sign in first.');
+      }
+      try {
+        await setFirebaseUserPassword(newPassword);
+      } catch (err) {
+        throw new Error(mapFirebaseAuthError(err));
+      }
+      setUser((prev) =>
+        prev && prev.uid === user.uid ? { ...prev, hasPassword: true, updatedAtMs: Date.now() } : prev
+      );
     },
     [user]
   );
@@ -819,6 +841,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         updateThemePreference,
         markDay1BlessingSeen,
         changePassword,
+        setPassword,
         logout,
         refreshSession,
         clearExpiredSession,

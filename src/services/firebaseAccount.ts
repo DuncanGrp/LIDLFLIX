@@ -3,8 +3,10 @@ import {
   createUserWithEmailAndPassword,
   deleteUser,
   isSignInWithEmailLink,
+  linkWithCredential,
   parseActionCodeURL,
   reauthenticateWithCredential,
+  reauthenticateWithPopup,
   sendEmailVerification,
   sendPasswordResetEmail,
   sendSignInLinkToEmail,
@@ -389,12 +391,29 @@ function sanitizePhotoUrl(url: string | null | undefined): string {
   return sanitizeAvatarUrl(url);
 }
 
+function getFirebaseAuthErrorCode(err: unknown): string {
+  return err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
+}
+
+export function userHasPasswordProvider(firebaseUser: User | null | undefined): boolean {
+  if (!firebaseUser) return false;
+  return firebaseUser.providerData.some((provider) => provider.providerId === 'password');
+}
+
+export function userHasGoogleProvider(firebaseUser: User | null | undefined): boolean {
+  if (!firebaseUser) return false;
+  return firebaseUser.providerData.some((provider) => provider.providerId === 'google.com');
+}
+
 export function mapFirebaseAuthError(err: unknown): string {
-  const code =
-    err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
+  const code = getFirebaseAuthErrorCode(err);
   switch (code) {
     case 'auth/email-already-in-use':
       return 'An account with this email already exists. Try signing in instead.';
+    case 'auth/credential-already-in-use':
+      return 'This email already has a password on another account. Sign in with that password (or reset it), or keep using Google.';
+    case 'auth/provider-already-linked':
+      return 'This account already has a password. Use Change Password instead.';
     case 'auth/invalid-email':
       return 'Please enter a valid username or email address.';
     case 'auth/invalid-credential':
@@ -449,6 +468,8 @@ export function buildFallbackAccountUser(
     photoUrl: sanitizePhotoUrl(firebaseUser.photoURL) || undefined,
     accountType: isKey ? 'key' : 'standard',
     isKeyAccount: isKey,
+    hasPassword: userHasPasswordProvider(firebaseUser),
+    hasGoogleProvider: userHasGoogleProvider(firebaseUser),
     verified: false,
     suspended: false,
     emailVerified: isKey ? Boolean(options?.keyAccessVerified) : firebaseUser.emailVerified,
@@ -656,6 +677,8 @@ export async function ensureAccountUserProfiles(
       photoUrl: photoUrl || undefined,
       accountType,
       isKeyAccount: accountType === 'key',
+      hasPassword: userHasPasswordProvider(firebaseUser),
+      hasGoogleProvider: userHasGoogleProvider(firebaseUser),
       verified,
       suspended,
       day1Blessed,
@@ -716,6 +739,8 @@ export async function ensureAccountUserProfiles(
     photoUrl: sanitizePhotoUrl(firebaseUser.photoURL) || undefined,
     accountType: resolvedAccountType,
     isKeyAccount: isKey,
+    hasPassword: userHasPasswordProvider(firebaseUser),
+    hasGoogleProvider: userHasGoogleProvider(firebaseUser),
     verified: false,
     suspended: false,
     day1Blessed: false,
@@ -987,6 +1012,8 @@ export async function registerWithAccessKeyAccount(input: {
       displayName: cleanDisplayName,
       accountType: 'key',
       isKeyAccount: true,
+      hasPassword: true,
+      hasGoogleProvider: false,
       verified: false,
       suspended: false,
       day1Blessed: false,
@@ -1491,6 +1518,60 @@ export async function changeFirebaseUserPassword(
   const credential = EmailAuthProvider.credential(current.email, currentPassword);
   await reauthenticateWithCredential(current, credential);
   await updatePassword(current, newPassword);
+}
+
+/**
+ * Adds an email + password credential to the signed-in account (e.g. a Google
+ * account) so the same user can later sign in with email and password.
+ */
+export async function setFirebaseUserPassword(newPassword: string): Promise<void> {
+  const current = auth.currentUser;
+  if (!current || !current.email) {
+    throw new Error('Sign in with Google first, then create your password.');
+  }
+  if (newPassword.length < 6 || newPassword.length > 128) {
+    throw new Error('Password must be at least 6 characters.');
+  }
+  if (userHasPasswordProvider(current) && !userHasGoogleProvider(current)) {
+    throw new Error('This account already has a password. Use Change Password instead.');
+  }
+
+  if (userHasPasswordProvider(current)) {
+    // Google-linked account that already has a password: overwrite it after a
+    // fresh Google re-auth (satisfies Firebase's recent-login requirement).
+    try {
+      try {
+        await updatePassword(current, newPassword);
+      } catch (err) {
+        if (getFirebaseAuthErrorCode(err) !== 'auth/requires-recent-login') {
+          throw err;
+        }
+        await reauthenticateWithPopup(current, googleProvider);
+        await updatePassword(current, newPassword);
+      }
+    } catch (err) {
+      throw new Error(mapFirebaseAuthError(err));
+    }
+    return;
+  }
+
+  const credential = EmailAuthProvider.credential(current.email, newPassword);
+  try {
+    try {
+      await linkWithCredential(current, credential);
+    } catch (err) {
+      if (getFirebaseAuthErrorCode(err) !== 'auth/requires-recent-login') {
+        throw err;
+      }
+      if (!userHasGoogleProvider(current)) {
+        throw err;
+      }
+      await reauthenticateWithPopup(current, googleProvider);
+      await linkWithCredential(current, credential);
+    }
+  } catch (err) {
+    throw new Error(mapFirebaseAuthError(err));
+  }
 }
 
 export async function logoutFirebaseUser(): Promise<void> {
