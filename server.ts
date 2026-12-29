@@ -1238,12 +1238,12 @@ async function startServer() {
     })
   );
 
-  // Search (movie, tv, person, multi)
+  // Search (movie, tv, person, multi, collection)
   app.get(
     '/api/tmdb/search/:searchType',
     asyncRoute(async (req, res) => {
       const { searchType } = req.params;
-      if (!['movie', 'tv', 'person', 'multi'].includes(searchType)) {
+      if (!['movie', 'tv', 'person', 'multi', 'collection'].includes(searchType)) {
         res.status(400).json({ error: 'Invalid search type.' });
         return;
       }
@@ -1254,13 +1254,25 @@ async function startServer() {
       }
       const data = await fetchTmdb(
         `/search/${searchType}`,
-        {
-          query: rawQuery,
-          page: parsePage(req.query.page),
-          include_adult: 'false',
-        },
+        searchType === 'collection'
+          ? { query: rawQuery, page: parsePage(req.query.page) }
+          : { query: rawQuery, page: parsePage(req.query.page), include_adult: 'false' },
         2 * 60 * 1000
       );
+      res.json(data);
+    })
+  );
+
+  // Movie Brief (lightweight metadata only — used by Movie Marathon film resolution)
+  app.get(
+    '/api/tmdb/movie/:id/brief',
+    asyncRoute(async (req, res) => {
+      const id = parsePositiveInt(req.params.id);
+      if (!id) {
+        res.status(400).json({ error: 'Invalid movie ID.' });
+        return;
+      }
+      const data = await fetchTmdb(`/movie/${id}`, {}, 24 * 60 * 60 * 1000);
       res.json(data);
     })
   );
@@ -1279,6 +1291,20 @@ async function startServer() {
         { append_to_response: 'credits,videos,release_dates,recommendations,similar,watch/providers' },
         15 * 60 * 1000
       );
+      res.json(data);
+    })
+  );
+
+  // Collection Details (TMDB film franchises — used by Movie Marathon admin)
+  app.get(
+    '/api/tmdb/collection/:id',
+    asyncRoute(async (req, res) => {
+      const id = parsePositiveInt(req.params.id);
+      if (!id) {
+        res.status(400).json({ error: 'Invalid collection ID.' });
+        return;
+      }
+      const data = await fetchTmdb(`/collection/${id}`, {}, 24 * 60 * 60 * 1000);
       res.json(data);
     })
   );

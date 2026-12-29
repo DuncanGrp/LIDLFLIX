@@ -54,9 +54,11 @@ import type {
   LiveChannelItem,
   LiveRoomConfig,
   LiveRoomSource,
+  MarathonFilm,
   MaintenanceSignupItem,
   MaintenanceSignupStatus,
   MediaWatchStatItem,
+  MovieMarathon,
   SiteConfig,
   StreamReportItem,
   StreamReportStatus,
@@ -1288,6 +1290,138 @@ export async function deleteLiveChannelFromFirestore(channelId: string): Promise
     targetId: id,
     targetLabel: `Live channel ${id}`,
     detail: 'Deleted live channel',
+  });
+}
+
+// ==========================================
+// Movie Marathons (custom film marathons)
+// ==========================================
+
+const MARATHON_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
+const MAX_MARATHON_FILMS = 100;
+
+function sanitizeMarathonFilm(raw: unknown): MarathonFilm | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const data = raw as Record<string, unknown>;
+  const tmdbId = clampInt(data.tmdbId, 1, 10_000_000, 0);
+  const title = clampStr(data.title, 140);
+  if (tmdbId < 1 || !title) return null;
+  return {
+    tmdbId,
+    title,
+    year: clampStr(data.year, 10),
+    overview: clampStr(data.overview, 800),
+    posterUrl: sanitizeCatalogMediaPathOrUrl(
+      typeof data.posterUrl === 'string' ? data.posterUrl : ''
+    ),
+    backdropUrl: sanitizeCatalogMediaPathOrUrl(
+      typeof data.backdropUrl === 'string' ? data.backdropUrl : ''
+    ),
+    runtimeMinutes: clampInt(data.runtimeMinutes, 0, 600, 0),
+    releaseDate: clampStr(data.releaseDate, 20),
+  };
+}
+
+export function mapMarathonDoc(
+  id: string,
+  data: Record<string, unknown> | undefined
+): MovieMarathon | null {
+  if (!data || !MARATHON_ID_REGEX.test(id)) return null;
+  const name = clampStr(data.name, 80);
+  if (!name) return null;
+  const films: MarathonFilm[] = [];
+  const seen = new Set<number>();
+  if (Array.isArray(data.films)) {
+    data.films.slice(0, MAX_MARATHON_FILMS).forEach((raw) => {
+      const film = sanitizeMarathonFilm(raw);
+      if (film && !seen.has(film.tmdbId)) {
+        seen.add(film.tmdbId);
+        films.push(film);
+      }
+    });
+  }
+  return {
+    id,
+    name,
+    description: clampStr(data.description, 300),
+    films,
+    enabled: Boolean(data.enabled),
+    sortOrder: clampInt(data.sortOrder, 0, 9999, 0),
+    updatedAtMs: toMillis(data.updatedAt, 0),
+  };
+}
+
+export async function saveMarathonInFirestore(
+  input: Omit<MovieMarathon, 'updatedAtMs' | 'isDefault'>
+): Promise<MovieMarathon> {
+  const rawId = (input.id || '').trim();
+  const id =
+    rawId.length <= 128 && MARATHON_ID_REGEX.test(rawId)
+      ? rawId
+      : `marathon_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const name = clampStr(input.name, 80);
+  if (!name) throw new Error('Give the movie marathon a name first.');
+  const enabled = Boolean(input.enabled);
+  const films: MarathonFilm[] = [];
+  const seen = new Set<number>();
+  const rawFilms = Array.isArray(input.films) ? input.films.slice(0, MAX_MARATHON_FILMS) : [];
+  for (const raw of rawFilms) {
+    const film = sanitizeMarathonFilm(raw);
+    if (!film) throw new Error('One of the marathon films is missing a valid TMDB match.');
+    if (seen.has(film.tmdbId)) continue;
+    seen.add(film.tmdbId);
+    films.push(film);
+  }
+  if (enabled && films.length === 0) {
+    throw new Error('Add at least one film to the marathon first.');
+  }
+  const payload = {
+    id,
+    name,
+    description: clampStr(input.description, 300),
+    films,
+    enabled,
+    sortOrder: clampInt(input.sortOrder, 0, 9999, 0),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'marathons', id), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `marathons/${id}`);
+  }
+
+  void logAdminAudit('marathon.update', {
+    targetType: 'site',
+    targetId: id,
+    targetLabel: `Movie marathon: ${name}`,
+    detail: `${enabled ? 'Published' : 'Hidden'} · ${films.length} film${films.length === 1 ? '' : 's'}`,
+  });
+
+  return {
+    id,
+    name,
+    description: payload.description,
+    films,
+    enabled,
+    sortOrder: payload.sortOrder,
+    updatedAtMs: Date.now(),
+  };
+}
+
+export async function deleteMarathonFromFirestore(marathonId: string): Promise<void> {
+  const id = marathonId.trim();
+  if (!MARATHON_ID_REGEX.test(id)) throw new Error('Invalid marathon id.');
+  try {
+    await deleteDoc(doc(db, 'marathons', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `marathons/${id}`);
+  }
+  void logAdminAudit('marathon.delete', {
+    targetType: 'site',
+    targetId: id,
+    targetLabel: `Movie marathon ${id}`,
+    detail: 'Deleted movie marathon',
   });
 }
 

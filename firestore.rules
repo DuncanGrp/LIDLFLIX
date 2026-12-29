@@ -484,6 +484,30 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidMovieMarathon(data, marathonId) {
+      return data.keys().hasAll([
+          'id', 'name', 'description', 'films', 'enabled', 'sortOrder', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'description', 'films', 'enabled', 'sortOrder', 'updatedAt'
+        ])
+        && data.id == marathonId
+        && isValidId(data.id)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.description is string
+        && data.description.size() <= 300
+        && data.films is list
+        && data.films.size() <= 100
+        && data.enabled is bool
+        && data.sortOrder is int
+        && data.sortOrder >= 0
+        && data.sortOrder <= 9999
+        && (!data.enabled || data.films.size() >= 1)
+        && data.updatedAt == request.time;
+    }
+
     function isValidFamilyProfile(data, userId, profileId) {
       return data.keys().hasAll([
           'id', 'ownerId', 'name', 'avatarColor', 'avatarIcon', 'avatarUrl',
@@ -1247,6 +1271,15 @@ service cloud.firestore {
         && isValidId(channelId)
         && isValidLiveChannel(incoming(), channelId);
       allow delete: if isAdmin() && isValidId(channelId);
+    }
+
+    match /marathons/{marathonId} {
+      allow get: if isValidId(marathonId);
+      allow list: if true;
+      allow create, update: if isAdmin()
+        && isValidId(marathonId)
+        && isValidMovieMarathon(incoming(), marathonId);
+      allow delete: if isAdmin() && isValidId(marathonId);
     }
 
     match /featuredFilms/{itemId} {

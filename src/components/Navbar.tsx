@@ -5,6 +5,7 @@ import {
   CalendarClock,
   ChevronDown,
   Clapperboard,
+  Film,
   Gift,
   Home,
   KeyRound,
@@ -41,6 +42,7 @@ export type NavTab =
   | 'tv'
   | 'coming-soon'
   | 'live'
+  | 'marathons'
   | 'bodycams'
   | 'surprise'
   | 'search'
@@ -217,6 +219,7 @@ export function Navbar({
     activeTab === 'tv' ||
     activeTab === 'coming-soon' ||
     activeTab === 'live' ||
+    activeTab === 'marathons' ||
     activeTab === 'bodycams' ||
     activeTab === 'surprise' ||
     activeTab === 'refer';
@@ -228,6 +231,7 @@ export function Navbar({
       { id: 'movies', label: 'Movies' },
       { id: 'tv', label: 'TV Shows' },
       { id: 'live', label: 'Live', liveDot: true },
+      { id: 'marathons', label: 'Movie Marathon' },
       { id: 'coming-soon', label: 'Coming Soon' },
       ...(siteConfig.bodyCamsEnabled !== false
         ? [{ id: 'bodycams' as const, label: 'Body Cams' }]
@@ -256,7 +260,7 @@ export function Navbar({
       }
       const moreWidth = widths.get('more') ?? 0;
       const coreIds: NavTab[] = ['home', 'movies', 'tv', 'live', 'mylist'];
-      const optionalPriority: NavTab[] = ['platforms', 'coming-soon', 'bodycams', 'surprise'];
+      const optionalPriority: NavTab[] = ['platforms', 'marathons', 'coming-soon', 'bodycams', 'surprise'];
       const available = desktopLinks.map((l) => l.id).filter((id) => widths.has(id));
       const core = coreIds.filter((id) => available.includes(id));
       const visible = new Set<NavTab>(core);
@@ -741,6 +745,7 @@ export function Navbar({
                   { id: 'tv', label: 'TV Shows', desc: 'Series & seasons', icon: Tv },
                   { id: 'coming-soon', label: 'Coming Soon', desc: 'Upcoming drops', icon: CalendarClock },
                   { id: 'live', label: 'Live Room', desc: 'Public movie night', icon: Radio },
+                  { id: 'marathons', label: 'Movie Marathon', desc: 'Binge film universes', icon: Film },
                   ...(siteConfig.bodyCamsEnabled !== false
                     ? [{ id: 'bodycams', label: 'Body Cams', desc: 'Real footage', icon: ShieldAlert }]
                     : []),

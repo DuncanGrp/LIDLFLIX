@@ -45,13 +45,15 @@ export interface PlayerEpisodeOption {
 }
 
 export interface PlayerUpNextInfo {
-  seasonNumber: number;
-  episodeNumber: number;
+  seasonNumber?: number;
+  episodeNumber?: number;
   title: string;
   stillUrl?: string;
   runtime?: number;
   countdownSeconds: number | null;
   totalCountdownSeconds?: number;
+  /** Secondary caption shown when this is not an episode (e.g. "Marvel Marathon · Film 2 of 3"). */
+  subtitle?: string;
 }
 
 export function formatPlayerClock(sec: number): string {
@@ -797,9 +799,13 @@ export function LidlflixPlayerControls({
                         </button>
                       )}
                     </div>
-                    <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
-                      S{String(upNextEpisode.seasonNumber).padStart(2, '0')}E
-                      {String(upNextEpisode.episodeNumber).padStart(2, '0')}
+                    <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums truncate">
+                      {typeof upNextEpisode.seasonNumber === 'number' &&
+                      typeof upNextEpisode.episodeNumber === 'number'
+                        ? `S${String(upNextEpisode.seasonNumber).padStart(2, '0')}E${String(
+                            upNextEpisode.episodeNumber
+                          ).padStart(2, '0')}`
+                        : upNextEpisode.subtitle || 'Next film'}
                       {upNextEpisode.runtime ? ` · ${upNextEpisode.runtime}m` : ''}
                     </p>
                     <p className="text-xs sm:text-sm font-display font-bold text-[#FFFFFF] truncate">

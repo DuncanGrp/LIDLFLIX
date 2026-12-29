@@ -1,8 +1,11 @@
 import type {
   MediaKind,
+  TmdbCollection,
+  TmdbCollectionSummary,
   TmdbGenre,
   TmdbHomeBundle,
   TmdbMediaSummary,
+  TmdbMovieBrief,
   TmdbMovieDetails,
   TmdbPaginatedResponse,
   TmdbPersonDetails,
@@ -616,6 +619,25 @@ export async function searchPeople(
 
 export async function getMovieDetails(tmdbId: number): Promise<TmdbMovieDetails> {
   return apiGet<TmdbMovieDetails>(`/api/tmdb/movie/${tmdbId}`, 10 * 60 * 1000);
+}
+
+export async function getMovieBrief(tmdbId: number): Promise<TmdbMovieBrief> {
+  return apiGet<TmdbMovieBrief>(`/api/tmdb/movie/${tmdbId}/brief`, 24 * 60 * 60 * 1000);
+}
+
+export async function getTmdbCollection(collectionId: number): Promise<TmdbCollection> {
+  return apiGet<TmdbCollection>(`/api/tmdb/collection/${collectionId}`, 24 * 60 * 60 * 1000);
+}
+
+export async function searchCollections(
+  query: string,
+  page = 1
+): Promise<TmdbPaginatedResponse<TmdbCollectionSummary>> {
+  const params = new URLSearchParams({ query, page: String(page) });
+  return apiGet<TmdbPaginatedResponse<TmdbCollectionSummary>>(
+    `/api/tmdb/search/collection?${params.toString()}`,
+    60 * 1000
+  );
 }
 
 export async function getTvDetails(tmdbId: number): Promise<TmdbTvDetails> {

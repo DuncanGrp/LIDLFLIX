@@ -112,6 +112,31 @@ export interface LiveRoomConfig {
 
 export type LiveChannelKind = 'scheduled' | 'alwaysOn';
 
+export interface MarathonFilm {
+  tmdbId: number;
+  title: string;
+  year: string;
+  overview: string;
+  posterUrl: string;
+  backdropUrl: string;
+  /** Runtime in minutes (0 when unknown). */
+  runtimeMinutes: number;
+  releaseDate: string;
+}
+
+/** A movie marathon: an ordered list of films that autoplay back-to-back. */
+export interface MovieMarathon {
+  id: string;
+  name: string;
+  description: string;
+  films: MarathonFilm[];
+  enabled: boolean;
+  sortOrder: number;
+  updatedAtMs: number;
+  /** Built-in film universes are defined in code and cannot be edited or deleted. */
+  isDefault?: boolean;
+}
+
 /** Built-in 24/7 police channel content selector (derived live from the body cam feed). */
 export type LiveChannelBodyCamFilter = 'all' | 'us' | 'uk' | 'pursuits';
 

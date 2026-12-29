@@ -113,6 +113,39 @@ export interface TmdbMovieDetails extends TmdbMediaSummary {
   similar?: TmdbPaginatedResponse<TmdbMediaSummary>;
 }
 
+export interface TmdbMovieBrief extends TmdbMediaSummary {
+  runtime: number | null;
+  genres?: TmdbGenre[];
+  belongs_to_collection?: {
+    id: number;
+    name: string;
+    poster_path: string | null;
+    backdrop_path: string | null;
+  } | null;
+}
+
+export interface TmdbCollectionPart extends TmdbMediaSummary {
+  runtime?: number | null;
+  genre_ids?: number[];
+}
+
+export interface TmdbCollection {
+  id: number;
+  name: string;
+  overview: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  parts: TmdbCollectionPart[];
+}
+
+export interface TmdbCollectionSummary {
+  id: number;
+  name: string;
+  overview?: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+}
+
 export interface TmdbSeasonSummary {
   id: number;
   name: string;

@@ -6,6 +6,7 @@ import {
   BarChart3,
   Check,
   CheckCircle2,
+  Clapperboard,
   Copy,
   Eye,
   EyeOff,
@@ -55,6 +56,7 @@ import { AdminFeedbackTab } from '../components/admin/AdminFeedbackTab';
 import { AdminLiveAnalyticsTab } from '../components/admin/AdminLiveAnalyticsTab';
 import { AdminLiveRoomTab } from '../components/admin/AdminLiveRoomTab';
 import { AdminMaintenanceTab } from '../components/admin/AdminMaintenanceTab';
+import { AdminMarathonsTab } from '../components/admin/AdminMarathonsTab';
 import { AdminMessagesTab } from '../components/admin/AdminMessagesTab';
 import { AdminModerationTab } from '../components/admin/AdminModerationTab';
 import { AdminSiteControlsTab } from '../components/admin/AdminSiteControlsTab';
@@ -119,6 +121,7 @@ interface AdminPageProps {
   onOpenKeysConsole: (targetUid?: string) => void;
   onBackToSite: () => void;
   onOpenLiveRoom: () => void;
+  onOpenMarathons: () => void;
 }
 
 type AdminTab =
@@ -129,6 +132,7 @@ type AdminTab =
   | 'backup'
   | 'featured'
   | 'live'
+  | 'marathons'
   | 'bodycams'
   | 'site'
   | 'maintenance'
@@ -179,6 +183,11 @@ const SECTION_META: Record<
     label: 'Live Channels',
     description: 'Run 24/7 rooms, movie marathons, and scheduled live screenings.',
     icon: Radio,
+  },
+  marathons: {
+    label: 'Movie Marathons',
+    description: 'Build custom film universes that autoplay back-to-back on the Movie Marathon page.',
+    icon: Clapperboard,
   },
   bodycams: {
     label: 'Body Cams',
@@ -251,6 +260,7 @@ export function AdminPage({
   onOpenKeysConsole,
   onBackToSite,
   onOpenLiveRoom,
+  onOpenMarathons,
 }: AdminPageProps) {
   const {
     adminUser,
@@ -956,6 +966,7 @@ export function AdminPage({
       items: [
         { id: 'featured', label: 'Featured Films', icon: Sparkles, count: featuredFilms.length },
         { id: 'live', label: 'Live Channels', icon: Radio },
+        { id: 'marathons', label: 'Movie Marathons', icon: Clapperboard },
         { id: 'catalog', label: 'Movies & TV', icon: Film, count: customCatalog.length },
         { id: 'bodycams', label: 'Body Cams', icon: ShieldAlert },
         {
@@ -1982,6 +1993,15 @@ export function AdminPage({
                 onBanner={setActionBanner}
                 onError={setActionError}
                 onOpenLiveRoom={onOpenLiveRoom}
+              />
+            )}
+
+            {/* MOVIE MARATHONS TAB */}
+            {activeTab === 'marathons' && (
+              <AdminMarathonsTab
+                onBanner={setActionBanner}
+                onError={setActionError}
+                onOpenMarathons={onOpenMarathons}
               />
             )}
 

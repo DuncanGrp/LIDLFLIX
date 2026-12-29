@@ -45,6 +45,7 @@ import { HomePage } from './pages/HomePage';
 import { LandingPage } from './pages/LandingPage';
 import { LiveRoomPage } from './pages/LiveRoomPage';
 import { MovieDetailsPage } from './pages/MovieDetailsPage';
+import { MovieMarathonPage } from './pages/MovieMarathonPage';
 import { PlatformsPage } from './pages/PlatformsPage';
 import { ProfilesPage } from './pages/ProfilesPage';
 import { ReferPage } from './pages/ReferPage';
@@ -79,6 +80,7 @@ type AppRoute =
   | { view: 'tv'; genreId?: number; page?: number; sortBy?: string }
   | { view: 'coming-soon' }
   | { view: 'live' }
+  | { view: 'marathons'; marathonId?: string }
   | { view: 'bodycams' }
   | { view: 'bodycams-watch'; videoId: string; partyCode?: string }
   | { view: 'party-invite'; partyCode: string }
@@ -276,6 +278,10 @@ function parseLocationToRoute(): AppRoute {
   if (pathname.endsWith('/live')) {
     return { view: 'live' };
   }
+  const marathonMatch = pathname.match(/\/marathons(?:\/([a-zA-Z0-9_-]+))?\/?$/);
+  if (marathonMatch) {
+    return { view: 'marathons', marathonId: marathonMatch[1] };
+  }
   if (pathname.endsWith('/surprise')) {
     return { view: 'surprise' };
   }
@@ -348,6 +354,10 @@ function routeToHash(route: AppRoute): string {
       return '#/coming-soon';
     case 'live':
       return '#/live';
+    case 'marathons':
+      return route.marathonId
+        ? `#/marathons/${encodeURIComponent(route.marathonId)}`
+        : '#/marathons';
     case 'bodycams':
       return '#/bodycams';
     case 'bodycams-watch':
@@ -483,6 +493,7 @@ function LidlflixRouterShell() {
       else if (tab === 'tv') navigate({ view: 'tv', genreId: 0 });
       else if (tab === 'coming-soon') navigate({ view: 'coming-soon' });
       else if (tab === 'live') navigate({ view: 'live' });
+      else if (tab === 'marathons') navigate({ view: 'marathons' });
       else if (tab === 'bodycams') navigate({ view: 'bodycams' });
       else if (tab === 'surprise') navigate({ view: 'surprise' });
       else if (tab === 'search') navigate({ view: 'search', query: '' });
@@ -1196,6 +1207,7 @@ function LidlflixRouterShell() {
             onWatchCustom={(customId) => navigate({ view: 'watch-custom', customId })}
             onOpenKeysConsole={(targetUid) => navigate({ view: 'keys', targetUid })}
             onOpenLiveRoom={() => navigate({ view: 'live' })}
+            onOpenMarathons={() => navigate({ view: 'marathons' })}
             onBackToSite={() => navigate({ view: 'browse' })}
           />
         </div>
@@ -1339,7 +1351,9 @@ function LidlflixRouterShell() {
             ? 'coming-soon'
             : route.view === 'live'
               ? 'live'
-              : route.view === 'bodycams' || route.view === 'bodycams-watch'
+              : route.view === 'marathons'
+                ? 'marathons'
+                : route.view === 'bodycams' || route.view === 'bodycams-watch'
               ? 'bodycams'
               : route.view === 'surprise'
                 ? 'surprise'
@@ -1482,6 +1496,17 @@ function LidlflixRouterShell() {
           <LiveRoomPage
             onBack={() => navigate({ view: 'browse' })}
             onOpenDetails={handleSelectDetails}
+          />
+        )}
+
+        {route.view === 'marathons' && (
+          <MovieMarathonPage
+            marathonId={route.marathonId}
+            onOpenMarathon={(marathonId, replace) =>
+              navigate({ view: 'marathons', marathonId }, replace)
+            }
+            onSelectDetails={handleSelectDetails}
+            onWatchTarget={(kind, id) => handleWatch(kind, id)}
           />
         )}
 
@@ -1641,6 +1666,13 @@ function LidlflixRouterShell() {
               className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
             >
               Live Room
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'marathons' })}
+              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+            >
+              Movie Marathon
             </button>
             {!bodyCamsDisabled && (
               <button

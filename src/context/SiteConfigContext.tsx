@@ -8,15 +8,18 @@ import {
   mapBackupPlayerOverrideDoc,
   mapLiveChannelDoc,
   mapLiveRoomDoc,
+  mapMarathonDoc,
   mapSiteConfigDoc,
 } from '../services/firebaseAdmin';
 import { mergeLiveChannels } from '../utils/liveChannels';
+import { mergeMarathons } from '../utils/marathons';
 import { buildBackupOverrideId } from '../types/admin';
 import type {
   BackupPlayerOverride,
   FeaturedFilmItem,
   LiveChannel,
   LiveRoomConfig,
+  MovieMarathon,
   SiteConfig,
 } from '../types/admin';
 import type { MediaKind, TmdbMediaSummary } from '../types/tmdb';
@@ -60,6 +63,11 @@ interface SiteConfigContextValue {
   /** Admin-managed channels stored in Firestore (editable in the admin dashboard). */
   customLiveChannels: LiveChannel[];
   liveChannelsLoaded: boolean;
+  /** All movie marathons (built-in film universes + admin-created marathons). */
+  marathons: MovieMarathon[];
+  /** Admin-created marathons stored in Firestore (editable in the admin dashboard). */
+  customMarathons: MovieMarathon[];
+  marathonsLoaded: boolean;
   featuredFilms: FeaturedFilmItem[];
   featuredFilmsLoaded: boolean;
   refreshFeaturedFilms: () => Promise<void>;
@@ -82,6 +90,8 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   const [liveRoomLoaded, setLiveRoomLoaded] = useState(false);
   const [customLiveChannels, setCustomLiveChannels] = useState<LiveChannel[]>([]);
   const [liveChannelsLoaded, setLiveChannelsLoaded] = useState(false);
+  const [customMarathons, setCustomMarathons] = useState<MovieMarathon[]>([]);
+  const [marathonsLoaded, setMarathonsLoaded] = useState(false);
   const [featuredFilms, setFeaturedFilms] = useState<FeaturedFilmItem[]>([]);
   const [featuredFilmsLoaded, setFeaturedFilmsLoaded] = useState(false);
   const [backupOverrides, setBackupOverrides] = useState<BackupPlayerOverride[]>([]);
@@ -150,6 +160,32 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
     () => mergeLiveChannels(customLiveChannels, liveRoom),
     [customLiveChannels, liveRoom]
   );
+
+  useEffect(() => {
+    const q = query(collection(db, 'marathons'), limit(100));
+    const unsubscribe = onSnapshot(
+      q,
+      (snap) => {
+        const list: MovieMarathon[] = [];
+        snap.forEach((docSnap) => {
+          const mapped = mapMarathonDoc(
+            docSnap.id,
+            docSnap.data() as Record<string, unknown>
+          );
+          if (mapped) list.push(mapped);
+        });
+        setCustomMarathons(list);
+        setMarathonsLoaded(true);
+      },
+      () => {
+        // Non-fatal: built-in film universes still work if rules are not published yet
+        setMarathonsLoaded(true);
+      }
+    );
+    return () => unsubscribe();
+  }, []);
+
+  const marathons = useMemo(() => mergeMarathons(customMarathons), [customMarathons]);
 
   useEffect(() => {
     const q = query(
@@ -226,6 +262,9 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
         liveChannels,
         customLiveChannels,
         liveChannelsLoaded,
+        marathons,
+        customMarathons,
+        marathonsLoaded,
         featuredFilms,
         featuredFilmsLoaded,
         refreshFeaturedFilms,

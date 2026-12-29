@@ -96,6 +96,14 @@ interface WatchPageProps {
   ) => void;
   onOpenBodyCam?: (videoId: string, replaceUrl?: boolean) => void;
   livePlayback?: { startsAtMs: number; endsAtMs?: number };
+  /** Next film in an active Movie Marathon — enables Netflix-style Up Next autoplay for movies. */
+  marathonNext?: {
+    title: string;
+    imageUrl?: string;
+    runtimeMinutes?: number;
+    caption?: string;
+  } | null;
+  onPlayMarathonNext?: () => void;
 }
 
 const SUBTITLE_STORAGE_KEY = 'lidlflix_subtitle_lang';
@@ -175,6 +183,8 @@ export function WatchPage({
   onChangeWatchTarget,
   onOpenBodyCam,
   livePlayback,
+  marathonNext = null,
+  onPlayMarathonNext,
 }: WatchPageProps) {
   const { isInWatchlist, toggleWatchlist, getHistoryEntry, saveWatchProgress } = useLibrary();
   const { setWatchingActivity } = usePresence();
@@ -197,6 +207,10 @@ export function WatchPage({
   const isLiveRoom = Boolean(livePlayback);
   const livePlaybackRef = useRef(livePlayback);
   livePlaybackRef.current = livePlayback;
+  const marathonNextRef = useRef(marathonNext);
+  marathonNextRef.current = marathonNext;
+  const onPlayMarathonNextRef = useRef(onPlayMarathonNext);
+  onPlayMarathonNextRef.current = onPlayMarathonNext;
 
   const [showPartySetup, setShowPartySetup] = useState(false);
   const [showMobileSheet, setShowMobileSheet] = useState(false);
@@ -280,6 +294,8 @@ export function WatchPage({
   // EmbedMaster / CodeSpecters public embeds do not accept reliable cross-origin playback commands
   // (play/pause/seek), so keep the native player directly interactive instead of placing a blocking overlay over it.
   const hasOverlayControls = !isUsingBackupPlayer;
+  const hasOverlayControlsRef = useRef(hasOverlayControls);
+  hasOverlayControlsRef.current = hasOverlayControls;
 
   useEffect(() => {
     let cancelled = false;
@@ -1606,6 +1622,14 @@ export function WatchPage({
           ) {
             // Show the interactive Up Next countdown overlay with instant Play Now / Cancel
             setUpNextEndedKey(currentEpisodeKeyRef.current);
+          } else if (
+            mediaType === 'movie' &&
+            marathonNextRef.current &&
+            onPlayMarathonNextRef.current &&
+            (!roomRef.current || isHostRef.current)
+          ) {
+            // Movie Marathon: surface the Up Next card so the next film rolls in automatically
+            setUpNextEndedKey(currentEpisodeKeyRef.current);
           }
           break;
         }
@@ -1759,6 +1783,19 @@ export function WatchPage({
               });
             }
             onChangeWatchTarget('tv', tmdbId, nextTarget.season, nextTarget.episode);
+          } else if (
+            mediaType === 'movie' &&
+            marathonNextRef.current &&
+            onPlayMarathonNextRef.current &&
+            (!roomRef.current || isHostRef.current)
+          ) {
+            if (hasOverlayControlsRef.current) {
+              // Movie Marathon: show the shared Up Next countdown card
+              setUpNextEndedKey(currentEpisodeKeyRef.current);
+            } else {
+              // Native backup player has no overlay controls, so advance straight to the next film
+              onPlayMarathonNextRef.current();
+            }
           }
           break;
         }
@@ -1915,10 +1952,12 @@ export function WatchPage({
   const upNextFiredKeyRef = useRef<string>('');
 
   const isEndedUpNext = upNextEndedKey === currentEpisodeKey;
+  const isMovieMarathonUpNext =
+    mediaType === 'movie' && Boolean(marathonNext) && Boolean(onPlayMarathonNext);
+  const upNextAutoplay = mediaType === 'movie' ? true : autoNext;
 
   const shouldShowUpNext = Boolean(
-    mediaType === 'tv' &&
-      nextEpisodeTarget &&
+    ((mediaType === 'tv' && nextEpisodeTarget) || isMovieMarathonUpNext) &&
       !showPreRoll &&
       hasOverlayControls &&
       !(room && !isHost) &&
@@ -1935,7 +1974,7 @@ export function WatchPage({
       setUpNextCountdown(null);
       return;
     }
-    if (!autoNext) {
+    if (!upNextAutoplay) {
       setUpNextCountdown(null);
       return;
     }
@@ -1947,13 +1986,20 @@ export function WatchPage({
       setUpNextTotalCountdown(initial);
       return initial;
     });
-  }, [autoNext, currentEpisodeKey, currentTime, duration, isEndedUpNext, shouldShowUpNext]);
+  }, [currentEpisodeKey, currentTime, duration, isEndedUpNext, shouldShowUpNext, upNextAutoplay]);
 
   useEffect(() => {
-    if (!shouldShowUpNext || !autoNext || upNextCountdown === null) return;
+    if (!shouldShowUpNext || !upNextAutoplay || upNextCountdown === null) return;
     if (!isPlaying && !isEndedUpNext) return;
     if (upNextCountdown <= 0) {
-      if (nextEpisodeTarget && upNextFiredKeyRef.current !== currentEpisodeKey) {
+      if (upNextFiredKeyRef.current === currentEpisodeKey) return;
+      if (mediaType === 'movie') {
+        if (isMovieMarathonUpNext && onPlayMarathonNext) {
+          upNextFiredKeyRef.current = currentEpisodeKey;
+          setUpNextEndedKey('');
+          onPlayMarathonNext();
+        }
+      } else if (nextEpisodeTarget) {
         upNextFiredKeyRef.current = currentEpisodeKey;
         setUpNextEndedKey('');
         handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode);
@@ -1965,13 +2011,16 @@ export function WatchPage({
     }, 1000);
     return () => window.clearTimeout(timer);
   }, [
-    autoNext,
     currentEpisodeKey,
     handleManualEpisodeChange,
     isEndedUpNext,
+    isMovieMarathonUpNext,
     isPlaying,
+    mediaType,
     nextEpisodeTarget,
+    onPlayMarathonNext,
     shouldShowUpNext,
+    upNextAutoplay,
     upNextCountdown,
   ]);
 
@@ -2052,7 +2101,19 @@ export function WatchPage({
     : Math.max(0, totalNonSystemChatCount - lastSeenMobileChatCount);
 
   const upNextEpisodeInfo: PlayerUpNextInfo | null = useMemo(() => {
-    if (!shouldShowUpNext || !nextEpisodeTarget) return null;
+    if (!shouldShowUpNext) return null;
+    if (mediaType === 'movie') {
+      if (!marathonNext) return null;
+      return {
+        title: marathonNext.title,
+        subtitle: marathonNext.caption,
+        stillUrl: marathonNext.imageUrl || undefined,
+        runtime: marathonNext.runtimeMinutes || undefined,
+        countdownSeconds: upNextAutoplay ? upNextCountdown : null,
+        totalCountdownSeconds: upNextTotalCountdown,
+      };
+    }
+    if (!nextEpisodeTarget) return null;
     const matched = episodes.find(
       (ep) =>
         ep.season_number === nextEpisodeTarget.season &&
@@ -2072,16 +2133,18 @@ export function WatchPage({
           : `Episode ${nextEpisodeTarget.episode}`),
       stillUrl,
       runtime: matched?.runtime || undefined,
-      countdownSeconds: autoNext ? upNextCountdown : null,
+      countdownSeconds: upNextAutoplay ? upNextCountdown : null,
       totalCountdownSeconds: upNextTotalCountdown,
     };
   }, [
-    autoNext,
     backdropPath,
     displayEpisodeMeta.season,
     episodes,
+    marathonNext,
+    mediaType,
     nextEpisodeTarget,
     shouldShowUpNext,
+    upNextAutoplay,
     upNextCountdown,
     upNextTotalCountdown,
   ]);
@@ -2152,12 +2215,16 @@ export function WatchPage({
       const lower = e.key.toLowerCase();
 
       // Up Next instant keyboard actions: Enter plays next, Escape cancels countdown
-      if (shouldShowUpNext && nextEpisodeTarget) {
+      if (shouldShowUpNext && (nextEpisodeTarget || isMovieMarathonUpNext)) {
         if (e.key === 'Enter') {
           e.preventDefault();
           upNextFiredKeyRef.current = currentEpisodeKey;
           setUpNextEndedKey('');
-          handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode);
+          if (mediaType === 'movie') {
+            onPlayMarathonNext?.();
+          } else if (nextEpisodeTarget) {
+            handleManualEpisodeChange(nextEpisodeTarget.season, nextEpisodeTarget.episode);
+          }
           return;
         }
         if (e.key === 'Escape') {
@@ -2226,8 +2293,10 @@ export function WatchPage({
     handleVolumeChange,
     hasOverlayControls,
     isHost,
+    isMovieMarathonUpNext,
     mediaType,
     nextEpisodeTarget,
+    onPlayMarathonNext,
     prevEpisodeTarget,
     room,
     shouldShowUpNext,
@@ -2681,6 +2750,13 @@ export function WatchPage({
                 onSelectEpisode={handleManualEpisodeChange}
                 upNextEpisode={upNextEpisodeInfo}
                 onPlayUpNext={() => {
+                  if (mediaType === 'movie') {
+                    if (!isMovieMarathonUpNext) return;
+                    upNextFiredKeyRef.current = currentEpisodeKey;
+                    setUpNextEndedKey('');
+                    onPlayMarathonNext?.();
+                    return;
+                  }
                   if (!nextEpisodeTarget) return;
                   upNextFiredKeyRef.current = currentEpisodeKey;
                   setUpNextEndedKey('');
