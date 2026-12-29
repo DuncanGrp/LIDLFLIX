@@ -8,7 +8,7 @@ interface ComingSoonPageProps {
 
 export function ComingSoonPage({ onSelectDetails }: ComingSoonPageProps) {
   return (
-    <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-8 pb-20 space-y-8">
+    <div className="pb-10">
       <ComingSoonSection onSelectDetails={onSelectDetails} standalone />
     </div>
   );
