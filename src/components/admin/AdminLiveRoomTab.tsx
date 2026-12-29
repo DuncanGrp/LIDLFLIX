@@ -433,7 +433,7 @@ export function AdminLiveRoomTab({
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#B3B3B3] tabular-nums">{statusContent.detail}</p>
+            <p className="text-xs text-[#B3B3B3] tabular-nums break-words">{statusContent.detail}</p>
           </div>
         </div>
         {liveRoomLoaded ? null : (
@@ -444,9 +444,9 @@ export function AdminLiveRoomTab({
         )}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr] items-start">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] items-start">
         {/* Movie picker */}
-        <div className="glass-surface rounded-3xl p-6 sm:p-7 space-y-5">
+        <div className="glass-surface rounded-3xl p-6 sm:p-7 space-y-5 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
               <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
@@ -498,7 +498,7 @@ export function AdminLiveRoomTab({
               {searching ? (
                 <AdminSkeleton rows={3} />
               ) : searchResults.length > 0 ? (
-                <ul className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+                <ul className="space-y-2 max-h-[420px] overflow-y-auto overflow-x-hidden pr-1">
                   {searchResults.map((item) => {
                     const poster = getTmdbPosterUrl(item.poster_path, 'w185');
                     const selected =
@@ -578,7 +578,7 @@ export function AdminLiveRoomTab({
                   description="Publish a custom stream from Movies & TV, then pick it here for the live room."
                 />
               ) : (
-                <ul className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
+                <ul className="space-y-2 max-h-[460px] overflow-y-auto overflow-x-hidden pr-1">
                   {sortedLibrary.map((item) => {
                     const candidate = pickedFromLibraryItem(item);
                     const poster = getTmdbPosterUrl(item.posterUrl || item.backdropUrl, 'w185');
@@ -659,7 +659,7 @@ export function AdminLiveRoomTab({
         </div>
 
         {/* Schedule & actions */}
-        <div className="glass-surface rounded-3xl p-6 sm:p-7 space-y-5">
+        <div className="glass-surface rounded-3xl p-6 sm:p-7 space-y-5 min-w-0">
           <div className="space-y-1">
             <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
               Step 2
