@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Bookmark,
@@ -103,6 +103,9 @@ export function Navbar({
   const [scrolled, setScrolled] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const navMeasureRef = useRef<HTMLDivElement>(null);
+  const [visibleDesktopTabs, setVisibleDesktopTabs] = useState<NavTab[] | null>(null);
   const logoTapCountRef = useRef(0);
   const logoTapResetRef = useRef<number | null>(null);
 
@@ -220,16 +223,85 @@ export function Navbar({
     activeTab === 'surprise' ||
     activeTab === 'refer';
 
-  const moreMenuLinks: Array<{ id: NavTab; label: string }> = [
-    { id: 'coming-soon', label: 'Coming Soon' },
-    ...(siteConfig.bodyCamsEnabled !== false
-      ? [{ id: 'bodycams' as const, label: 'Body Cams' }]
-      : []),
-    { id: 'surprise', label: 'Surprise Me' },
-    ...(siteConfig.referralsEnabled !== false
-      ? [{ id: 'refer' as const, label: 'Refer a Friend' }]
-      : []),
-  ];
+  const desktopLinks = useMemo<Array<{ id: NavTab; label: string; liveDot?: boolean }>>(
+    () => [
+      { id: 'home', label: 'Home' },
+      { id: 'platforms', label: 'Platforms' },
+      { id: 'movies', label: 'Movies' },
+      { id: 'tv', label: 'TV Shows' },
+      { id: 'live', label: 'Live', liveDot: true },
+      { id: 'coming-soon', label: 'Coming Soon' },
+      ...(siteConfig.bodyCamsEnabled !== false
+        ? [{ id: 'bodycams' as const, label: 'Body Cams' }]
+        : []),
+      { id: 'surprise', label: 'Surprise Me' },
+      { id: 'mylist', label: 'My List' },
+    ],
+    [siteConfig.bodyCamsEnabled]
+  );
+
+  // Measure the real nav width and collapse links that no longer fit into the "More" menu,
+  // so links never spill underneath the right-hand utility cluster at any viewport or zoom.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const measureRow = navMeasureRef.current;
+    if (!nav || !measureRow) return;
+
+    const recompute = () => {
+      const budget = nav.clientWidth;
+      if (budget <= 0) return;
+      const navGap = parseFloat(getComputedStyle(nav).columnGap) || 0;
+      const widths = new Map<string, number>();
+      for (const child of Array.from(measureRow.children) as HTMLElement[]) {
+        const key = child.dataset.navMeasure;
+        if (key) widths.set(key, child.getBoundingClientRect().width);
+      }
+      const moreWidth = widths.get('more') ?? 0;
+      const coreIds: NavTab[] = ['home', 'movies', 'tv', 'live', 'mylist'];
+      const optionalPriority: NavTab[] = ['platforms', 'coming-soon', 'bodycams', 'surprise'];
+      const available = desktopLinks.map((l) => l.id).filter((id) => widths.has(id));
+      const core = coreIds.filter((id) => available.includes(id));
+      const visible = new Set<NavTab>(core);
+      let used =
+        core.reduce((sum, id) => sum + (widths.get(id) ?? 0), 0) +
+        navGap * Math.max(0, core.length - 1);
+      for (const id of optionalPriority) {
+        if (!available.includes(id)) continue;
+        const width = (widths.get(id) ?? 0) + (visible.size > 0 ? navGap : 0);
+        if (used + width <= budget) {
+          visible.add(id);
+          used += width;
+        }
+      }
+      if (visible.size < available.length) {
+        const dropOrder = [...optionalPriority].reverse();
+        while (used + navGap + moreWidth > budget) {
+          const victim = dropOrder.find((id) => visible.has(id));
+          if (!victim) break;
+          visible.delete(victim);
+          used -= (widths.get(victim) ?? 0) + navGap;
+        }
+      }
+      const next = desktopLinks.map((l) => l.id).filter((id) => visible.has(id));
+      setVisibleDesktopTabs((prev) =>
+        prev && prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : next
+      );
+    };
+
+    recompute();
+    const observer = new ResizeObserver(recompute);
+    observer.observe(nav);
+    observer.observe(measureRow);
+    window.addEventListener('resize', recompute);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', recompute);
+    };
+  }, [desktopLinks]);
+
+  const visibleTabs = visibleDesktopTabs ?? desktopLinks.map((l) => l.id);
+  const hiddenDesktopLinks = desktopLinks.filter((l) => !visibleTabs.includes(l.id));
+  const moreMenuLinks: Array<{ id: NavTab; label: string }> = hiddenDesktopLinks;
   const isMoreMenuTabActive = moreMenuLinks.some((l) => l.id === activeTab);
 
   return (
@@ -261,62 +333,45 @@ export function Navbar({
           <BrandMark size="md" />
         </button>
 
-        {/* Clean Single-Line Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-5 xl:gap-6 min-w-0" aria-label="Main navigation">
-          <button type="button" onClick={() => onNavigateTab('home')} className={linkClass('home')}>
-            Home
-          </button>
-          <button type="button" onClick={() => onNavigateTab('platforms')} className={linkClass('platforms')}>
-            Platforms
-          </button>
-          <button type="button" onClick={() => onNavigateTab('movies')} className={linkClass('movies')}>
-            Movies
-          </button>
-          <button type="button" onClick={() => onNavigateTab('tv')} className={linkClass('tv')}>
-            TV Shows
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigateTab('live')}
-            className={`${linkClass('live')} inline-flex items-center gap-1.5`}
-          >
-            {liveRoomActive && (
-              <span className="relative flex w-1.5 h-1.5" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-[#E61E2A] opacity-70 animate-ping" />
-                <span className="relative inline-flex rounded-full w-1.5 h-1.5 bg-[#E61E2A]" />
-              </span>
+        {/* Clean Single-Line Navigation Links (links that don't fit collapse into More) */}
+        <nav
+          ref={navRef}
+          className="hidden lg:flex flex-1 items-center gap-5 xl:gap-6 min-w-0"
+          aria-label="Main navigation"
+        >
+          {desktopLinks
+            .filter((link) => visibleTabs.includes(link.id))
+            .map((link) =>
+              link.liveDot ? (
+                <button
+                  key={link.id}
+                  type="button"
+                  onClick={() => onNavigateTab(link.id)}
+                  className={`${linkClass(link.id)} inline-flex items-center gap-1.5`}
+                >
+                  {liveRoomActive && (
+                    <span className="relative flex w-1.5 h-1.5" aria-hidden="true">
+                      <span className="absolute inline-flex h-full w-full rounded-full bg-[#E61E2A] opacity-70 animate-ping" />
+                      <span className="relative inline-flex rounded-full w-1.5 h-1.5 bg-[#E61E2A]" />
+                    </span>
+                  )}
+                  <span>{link.label}</span>
+                </button>
+              ) : (
+                <button
+                  key={link.id}
+                  type="button"
+                  onClick={() => onNavigateTab(link.id)}
+                  className={linkClass(link.id)}
+                >
+                  {link.label}
+                </button>
+              )
             )}
-            <span>Live</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigateTab('coming-soon')}
-            className={`${linkClass('coming-soon')} hidden xl:inline`}
-          >
-            Coming Soon
-          </button>
-          {siteConfig.bodyCamsEnabled !== false && (
-            <button
-              type="button"
-              onClick={() => onNavigateTab('bodycams')}
-              className={`${linkClass('bodycams')} hidden xl:inline`}
-            >
-              Body Cams
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => onNavigateTab('surprise')}
-            className={`${linkClass('surprise')} hidden xl:inline`}
-          >
-            Surprise Me
-          </button>
-          <button type="button" onClick={() => onNavigateTab('mylist')} className={linkClass('mylist')}>
-            My List
-          </button>
 
           {/* Compact overflow menu shown only while the full link list doesn't fit */}
-          <div ref={moreMenuRef} className="relative xl:hidden">
+          {moreMenuLinks.length > 0 && (
+          <div ref={moreMenuRef} className="relative shrink-0">
             <button
               type="button"
               onClick={() => setMoreMenuOpen((prev) => !prev)}
@@ -369,6 +424,7 @@ export function Navbar({
               )}
             </AnimatePresence>
           </div>
+          )}
         </nav>
         </div>
 
@@ -620,6 +676,31 @@ export function Navbar({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Invisible mirror of the desktop links used to measure their natural widths */}
+      <div
+        ref={navMeasureRef}
+        aria-hidden="true"
+        className="hidden lg:flex absolute left-0 top-0 items-center gap-5 xl:gap-6 invisible pointer-events-none -z-10"
+      >
+        {desktopLinks.map((link) => (
+          <span
+            key={link.id}
+            data-nav-measure={link.id}
+            className="whitespace-nowrap shrink-0 py-1 text-sm font-semibold inline-flex items-center gap-1.5"
+          >
+            {link.liveDot && <span className="w-1.5 h-1.5" aria-hidden="true" />}
+            {link.label}
+          </span>
+        ))}
+        <span
+          data-nav-measure="more"
+          className="whitespace-nowrap shrink-0 py-1 text-sm font-semibold inline-flex items-center gap-1"
+        >
+          More
+          <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+        </span>
       </div>
     </header>
 
