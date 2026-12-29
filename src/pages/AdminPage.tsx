@@ -19,6 +19,7 @@ import {
   Menu,
   MessageSquare,
   Plus,
+  Radio,
   RefreshCw,
   Search,
   ScrollText,
@@ -52,6 +53,7 @@ import {
 import { AdminFeaturedFilmsTab } from '../components/admin/AdminFeaturedFilmsTab';
 import { AdminFeedbackTab } from '../components/admin/AdminFeedbackTab';
 import { AdminLiveAnalyticsTab } from '../components/admin/AdminLiveAnalyticsTab';
+import { AdminLiveRoomTab } from '../components/admin/AdminLiveRoomTab';
 import { AdminMaintenanceTab } from '../components/admin/AdminMaintenanceTab';
 import { AdminMessagesTab } from '../components/admin/AdminMessagesTab';
 import { AdminModerationTab } from '../components/admin/AdminModerationTab';
@@ -116,6 +118,7 @@ interface AdminPageProps {
   onWatchCustom: (customId: string) => void;
   onOpenKeysConsole: (targetUid?: string) => void;
   onBackToSite: () => void;
+  onOpenLiveRoom: () => void;
 }
 
 type AdminTab =
@@ -125,6 +128,7 @@ type AdminTab =
   | 'reports'
   | 'backup'
   | 'featured'
+  | 'live'
   | 'bodycams'
   | 'site'
   | 'maintenance'
@@ -170,6 +174,11 @@ const SECTION_META: Record<
     label: 'Featured Films',
     description: 'Curate the homepage hero spotlight and featured rail.',
     icon: Sparkles,
+  },
+  live: {
+    label: 'Live Movie Room',
+    description: 'Schedule the public live screening and countdown.',
+    icon: Radio,
   },
   bodycams: {
     label: 'Body Cams',
@@ -241,6 +250,7 @@ export function AdminPage({
   onWatchCustom,
   onOpenKeysConsole,
   onBackToSite,
+  onOpenLiveRoom,
 }: AdminPageProps) {
   const {
     adminUser,
@@ -945,6 +955,7 @@ export function AdminPage({
       title: 'Catalogue',
       items: [
         { id: 'featured', label: 'Featured Films', icon: Sparkles, count: featuredFilms.length },
+        { id: 'live', label: 'Live Movie Room', icon: Radio },
         { id: 'catalog', label: 'Movies & TV', icon: Film, count: customCatalog.length },
         { id: 'bodycams', label: 'Body Cams', icon: ShieldAlert },
         {
@@ -1962,6 +1973,15 @@ export function AdminPage({
                 onWatchCatalog={onWatchCatalog}
                 onSelectCatalogDetails={onSelectCatalogDetails}
                 onWatchCustom={onWatchCustom}
+              />
+            )}
+
+            {/* LIVE PUBLIC MOVIE ROOM TAB */}
+            {activeTab === 'live' && (
+              <AdminLiveRoomTab
+                onBanner={setActionBanner}
+                onError={setActionError}
+                onOpenLiveRoom={onOpenLiveRoom}
               />
             )}
 

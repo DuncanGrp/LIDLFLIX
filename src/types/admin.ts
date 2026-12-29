@@ -91,6 +91,25 @@ export interface SiteConfig {
   updatedAtMs: number;
 }
 
+export type LiveRoomSource = 'catalog' | 'custom';
+
+export interface LiveRoomConfig {
+  id: 'liveRoom';
+  enabled: boolean;
+  source: LiveRoomSource;
+  mediaType: AdminMediaType;
+  tmdbId: number;
+  customId: string;
+  title: string;
+  year: string;
+  overview: string;
+  posterUrl: string;
+  backdropUrl: string;
+  startsAtMs: number;
+  endsAtMs?: number;
+  updatedAtMs: number;
+}
+
 export interface FeaturedFilmItem {
   id: string;
   mediaType: AdminMediaType;

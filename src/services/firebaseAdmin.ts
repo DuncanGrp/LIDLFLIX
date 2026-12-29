@@ -50,6 +50,7 @@ import type {
   FeedbackStatus,
   FeedbackSubmission,
   FeedbackTopic,
+  LiveRoomConfig,
   MaintenanceSignupItem,
   MaintenanceSignupStatus,
   MediaWatchStatItem,
@@ -271,6 +272,55 @@ export function mapSiteConfigDoc(data: Record<string, unknown> | undefined): Sit
       data.watchTogetherEnabled === undefined ? true : Boolean(data.watchTogetherEnabled),
     referralsEnabled: data.referralsEnabled === undefined ? true : Boolean(data.referralsEnabled),
     bodyCamsEnabled: data.bodyCamsEnabled === undefined ? true : Boolean(data.bodyCamsEnabled),
+    updatedAtMs: toMillis(data.updatedAt, 0),
+  };
+}
+
+export const DEFAULT_LIVE_ROOM_CONFIG: LiveRoomConfig = {
+  id: 'liveRoom',
+  enabled: false,
+  source: 'catalog',
+  mediaType: 'movie',
+  tmdbId: 0,
+  customId: '',
+  title: '',
+  year: '',
+  overview: '',
+  posterUrl: '',
+  backdropUrl: '',
+  startsAtMs: 0,
+  endsAtMs: undefined,
+  updatedAtMs: 0,
+};
+
+export function mapLiveRoomDoc(data: Record<string, unknown> | undefined): LiveRoomConfig {
+  if (!data) return { ...DEFAULT_LIVE_ROOM_CONFIG };
+  const startsAtMs =
+    typeof data.startsAtMs === 'number' && Number.isFinite(data.startsAtMs) && data.startsAtMs > 0
+      ? Math.round(data.startsAtMs)
+      : 0;
+  const endsAtMs =
+    typeof data.endsAtMs === 'number' && Number.isFinite(data.endsAtMs) && data.endsAtMs > 0
+      ? Math.round(data.endsAtMs)
+      : undefined;
+  return {
+    id: 'liveRoom',
+    enabled: Boolean(data.enabled),
+    source: data.source === 'custom' ? 'custom' : 'catalog',
+    mediaType: data.mediaType === 'tv' ? 'tv' : 'movie',
+    tmdbId: clampInt(data.tmdbId, 0, 10_000_000, 0),
+    customId: clampStr(data.customId, 128),
+    title: clampStr(data.title, 140),
+    year: clampStr(data.year, 10),
+    overview: clampStr(data.overview, 800),
+    posterUrl: sanitizeCatalogMediaPathOrUrl(
+      typeof data.posterUrl === 'string' ? data.posterUrl : ''
+    ),
+    backdropUrl: sanitizeCatalogMediaPathOrUrl(
+      typeof data.backdropUrl === 'string' ? data.backdropUrl : ''
+    ),
+    startsAtMs,
+    endsAtMs,
     updatedAtMs: toMillis(data.updatedAt, 0),
   };
 }
@@ -964,6 +1014,89 @@ export async function saveSiteConfigInFirestore(
     announcementEndsAtMs: announcementEndsAt ?? undefined,
     maintenanceStartsAtMs: startsAt ?? undefined,
     maintenanceEndsAtMs: endsAt ?? undefined,
+    updatedAtMs: Date.now(),
+  };
+}
+
+// ==========================================
+// Live Public Movie Room
+// ==========================================
+
+export async function fetchLiveRoomFromFirestore(): Promise<LiveRoomConfig> {
+  try {
+    const snap = await getDoc(doc(db, 'siteConfig', 'liveRoom'));
+    return snap.exists()
+      ? mapLiveRoomDoc(snap.data() as Record<string, unknown>)
+      : { ...DEFAULT_LIVE_ROOM_CONFIG };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, 'siteConfig/liveRoom');
+  }
+}
+
+export async function saveLiveRoomInFirestore(
+  input: Omit<LiveRoomConfig, 'id' | 'updatedAtMs'>
+): Promise<LiveRoomConfig> {
+  const source: LiveRoomConfig['source'] = input.source === 'custom' ? 'custom' : 'catalog';
+  const mediaType: LiveRoomConfig['mediaType'] = input.mediaType === 'tv' ? 'tv' : 'movie';
+  const title = clampStr(input.title, 140);
+  const customId = clampStr(input.customId, 128);
+  const tmdbId = clampInt(input.tmdbId, 0, 10_000_000, 0);
+  const startsAtMs =
+    typeof input.startsAtMs === 'number' && Number.isFinite(input.startsAtMs) && input.startsAtMs > 0
+      ? Math.round(input.startsAtMs)
+      : 0;
+  const endsAtMs =
+    typeof input.endsAtMs === 'number' && Number.isFinite(input.endsAtMs) && input.endsAtMs > 0
+      ? Math.round(input.endsAtMs)
+      : null;
+  const enabled = Boolean(input.enabled);
+
+  if (enabled) {
+    if (!title) throw new Error('Choose a movie for the live room first.');
+    if (source === 'catalog') {
+      if (tmdbId < 1) throw new Error('Choose a TMDB movie for the live room.');
+    } else if (!customId) {
+      throw new Error('Choose a custom stream for the live room.');
+    }
+    if (!(startsAtMs > 0)) throw new Error('Set a start date and time for the live room.');
+    if (endsAtMs !== null && endsAtMs <= startsAtMs) {
+      throw new Error('End time must be after the start time.');
+    }
+  }
+
+  const payload = {
+    id: 'liveRoom' as const,
+    enabled,
+    source,
+    mediaType,
+    tmdbId: source === 'catalog' ? tmdbId : 0,
+    customId: source === 'custom' ? customId : '',
+    title,
+    year: clampStr(input.year, 10),
+    overview: clampStr(input.overview, 800),
+    posterUrl: sanitizeCatalogMediaPathOrUrl(input.posterUrl),
+    backdropUrl: sanitizeCatalogMediaPathOrUrl(input.backdropUrl),
+    startsAtMs,
+    endsAtMs,
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'siteConfig', 'liveRoom'), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'siteConfig/liveRoom');
+  }
+
+  void logAdminAudit('liveRoom.update', {
+    targetType: 'site',
+    targetId: 'liveRoom',
+    targetLabel: 'Live public movie room',
+    detail: `${enabled ? 'Scheduled' : 'Off'} · ${title || 'No movie'} · start ${startsAtMs ? new Date(startsAtMs).toISOString() : '—'}`,
+  });
+
+  return {
+    ...payload,
+    endsAtMs: endsAtMs ?? undefined,
     updatedAtMs: Date.now(),
   };
 }

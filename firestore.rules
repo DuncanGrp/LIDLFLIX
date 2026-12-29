@@ -406,6 +406,48 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidLiveRoomConfig(data) {
+      return data.keys().hasAll([
+          'id', 'enabled', 'source', 'mediaType', 'tmdbId', 'customId', 'title', 'year',
+          'overview', 'posterUrl', 'backdropUrl', 'startsAtMs', 'endsAtMs', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'enabled', 'source', 'mediaType', 'tmdbId', 'customId', 'title', 'year',
+          'overview', 'posterUrl', 'backdropUrl', 'startsAtMs', 'endsAtMs', 'updatedAt'
+        ])
+        && data.id == 'liveRoom'
+        && data.enabled is bool
+        && data.source in ['catalog', 'custom']
+        && data.mediaType in ['movie', 'tv']
+        && data.tmdbId is int
+        && data.tmdbId >= 0
+        && data.tmdbId <= 10000000
+        && data.customId is string
+        && data.customId.size() <= 128
+        && data.title is string
+        && data.title.size() <= 140
+        && data.year is string
+        && data.year.size() <= 10
+        && data.overview is string
+        && data.overview.size() <= 800
+        && isValidTmdbOrHttpsOrEmpty(data.posterUrl, 500)
+        && isValidTmdbOrHttpsOrEmpty(data.backdropUrl, 500)
+        && data.startsAtMs is int
+        && data.startsAtMs >= 0
+        && (data.endsAtMs == null || (data.endsAtMs is int && data.endsAtMs > 0))
+        && (
+          !data.enabled || (
+            data.title.size() >= 1
+            && data.startsAtMs > 0
+            && (
+              (data.source == 'catalog' && data.tmdbId >= 1)
+              || (data.source == 'custom' && data.customId.size() >= 1 && data.customId.matches('^[a-zA-Z0-9_\\-]+$'))
+            )
+          )
+        )
+        && data.updatedAt == request.time;
+    }
+
     function isValidFamilyProfile(data, userId, profileId) {
       return data.keys().hasAll([
           'id', 'ownerId', 'name', 'avatarColor', 'avatarIcon', 'avatarUrl',
@@ -1153,9 +1195,12 @@ service cloud.firestore {
     }
 
     match /siteConfig/{docId} {
-      allow get: if docId == 'global';
+      allow get: if docId == 'global' || docId == 'liveRoom';
       allow list: if isAdmin();
-      allow create, update: if isAdmin() && docId == 'global' && isValidSiteConfig(incoming());
+      allow create, update: if isAdmin() && (
+        (docId == 'global' && isValidSiteConfig(incoming()))
+        || (docId == 'liveRoom' && isValidLiveRoomConfig(incoming()))
+      );
       allow delete: if false;
     }
 

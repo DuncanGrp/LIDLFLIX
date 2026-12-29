@@ -11,6 +11,7 @@ import {
   Layers,
   LayoutGrid,
   Lock,
+  Radio,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -39,6 +40,7 @@ export type NavTab =
   | 'movies'
   | 'tv'
   | 'coming-soon'
+  | 'live'
   | 'bodycams'
   | 'surprise'
   | 'search'
@@ -73,7 +75,7 @@ export function Navbar({
   const { unreadCount } = useMessages();
   const { room, openJoinModal } = useWatchParty();
   const { profiles, activeProfile, setActiveProfile } = useProfile();
-  const { siteConfig } = useSiteConfig();
+  const { siteConfig, liveRoom } = useSiteConfig();
   const isDay1ThemeActive = Boolean(
     (user?.emailVerified && user?.day1Blessed && user?.activeTheme === 'day1') || adminDay1Preview
   );
@@ -89,6 +91,11 @@ export function Navbar({
       user?.emailVerified &&
       user?.lgbtqBlessed &&
       user?.activeTheme === 'lgbtq'
+  );
+  const liveRoomActive = Boolean(
+    liveRoom.enabled &&
+      liveRoom.startsAtMs > 0 &&
+      (liveRoom.source === 'custom' ? liveRoom.customId.trim() : liveRoom.tmdbId > 0)
   );
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -208,6 +215,7 @@ export function Navbar({
     activeTab === 'movies' ||
     activeTab === 'tv' ||
     activeTab === 'coming-soon' ||
+    activeTab === 'live' ||
     activeTab === 'bodycams' ||
     activeTab === 'surprise' ||
     activeTab === 'refer';
@@ -266,6 +274,19 @@ export function Navbar({
           </button>
           <button type="button" onClick={() => onNavigateTab('tv')} className={linkClass('tv')}>
             TV Shows
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('live')}
+            className={`${linkClass('live')} inline-flex items-center gap-1.5`}
+          >
+            {liveRoomActive && (
+              <span className="relative flex w-1.5 h-1.5" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-[#E61E2A] opacity-70 animate-ping" />
+                <span className="relative inline-flex rounded-full w-1.5 h-1.5 bg-[#E61E2A]" />
+              </span>
+            )}
+            <span>Live</span>
           </button>
           <button
             type="button"
@@ -640,6 +661,7 @@ export function Navbar({
                   { id: 'movies', label: 'Movies', desc: 'Feature films', icon: Clapperboard },
                   { id: 'tv', label: 'TV Shows', desc: 'Series & seasons', icon: Tv },
                   { id: 'coming-soon', label: 'Coming Soon', desc: 'Upcoming drops', icon: CalendarClock },
+                  { id: 'live', label: 'Live Room', desc: 'Public movie night', icon: Radio },
                   ...(siteConfig.bodyCamsEnabled !== false
                     ? [{ id: 'bodycams', label: 'Body Cams', desc: 'Real footage', icon: ShieldAlert }]
                     : []),

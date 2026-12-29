@@ -95,6 +95,7 @@ interface WatchPageProps {
     replaceUrl?: boolean
   ) => void;
   onOpenBodyCam?: (videoId: string, replaceUrl?: boolean) => void;
+  livePlayback?: { startsAtMs: number; endsAtMs?: number };
 }
 
 const SUBTITLE_STORAGE_KEY = 'lidlflix_subtitle_lang';
@@ -173,6 +174,7 @@ export function WatchPage({
   onSelectDetails,
   onChangeWatchTarget,
   onOpenBodyCam,
+  livePlayback,
 }: WatchPageProps) {
   const { isInWatchlist, toggleWatchlist, getHistoryEntry, saveWatchProgress } = useLibrary();
   const { setWatchingActivity } = usePresence();
@@ -192,6 +194,9 @@ export function WatchPage({
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const recordedStatKeyRef = useRef<string>('');
+  const isLiveRoom = Boolean(livePlayback);
+  const livePlaybackRef = useRef(livePlayback);
+  livePlaybackRef.current = livePlayback;
 
   const [showPartySetup, setShowPartySetup] = useState(false);
   const [showMobileSheet, setShowMobileSheet] = useState(false);
@@ -238,7 +243,7 @@ export function WatchPage({
     iframeTarget.mediaType === 'tv' ? `${iframeTarget.season}_${iframeTarget.episode}` : 'm'
   }`;
   const [completedPreRollKey, setCompletedPreRollKey] = useState<string>('');
-  const showPreRoll = Boolean(safePreRollUrl && completedPreRollKey !== preRollKey);
+  const showPreRoll = !isLiveRoom && Boolean(safePreRollUrl && completedPreRollKey !== preRollKey);
   const showPreRollRef = useRef(showPreRoll);
   showPreRollRef.current = showPreRoll;
   const preRollReleasingRef = useRef(false);
@@ -367,7 +372,11 @@ export function WatchPage({
 
   // Capture initial resume timestamp ONLY when target movie/episode, track reload, or manual reload changes.
   // Never recompute on progress updates (pause/timeupdate/seek) or Watch Party heartbeats, or the iframe will reload.
+  const liveStartMs = livePlayback?.startsAtMs ?? 0;
   const initialSeekSeconds = useMemo(() => {
+    if (liveStartMs > 0) {
+      return Math.max(0, Math.floor((Date.now() - liveStartMs) / 1000));
+    }
     if (trackSeekOverride !== null && trackSeekOverride > 0) {
       return Math.floor(trackSeekOverride);
     }
@@ -405,6 +414,7 @@ export function WatchPage({
     iframeTarget.reloadNonce,
     iframeTarget.season,
     iframeTarget.tmdbId,
+    liveStartMs,
     trackSeekOverride,
   ]);
 
@@ -630,7 +640,7 @@ export function WatchPage({
 
   const handleManualEpisodeChange = useCallback(
     (targetSeason: number, targetEpisode: number) => {
-      if (room && !isHost) return;
+      if ((room && !isHost) || isLiveRoom) return;
       suppressIframeSyncRef.current = null;
       setPlayerReady(false);
       setPlayerError(null);
@@ -667,7 +677,7 @@ export function WatchPage({
       }
       onChangeWatchTarget('tv', tmdbId, targetSeason, targetEpisode);
     },
-    [emitHostSync, isHost, onChangeWatchTarget, room, tmdbId]
+    [emitHostSync, isHost, isLiveRoom, onChangeWatchTarget, room, tmdbId]
   );
 
   // Load TMDB details for movie or TV show
@@ -991,6 +1001,10 @@ export function WatchPage({
 
   // Follow server-driven room media changes (always for guests; and for hosts when room changes via Up Next queue)
   useEffect(() => {
+    if (isLiveRoom) {
+      prevHostRoomTargetKeyRef.current = roomTargetKey;
+      return;
+    }
     if (!roomCode || !roomMediaType) {
       prevHostRoomTargetKeyRef.current = '';
       return;
@@ -1021,6 +1035,7 @@ export function WatchPage({
   }, [
     episode,
     isHost,
+    isLiveRoom,
     mediaType,
     onChangeWatchTarget,
     onOpenBodyCam,
@@ -1040,7 +1055,7 @@ export function WatchPage({
     const prevRouteKey = prevHostRouteTargetKeyRef.current;
     prevHostRouteTargetKeyRef.current = routeTargetKey;
 
-    if (!roomCode || !isHost || !activeDetails || !roomMediaType) return;
+    if (isLiveRoom || !roomCode || !isHost || !activeDetails || !roomMediaType) return;
     if (prevRouteKey === routeTargetKey) return;
     if (roomTargetKey === routeTargetKey) return;
 
@@ -1061,6 +1076,7 @@ export function WatchPage({
     emitHostSync,
     episode,
     isHost,
+    isLiveRoom,
     mediaType,
     posterPath,
     roomCode,
@@ -1092,6 +1108,10 @@ export function WatchPage({
   // Sync guest on room entry, media switch, or player ready — never on chat/member updates
   const lastSyncedTargetKeyRef = useRef<string | null>(null);
   useEffect(() => {
+    if (isLiveRoom) {
+      lastSyncedTargetKeyRef.current = null;
+      return;
+    }
     const activeRoom = roomRef.current;
     if (!roomCode || !activeRoom || isHost) {
       lastSyncedTargetKeyRef.current = null;
@@ -1116,6 +1136,7 @@ export function WatchPage({
     applyRemoteStateToIframe,
     episode,
     isHost,
+    isLiveRoom,
     mediaType,
     playerReady,
     roomCode,
@@ -1127,8 +1148,34 @@ export function WatchPage({
     tmdbId,
   ]);
 
+  // Keep the public live room pinned to the shared wall-clock timeline
+  useEffect(() => {
+    if (!isLiveRoom || !hasOverlayControls || !playerReady || guestNeedsGesture) return;
+    const syncToLiveClock = (forceSeek: boolean) => {
+      const live = livePlaybackRef.current;
+      if (!live || !(live.startsAtMs > 0)) return;
+      const target = Math.max(0, Math.floor((Date.now() - live.startsAtMs) / 1000));
+      applyRemoteStateToIframe(true, target, forceSeek);
+    };
+    syncToLiveClock(true);
+    const interval = window.setInterval(() => syncToLiveClock(false), 5000);
+    return () => window.clearInterval(interval);
+  }, [applyRemoteStateToIframe, guestNeedsGesture, hasOverlayControls, isLiveRoom, playerReady]);
+
   // Prompt guest if browser autoplay is blocked
   useEffect(() => {
+    if (isLiveRoom) {
+      if (!playerReady || isPlaying) {
+        setGuestNeedsGesture(false);
+        return;
+      }
+      const liveTimer = window.setTimeout(() => {
+        if (!isPlayingRef.current) {
+          setGuestNeedsGesture(true);
+        }
+      }, 1800);
+      return () => window.clearTimeout(liveTimer);
+    }
     if (!roomCode || isHost) {
       setGuestNeedsGesture(false);
       return;
@@ -1146,10 +1193,21 @@ export function WatchPage({
     }, 1800);
 
     return () => window.clearTimeout(timer);
-  }, [isHost, isPlaying, playerReady, roomCode, roomIsPlaying]);
+  }, [isHost, isLiveRoom, isPlaying, playerReady, roomCode, roomIsPlaying]);
 
   const handleGuestTapToPlay = useCallback(() => {
     setGuestNeedsGesture(false);
+    const live = livePlaybackRef.current;
+    if (live && live.startsAtMs > 0 && hasOverlayControls) {
+      const liveTarget = Math.max(0, Math.floor((Date.now() - live.startsAtMs) / 1000));
+      currentTimeRef.current = liveTarget;
+      setCurrentTime(liveTarget);
+      setPlayerReady(true);
+      setIsPlaying(true);
+      sendCineSrcCommand(iframeRef.current, 'seek', [liveTarget]);
+      sendCineSrcCommand(iframeRef.current, 'play');
+      return;
+    }
     const activeRoom = roomRef.current;
     if (!activeRoom || !hasOverlayControls) return;
     const elapsed = activeRoom.isPlaying
@@ -1205,7 +1263,7 @@ export function WatchPage({
   );
 
   useEffect(() => {
-    if (!playbackSignal || isHost) return;
+    if (!playbackSignal || isHost || isLiveRoom) return;
     const ev = playbackSignal.event;
     if (ev.mediaType !== mediaType || ev.tmdbId !== tmdbId) return;
     if (ev.mediaType === 'tv' && (ev.season !== season || ev.episode !== episode)) return;
@@ -1227,7 +1285,7 @@ export function WatchPage({
     if (banner) {
       setSyncBanner({ id: Date.now(), message: banner });
     }
-  }, [applyRemoteStateToIframe, episode, isHost, mediaType, playbackSignal, season, tmdbId]);
+  }, [applyRemoteStateToIframe, episode, isHost, isLiveRoom, mediaType, playbackSignal, season, tmdbId]);
 
   useEffect(() => {
     if (!syncBanner) return;
@@ -1287,6 +1345,18 @@ export function WatchPage({
                 ? 0
                 : Math.max(0.05, volumeRef.current || 1);
           const activeRoom = roomRef.current;
+          const liveRoomState = livePlaybackRef.current;
+          if (liveRoomState && liveRoomState.startsAtMs > 0) {
+            autoPlayAfterPreRollRef.current = false;
+            sendCineSrcCommand(iframeRef.current, 'setVolume', [targetVol]);
+            applyRemoteStateToIframe(
+              true,
+              Math.max(0, Math.floor((Date.now() - liveRoomState.startsAtMs) / 1000)),
+              true
+            );
+            sendCineSrcCommand(iframeRef.current, 'getCurrentTime');
+            break;
+          }
           if (activeRoom && !isHostRef.current) {
             if (autoPlayAfterPreRollRef.current) {
               autoPlayAfterPreRollRef.current = false;
@@ -1707,7 +1777,7 @@ export function WatchPage({
   }, [backupStreamState.origin, backupSupportsEvents, mediaType, onChangeWatchTarget, tmdbId]);
 
   const handleTogglePlayPause = useCallback(() => {
-    if ((room && !isHost) || !hasOverlayControls) return;
+    if ((room && !isHost) || isLiveRoom || !hasOverlayControls) return;
     const nextPlaying = !isPlaying;
     setIsPlaying(nextPlaying);
     sendCineSrcCommand(iframeRef.current, nextPlaying ? 'play' : 'pause');
@@ -1718,11 +1788,11 @@ export function WatchPage({
         playbackSeconds: currentTimeRef.current,
       });
     }
-  }, [emitHostSync, hasOverlayControls, isHost, isPlaying, room]);
+  }, [emitHostSync, hasOverlayControls, isHost, isLiveRoom, isPlaying, room]);
 
   const handleSeekTo = useCallback(
     (nextSeconds: number) => {
-      if ((room && !isHost) || !hasOverlayControls) return;
+      if ((room && !isHost) || isLiveRoom || !hasOverlayControls) return;
       const clamped = Math.max(0, Math.min(duration || nextSeconds, nextSeconds));
       currentTimeRef.current = clamped;
       setCurrentTime(clamped);
@@ -1735,7 +1805,7 @@ export function WatchPage({
         });
       }
     },
-    [duration, emitHostSync, hasOverlayControls, isHost, isPlaying, room]
+    [duration, emitHostSync, hasOverlayControls, isHost, isLiveRoom, isPlaying, room]
   );
 
   // Load intro/recap/outro skip timestamps whenever title or episode changes
@@ -2183,11 +2253,11 @@ export function WatchPage({
 
   const handleChangePlaybackRate = useCallback(
     (rate: number) => {
-      if (!hasOverlayControls) return;
+      if (!hasOverlayControls || isLiveRoom) return;
       setPlaybackRate(rate);
       sendCineSrcCommand(iframeRef.current, 'setPlaybackRate', [rate]);
     },
-    [hasOverlayControls]
+    [hasOverlayControls, isLiveRoom]
   );
 
   const handleCopyWatchLink = useCallback(async () => {
@@ -2324,7 +2394,7 @@ export function WatchPage({
         </button>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {siteConfig.watchTogetherEnabled !== false && (
+          {siteConfig.watchTogetherEnabled !== false && !isLiveRoom && (
           <button
             type="button"
             onClick={() => setShowPartySetup((prev) => !prev)}
@@ -2564,7 +2634,7 @@ export function WatchPage({
                 volume={volume}
                 muted={muted}
                 isFullscreen={isFullscreen}
-                controlsLocked={Boolean(room && !isHost)}
+                controlsLocked={Boolean((room && !isHost) || isLiveRoom)}
                 hideCenterPlay={!playerReady || Boolean(playerError) || (isUsingBackupPlayer && backupStreamState.loading)}
                 startQuiet={Boolean(safePreRollUrl && completedPreRollKey === preRollKey)}
                 onTogglePlayPause={handleTogglePlayPause}
@@ -2709,7 +2779,7 @@ export function WatchPage({
             )}
 
             {/* Tap to Play & Sync Overlay (Unlocks Autoplay Without Refresh) */}
-            {hasOverlayControls && guestNeedsGesture && room && !isHost && (
+            {hasOverlayControls && guestNeedsGesture && ((room && !isHost) || isLiveRoom) && (
               <div
                 className="absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-3.5 cursor-pointer select-none"
                 onClick={handleGuestTapToPlay}
@@ -2719,10 +2789,12 @@ export function WatchPage({
                 </div>
                 <div className="space-y-1">
                   <p className="font-display text-lg font-bold text-[#FFFFFF]">
-                    Tap to Play &amp; Sync
+                    {isLiveRoom ? 'Tap to Join Live Screening' : 'Tap to Play & Sync'}
                   </p>
                   <p className="text-xs text-[#D2D2D2] max-w-xs leading-relaxed">
-                    Your host is streaming live. Tap once to unmute and start playback in sync.
+                    {isLiveRoom
+                      ? 'The public screening is live. Tap once to jump in at the live moment in sync.'
+                      : 'Your host is streaming live. Tap once to unmute and start playback in sync.'}
                   </p>
                 </div>
               </div>

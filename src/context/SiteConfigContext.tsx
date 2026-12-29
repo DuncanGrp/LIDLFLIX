@@ -2,13 +2,15 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { collection, doc, limit, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
 import {
+  DEFAULT_LIVE_ROOM_CONFIG,
   DEFAULT_SITE_CONFIG,
   fetchFeaturedFilmsFromFirestore,
   mapBackupPlayerOverrideDoc,
+  mapLiveRoomDoc,
   mapSiteConfigDoc,
 } from '../services/firebaseAdmin';
 import { buildBackupOverrideId } from '../types/admin';
-import type { BackupPlayerOverride, FeaturedFilmItem, SiteConfig } from '../types/admin';
+import type { BackupPlayerOverride, FeaturedFilmItem, LiveRoomConfig, SiteConfig } from '../types/admin';
 import type { MediaKind, TmdbMediaSummary } from '../types/tmdb';
 
 function hashCustomId(customId: string): number {
@@ -43,6 +45,8 @@ export function featuredFilmToSummary(item: FeaturedFilmItem): TmdbMediaSummary 
 interface SiteConfigContextValue {
   siteConfig: SiteConfig;
   siteConfigLoaded: boolean;
+  liveRoom: LiveRoomConfig;
+  liveRoomLoaded: boolean;
   featuredFilms: FeaturedFilmItem[];
   featuredFilmsLoaded: boolean;
   refreshFeaturedFilms: () => Promise<void>;
@@ -61,6 +65,8 @@ const SiteConfigContext = createContext<SiteConfigContextValue | null>(null);
 export function SiteConfigProvider({ children }: { children: React.ReactNode }) {
   const [siteConfig, setSiteConfig] = useState<SiteConfig>({ ...DEFAULT_SITE_CONFIG });
   const [siteConfigLoaded, setSiteConfigLoaded] = useState(false);
+  const [liveRoom, setLiveRoom] = useState<LiveRoomConfig>({ ...DEFAULT_LIVE_ROOM_CONFIG });
+  const [liveRoomLoaded, setLiveRoomLoaded] = useState(false);
   const [featuredFilms, setFeaturedFilms] = useState<FeaturedFilmItem[]>([]);
   const [featuredFilmsLoaded, setFeaturedFilmsLoaded] = useState(false);
   const [backupOverrides, setBackupOverrides] = useState<BackupPlayerOverride[]>([]);
@@ -78,6 +84,24 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
       },
       () => {
         setSiteConfigLoaded(true);
+      }
+    );
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(
+      doc(db, 'siteConfig', 'liveRoom'),
+      (snap) => {
+        setLiveRoom(
+          snap.exists()
+            ? mapLiveRoomDoc(snap.data() as Record<string, unknown>)
+            : { ...DEFAULT_LIVE_ROOM_CONFIG }
+        );
+        setLiveRoomLoaded(true);
+      },
+      () => {
+        setLiveRoomLoaded(true);
       }
     );
     return () => unsubscribe();
@@ -153,6 +177,8 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
       value={{
         siteConfig,
         siteConfigLoaded,
+        liveRoom,
+        liveRoomLoaded,
         featuredFilms,
         featuredFilmsLoaded,
         refreshFeaturedFilms,

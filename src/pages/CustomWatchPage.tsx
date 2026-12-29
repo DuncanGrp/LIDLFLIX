@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Film, Flag, Maximize, Minimize, Tv } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Film, Flag, Maximize, Minimize, Play, Tv } from 'lucide-react';
 import { CommentsSection } from '../components/CommentsSection';
 import { LidlflixPlayerControls, PlayerTrackOption } from '../components/LidlflixPlayerControls';
 import { PreRollIntroPlayer } from '../components/PreRollIntroPlayer';
@@ -12,10 +12,12 @@ import { useWatchTimeTracker } from '../hooks/useWatchTimeTracker';
 import { recordMediaWatchInFirestore } from '../services/firebaseAdmin';
 import { getTmdbBackdropUrl, getTmdbPosterUrl } from '../services/tmdb';
 import { sanitizeIntroVideoUrlOrEmpty } from '../utils/introVideo';
+import { getLiveElapsedSeconds } from '../utils/liveRoom';
 
 interface CustomWatchPageProps {
   customId: string;
   onBack: () => void;
+  livePlayback?: { startsAtMs: number; endsAtMs?: number };
 }
 
 interface NativeAudioTrack {
@@ -51,7 +53,7 @@ function convertSrtToVtt(raw: string): string {
   return `WEBVTT\n\n${converted}\n`;
 }
 
-export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
+export function CustomWatchPage({ customId, onBack, livePlayback }: CustomWatchPageProps) {
   const { customCatalogLoaded, getCustomItemById } = useAdmin();
   const { setWatchingActivity } = usePresence();
   const { siteConfig } = useSiteConfig();
@@ -60,6 +62,9 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const recordedCustomIdRef = useRef<string>('');
+  const isLiveRoom = Boolean(livePlayback);
+  const livePlaybackRef = useRef(livePlayback);
+  livePlaybackRef.current = livePlayback;
 
   const [showReportModal, setShowReportModal] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -70,6 +75,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   const [playbackRate, setPlaybackRate] = useState(1);
   const [videoError, setVideoError] = useState(false);
   const [introDismissed, setIntroDismissed] = useState(false);
+  const [liveNeedsGesture, setLiveNeedsGesture] = useState(false);
 
   const [subtitleTracks, setSubtitleTracks] = useState<PlayerTrackOption[]>([
     { id: 'off', label: 'Off' },
@@ -110,7 +116,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
     [siteConfig.introEnabled, siteConfig.introVideoUrl]
   );
   const preRollKey = `custom_${customId}`;
-  const showPreRoll = Boolean(safePreRollUrl && completedPreRollKey !== preRollKey);
+  const showPreRoll = !isLiveRoom && Boolean(safePreRollUrl && completedPreRollKey !== preRollKey);
 
   const {
     isFullscreen,
@@ -181,6 +187,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
     setPlaybackRate(1);
     setVideoError(false);
     setIntroDismissed(false);
+    setLiveNeedsGesture(false);
     setSelectedSubtitleId('off');
     setSelectedAudioId('default');
     return () => {
@@ -263,6 +270,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   }, []);
 
   const handleTogglePlayPause = useCallback(() => {
+    if (isLiveRoom) return;
     const video = videoRef.current;
     if (!video) return;
     if (video.paused || video.ended) {
@@ -272,16 +280,17 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
     } else {
       video.pause();
     }
-  }, []);
+  }, [isLiveRoom]);
 
   const handleSeekTo = useCallback((seconds: number) => {
+    if (isLiveRoom) return;
     const video = videoRef.current;
     if (!video) return;
     const maxDur = Number.isFinite(video.duration) ? video.duration : seconds;
     const clamped = Math.max(0, Math.min(maxDur, seconds));
     video.currentTime = clamped;
     setCurrentTime(clamped);
-  }, []);
+  }, [isLiveRoom]);
 
   const handleVolumeChange = useCallback((nextVol: number) => {
     const video = videoRef.current;
@@ -299,11 +308,59 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
   }, [handleVolumeChange, muted, volume]);
 
   const handleChangePlaybackRate = useCallback((rate: number) => {
+    if (isLiveRoom) return;
     const video = videoRef.current;
     if (video) {
       video.playbackRate = rate;
     }
     setPlaybackRate(rate);
+  }, [isLiveRoom]);
+
+  // Keep custom live streams pinned to the shared wall-clock timeline
+  useEffect(() => {
+    if (!isLiveRoom || !isDirectVideo || showPreRoll || !safeStreamUrl || liveNeedsGesture) return;
+    const syncToLiveClock = (forceSeek: boolean) => {
+      const video = videoRef.current;
+      const live = livePlaybackRef.current;
+      if (!video || !live || !(live.startsAtMs > 0)) return;
+      const target = getLiveElapsedSeconds(live.startsAtMs, Date.now());
+      const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+      if (dur > 0 && target >= dur - 1) return;
+      const drift = Math.abs(video.currentTime - target);
+      if (forceSeek || drift > 3) {
+        try {
+          video.currentTime = target;
+          setCurrentTime(target);
+        } catch {
+          // Ignore seek errors before metadata is ready
+        }
+      }
+      if (video.paused) {
+        void video.play().catch(() => setLiveNeedsGesture(true));
+      }
+    };
+    syncToLiveClock(true);
+    const interval = window.setInterval(() => syncToLiveClock(false), 3000);
+    return () => window.clearInterval(interval);
+  }, [isDirectVideo, isLiveRoom, liveNeedsGesture, safeStreamUrl, showPreRoll]);
+
+  const handleLiveTapToJoin = useCallback(() => {
+    const video = videoRef.current;
+    const live = livePlaybackRef.current;
+    if (!video || !live || !(live.startsAtMs > 0)) return;
+    const target = getLiveElapsedSeconds(live.startsAtMs, Date.now());
+    const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+    const clampedTarget = dur > 0 ? Math.min(target, Math.max(0, dur - 1)) : target;
+    try {
+      video.currentTime = clampedTarget;
+      setCurrentTime(clampedTarget);
+    } catch {
+      // Ignore seek errors
+    }
+    void video
+      .play()
+      .then(() => setLiveNeedsGesture(false))
+      .catch(() => undefined);
   }, []);
 
   const handleSelectSubtitle = useCallback((id: string) => {
@@ -508,6 +565,21 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
                 const dur = e.currentTarget.duration;
                 if (Number.isFinite(dur) && dur > 0) setDuration(dur);
                 syncNativeTracks();
+                const live = livePlaybackRef.current;
+                if (live && live.startsAtMs > 0) {
+                  const target = getLiveElapsedSeconds(live.startsAtMs, Date.now());
+                  const clampedTarget =
+                    Number.isFinite(dur) && dur > 0
+                      ? Math.min(Math.max(0, target), Math.max(0, dur - 1))
+                      : Math.max(0, target);
+                  try {
+                    e.currentTarget.currentTime = clampedTarget;
+                    setCurrentTime(clampedTarget);
+                  } catch {
+                    // Ignore seek errors
+                  }
+                  void e.currentTarget.play().catch(() => setLiveNeedsGesture(true));
+                }
               }}
               onTimeUpdate={(e) => {
                 setCurrentTime(e.currentTarget.currentTime);
@@ -559,6 +631,7 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
                 volume={volume}
                 muted={muted}
                 isFullscreen={isFullscreen}
+                controlsLocked={isLiveRoom}
                 startQuiet={Boolean(safePreRollUrl && completedPreRollKey === preRollKey)}
                 onTogglePlayPause={handleTogglePlayPause}
                 onSeekTo={handleSeekTo}
@@ -597,6 +670,23 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
                 onDismissSkipSegment={() => setIntroDismissed(true)}
               />
             ) : null}
+
+            {isLiveRoom && !showPreRoll && liveNeedsGesture && !videoError && (
+              <div
+                className="absolute inset-0 z-30 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-3.5 cursor-pointer select-none"
+                onClick={handleLiveTapToJoin}
+              >
+                <div className="w-16 h-16 rounded-full glass-gold flex items-center justify-center text-[#141414] shadow-[0_0_30px_rgba(242,184,102,0.5)] transition-transform hover:scale-105 active:scale-95">
+                  <Play className="w-8 h-8 fill-current translate-x-0.5" />
+                </div>
+                <div className="space-y-1">
+                  <p className="font-display text-lg font-bold text-[#FFFFFF]">Tap to Join Live Screening</p>
+                  <p className="text-xs text-[#D2D2D2] max-w-xs leading-relaxed">
+                    The public screening is live. Tap once to jump in at the live moment in sync.
+                  </p>
+                </div>
+              </div>
+            )}
           </>
         ) : !showPreRoll ? (
           <>
@@ -622,6 +712,13 @@ export function CustomWatchPage({ customId, onBack }: CustomWatchPageProps) {
           </>
         ) : null}
       </div>
+
+      {isLiveRoom && !isDirectVideo && (
+        <p className="text-xs text-[#B3B3B3] leading-relaxed">
+          This live title uses an embedded player: press play inside the frame to watch the public
+          screening in sync with everyone else.
+        </p>
+      )}
 
       <section className="glass-surface rounded-2xl p-6 space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#B3B3B3] tabular-nums">

@@ -43,6 +43,7 @@ import { CustomWatchPage } from './pages/CustomWatchPage';
 import { ExplorePage } from './pages/ExplorePage';
 import { HomePage } from './pages/HomePage';
 import { LandingPage } from './pages/LandingPage';
+import { LiveRoomPage } from './pages/LiveRoomPage';
 import { MovieDetailsPage } from './pages/MovieDetailsPage';
 import { PlatformsPage } from './pages/PlatformsPage';
 import { ProfilesPage } from './pages/ProfilesPage';
@@ -77,6 +78,7 @@ type AppRoute =
   | { view: 'movies'; genreId?: number; page?: number; sortBy?: string }
   | { view: 'tv'; genreId?: number; page?: number; sortBy?: string }
   | { view: 'coming-soon' }
+  | { view: 'live' }
   | { view: 'bodycams' }
   | { view: 'bodycams-watch'; videoId: string; partyCode?: string }
   | { view: 'party-invite'; partyCode: string }
@@ -271,6 +273,9 @@ function parseLocationToRoute(): AppRoute {
   if (pathname.endsWith('/coming-soon')) {
     return { view: 'coming-soon' };
   }
+  if (pathname.endsWith('/live')) {
+    return { view: 'live' };
+  }
   if (pathname.endsWith('/surprise')) {
     return { view: 'surprise' };
   }
@@ -341,6 +346,8 @@ function routeToHash(route: AppRoute): string {
     }
     case 'coming-soon':
       return '#/coming-soon';
+    case 'live':
+      return '#/live';
     case 'bodycams':
       return '#/bodycams';
     case 'bodycams-watch':
@@ -475,6 +482,7 @@ function LidlflixRouterShell() {
       else if (tab === 'movies') navigate({ view: 'movies', genreId: 0 });
       else if (tab === 'tv') navigate({ view: 'tv', genreId: 0 });
       else if (tab === 'coming-soon') navigate({ view: 'coming-soon' });
+      else if (tab === 'live') navigate({ view: 'live' });
       else if (tab === 'bodycams') navigate({ view: 'bodycams' });
       else if (tab === 'surprise') navigate({ view: 'surprise' });
       else if (tab === 'search') navigate({ view: 'search', query: '' });
@@ -1187,6 +1195,7 @@ function LidlflixRouterShell() {
             onSelectCatalogDetails={handleSelectDetails}
             onWatchCustom={(customId) => navigate({ view: 'watch-custom', customId })}
             onOpenKeysConsole={(targetUid) => navigate({ view: 'keys', targetUid })}
+            onOpenLiveRoom={() => navigate({ view: 'live' })}
             onBackToSite={() => navigate({ view: 'browse' })}
           />
         </div>
@@ -1328,7 +1337,9 @@ function LidlflixRouterShell() {
           ? 'tv'
           : route.view === 'coming-soon'
             ? 'coming-soon'
-            : route.view === 'bodycams' || route.view === 'bodycams-watch'
+            : route.view === 'live'
+              ? 'live'
+              : route.view === 'bodycams' || route.view === 'bodycams-watch'
               ? 'bodycams'
               : route.view === 'surprise'
                 ? 'surprise'
@@ -1346,10 +1357,12 @@ function LidlflixRouterShell() {
       {isWinterThemeActive &&
         route.view !== 'watch' &&
         route.view !== 'watch-custom' &&
+        route.view !== 'live' &&
         route.view !== 'bodycams-watch' && <WinterThemeSnow />}
       {isLgbtqThemeActive &&
         route.view !== 'watch' &&
         route.view !== 'watch-custom' &&
+        route.view !== 'live' &&
         route.view !== 'bodycams-watch' && <LgbtqThemeParticles />}
       <Navbar
         activeTab={activeNavTab}
@@ -1411,6 +1424,7 @@ function LidlflixRouterShell() {
       {!referralsDisabled &&
         route.view !== 'watch' &&
         route.view !== 'watch-custom' &&
+        route.view !== 'live' &&
         route.view !== 'bodycams-watch' &&
         route.view !== 'refer' && (
           <WhatsNewBanner
@@ -1462,6 +1476,13 @@ function LidlflixRouterShell() {
 
         {route.view === 'coming-soon' && (
           <ComingSoonPage onSelectDetails={handleSelectDetails} />
+        )}
+
+        {route.view === 'live' && (
+          <LiveRoomPage
+            onBack={() => navigate({ view: 'browse' })}
+            onOpenDetails={handleSelectDetails}
+          />
         )}
 
         {route.view === 'bodycams' && !bodyCamsDisabled && (
@@ -1613,6 +1634,13 @@ function LidlflixRouterShell() {
               className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
             >
               Coming Soon
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'live' })}
+              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+            >
+              Live Room
             </button>
             {!bodyCamsDisabled && (
               <button
