@@ -110,6 +110,46 @@ export interface LiveRoomConfig {
   updatedAtMs: number;
 }
 
+export type LiveChannelKind = 'scheduled' | 'alwaysOn';
+
+/** Built-in 24/7 police channel content selector (derived live from the body cam feed). */
+export type LiveChannelBodyCamFilter = 'all' | 'us' | 'uk' | 'pursuits';
+
+export interface LiveChannelItem {
+  id: string;
+  source: LiveRoomSource;
+  mediaType: AdminMediaType;
+  tmdbId: number;
+  customId: string;
+  title: string;
+  year: string;
+  overview: string;
+  posterUrl: string;
+  backdropUrl: string;
+  seasonNumber: number;
+  episodeNumber: number;
+  /** Nominal runtime in minutes used to schedule back-to-back playback. */
+  durationMinutes: number;
+}
+
+export interface LiveChannel {
+  id: string;
+  name: string;
+  tagline: string;
+  kind: LiveChannelKind;
+  enabled: boolean;
+  items: LiveChannelItem[];
+  /** Scheduled start time; for 24/7 channels an optional loop anchor (0 = shared epoch). */
+  startsAtMs: number;
+  endsAtMs?: number;
+  sortOrder: number;
+  updatedAtMs: number;
+  /** Built-in channels are defined in code and cannot be edited or deleted. */
+  isDefault?: boolean;
+  /** When set, built-in channel plays the live body cam feed filtered by this selector. */
+  bodyCamFilter?: LiveChannelBodyCamFilter;
+}
+
 export interface FeaturedFilmItem {
   id: string;
   mediaType: AdminMediaType;

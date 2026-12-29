@@ -50,7 +50,10 @@ import type {
   FeedbackStatus,
   FeedbackSubmission,
   FeedbackTopic,
+  LiveChannel,
+  LiveChannelItem,
   LiveRoomConfig,
+  LiveRoomSource,
   MaintenanceSignupItem,
   MaintenanceSignupStatus,
   MediaWatchStatItem,
@@ -1099,6 +1102,193 @@ export async function saveLiveRoomInFirestore(
     endsAtMs: endsAtMs ?? undefined,
     updatedAtMs: Date.now(),
   };
+}
+
+// ==========================================
+// Live Channels (24/7 rooms & scheduled playlists)
+// ==========================================
+
+const LIVE_CHANNEL_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
+const MAX_LIVE_CHANNEL_ITEMS = 60;
+
+function sanitizeLiveChannelItem(raw: unknown, index: number): LiveChannelItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const data = raw as Record<string, unknown>;
+  const source: LiveRoomSource = data.source === 'custom' ? 'custom' : 'catalog';
+  const mediaType: AdminMediaType = data.mediaType === 'tv' ? 'tv' : 'movie';
+  const tmdbId = clampInt(data.tmdbId, 0, 10_000_000, 0);
+  const customId = clampStr(data.customId, 128);
+  const title = clampStr(data.title, 140);
+  if (!title) return null;
+  if (source === 'catalog' && tmdbId < 1) return null;
+  if (source === 'custom' && !LIVE_CHANNEL_ID_REGEX.test(customId)) return null;
+  const rawId = clampStr(data.id, 80);
+  return {
+    id: LIVE_CHANNEL_ID_REGEX.test(rawId) ? rawId : `item_${index + 1}`,
+    source,
+    mediaType,
+    tmdbId: source === 'catalog' ? tmdbId : 0,
+    customId: source === 'custom' ? customId : '',
+    title,
+    year: clampStr(data.year, 10),
+    overview: clampStr(data.overview, 800),
+    posterUrl: sanitizeCatalogMediaPathOrUrl(
+      typeof data.posterUrl === 'string' ? data.posterUrl : ''
+    ),
+    backdropUrl: sanitizeCatalogMediaPathOrUrl(
+      typeof data.backdropUrl === 'string' ? data.backdropUrl : ''
+    ),
+    seasonNumber: clampInt(data.seasonNumber, 1, 200, 1),
+    episodeNumber: clampInt(data.episodeNumber, 1, 2000, 1),
+    durationMinutes: clampInt(data.durationMinutes, 1, 1440, mediaType === 'tv' ? 45 : 110),
+  };
+}
+
+export function mapLiveChannelDoc(
+  id: string,
+  data: Record<string, unknown> | undefined
+): LiveChannel | null {
+  if (!data || !LIVE_CHANNEL_ID_REGEX.test(id)) return null;
+  const name = clampStr(data.name, 80);
+  if (!name) return null;
+  const items: LiveChannelItem[] = [];
+  if (Array.isArray(data.items)) {
+    data.items.slice(0, MAX_LIVE_CHANNEL_ITEMS).forEach((raw, index) => {
+      const item = sanitizeLiveChannelItem(raw, index);
+      if (item) items.push(item);
+    });
+  }
+  const startsAtMs =
+    typeof data.startsAtMs === 'number' && Number.isFinite(data.startsAtMs) && data.startsAtMs > 0
+      ? Math.round(data.startsAtMs)
+      : 0;
+  const endsAtMs =
+    typeof data.endsAtMs === 'number' && Number.isFinite(data.endsAtMs) && data.endsAtMs > 0
+      ? Math.round(data.endsAtMs)
+      : undefined;
+  return {
+    id,
+    name,
+    tagline: clampStr(data.tagline, 160),
+    kind: data.kind === 'scheduled' ? 'scheduled' : 'alwaysOn',
+    enabled: Boolean(data.enabled),
+    items,
+    startsAtMs,
+    endsAtMs,
+    sortOrder: clampInt(data.sortOrder, 0, 9999, 0),
+    updatedAtMs: toMillis(data.updatedAt, 0),
+  };
+}
+
+export async function saveLiveChannelInFirestore(
+  input: Omit<LiveChannel, 'updatedAtMs' | 'isDefault' | 'bodyCamFilter'>
+): Promise<LiveChannel> {
+  const rawId = (input.id || '').trim();
+  const id =
+    rawId.length <= 128 && LIVE_CHANNEL_ID_REGEX.test(rawId)
+      ? rawId
+      : `channel_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const name = clampStr(input.name, 80);
+  if (!name) throw new Error('Give the live channel a name first.');
+  const kind: LiveChannel['kind'] = input.kind === 'scheduled' ? 'scheduled' : 'alwaysOn';
+  const enabled = Boolean(input.enabled);
+  const items: LiveChannelItem[] = [];
+  const seenIds = new Set<string>();
+  const rawItems = Array.isArray(input.items) ? input.items.slice(0, MAX_LIVE_CHANNEL_ITEMS) : [];
+  for (let i = 0; i < rawItems.length; i++) {
+    const item = sanitizeLiveChannelItem(rawItems[i], i);
+    if (!item) {
+      throw new Error('One of the playlist titles is missing a valid TMDB match or custom stream.');
+    }
+    let itemId = item.id;
+    let suffix = i + 1;
+    while (seenIds.has(itemId)) {
+      itemId = `${item.id}_${suffix}`;
+      suffix += 1;
+    }
+    seenIds.add(itemId);
+    items.push({ ...item, id: itemId });
+  }
+  const startsAtMs =
+    typeof input.startsAtMs === 'number' && Number.isFinite(input.startsAtMs) && input.startsAtMs > 0
+      ? Math.round(input.startsAtMs)
+      : 0;
+  const endsAtMs =
+    kind === 'scheduled' &&
+    typeof input.endsAtMs === 'number' &&
+    Number.isFinite(input.endsAtMs) &&
+    input.endsAtMs > 0
+      ? Math.round(input.endsAtMs)
+      : null;
+
+  if (enabled) {
+    if (items.length === 0) {
+      throw new Error('Add at least one movie or show to the channel playlist first.');
+    }
+    if (kind === 'scheduled') {
+      if (!(startsAtMs > 0)) throw new Error('Set a start date and time for the scheduled channel.');
+      if (endsAtMs !== null && endsAtMs <= startsAtMs) {
+        throw new Error('End time must be after the start time.');
+      }
+    }
+  }
+
+  const sortOrder = clampInt(input.sortOrder, 0, 9999, 0);
+  const tagline = clampStr(input.tagline, 160);
+  const payload = {
+    id,
+    name,
+    tagline,
+    kind,
+    enabled,
+    items,
+    startsAtMs,
+    endsAtMs,
+    sortOrder,
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'liveChannels', id), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `liveChannels/${id}`);
+  }
+
+  void logAdminAudit('liveChannel.update', {
+    targetType: 'site',
+    targetId: id,
+    targetLabel: `Live channel: ${name}`,
+    detail: `${enabled ? 'On air' : 'Off'} · ${kind === 'scheduled' ? 'Scheduled' : '24/7'} · ${items.length} title${items.length === 1 ? '' : 's'}`,
+  });
+
+  return {
+    id,
+    name,
+    tagline,
+    kind,
+    enabled,
+    items,
+    startsAtMs,
+    endsAtMs: endsAtMs ?? undefined,
+    sortOrder,
+    updatedAtMs: Date.now(),
+  };
+}
+
+export async function deleteLiveChannelFromFirestore(channelId: string): Promise<void> {
+  const id = channelId.trim();
+  if (!LIVE_CHANNEL_ID_REGEX.test(id)) throw new Error('Invalid live channel id.');
+  try {
+    await deleteDoc(doc(db, 'liveChannels', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `liveChannels/${id}`);
+  }
+  void logAdminAudit('liveChannel.delete', {
+    targetType: 'site',
+    targetId: id,
+    targetLabel: `Live channel ${id}`,
+    detail: 'Deleted live channel',
+  });
 }
 
 // ==========================================

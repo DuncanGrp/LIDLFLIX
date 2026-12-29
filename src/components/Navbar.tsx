@@ -75,7 +75,7 @@ export function Navbar({
   const { unreadCount } = useMessages();
   const { room, openJoinModal } = useWatchParty();
   const { profiles, activeProfile, setActiveProfile } = useProfile();
-  const { siteConfig, liveRoom } = useSiteConfig();
+  const { siteConfig, liveChannels } = useSiteConfig();
   const isDay1ThemeActive = Boolean(
     (user?.emailVerified && user?.day1Blessed && user?.activeTheme === 'day1') || adminDay1Preview
   );
@@ -92,10 +92,8 @@ export function Navbar({
       user?.lgbtqBlessed &&
       user?.activeTheme === 'lgbtq'
   );
-  const liveRoomActive = Boolean(
-    liveRoom.enabled &&
-      liveRoom.startsAtMs > 0 &&
-      (liveRoom.source === 'custom' ? liveRoom.customId.trim() : liveRoom.tmdbId > 0)
+  const liveRoomActive = liveChannels.some(
+    (channel) => channel.enabled && !channel.isDefault
   );
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);

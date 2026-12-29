@@ -176,8 +176,8 @@ const SECTION_META: Record<
     icon: Sparkles,
   },
   live: {
-    label: 'Live Movie Room',
-    description: 'Schedule the public live screening and countdown.',
+    label: 'Live Channels',
+    description: 'Run 24/7 rooms, movie marathons, and scheduled live screenings.',
     icon: Radio,
   },
   bodycams: {
@@ -955,7 +955,7 @@ export function AdminPage({
       title: 'Catalogue',
       items: [
         { id: 'featured', label: 'Featured Films', icon: Sparkles, count: featuredFilms.length },
-        { id: 'live', label: 'Live Movie Room', icon: Radio },
+        { id: 'live', label: 'Live Channels', icon: Radio },
         { id: 'catalog', label: 'Movies & TV', icon: Film, count: customCatalog.length },
         { id: 'bodycams', label: 'Body Cams', icon: ShieldAlert },
         {

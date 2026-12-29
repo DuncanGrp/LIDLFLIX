@@ -1,19 +1,26 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   CalendarClock,
   Check,
-  CheckCircle2,
   Clock,
   ExternalLink,
   Film,
+  ListVideo,
   Loader2,
+  Pencil,
   Play,
+  Plus,
   Power,
   Radio,
   RotateCcw,
   Save,
   Search,
+  ShieldAlert,
+  Trash2,
   Tv,
+  X,
 } from 'lucide-react';
 import {
   AdminEmptyState,
@@ -25,25 +32,39 @@ import {
 } from './AdminUI';
 import { useAdmin } from '../../context/AdminContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
-import { saveLiveRoomInFirestore } from '../../services/firebaseAdmin';
+import {
+  deleteLiveChannelFromFirestore,
+  saveLiveChannelInFirestore,
+  saveLiveRoomInFirestore,
+} from '../../services/firebaseAdmin';
 import {
   getMediaTitle,
   getMediaYear,
+  getMovieDetails,
   getTmdbPosterUrl,
+  getTvDetails,
   searchMovies,
+  searchTvShows,
 } from '../../services/tmdb';
 import {
-  formatCountdownClock,
-  formatElapsedSeconds,
-  getLiveElapsedSeconds,
-  getLiveRoomStatus,
-} from '../../utils/liveRoom';
+  DEFAULT_LIVE_CHANNELS,
+  DEFAULT_MOVIE_DURATION_MINUTES,
+  DEFAULT_TV_DURATION_MINUTES,
+  MAX_LIVE_CHANNEL_ITEMS,
+  formatRuntimeMinutes,
+  getLiveChannelItemDurationMinutes,
+  getLiveChannelStatus,
+  getLiveChannelTotalDurationMinutes,
+  sortLiveChannels,
+} from '../../utils/liveChannels';
+import { formatCountdownClock, formatElapsedSeconds, getLiveElapsedSeconds } from '../../utils/liveRoom';
 import { formatGmtDateTime, formatGmtTime } from '../../utils/ukFormat';
 import type {
   AdminCatalogItem,
-  AdminMediaType,
+  LiveChannel,
+  LiveChannelItem,
+  LiveChannelKind,
   LiveRoomConfig,
-  LiveRoomSource,
 } from '../../types/admin';
 import type { TmdbMediaSummary } from '../../types/tmdb';
 
@@ -53,20 +74,21 @@ interface AdminLiveRoomTabProps {
   onOpenLiveRoom: () => void;
 }
 
-interface PickedLiveMedia {
-  source: LiveRoomSource;
-  mediaType: AdminMediaType;
-  tmdbId: number;
-  customId: string;
-  title: string;
-  year: string;
-  overview: string;
-  posterUrl: string;
-  backdropUrl: string;
+interface ChannelDraft {
+  id: string;
+  isNew: boolean;
+  name: string;
+  tagline: string;
+  kind: LiveChannelKind;
+  enabled: boolean;
+  startsAtLocal: string;
+  endLocal: string;
+  sortOrder: number;
+  items: LiveChannelItem[];
 }
 
 type PickerMode = 'catalog' | 'library';
-type SaveAction = 'schedule' | 'liveNow' | 'end';
+type SaveAction = 'save' | 'liveNow' | 'delete';
 
 const CUSTOM_ID_PATTERN = /^[a-zA-Z0-9_\-]+$/;
 
@@ -98,27 +120,39 @@ function defaultStartLocal(): string {
   return toDatetimeLocalValue(nextHalfHourMs(Date.now()));
 }
 
-function pickedFromConfig(config: LiveRoomConfig): PickedLiveMedia | null {
-  const hasTarget =
-    config.source === 'custom' ? config.customId.trim().length > 0 : config.tmdbId >= 1;
-  if (!hasTarget || !config.title) return null;
-  return {
-    source: config.source,
-    mediaType: config.mediaType,
-    tmdbId: config.tmdbId,
-    customId: config.customId,
-    title: config.title,
-    year: config.year,
-    overview: config.overview,
-    posterUrl: config.posterUrl,
-    backdropUrl: config.backdropUrl,
-  };
+function makeChannelId(): string {
+  return `channel_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-function pickedFromTmdb(item: TmdbMediaSummary): PickedLiveMedia {
+function makeItemId(): string {
+  return `item_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function describeLiveChannelError(error: unknown, fallback: string): string {
+  const raw = error instanceof Error ? error.message : '';
+  let detail = raw;
+  if (raw.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw) as { error?: string };
+      if (parsed.error) detail = parsed.error;
+    } catch {
+      // Keep raw message
+    }
+  }
+  if (/permission|PERMISSION_DENIED|insufficient/i.test(`${detail} ${raw}`)) {
+    return 'Firestore blocked this live channel action. Publish the updated Firestore rules (the new liveChannels block) in the Firebase console, then try again.';
+  }
+  return detail || fallback;
+}
+
+function itemFromTmdbSummary(
+  item: TmdbMediaSummary,
+  mediaType: 'movie' | 'tv'
+): LiveChannelItem {
   return {
+    id: makeItemId(),
     source: 'catalog',
-    mediaType: 'movie',
+    mediaType,
     tmdbId: item.id,
     customId: '',
     title: getMediaTitle(item),
@@ -126,37 +160,66 @@ function pickedFromTmdb(item: TmdbMediaSummary): PickedLiveMedia {
     overview: item.overview || '',
     posterUrl: item.poster_path || '',
     backdropUrl: item.backdrop_path || '',
+    seasonNumber: 1,
+    episodeNumber: 1,
+    durationMinutes:
+      mediaType === 'tv' ? DEFAULT_TV_DURATION_MINUTES : DEFAULT_MOVIE_DURATION_MINUTES,
   };
 }
 
-function pickedFromLibraryItem(item: AdminCatalogItem): PickedLiveMedia | null {
+function itemFromLibraryItem(item: AdminCatalogItem): LiveChannelItem | null {
   const useCustomStream = item.source === 'custom' || (Boolean(item.streamUrl) && !item.tmdbId);
-  if (useCustomStream) {
-    if (!CUSTOM_ID_PATTERN.test(item.id)) return null;
-    return {
-      source: 'custom',
-      mediaType: item.mediaType,
-      tmdbId: 0,
-      customId: item.id,
-      title: item.title,
-      year: item.year,
-      overview: item.overview,
-      posterUrl: item.posterUrl,
-      backdropUrl: item.backdropUrl,
-    };
-  }
-  if (!item.tmdbId || item.tmdbId < 1) return null;
-  return {
-    source: 'catalog',
-    mediaType: item.mediaType,
-    tmdbId: item.tmdbId,
-    customId: '',
+  const base = {
+    id: makeItemId(),
     title: item.title,
     year: item.year,
     overview: item.overview,
     posterUrl: item.posterUrl,
     backdropUrl: item.backdropUrl,
+    seasonNumber: 1,
+    episodeNumber: 1,
+    durationMinutes:
+      item.mediaType === 'tv' ? DEFAULT_TV_DURATION_MINUTES : DEFAULT_MOVIE_DURATION_MINUTES,
   };
+  if (useCustomStream) {
+    if (!CUSTOM_ID_PATTERN.test(item.id)) return null;
+    return {
+      ...base,
+      source: 'custom',
+      mediaType: item.mediaType,
+      tmdbId: 0,
+      customId: item.id,
+    };
+  }
+  if (!item.tmdbId || item.tmdbId < 1) return null;
+  return {
+    ...base,
+    source: 'catalog',
+    mediaType: item.mediaType,
+    tmdbId: item.tmdbId,
+    customId: '',
+  };
+}
+
+async function disableLegacyLiveRoom(liveRoom: LiveRoomConfig): Promise<void> {
+  try {
+    await saveLiveRoomInFirestore({
+      enabled: false,
+      source: liveRoom.source,
+      mediaType: liveRoom.mediaType,
+      tmdbId: liveRoom.tmdbId,
+      customId: liveRoom.customId,
+      title: liveRoom.title,
+      year: liveRoom.year,
+      overview: liveRoom.overview,
+      posterUrl: liveRoom.posterUrl,
+      backdropUrl: liveRoom.backdropUrl,
+      startsAtMs: liveRoom.startsAtMs,
+      endsAtMs: liveRoom.endsAtMs,
+    });
+  } catch {
+    // Best-effort legacy cleanup; the new channel still works
+  }
 }
 
 export function AdminLiveRoomTab({
@@ -164,89 +227,86 @@ export function AdminLiveRoomTab({
   onError,
   onOpenLiveRoom,
 }: AdminLiveRoomTabProps) {
-  const { liveRoom, liveRoomLoaded } = useSiteConfig();
+  const { customLiveChannels, liveChannelsLoaded, liveRoom } = useSiteConfig();
   const { customCatalog } = useAdmin();
 
+  const [draft, setDraft] = useState<ChannelDraft | null>(null);
   const [pickerMode, setPickerMode] = useState<PickerMode>('catalog');
-  const [picked, setPicked] = useState<PickedLiveMedia | null>(() => pickedFromConfig(liveRoom));
-  const [startLocal, setStartLocal] = useState<string>(() =>
-    liveRoom.startsAtMs > 0 ? toDatetimeLocalValue(liveRoom.startsAtMs) : defaultStartLocal()
-  );
-  const [endLocal, setEndLocal] = useState<string>(() =>
-    liveRoom.endsAtMs ? toDatetimeLocalValue(liveRoom.endsAtMs) : ''
-  );
-
+  const [catalogMediaType, setCatalogMediaType] = useState<'movie' | 'tv'>('movie');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<TmdbMediaSummary[]>([]);
   const [searching, setSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [searchError, setSearchError] = useState('');
-
   const [saving, setSaving] = useState<SaveAction | null>(null);
   const [saveError, setSaveError] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
-
-  const syncedUpdatedAtRef = useRef(liveRoom.updatedAtMs);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
 
-  // Pull saved config back into the form whenever Firestore reports a newer write
-  useEffect(() => {
-    if (liveRoom.updatedAtMs === syncedUpdatedAtRef.current) return;
-    syncedUpdatedAtRef.current = liveRoom.updatedAtMs;
-    setPicked(pickedFromConfig(liveRoom));
-    setStartLocal(
-      liveRoom.startsAtMs > 0 ? toDatetimeLocalValue(liveRoom.startsAtMs) : defaultStartLocal()
-    );
-    setEndLocal(liveRoom.endsAtMs ? toDatetimeLocalValue(liveRoom.endsAtMs) : '');
+  const sortedChannels = useMemo(
+    () => sortLiveChannels(customLiveChannels),
+    [customLiveChannels]
+  );
+
+  const sortedLibrary = useMemo(() => {
+    return [...customCatalog].sort((a, b) => b.createdAtMs - a.createdAtMs);
+  }, [customCatalog]);
+
+  const pickerAlreadyAddedCount = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!draft) return map;
+    for (const item of draft.items) {
+      const key =
+        item.source === 'custom' ? `custom:${item.customId}` : `catalog:${item.mediaType}:${item.tmdbId}`;
+      map.set(key, (map.get(key) || 0) + 1);
+    }
+    return map;
+  }, [draft]);
+
+  const openNewChannel = useCallback(() => {
+    const maxSort = customLiveChannels.reduce((max, c) => Math.max(max, c.sortOrder), 0);
+    setDraft({
+      id: makeChannelId(),
+      isNew: true,
+      name: '',
+      tagline: '',
+      kind: 'alwaysOn',
+      enabled: true,
+      startsAtLocal: defaultStartLocal(),
+      endLocal: '',
+      sortOrder: maxSort + 10,
+      items: [],
+    });
     setSaveError('');
-  }, [liveRoom]);
+    setSearchError('');
+  }, [customLiveChannels]);
 
-  const status = getLiveRoomStatus(liveRoom, now);
+  const openEditChannel = useCallback((channel: LiveChannel) => {
+    setDraft({
+      id: channel.id,
+      isNew: false,
+      name: channel.name,
+      tagline: channel.tagline,
+      kind: channel.kind,
+      enabled: channel.enabled,
+      startsAtLocal:
+        channel.startsAtMs > 0 ? toDatetimeLocalValue(channel.startsAtMs) : defaultStartLocal(),
+      endLocal: channel.endsAtMs ? toDatetimeLocalValue(channel.endsAtMs) : '',
+      sortOrder: channel.sortOrder,
+      items: channel.items.map((item) => ({ ...item })),
+    });
+    setSaveError('');
+    setSearchError('');
+  }, []);
 
-  const statusContent = useMemo(() => {
-    if (status === 'off') {
-      return {
-        pill: <AdminPill tone="neutral">Offline</AdminPill>,
-        detail: 'No public screening is scheduled right now.',
-      };
-    }
-    if (status === 'scheduled') {
-      const remainingMs = Math.max(0, liveRoom.startsAtMs - now);
-      return {
-        pill: (
-          <AdminPill tone="gold" dot>
-            Countdown Active
-          </AdminPill>
-        ),
-        detail: `Starts ${formatGmtDateTime(liveRoom.startsAtMs)} · ${formatCountdownClock(remainingMs)} to showtime`,
-      };
-    }
-    if (status === 'live') {
-      const elapsed = formatElapsedSeconds(getLiveElapsedSeconds(liveRoom.startsAtMs, now));
-      return {
-        pill: (
-          <AdminPill tone="danger" dot pulse>
-            Live Now
-          </AdminPill>
-        ),
-        detail: `Started ${formatGmtTime(liveRoom.startsAtMs)} · ${elapsed} in${
-          liveRoom.endsAtMs && liveRoom.endsAtMs > liveRoom.startsAtMs
-            ? ` · ends ${formatGmtTime(liveRoom.endsAtMs)}`
-            : ''
-        }`,
-      };
-    }
-    return {
-      pill: <AdminPill tone="neutral">Ended</AdminPill>,
-      detail: liveRoom.endsAtMs
-        ? `Screening ended ${formatGmtDateTime(liveRoom.endsAtMs)}.`
-        : 'The screening has ended.',
-    };
-  }, [liveRoom, now, status]);
+  const patchDraft = useCallback((patch: Partial<ChannelDraft>) => {
+    setDraft((prev) => (prev ? { ...prev, ...patch } : prev));
+  }, []);
 
   const executeSearch = useCallback(
     async (e?: React.FormEvent) => {
@@ -262,7 +322,8 @@ export function AdminLiveRoomTab({
       setSearchError('');
       setHasSearched(true);
       try {
-        const res = await searchMovies(query);
+        const res =
+          catalogMediaType === 'tv' ? await searchTvShows(query) : await searchMovies(query);
         setSearchResults((res.results || []).filter((r) => r.media_type !== 'person'));
       } catch (error) {
         setSearchError(error instanceof Error ? error.message : 'TMDB search failed.');
@@ -271,514 +332,856 @@ export function AdminLiveRoomTab({
         setSearching(false);
       }
     },
-    [searchQuery]
+    [catalogMediaType, searchQuery]
   );
 
-  const persist = useCallback(
-    async (
-      action: SaveAction,
-      input: { enabled: boolean; startsAtMs: number; endsAtMs?: number }
-    ): Promise<LiveRoomConfig | null> => {
+  const appendItem = useCallback(
+    (item: LiveChannelItem) => {
+      let added = false;
+      setDraft((prev) => {
+        if (!prev) return prev;
+        if (prev.items.length >= MAX_LIVE_CHANNEL_ITEMS) return prev;
+        added = true;
+        return { ...prev, items: [...prev.items, item] };
+      });
+      if (added) {
+        onBanner(`Added "${item.title}" to the channel playlist.`);
+      } else {
+        onError(`A channel playlist can hold up to ${MAX_LIVE_CHANNEL_ITEMS} titles.`);
+      }
+    },
+    [onBanner, onError]
+  );
+
+  const handleAddCatalogItem = useCallback(
+    (item: TmdbMediaSummary) => {
+      const mediaType = catalogMediaType;
+      const nextItem = itemFromTmdbSummary(item, mediaType);
+      appendItem(nextItem);
+      const defaultDuration =
+        mediaType === 'tv' ? DEFAULT_TV_DURATION_MINUTES : DEFAULT_MOVIE_DURATION_MINUTES;
+      // Enrich the nominal runtime from TMDB so back-to-back playback stays accurate
+      void (async () => {
+        try {
+          const minutes =
+            mediaType === 'movie'
+              ? (await getMovieDetails(item.id)).runtime
+              : (await getTvDetails(item.id)).episode_run_time?.[0] ?? null;
+          if (minutes && Number.isFinite(minutes) && minutes > 0 && minutes <= 600) {
+            const rounded = Math.round(minutes);
+            setDraft((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    items: prev.items.map((it) =>
+                      it.id === nextItem.id && it.durationMinutes === defaultDuration
+                        ? { ...it, durationMinutes: rounded }
+                        : it
+                    ),
+                  }
+                : prev
+            );
+          }
+        } catch {
+          // Keep the default runtime if TMDB details are unavailable
+        }
+      })();
+    },
+    [appendItem, catalogMediaType]
+  );
+
+  const handleAddLibraryItem = useCallback(
+    (item: AdminCatalogItem) => {
+      const candidate = itemFromLibraryItem(item);
+      if (!candidate) {
+        onError('This library item cannot be played in a live channel.');
+        return;
+      }
+      appendItem(candidate);
+    },
+    [appendItem, onError]
+  );
+
+  const updateDraftItem = useCallback((itemId: string, patch: Partial<LiveChannelItem>) => {
+    setDraft((prev) =>
+      prev
+        ? {
+            ...prev,
+            items: prev.items.map((item) => (item.id === itemId ? { ...item, ...patch } : item)),
+          }
+        : prev
+    );
+  }, []);
+
+  const removeDraftItem = useCallback((itemId: string) => {
+    setDraft((prev) =>
+      prev ? { ...prev, items: prev.items.filter((item) => item.id !== itemId) } : prev
+    );
+  }, []);
+
+  const moveDraftItem = useCallback((itemId: string, direction: -1 | 1) => {
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const index = prev.items.findIndex((item) => item.id === itemId);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= prev.items.length) return prev;
+      const next = [...prev.items];
+      const [moved] = next.splice(index, 1);
+      next.splice(target, 0, moved);
+      return { ...prev, items: next };
+    });
+  }, []);
+
+  const saveDraft = useCallback(
+    async (action: 'save' | 'liveNow') => {
+      if (!draft) return;
+      const name = draft.name.trim();
+      if (!name) {
+        const message = 'Give the live channel a name first.';
+        setSaveError(message);
+        onError(message);
+        return;
+      }
+      const willEnable = action === 'liveNow' || draft.enabled;
+      if (willEnable && draft.items.length === 0) {
+        const message = 'Add at least one movie or show to the channel playlist first.';
+        setSaveError(message);
+        onError(message);
+        return;
+      }
+      const startsAtMs =
+        draft.kind === 'scheduled'
+          ? action === 'liveNow'
+            ? Date.now()
+            : fromDatetimeLocalValue(draft.startsAtLocal)
+          : 0;
+      let endsAtMs =
+        draft.kind === 'scheduled' && draft.endLocal
+          ? fromDatetimeLocalValue(draft.endLocal)
+          : undefined;
+      if (draft.kind === 'scheduled') {
+        if (action === 'save' && !(startsAtMs > 0)) {
+          const message = 'Set a start date and time for the scheduled channel.';
+          setSaveError(message);
+          onError(message);
+          return;
+        }
+        if (endsAtMs !== undefined && endsAtMs <= startsAtMs) {
+          if (action === 'liveNow' && endsAtMs <= Date.now()) {
+            endsAtMs = undefined;
+          } else {
+            const message = 'End time must be after the start time.';
+            setSaveError(message);
+            onError(message);
+            return;
+          }
+        }
+      }
+
       setSaving(action);
       setSaveError('');
       try {
-        const base: PickedLiveMedia = picked ?? {
-          source: liveRoom.source,
-          mediaType: liveRoom.mediaType,
-          tmdbId: liveRoom.tmdbId,
-          customId: liveRoom.customId,
-          title: liveRoom.title,
-          year: liveRoom.year,
-          overview: liveRoom.overview,
-          posterUrl: liveRoom.posterUrl,
-          backdropUrl: liveRoom.backdropUrl,
-        };
-        return await saveLiveRoomInFirestore({
-          enabled: input.enabled,
-          source: base.source,
-          mediaType: base.mediaType,
-          tmdbId: base.tmdbId,
-          customId: base.customId,
-          title: base.title,
-          year: base.year,
-          overview: base.overview,
-          posterUrl: base.posterUrl,
-          backdropUrl: base.backdropUrl,
-          startsAtMs: input.startsAtMs,
-          endsAtMs: input.endsAtMs,
+        const saved = await saveLiveChannelInFirestore({
+          id: draft.id,
+          name,
+          tagline: draft.tagline,
+          kind: draft.kind,
+          enabled: action === 'liveNow' ? true : draft.enabled,
+          items: draft.items,
+          startsAtMs,
+          endsAtMs,
+          sortOrder: draft.sortOrder,
         });
+        if (saved.kind === 'scheduled' && liveRoom.enabled) {
+          void disableLegacyLiveRoom(liveRoom);
+        }
+        setDraft(null);
+        onBanner(
+          action === 'liveNow'
+            ? `Live now: ${saved.name} is on air.`
+            : saved.enabled
+              ? `Channel saved and on air: ${saved.name}.`
+              : `Channel saved (off air): ${saved.name}.`
+        );
       } catch (error) {
-        const message =
-          error instanceof Error && error.message
-            ? error.message
-            : 'Unable to update the live movie room.';
+        const message = describeLiveChannelError(
+          error,
+          'Unable to save the live channel right now.'
+        );
         setSaveError(message);
         onError(message);
-        return null;
       } finally {
         setSaving(null);
       }
     },
-    [liveRoom, onError, picked]
+    [draft, liveRoom, onBanner, onError]
   );
 
-  const handleSaveSchedule = useCallback(async () => {
-    if (!picked) {
-      const message = 'Choose a movie for the live room first.';
-      setSaveError(message);
-      onError(message);
-      return;
-    }
-    const startsAtMs = fromDatetimeLocalValue(startLocal);
-    const endsAtMs = endLocal ? fromDatetimeLocalValue(endLocal) : undefined;
-    if (!(startsAtMs > 0)) {
-      const message = 'Set a start date and time for the live room.';
-      setSaveError(message);
-      onError(message);
-      return;
-    }
-    if (endsAtMs !== undefined && endsAtMs <= startsAtMs) {
-      const message = 'End time must be after the start time.';
-      setSaveError(message);
-      onError(message);
-      return;
-    }
-    const saved = await persist('schedule', { enabled: true, startsAtMs, endsAtMs });
-    if (saved) {
-      onBanner(`Live Movie Room scheduled: ${saved.title} at ${formatGmtDateTime(saved.startsAtMs)}.`);
-    }
-  }, [endLocal, onBanner, onError, persist, picked, startLocal]);
-
-  const handleGoLiveNow = useCallback(async () => {
-    if (!picked) {
-      const message = 'Choose a movie for the live room first.';
-      setSaveError(message);
-      onError(message);
-      return;
-    }
-    const nowMs = Date.now();
-    let endsAtMs = endLocal ? fromDatetimeLocalValue(endLocal) : undefined;
-    if (endsAtMs !== undefined && endsAtMs <= nowMs) endsAtMs = undefined;
-    const saved = await persist('liveNow', { enabled: true, startsAtMs: nowMs, endsAtMs });
-    if (saved) {
-      onBanner(`Live now: ${saved.title} is playing in the public Live Movie Room.`);
-    }
-  }, [endLocal, onBanner, onError, persist, picked]);
-
-  const handleEndLive = useCallback(async () => {
-    const saved = await persist('end', {
-      enabled: false,
-      startsAtMs: liveRoom.startsAtMs,
-      endsAtMs: liveRoom.endsAtMs,
-    });
-    if (saved) {
-      onBanner('Live Movie Room turned off. Visitors will see the off-air screen.');
-    }
-  }, [liveRoom.endsAtMs, liveRoom.startsAtMs, onBanner, persist]);
-
-  const handleResetTimes = useCallback(() => {
-    setStartLocal(defaultStartLocal());
-    setEndLocal('');
-    setSaveError('');
-  }, []);
+  const handleDeleteChannel = useCallback(
+    async (channelId: string) => {
+      setSaving('delete');
+      setSaveError('');
+      try {
+        await deleteLiveChannelFromFirestore(channelId);
+        setConfirmDeleteId(null);
+        setDraft((prev) => (prev && prev.id === channelId ? null : prev));
+        onBanner('Live channel deleted.');
+      } catch (error) {
+        const message = describeLiveChannelError(error, 'Unable to delete the live channel.');
+        setSaveError(message);
+        onError(message);
+      } finally {
+        setSaving(null);
+      }
+    },
+    [onBanner, onError]
+  );
 
   const isSaving = saving !== null;
-  const startGmtPreview = formatGmtDateTime(fromDatetimeLocalValue(startLocal), { fallback: '' });
-  const pickedPoster = picked
-    ? getTmdbPosterUrl(picked.posterUrl || picked.backdropUrl, 'w342')
-    : '';
+  const draftTotalMinutes = draft
+    ? draft.items.reduce((sum, item) => sum + getLiveChannelItemDurationMinutes(item), 0)
+    : 0;
+  const startGmtPreview = formatGmtDateTime(fromDatetimeLocalValue(draft?.startsAtLocal || ''), {
+    fallback: '',
+  });
 
-  const sortedLibrary = useMemo(() => {
-    return [...customCatalog].sort((a, b) => b.createdAtMs - a.createdAtMs);
-  }, [customCatalog]);
+  const describeChannelStatus = useCallback(
+    (channel: LiveChannel): { pill: React.ReactNode; detail: string } => {
+      const status = getLiveChannelStatus(channel, now);
+      if (channel.kind === 'alwaysOn') {
+        if (!channel.enabled) {
+          return {
+            pill: <AdminPill tone="neutral">Off Air</AdminPill>,
+            detail: 'Channel is switched off. Viewers cannot see it.',
+          };
+        }
+        return {
+          pill: (
+            <AdminPill tone="danger" dot pulse>
+              24/7 Live
+            </AdminPill>
+          ),
+          detail: `Always on air · ${channel.items.length} title${channel.items.length === 1 ? '' : 's'} · ${formatRuntimeMinutes(getLiveChannelTotalDurationMinutes(channel))} loop`,
+        };
+      }
+      if (status === 'scheduled') {
+        return {
+          pill: (
+            <AdminPill tone="gold" dot>
+              Countdown
+            </AdminPill>
+          ),
+          detail: `Starts ${formatGmtDateTime(channel.startsAtMs)} · ${formatCountdownClock(Math.max(0, channel.startsAtMs - now))} to go`,
+        };
+      }
+      if (status === 'live') {
+        const elapsed = formatElapsedSeconds(getLiveElapsedSeconds(channel.startsAtMs, now));
+        return {
+          pill: (
+            <AdminPill tone="danger" dot pulse>
+              Live Now
+            </AdminPill>
+          ),
+          detail: `Started ${formatGmtTime(channel.startsAtMs)} · ${elapsed} in${
+            channel.endsAtMs && channel.endsAtMs > channel.startsAtMs
+              ? ` · ends ${formatGmtTime(channel.endsAtMs)}`
+              : ''
+          }`,
+        };
+      }
+      if (status === 'ended') {
+        return {
+          pill: <AdminPill tone="neutral">Ended</AdminPill>,
+          detail: channel.endsAtMs
+            ? `Screening ended ${formatGmtDateTime(channel.endsAtMs)}.`
+            : 'The playlist has finished.',
+        };
+      }
+      return {
+        pill: <AdminPill tone="neutral">Offline</AdminPill>,
+        detail: 'Channel is switched off or has no titles.',
+      };
+    },
+    [now]
+  );
 
   return (
     <div className="space-y-5">
       <AdminSectionHeader
         icon={Radio}
         accent="red"
-        eyebrow="Public Screening"
-        title="Live Movie Room"
-        description="Pick a movie and a showtime. Everyone visiting the Live page sees a countdown, then the movie starts automatically in sync."
+        eyebrow="Live Channels"
+        title="Live Channels &amp; 24/7 Rooms"
+        description="Schedule movie nights where films and shows play back-to-back, or create your own 24/7 channels (for example police shows). Built-in 24/7 police channels are already live on the Live page."
         actions={
-          <button
-            type="button"
-            onClick={onOpenLiveRoom}
-            className="px-4 py-2.5 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
-          >
-            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Open Live Page</span>
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={openNewChannel}
+              className="px-4 py-2.5 rounded-xl glass-gold text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>New Channel</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenLiveRoom}
+              className="px-4 py-2.5 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Open Live Page</span>
+            </button>
+          </>
         }
       />
 
-      {/* Current status */}
-      <div className="glass-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <span className="w-11 h-11 rounded-xl glass-control flex items-center justify-center shrink-0">
-            {status === 'live' ? (
-              <Radio className="w-5 h-5 text-[#FCA5A5]" aria-hidden="true" />
-            ) : status === 'scheduled' ? (
-              <CalendarClock className="w-5 h-5 text-[#F6D365]" aria-hidden="true" />
-            ) : (
-              <Film className="w-5 h-5 text-[#B3B3B3]" aria-hidden="true" />
-            )}
-          </span>
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              {statusContent.pill}
-              {liveRoom.title && (
-                <span className="font-display text-base font-bold text-[#FFFFFF] truncate max-w-[60vw]">
-                  {liveRoom.title}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-[#B3B3B3] tabular-nums break-words">{statusContent.detail}</p>
-          </div>
+      {liveRoom.enabled && (
+        <div className="glass-surface rounded-2xl p-4 flex items-start gap-3 border border-[#F6D365]/30">
+          <CalendarClock className="w-4 h-4 text-[#F6D365] shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="text-xs text-[#D2D2D2] leading-relaxed">
+            Your legacy <span className="font-semibold text-[#FFFFFF]">Movie Room</span> screening is
+            still live and shows on the Live page as the &ldquo;Movie Room&rdquo; channel. Saving any
+            scheduled channel here switches the legacy screening off automatically.
+          </p>
         </div>
-        {liveRoomLoaded ? null : (
-          <span className="text-[11px] font-mono text-[#808080] inline-flex items-center gap-1.5">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-            Syncing config…
-          </span>
-        )}
-      </div>
+      )}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] items-start">
-        {/* Movie picker */}
-        <div className="glass-surface rounded-3xl p-6 sm:p-7 space-y-5 min-w-0">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* ---------- Channel editor ---------- */}
+      {draft && (
+        <div className="glass-surface rounded-3xl p-5 sm:p-7 space-y-6 border border-[#FFFFFF]/15">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
-                Step 1
+              <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#F6D365]">
+                {draft.isNew ? 'New Channel' : 'Edit Channel'}
               </p>
-              <h3 className="font-display text-lg font-bold text-[#FFFFFF]">Pick the movie</h3>
+              <h3 className="font-display text-xl font-bold text-[#FFFFFF]">
+                {draft.name.trim() || 'Untitled Live Channel'}
+              </h3>
             </div>
-            <AdminSegmented<PickerMode>
-              ariaLabel="Live room source"
-              value={pickerMode}
-              onChange={setPickerMode}
-              options={[
-                { id: 'catalog', label: 'TMDB Search' },
-                { id: 'library', label: 'Custom Library' },
-              ]}
-            />
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(null);
+                setSaveError('');
+              }}
+              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFFFFF]/60 text-xs font-semibold text-[#D2D2D2] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Close</span>
+            </button>
           </div>
 
-          {pickerMode === 'catalog' ? (
-            <div className="space-y-4">
-              <form onSubmit={(e) => void executeSearch(e)} className="flex flex-col sm:flex-row gap-2.5">
-                <AdminSearchField
-                  value={searchQuery}
-                  onChange={setSearchQuery}
-                  placeholder="Search TMDB for a movie…"
-                  ariaLabel="Search TMDB for a movie"
-                  className="flex-1 min-w-0"
+          {/* Basics */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block space-y-2">
+              <span className="text-xs font-semibold text-[#D2D2D2]">Channel name</span>
+              <input
+                type="text"
+                value={draft.name}
+                maxLength={80}
+                onChange={(e) => patchDraft({ name: e.target.value })}
+                placeholder="e.g. 24/7 Police Shows"
+                className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+              />
+            </label>
+            <label className="block space-y-2">
+              <span className="text-xs font-semibold text-[#D2D2D2]">Tagline (optional)</span>
+              <input
+                type="text"
+                value={draft.tagline}
+                maxLength={160}
+                onChange={(e) => patchDraft({ tagline: e.target.value })}
+                placeholder="e.g. Non-stop cops, chases and traffic stops"
+                className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+              />
+            </label>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-[#D2D2D2]">Channel type</p>
+              <AdminSegmented<LiveChannelKind>
+                ariaLabel="Live channel type"
+                value={draft.kind}
+                onChange={(kind) => patchDraft({ kind })}
+                options={[
+                  { id: 'alwaysOn', label: '24/7 Always On' },
+                  { id: 'scheduled', label: 'Scheduled Movie Night' },
+                ]}
+              />
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-[#D2D2D2]">Visibility</p>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={draft.enabled}
+                onClick={() => patchDraft({ enabled: !draft.enabled })}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 cursor-pointer border transition-colors ${
+                  draft.enabled
+                    ? 'glass-gold border-[#F6D365]/50 text-[#141414]'
+                    : 'glass-control border-transparent text-[#B3B3B3] hover:text-[#FFFFFF]'
+                }`}
+              >
+                <Power className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{draft.enabled ? 'On Air' : 'Off Air'}</span>
+              </button>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-[#808080] leading-relaxed">
+            {draft.kind === 'alwaysOn'
+              ? '24/7 channels loop their playlist forever and are always live. Everyone watching sees the same title at the same moment.'
+              : 'Scheduled channels show a countdown, then play every title in the playlist back-to-back in sync for everyone.'}
+          </p>
+
+          {/* Schedule controls */}
+          {draft.kind === 'scheduled' && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block space-y-2">
+                <span className="text-xs font-semibold text-[#D2D2D2] flex items-center gap-1.5">
+                  <CalendarClock className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                  <span>Start Date &amp; Time</span>
+                </span>
+                <input
+                  type="datetime-local"
+                  step={1}
+                  value={draft.startsAtLocal}
+                  onChange={(e) => patchDraft({ startsAtLocal: e.target.value })}
+                  className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818] tabular-nums"
                 />
-                <button
-                  type="submit"
-                  disabled={searching}
-                  className="px-4 py-2.5 rounded-xl glass-cobalt text-xs font-bold text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
-                >
-                  {searching ? (
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Search className="w-4 h-4" aria-hidden="true" />
+                <span className="text-[11px] text-[#B3B3B3] block">
+                  The countdown runs until this moment, then the playlist starts in sync.
+                  {startGmtPreview && (
+                    <>
+                      {' '}
+                      Shown on the live page as{' '}
+                      <span className="text-[#FFFFFF] font-semibold">{startGmtPreview}</span>
+                    </>
                   )}
-                  <span>Search</span>
-                </button>
-              </form>
-
-              {searchError && (
-                <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
-                  {searchError}
-                </p>
-              )}
-
-              {searching ? (
-                <AdminSkeleton rows={3} />
-              ) : searchResults.length > 0 ? (
-                <ul className="space-y-2 max-h-[420px] overflow-y-auto overflow-x-hidden pr-1">
-                  {searchResults.map((item) => {
-                    const poster = getTmdbPosterUrl(item.poster_path, 'w185');
-                    const selected =
-                      picked?.source === 'catalog' && picked.tmdbId === item.id;
-                    return (
-                      <li
-                        key={item.id}
-                        className={`flex items-center gap-3 p-2.5 rounded-xl border transition-colors ${
-                          selected
-                            ? 'border-[#F6D365]/55 bg-[#F6D365]/[0.07]'
-                            : 'glass-control border-transparent'
-                        }`}
-                      >
-                        {poster ? (
-                          <img
-                            src={poster}
-                            alt=""
-                            className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
-                          />
-                        ) : (
-                          <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
-                            <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
-                          </span>
-                        )}
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <p className="text-sm font-semibold text-[#FFFFFF] truncate">
-                            {getMediaTitle(item)}
-                          </p>
-                          <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
-                            {getMediaYear(item) || '—'}
-                          </p>
-                          <p className="text-[11px] text-[#B3B3B3] truncate">
-                            {item.overview || 'No overview available.'}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setPicked(pickedFromTmdb(item))}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
-                            selected
-                              ? 'glass-gold text-[#141414]'
-                              : 'glass-control hover:!border-[#FFFFFF]/60 text-[#FFFFFF]'
-                          }`}
-                        >
-                          {selected ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>Selected</span>
-                            </>
-                          ) : (
-                            <span>Select</span>
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : hasSearched ? (
-                <AdminEmptyState
-                  icon={Film}
-                  title="No movies found"
-                  description="Try a different title or use the Custom Library tab for titles you published yourself."
+                </span>
+              </label>
+              <label className="block space-y-2">
+                <span className="text-xs font-semibold text-[#D2D2D2] flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                  <span>End Time (optional)</span>
+                </span>
+                <input
+                  type="datetime-local"
+                  step={1}
+                  value={draft.endLocal}
+                  onChange={(e) => patchDraft({ endLocal: e.target.value })}
+                  className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818] tabular-nums"
                 />
-              ) : (
-                <p className="text-xs text-[#B3B3B3] leading-relaxed">
-                  Search TMDB for the movie you want to screen. Only movies play in the live room —
-                  the audience always joins on the official stream in sync.
+                <span className="text-[11px] text-[#B3B3B3] flex flex-wrap items-center gap-x-2 gap-y-1">
+                  Leave blank to close after the playlist finishes.
+                  <button
+                    type="button"
+                    onClick={() =>
+                      patchDraft({ startsAtLocal: defaultStartLocal(), endLocal: '' })
+                    }
+                    className="inline-flex items-center gap-1 text-[#D2D2D2] hover:text-[#FFFFFF] font-semibold cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                    Reset to next half hour
+                  </button>
+                </span>
+              </label>
+            </div>
+          )}
+
+          {/* Playlist */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <p className="text-sm font-bold text-[#FFFFFF] flex items-center gap-2">
+                  <ListVideo className="w-4 h-4 text-[#F6D365]" aria-hidden="true" />
+                  <span>Playlist</span>
+                </p>
+                <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+                  {draft.items.length} title{draft.items.length === 1 ? '' : 's'} ·{' '}
+                  {formatRuntimeMinutes(draftTotalMinutes)} loop
+                </p>
+              </div>
+              {draft.items.length > 0 && (
+                <p className="text-[11px] text-[#808080]">
+                  Titles play in this order. Adjust runtimes so each one hands over on time.
                 </p>
               )}
             </div>
-          ) : (
-            <div className="space-y-3">
-              {sortedLibrary.length === 0 ? (
-                <AdminEmptyState
-                  icon={Film}
-                  title="No library titles yet"
-                  description="Publish a custom stream from Movies & TV, then pick it here for the live room."
-                />
-              ) : (
-                <ul className="space-y-2 max-h-[460px] overflow-y-auto overflow-x-hidden pr-1">
-                  {sortedLibrary.map((item) => {
-                    const candidate = pickedFromLibraryItem(item);
-                    const poster = getTmdbPosterUrl(item.posterUrl || item.backdropUrl, 'w185');
-                    const selected = candidate
-                      ? picked?.source === candidate.source &&
-                        (candidate.source === 'custom'
-                          ? picked.customId === candidate.customId
-                          : picked.tmdbId === candidate.tmdbId)
-                      : false;
-                    return (
-                      <li
-                        key={item.id}
-                        className={`flex items-center gap-3 p-2.5 rounded-xl border transition-colors ${
-                          selected
-                            ? 'border-[#F6D365]/55 bg-[#F6D365]/[0.07]'
-                            : 'glass-control border-transparent'
-                        }`}
-                      >
-                        {poster ? (
-                          <img
-                            src={poster}
-                            alt=""
-                            className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
-                          />
-                        ) : (
-                          <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
-                            {item.mediaType === 'tv' ? (
-                              <Tv className="w-4 h-4 text-[#808080]" aria-hidden="true" />
-                            ) : (
-                              <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
-                            )}
-                          </span>
-                        )}
-                        <div className="min-w-0 flex-1 space-y-0.5">
+
+            {draft.items.length === 0 ? (
+              <AdminEmptyState
+                icon={ListVideo}
+                title="Playlist is empty"
+                description="Add movies, TV episodes or custom streams below. For a 24/7 police channel, add your police shows or custom streams here."
+              />
+            ) : (
+              <ul className="space-y-2">
+                {draft.items.map((item, index) => {
+                  const poster = getTmdbPosterUrl(item.posterUrl || item.backdropUrl, 'w185');
+                  return (
+                    <li
+                      key={item.id}
+                      className="flex flex-col lg:flex-row lg:items-center gap-3 p-3 rounded-2xl glass-control border border-[#FFFFFF]/10"
+                    >
+                      <span className="hidden sm:inline-flex w-7 h-7 rounded-lg bg-[#FFFFFF]/[0.07] text-[#D2D2D2] text-[11px] font-mono font-bold items-center justify-center shrink-0 tabular-nums">
+                        {index + 1}
+                      </span>
+                      {poster ? (
+                        <img
+                          src={poster}
+                          alt=""
+                          className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                        />
+                      ) : (
+                        <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
+                          {item.mediaType === 'tv' ? (
+                            <Tv className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                          ) : (
+                            <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                          )}
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <AdminPill
+                            tone={
+                              item.source === 'custom'
+                                ? 'gold'
+                                : item.mediaType === 'tv'
+                                  ? 'violet'
+                                  : 'info'
+                            }
+                          >
+                            {item.source === 'custom'
+                              ? 'Custom Stream'
+                              : item.mediaType === 'tv'
+                                ? 'TV Show'
+                                : 'Movie'}
+                          </AdminPill>
                           <p className="text-sm font-semibold text-[#FFFFFF] truncate">
                             {item.title}
                           </p>
-                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-[#B3B3B3] tabular-nums">
-                            <span>{item.mediaType === 'tv' ? 'TV Show' : 'Movie'}</span>
-                            {item.year && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span>{item.year}</span>
-                              </>
-                            )}
-                            {candidate?.source === 'custom' && (
-                              <AdminPill tone="gold">Custom Stream</AdminPill>
-                            )}
-                          </div>
                         </div>
-                        <button
-                          type="button"
-                          disabled={!candidate}
-                          onClick={() => candidate && setPicked(candidate)}
-                          title={candidate ? undefined : 'This item cannot be played in the live room'}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                            selected
-                              ? 'glass-gold text-[#141414]'
-                              : 'glass-control hover:!border-[#FFFFFF]/60 text-[#FFFFFF]'
-                          }`}
-                        >
-                          {selected ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>Selected</span>
-                            </>
-                          ) : (
-                            <span>Select</span>
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Schedule & actions */}
-        <div className="glass-surface rounded-3xl p-6 sm:p-7 space-y-5 min-w-0">
-          <div className="space-y-1">
-            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
-              Step 2
-            </p>
-            <h3 className="font-display text-lg font-bold text-[#FFFFFF]">Set the showtime</h3>
-          </div>
-
-          <div
-            className={`rounded-2xl border p-4 flex items-center gap-4 ${
-              picked ? 'border-[#F6D365]/35 bg-[#F6D365]/[0.05]' : 'border-[#FFFFFF]/10 bg-[#FFFFFF]/[0.03]'
-            }`}
-          >
-            {picked ? (
-              <>
-                {pickedPoster ? (
-                  <img
-                    src={pickedPoster}
-                    alt={picked.title}
-                    className="w-16 h-24 object-cover rounded-xl border border-[#FFFFFF]/15 shrink-0 shadow-lg"
-                  />
-                ) : (
-                  <span className="w-16 h-24 rounded-xl border border-[#FFFFFF]/15 shrink-0 bg-black/40 flex items-center justify-center">
-                    <Film className="w-5 h-5 text-[#808080]" aria-hidden="true" />
-                  </span>
-                )}
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <AdminPill tone={picked.source === 'custom' ? 'gold' : 'info'}>
-                      {picked.source === 'custom' ? 'Custom Stream' : 'TMDB Movie'}
-                    </AdminPill>
-                  </div>
-                  <p className="font-display text-lg font-bold text-[#FFFFFF] leading-tight truncate">
-                    {picked.title}
-                  </p>
-                  <p className="text-xs font-mono text-[#B3B3B3] tabular-nums">
-                    {picked.mediaType === 'tv' ? 'TV Show · Episode 1' : 'Movie'}
-                    {picked.year ? ` · ${picked.year}` : ''}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setPicked(null)}
-                    className="text-[11px] font-semibold text-[#FCA5A5] hover:text-[#FFFFFF] cursor-pointer pt-0.5"
-                  >
-                    Unselect movie
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <span className="w-16 h-24 rounded-xl border border-dashed border-[#FFFFFF]/20 shrink-0 flex items-center justify-center">
-                  <Play className="w-5 h-5 text-[#808080]" aria-hidden="true" />
-                </span>
-                <div className="space-y-1 min-w-0">
-                  <p className="text-sm font-semibold text-[#FFFFFF]">No movie selected yet</p>
-                  <p className="text-xs text-[#B3B3B3] leading-relaxed">
-                    Pick a title from TMDB search or your custom library to schedule the public
-                    screening.
-                  </p>
-                </div>
-              </>
+                        <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+                          {item.year || '—'}
+                          {item.source === 'custom' && item.customId
+                            ? ` · ${item.customId}`
+                            : item.tmdbId
+                              ? ` · TMDB ${item.tmdbId}`
+                              : ''}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {item.mediaType === 'tv' && (
+                          <div className="flex items-center gap-1.5">
+                            <label className="text-[10px] font-mono text-[#B3B3B3]">S</label>
+                            <input
+                              type="number"
+                              min={1}
+                              max={200}
+                              value={item.seasonNumber}
+                              onChange={(e) =>
+                                updateDraftItem(item.id, {
+                                  seasonNumber: Math.max(
+                                    1,
+                                    Math.min(200, Math.round(Number(e.target.value) || 1))
+                                  ),
+                                })
+                              }
+                              aria-label={`Season number for ${item.title}`}
+                              className="w-14 px-2 py-1.5 rounded-lg glass-control text-xs text-[#FFFFFF] tabular-nums"
+                            />
+                            <label className="text-[10px] font-mono text-[#B3B3B3]">E</label>
+                            <input
+                              type="number"
+                              min={1}
+                              max={2000}
+                              value={item.episodeNumber}
+                              onChange={(e) =>
+                                updateDraftItem(item.id, {
+                                  episodeNumber: Math.max(
+                                    1,
+                                    Math.min(2000, Math.round(Number(e.target.value) || 1))
+                                  ),
+                                })
+                              }
+                              aria-label={`Episode number for ${item.title}`}
+                              className="w-14 px-2 py-1.5 rounded-lg glass-control text-xs text-[#FFFFFF] tabular-nums"
+                            />
+                          </div>
+                        )}
+                        <label className="inline-flex items-center gap-1.5 text-[10px] font-mono text-[#B3B3B3]">
+                          <span>Min</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={1440}
+                            value={item.durationMinutes}
+                            onChange={(e) =>
+                              updateDraftItem(item.id, {
+                                durationMinutes: Math.max(
+                                  1,
+                                  Math.min(1440, Math.round(Number(e.target.value) || 1))
+                                ),
+                              })
+                            }
+                            aria-label={`Runtime minutes for ${item.title}`}
+                            className="w-16 px-2 py-1.5 rounded-lg glass-control text-xs text-[#FFFFFF] tabular-nums"
+                          />
+                        </label>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={index === 0}
+                            onClick={() => moveDraftItem(item.id, -1)}
+                            aria-label={`Move ${item.title} up`}
+                            className="w-8 h-8 rounded-lg glass-control hover:!border-[#FFFFFF]/60 text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={index === draft.items.length - 1}
+                            onClick={() => moveDraftItem(item.id, 1)}
+                            aria-label={`Move ${item.title} down`}
+                            className="w-8 h-8 rounded-lg glass-control hover:!border-[#FFFFFF]/60 text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeDraftItem(item.id)}
+                            aria-label={`Remove ${item.title}`}
+                            className="w-8 h-8 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </div>
 
-          <div className="space-y-4">
-            <label className="block space-y-2">
-              <span className="text-xs font-semibold text-[#D2D2D2] flex items-center gap-1.5">
-                <CalendarClock className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
-                <span>Start Date &amp; Time</span>
-              </span>
-              <input
-                type="datetime-local"
-                step={1}
-                value={startLocal}
-                onChange={(e) => setStartLocal(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818] tabular-nums"
+          {/* Add media */}
+          <div className="rounded-2xl glass-control border border-[#FFFFFF]/10 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-sm font-bold text-[#FFFFFF]">Add titles to the playlist</p>
+              <AdminSegmented<PickerMode>
+                ariaLabel="Playlist source"
+                value={pickerMode}
+                onChange={setPickerMode}
+                options={[
+                  { id: 'catalog', label: 'TMDB Search' },
+                  { id: 'library', label: 'Custom Library' },
+                ]}
               />
-              <span className="text-[11px] text-[#B3B3B3] block">
-                The public countdown runs until this moment, then the movie starts in sync for
-                everyone.
-                {startGmtPreview && (
-                  <>
-                    {' '}
-                    Shown on the live page as{' '}
-                    <span className="text-[#FFFFFF] font-semibold">{startGmtPreview}</span>
-                  </>
+            </div>
+
+            {draft.items.length >= MAX_LIVE_CHANNEL_ITEMS && (
+              <p className="text-xs text-[#F6D365] font-medium">
+                Playlist is full ({MAX_LIVE_CHANNEL_ITEMS} titles max). Remove a title to add another.
+              </p>
+            )}
+
+            {pickerMode === 'catalog' ? (
+              <div className="space-y-3.5">
+                <AdminSegmented<'movie' | 'tv'>
+                  ariaLabel="TMDB media type"
+                  value={catalogMediaType}
+                  onChange={(next) => {
+                    setCatalogMediaType(next);
+                    setSearchResults([]);
+                    setHasSearched(false);
+                    setSearchError('');
+                  }}
+                  options={[
+                    { id: 'movie', label: 'Movies' },
+                    { id: 'tv', label: 'TV Shows' },
+                  ]}
+                />
+                <form
+                  onSubmit={(e) => void executeSearch(e)}
+                  className="flex flex-col sm:flex-row gap-2.5"
+                >
+                  <AdminSearchField
+                    value={searchQuery}
+                    onChange={setSearchQuery}
+                    placeholder={
+                      catalogMediaType === 'tv'
+                        ? 'Search TMDB for a TV show…'
+                        : 'Search TMDB for a movie…'
+                    }
+                    ariaLabel="Search TMDB"
+                    className="flex-1 min-w-0"
+                  />
+                  <button
+                    type="submit"
+                    disabled={searching}
+                    className="px-4 py-2.5 rounded-xl glass-cobalt text-xs font-bold text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                  >
+                    {searching ? (
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Search className="w-4 h-4" aria-hidden="true" />
+                    )}
+                    <span>Search</span>
+                  </button>
+                </form>
+
+                {searchError && (
+                  <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
+                    {searchError}
+                  </p>
                 )}
-              </span>
-            </label>
 
-            <label className="block space-y-2">
-              <span className="text-xs font-semibold text-[#D2D2D2] flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
-                <span>End Time (optional)</span>
-              </span>
-              <input
-                type="datetime-local"
-                step={1}
-                value={endLocal}
-                onChange={(e) => setEndLocal(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818] tabular-nums"
-              />
-              <span className="text-[11px] text-[#B3B3B3] block">
-                Leave blank to let the screening run until it finishes. When set, the live room
-                closes automatically at this time.
-              </span>
-            </label>
-
-            <p className="text-[11px] text-[#808080] leading-relaxed">
-              Times use your device timezone. The live page displays every showtime in GMT
-              (Greenwich Mean Time), including seconds.{' '}
-              <button
-                type="button"
-                onClick={handleResetTimes}
-                className="inline-flex items-center gap-1 text-[#D2D2D2] hover:text-[#FFFFFF] font-semibold cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                Reset to next half hour
-              </button>
-            </p>
+                {searching ? (
+                  <AdminSkeleton rows={3} />
+                ) : searchResults.length > 0 ? (
+                  <ul className="space-y-2 max-h-[360px] overflow-y-auto overflow-x-hidden pr-1">
+                    {searchResults.map((item) => {
+                      const poster = getTmdbPosterUrl(item.poster_path, 'w185');
+                      return (
+                        <li
+                          key={item.id}
+                          className="flex items-center gap-3 p-2.5 rounded-xl glass-control border border-transparent"
+                        >
+                          {poster ? (
+                            <img
+                              src={poster}
+                              alt=""
+                              className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                            />
+                          ) : (
+                            <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
+                              {catalogMediaType === 'tv' ? (
+                                <Tv className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                              ) : (
+                                <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                              )}
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className="text-sm font-semibold text-[#FFFFFF] truncate">
+                              {getMediaTitle(item)}
+                            </p>
+                            <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+                              {catalogMediaType === 'tv' ? 'TV Show' : 'Movie'} ·{' '}
+                              {getMediaYear(item) || '—'}
+                            </p>
+                            <p className="text-[11px] text-[#B3B3B3] truncate">
+                              {item.overview || 'No overview available.'}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={draft.items.length >= MAX_LIVE_CHANNEL_ITEMS}
+                            onClick={() => handleAddCatalogItem(item)}
+                            className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Add</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : hasSearched ? (
+                  <AdminEmptyState
+                    icon={catalogMediaType === 'tv' ? Tv : Film}
+                    title={catalogMediaType === 'tv' ? 'No TV shows found' : 'No movies found'}
+                    description="Try a different title or switch to the Custom Library tab."
+                  />
+                ) : (
+                  <p className="text-xs text-[#B3B3B3] leading-relaxed">
+                    Search TMDB and add as many movies or TV episodes as you like. Selected titles
+                    join the end of the playlist — reorder them above, and tweak runtimes if needed.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {sortedLibrary.length === 0 ? (
+                  <AdminEmptyState
+                    icon={Film}
+                    title="No library titles yet"
+                    description="Publish a custom stream from Movies & TV, then add it here to play it in a 24/7 or scheduled channel."
+                  />
+                ) : (
+                  <ul className="space-y-2 max-h-[360px] overflow-y-auto overflow-x-hidden pr-1">
+                    {sortedLibrary.map((item) => {
+                      const candidate = itemFromLibraryItem(item);
+                      const poster = getTmdbPosterUrl(item.posterUrl || item.backdropUrl, 'w185');
+                      const addCount = draft.items.filter((it) =>
+                        candidate
+                          ? candidate.source === 'custom'
+                            ? it.source === 'custom' && it.customId === candidate.customId
+                            : it.source === 'catalog' && it.tmdbId === candidate.tmdbId
+                          : false
+                      ).length;
+                      return (
+                        <li
+                          key={item.id}
+                          className="flex items-center gap-3 p-2.5 rounded-xl glass-control border border-transparent"
+                        >
+                          {poster ? (
+                            <img
+                              src={poster}
+                              alt=""
+                              className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                            />
+                          ) : (
+                            <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
+                              {item.mediaType === 'tv' ? (
+                                <Tv className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                              ) : (
+                                <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                              )}
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className="text-sm font-semibold text-[#FFFFFF] truncate">
+                              {item.title}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+                              <span>{item.mediaType === 'tv' ? 'TV Show' : 'Movie'}</span>
+                              {item.year && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span>{item.year}</span>
+                                </>
+                              )}
+                              {candidate?.source === 'custom' && (
+                                <AdminPill tone="gold">Custom Stream</AdminPill>
+                              )}
+                              {addCount > 0 && (
+                                <span className="text-[#B3B3B3]">· in playlist ×{addCount}</span>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={!candidate || draft.items.length >= MAX_LIVE_CHANNEL_ITEMS}
+                            onClick={() => handleAddLibraryItem(item)}
+                            title={
+                              candidate ? undefined : 'This item cannot be played in a live channel'
+                            }
+                            className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Add</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
           </div>
 
           {saveError && (
@@ -790,68 +1193,233 @@ export function AdminLiveRoomTab({
             </div>
           )}
 
-          {status === 'scheduled' && (
-            <div
-              role="status"
-              className="flex items-center gap-2 rounded-xl bg-[#F6D365]/10 border border-[#F6D365]/30 px-3.5 py-2.5 text-xs text-[#F6D365] font-medium tabular-nums"
-            >
-              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>
-                Countdown live on the public page · {formatCountdownClock(Math.max(0, liveRoom.startsAtMs - now))} to go
-              </span>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <div className="flex flex-wrap gap-2.5">
             <button
               type="button"
-              onClick={() => void handleSaveSchedule()}
+              onClick={() => void saveDraft('save')}
               disabled={isSaving}
-              className="px-4 py-3 rounded-xl glass-gold text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap shadow-lg shadow-[#FFFFFF]/10"
+              className="px-5 py-3 rounded-xl glass-gold text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap shadow-lg shadow-[#FFFFFF]/10"
             >
-              {saving === 'schedule' ? (
+              {saving === 'save' ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
               ) : (
                 <Save className="w-4 h-4" aria-hidden="true" />
               )}
-              <span>Save &amp; Schedule</span>
+              <span>{draft.isNew ? 'Create Channel' : 'Save Channel'}</span>
             </button>
-
+            {draft.kind === 'scheduled' && (
+              <button
+                type="button"
+                onClick={() => void saveDraft('liveNow')}
+                disabled={isSaving || draft.items.length === 0}
+                className="px-5 py-3 rounded-xl glass-cobalt text-sm font-bold text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+              >
+                {saving === 'liveNow' ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                )}
+                <span>Go Live Now</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => void handleGoLiveNow()}
-              disabled={isSaving || !picked}
-              className="px-4 py-3 rounded-xl glass-cobalt text-sm font-bold text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              onClick={() => {
+                setDraft(null);
+                setSaveError('');
+              }}
+              disabled={isSaving}
+              className="px-5 py-3 rounded-xl glass-control hover:!border-[#FFFFFF]/60 text-sm font-semibold text-[#D2D2D2] cursor-pointer transition-colors"
             >
-              {saving === 'liveNow' ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Play className="w-4 h-4 fill-current" aria-hidden="true" />
-              )}
-              <span>Go Live Now</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleEndLive()}
-              disabled={isSaving || !liveRoom.enabled}
-              className="px-4 py-3 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-sm font-semibold text-[#FCA5A5] hover:text-[#FFFFFF] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap sm:col-span-2"
-            >
-              {saving === 'end' ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Power className="w-4 h-4" aria-hidden="true" />
-              )}
-              <span>End Live Room</span>
+              Cancel
             </button>
           </div>
-
           <p className="text-[11px] text-[#808080] leading-relaxed">
-            Going live sets the start time to right now, so every viewer jumps straight into the
-            screening at the live moment. Late joiners are automatically taken to the current point
-            of the film.
+            Going live sets the start time to right now and switches the channel on, so every viewer
+            jumps straight into the first title. Late joiners join at the current point of the
+            playlist.
           </p>
         </div>
+      )}
+
+      {/* ---------- Your channels ---------- */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div className="space-y-1">
+            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+              Your Channels
+            </p>
+            <h3 className="font-display text-lg font-bold text-[#FFFFFF]">
+              Custom &amp; 24/7 rooms
+            </h3>
+          </div>
+          <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+            {sortedChannels.length} custom channel{sortedChannels.length === 1 ? '' : 's'}
+          </p>
+        </div>
+
+        {!liveChannelsLoaded ? (
+          <AdminSkeleton rows={2} />
+        ) : sortedChannels.length === 0 ? (
+          <AdminEmptyState
+            icon={Radio}
+            title="No custom channels yet"
+            description="Create a 24/7 room for police shows, a movie marathon, or anything else you want to loop continuously."
+          />
+        ) : (
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {sortedChannels.map((channel) => {
+              const statusInfo = describeChannelStatus(channel);
+              const confirming = confirmDeleteId === channel.id;
+              return (
+                <li
+                  key={channel.id}
+                  className="glass-surface rounded-2xl p-4 space-y-3 border border-[#FFFFFF]/10"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {channel.kind === 'alwaysOn' ? (
+                          <Radio className="w-4 h-4 text-[#FCA5A5] shrink-0" aria-hidden="true" />
+                        ) : (
+                          <CalendarClock
+                            className="w-4 h-4 text-[#F6D365] shrink-0"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <p className="font-display text-base font-bold text-[#FFFFFF] truncate">
+                          {channel.name}
+                        </p>
+                      </div>
+                      {channel.tagline && (
+                        <p className="text-xs text-[#B3B3B3] leading-relaxed line-clamp-2">
+                          {channel.tagline}
+                        </p>
+                      )}
+                    </div>
+                    <AdminPill tone={channel.kind === 'alwaysOn' ? 'violet' : 'gold'}>
+                      {channel.kind === 'alwaysOn' ? '24/7' : 'Scheduled'}
+                    </AdminPill>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {statusInfo.pill}
+                    <span className="text-[11px] text-[#B3B3B3] tabular-nums break-words">
+                      {statusInfo.detail}
+                    </span>
+                  </div>
+
+                  {channel.items.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {channel.items.slice(0, 4).map((item) => (
+                        <span
+                          key={item.id}
+                          className="px-2 py-0.5 rounded-md bg-[#FFFFFF]/[0.05] border border-[#FFFFFF]/10 text-[10px] font-mono text-[#B3B3B3] truncate max-w-[160px]"
+                        >
+                          {item.title}
+                        </span>
+                      ))}
+                      {channel.items.length > 4 && (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono text-[#808080]">
+                          +{channel.items.length - 4} more
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditChannel(channel)}
+                      className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/60 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Edit</span>
+                    </button>
+                    {confirming ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={saving === 'delete'}
+                          onClick={() => void handleDeleteChannel(channel.id)}
+                          className="px-3.5 py-2 rounded-xl bg-[#E61E2A] hover:bg-[#F02B37] text-xs font-bold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
+                        >
+                          {saving === 'delete' ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          )}
+                          <span>Confirm Delete</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(channel.id)}
+                        className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Delete</span>
+                      </button>
+                    )}
+                    {channel.kind === 'alwaysOn' && (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-emerald-300/90 ml-auto">
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        {channel.enabled ? 'Looping 24/7' : 'Paused'}
+                      </span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      {/* ---------- Built-in police channels ---------- */}
+      <div className="glass-surface rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#F6D365]">
+              Preloaded 24/7
+            </p>
+            <h3 className="font-display text-lg font-bold text-[#FFFFFF] flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+              <span>Built-in police channels</span>
+            </h3>
+            <p className="text-xs text-[#B3B3B3] leading-relaxed max-w-2xl">
+              These channels are already live on the Live page and play the public police body cam
+              feed around the clock — no setup needed. Use New Channel above to add your own 24/7
+              police shows or custom streams.
+            </p>
+          </div>
+          <AdminPill tone="danger" dot pulse>
+            Always On
+          </AdminPill>
+        </div>
+        <ul className="grid gap-2.5 sm:grid-cols-2">
+          {DEFAULT_LIVE_CHANNELS.map((channel) => (
+            <li
+              key={channel.id}
+              className="flex items-start gap-3 rounded-2xl glass-control border border-[#FFFFFF]/10 p-3.5"
+            >
+              <span className="w-9 h-9 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 text-[#FCA5A5] inline-flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-4 h-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-sm font-semibold text-[#FFFFFF] truncate">{channel.name}</p>
+                <p className="text-[11px] text-[#B3B3B3] leading-relaxed">{channel.tagline}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

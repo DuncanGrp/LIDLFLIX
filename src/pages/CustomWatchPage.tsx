@@ -555,6 +555,7 @@ export function CustomWatchPage({ customId, onBack, livePlayback }: CustomWatchP
               src={safeStreamUrl}
               poster={poster || undefined}
               playsInline
+              loop={isLiveRoom}
               preload="auto"
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}

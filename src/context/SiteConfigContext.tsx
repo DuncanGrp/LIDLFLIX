@@ -6,11 +6,19 @@ import {
   DEFAULT_SITE_CONFIG,
   fetchFeaturedFilmsFromFirestore,
   mapBackupPlayerOverrideDoc,
+  mapLiveChannelDoc,
   mapLiveRoomDoc,
   mapSiteConfigDoc,
 } from '../services/firebaseAdmin';
+import { mergeLiveChannels } from '../utils/liveChannels';
 import { buildBackupOverrideId } from '../types/admin';
-import type { BackupPlayerOverride, FeaturedFilmItem, LiveRoomConfig, SiteConfig } from '../types/admin';
+import type {
+  BackupPlayerOverride,
+  FeaturedFilmItem,
+  LiveChannel,
+  LiveRoomConfig,
+  SiteConfig,
+} from '../types/admin';
 import type { MediaKind, TmdbMediaSummary } from '../types/tmdb';
 
 function hashCustomId(customId: string): number {
@@ -47,6 +55,11 @@ interface SiteConfigContextValue {
   siteConfigLoaded: boolean;
   liveRoom: LiveRoomConfig;
   liveRoomLoaded: boolean;
+  /** All live channels (built-in 24/7 police channels + admin channels + legacy movie room). */
+  liveChannels: LiveChannel[];
+  /** Admin-managed channels stored in Firestore (editable in the admin dashboard). */
+  customLiveChannels: LiveChannel[];
+  liveChannelsLoaded: boolean;
   featuredFilms: FeaturedFilmItem[];
   featuredFilmsLoaded: boolean;
   refreshFeaturedFilms: () => Promise<void>;
@@ -67,6 +80,8 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   const [siteConfigLoaded, setSiteConfigLoaded] = useState(false);
   const [liveRoom, setLiveRoom] = useState<LiveRoomConfig>({ ...DEFAULT_LIVE_ROOM_CONFIG });
   const [liveRoomLoaded, setLiveRoomLoaded] = useState(false);
+  const [customLiveChannels, setCustomLiveChannels] = useState<LiveChannel[]>([]);
+  const [liveChannelsLoaded, setLiveChannelsLoaded] = useState(false);
   const [featuredFilms, setFeaturedFilms] = useState<FeaturedFilmItem[]>([]);
   const [featuredFilmsLoaded, setFeaturedFilmsLoaded] = useState(false);
   const [backupOverrides, setBackupOverrides] = useState<BackupPlayerOverride[]>([]);
@@ -106,6 +121,35 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
     );
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    const q = query(collection(db, 'liveChannels'), limit(100));
+    const unsubscribe = onSnapshot(
+      q,
+      (snap) => {
+        const list: LiveChannel[] = [];
+        snap.forEach((docSnap) => {
+          const mapped = mapLiveChannelDoc(
+            docSnap.id,
+            docSnap.data() as Record<string, unknown>
+          );
+          if (mapped) list.push(mapped);
+        });
+        setCustomLiveChannels(list);
+        setLiveChannelsLoaded(true);
+      },
+      () => {
+        // Non-fatal: built-in channels still work if rules are not published yet
+        setLiveChannelsLoaded(true);
+      }
+    );
+    return () => unsubscribe();
+  }, []);
+
+  const liveChannels = useMemo(
+    () => mergeLiveChannels(customLiveChannels, liveRoom),
+    [customLiveChannels, liveRoom]
+  );
 
   useEffect(() => {
     const q = query(
@@ -179,6 +223,9 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
         siteConfigLoaded,
         liveRoom,
         liveRoomLoaded,
+        liveChannels,
+        customLiveChannels,
+        liveChannelsLoaded,
         featuredFilms,
         featuredFilmsLoaded,
         refreshFeaturedFilms,

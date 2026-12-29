@@ -448,6 +448,42 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidLiveChannel(data, channelId) {
+      return data.keys().hasAll([
+          'id', 'name', 'tagline', 'kind', 'enabled', 'items', 'startsAtMs', 'endsAtMs',
+          'sortOrder', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'tagline', 'kind', 'enabled', 'items', 'startsAtMs', 'endsAtMs',
+          'sortOrder', 'updatedAt'
+        ])
+        && data.id == channelId
+        && isValidId(data.id)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.tagline is string
+        && data.tagline.size() <= 160
+        && data.kind in ['scheduled', 'alwaysOn']
+        && data.enabled is bool
+        && data.items is list
+        && data.items.size() <= 60
+        && data.startsAtMs is int
+        && data.startsAtMs >= 0
+        && (data.endsAtMs == null || (data.endsAtMs is int && data.endsAtMs > 0))
+        && data.sortOrder is int
+        && data.sortOrder >= 0
+        && data.sortOrder <= 9999
+        && (
+          !data.enabled || (
+            data.items.size() >= 1
+            && (data.kind != 'scheduled' || data.startsAtMs > 0)
+            && (data.kind != 'scheduled' || data.endsAtMs == null || data.endsAtMs > data.startsAtMs)
+          )
+        )
+        && data.updatedAt == request.time;
+    }
+
     function isValidFamilyProfile(data, userId, profileId) {
       return data.keys().hasAll([
           'id', 'ownerId', 'name', 'avatarColor', 'avatarIcon', 'avatarUrl',
@@ -1202,6 +1238,15 @@ service cloud.firestore {
         || (docId == 'liveRoom' && isValidLiveRoomConfig(incoming()))
       );
       allow delete: if false;
+    }
+
+    match /liveChannels/{channelId} {
+      allow get: if isValidId(channelId);
+      allow list: if true;
+      allow create, update: if isAdmin()
+        && isValidId(channelId)
+        && isValidLiveChannel(incoming(), channelId);
+      allow delete: if isAdmin() && isValidId(channelId);
     }
 
     match /featuredFilms/{itemId} {
