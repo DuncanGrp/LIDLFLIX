@@ -4,6 +4,7 @@ import {
   ArrowUp,
   CalendarClock,
   Check,
+  ChevronDown,
   Clock,
   ExternalLink,
   Film,
@@ -43,6 +44,7 @@ import {
   getMovieDetails,
   getTmdbPosterUrl,
   getTvDetails,
+  getTvSeasonDetails,
   searchMovies,
   searchTvShows,
 } from '../../services/tmdb';
@@ -66,7 +68,7 @@ import type {
   LiveChannelKind,
   LiveRoomConfig,
 } from '../../types/admin';
-import type { TmdbMediaSummary } from '../../types/tmdb';
+import type { TmdbMediaSummary, TmdbSeasonSummary } from '../../types/tmdb';
 
 interface AdminLiveRoomTabProps {
   onBanner: (msg: string) => void;
@@ -89,6 +91,24 @@ interface ChannelDraft {
 
 type PickerMode = 'catalog' | 'library';
 type SaveAction = 'save' | 'liveNow' | 'delete';
+
+interface SeasonPickerState {
+  showId: number;
+  loading: boolean;
+  error: string;
+  seasons: TmdbSeasonSummary[];
+  episodeRunTime: number;
+  addingSeason: number | null;
+}
+
+/** Orders TMDB seasons for the picker, hiding empty seasons and specials when possible. */
+function pickAddableSeasons(seasons: TmdbSeasonSummary[]): TmdbSeasonSummary[] {
+  const sorted = [...(seasons || [])].sort((a, b) => a.season_number - b.season_number);
+  const main = sorted.filter((s) => s.season_number >= 1 && s.episode_count > 0);
+  if (main.length > 0) return main;
+  const nonSpecial = sorted.filter((s) => s.season_number >= 1);
+  return nonSpecial.length > 0 ? nonSpecial : sorted;
+}
 
 const CUSTOM_ID_PATTERN = /^[a-zA-Z0-9_\-]+$/;
 
@@ -238,6 +258,7 @@ export function AdminLiveRoomTab({
   const [searching, setSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [searchError, setSearchError] = useState('');
+  const [seasonPicker, setSeasonPicker] = useState<SeasonPickerState | null>(null);
   const [saving, setSaving] = useState<SaveAction | null>(null);
   const [saveError, setSaveError] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -284,6 +305,7 @@ export function AdminLiveRoomTab({
     });
     setSaveError('');
     setSearchError('');
+    setSeasonPicker(null);
   }, [customLiveChannels]);
 
   const openEditChannel = useCallback((channel: LiveChannel) => {
@@ -302,6 +324,7 @@ export function AdminLiveRoomTab({
     });
     setSaveError('');
     setSearchError('');
+    setSeasonPicker(null);
   }, []);
 
   const patchDraft = useCallback((patch: Partial<ChannelDraft>) => {
@@ -321,6 +344,7 @@ export function AdminLiveRoomTab({
       setSearching(true);
       setSearchError('');
       setHasSearched(true);
+      setSeasonPicker(null);
       try {
         const res =
           catalogMediaType === 'tv' ? await searchTvShows(query) : await searchMovies(query);
@@ -388,6 +412,153 @@ export function AdminLiveRoomTab({
       })();
     },
     [appendItem, catalogMediaType]
+  );
+
+  const toggleSeasonPicker = useCallback(
+    async (item: TmdbMediaSummary) => {
+      if (seasonPicker?.showId === item.id) {
+        setSeasonPicker(null);
+        return;
+      }
+      setSeasonPicker({
+        showId: item.id,
+        loading: true,
+        error: '',
+        seasons: [],
+        episodeRunTime: 0,
+        addingSeason: null,
+      });
+      try {
+        const details = await getTvDetails(item.id);
+        setSeasonPicker((prev) =>
+          prev && prev.showId === item.id
+            ? {
+                ...prev,
+                loading: false,
+                seasons: pickAddableSeasons(details.seasons || []),
+                episodeRunTime:
+                  details.episode_run_time && details.episode_run_time[0] > 0
+                    ? Math.round(details.episode_run_time[0])
+                    : 0,
+              }
+            : prev
+        );
+      } catch (error) {
+        setSeasonPicker((prev) =>
+          prev && prev.showId === item.id
+            ? {
+                ...prev,
+                loading: false,
+                error:
+                  error instanceof Error
+                    ? error.message
+                    : 'Could not load seasons from TMDB right now.',
+              }
+            : prev
+        );
+      }
+    },
+    [seasonPicker]
+  );
+
+  const handleAddSeason = useCallback(
+    async (item: TmdbMediaSummary, season: TmdbSeasonSummary) => {
+      if (!draft) return;
+      if (draft.items.length >= MAX_LIVE_CHANNEL_ITEMS) {
+        onError(
+          `A channel playlist can hold up to ${MAX_LIVE_CHANNEL_ITEMS} titles. Remove a title to add more.`
+        );
+        return;
+      }
+      const showTitle = getMediaTitle(item);
+      const showYear = getMediaYear(item);
+      setSeasonPicker((prev) =>
+        prev && prev.showId === item.id ? { ...prev, addingSeason: season.season_number } : prev
+      );
+      try {
+        const details = await getTvSeasonDetails(item.id, season.season_number);
+        const episodes = (details.episodes || [])
+          .filter((ep) => Number.isFinite(ep.episode_number) && ep.episode_number >= 1)
+          .sort((a, b) => a.episode_number - b.episode_number);
+        if (episodes.length === 0) {
+          onError(
+            `TMDB has no episodes listed for Season ${season.season_number} of "${showTitle}".`
+          );
+          return;
+        }
+        const fallbackRuntime =
+          seasonPicker && seasonPicker.showId === item.id ? seasonPicker.episodeRunTime : 0;
+        const seasonItems: LiveChannelItem[] = episodes.map((ep) => {
+          const epName = (ep.name || '').trim();
+          const title = (
+            epName
+              ? `${showTitle} · ${epName}`
+              : `${showTitle} · S${season.season_number}E${ep.episode_number}`
+          ).slice(0, 140);
+          const rawRuntime =
+            typeof ep.runtime === 'number' && ep.runtime > 0 ? ep.runtime : fallbackRuntime;
+          const durationMinutes =
+            rawRuntime > 0
+              ? Math.max(1, Math.min(1440, Math.round(rawRuntime)))
+              : DEFAULT_TV_DURATION_MINUTES;
+          return {
+            id: `${makeItemId()}e${ep.episode_number}`,
+            source: 'catalog',
+            mediaType: 'tv',
+            tmdbId: item.id,
+            customId: '',
+            title,
+            year: ep.air_date && ep.air_date.length >= 4 ? ep.air_date.slice(0, 4) : showYear,
+            overview: (ep.overview || item.overview || '').slice(0, 800),
+            posterUrl: item.poster_path || '',
+            backdropUrl: ep.still_path || item.backdrop_path || '',
+            seasonNumber: season.season_number,
+            episodeNumber: ep.episode_number,
+            durationMinutes,
+          };
+        });
+        // Skip episodes that are already queued for this show and season
+        const existingEpisodes = new Set(
+          draft.items
+            .filter(
+              (it) =>
+                it.source === 'catalog' &&
+                it.mediaType === 'tv' &&
+                it.tmdbId === item.id &&
+                it.seasonNumber === season.season_number
+            )
+            .map((it) => it.episodeNumber)
+        );
+        const freshItems = seasonItems.filter((it) => !existingEpisodes.has(it.episodeNumber));
+        if (freshItems.length === 0) {
+          onError(`Season ${season.season_number} of "${showTitle}" is already in the playlist.`);
+          return;
+        }
+        const capacity = Math.max(0, MAX_LIVE_CHANNEL_ITEMS - draft.items.length);
+        const toAdd = freshItems.slice(0, capacity);
+        setDraft((prev) => (prev ? { ...prev, items: [...prev.items, ...toAdd] } : prev));
+        onBanner(
+          `Added ${toAdd.length} episode${toAdd.length === 1 ? '' : 's'} from Season ${season.season_number} of "${showTitle}" to the playlist.`
+        );
+        const skipped = freshItems.length - toAdd.length;
+        if (skipped > 0) {
+          onError(
+            `The playlist holds up to ${MAX_LIVE_CHANNEL_ITEMS} titles — ${skipped} episode${skipped === 1 ? ' was' : 's were'} not added. Remove a title and click the season again to add the rest.`
+          );
+        }
+      } catch (error) {
+        onError(
+          error instanceof Error
+            ? error.message
+            : `Could not load Season ${season.season_number} episodes from TMDB.`
+        );
+      } finally {
+        setSeasonPicker((prev) =>
+          prev && prev.showId === item.id ? { ...prev, addingSeason: null } : prev
+        );
+      }
+    },
+    [draft, onBanner, onError, seasonPicker]
   );
 
   const handleAddLibraryItem = useCallback(
@@ -496,6 +667,7 @@ export function AdminLiveRoomTab({
           void disableLegacyLiveRoom(liveRoom);
         }
         setDraft(null);
+        setSeasonPicker(null);
         onBanner(
           action === 'liveNow'
             ? `Live now: ${saved.name} is on air.`
@@ -663,6 +835,7 @@ export function AdminLiveRoomTab({
               onClick={() => {
                 setDraft(null);
                 setSaveError('');
+                setSeasonPicker(null);
               }}
               className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFFFFF]/60 text-xs font-semibold text-[#D2D2D2] inline-flex items-center gap-1.5 cursor-pointer"
             >
@@ -998,6 +1171,7 @@ export function AdminLiveRoomTab({
                     setSearchResults([]);
                     setHasSearched(false);
                     setSearchError('');
+                    setSeasonPicker(null);
                   }}
                   options={[
                     { id: 'movie', label: 'Movies' },
@@ -1042,50 +1216,171 @@ export function AdminLiveRoomTab({
                 {searching ? (
                   <AdminSkeleton rows={3} />
                 ) : searchResults.length > 0 ? (
-                  <ul className="space-y-2 max-h-[360px] overflow-y-auto overflow-x-hidden pr-1">
+                  <ul className="space-y-2 max-h-[440px] overflow-y-auto overflow-x-hidden pr-1">
                     {searchResults.map((item) => {
                       const poster = getTmdbPosterUrl(item.poster_path, 'w185');
+                      const isTv = catalogMediaType === 'tv';
+                      const pickerOpen = isTv && seasonPicker?.showId === item.id;
                       return (
                         <li
                           key={item.id}
-                          className="flex items-center gap-3 p-2.5 rounded-xl glass-control border border-transparent"
+                          className={`rounded-xl glass-control border transition-colors ${
+                            pickerOpen ? 'border-[#F6D365]/45' : 'border-transparent'
+                          }`}
                         >
-                          {poster ? (
-                            <img
-                              src={poster}
-                              alt=""
-                              className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
-                            />
-                          ) : (
-                            <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
-                              {catalogMediaType === 'tv' ? (
-                                <Tv className="w-4 h-4 text-[#808080]" aria-hidden="true" />
-                              ) : (
-                                <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                          <div className="flex flex-wrap items-center gap-3 p-2.5 sm:flex-nowrap">
+                            {poster ? (
+                              <img
+                                src={poster}
+                                alt=""
+                                className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                              />
+                            ) : (
+                              <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
+                                {catalogMediaType === 'tv' ? (
+                                  <Tv className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                                ) : (
+                                  <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                                )}
+                              </span>
+                            )}
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <p className="text-sm font-semibold text-[#FFFFFF] truncate">
+                                {getMediaTitle(item)}
+                              </p>
+                              <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+                                {catalogMediaType === 'tv' ? 'TV Show' : 'Movie'} ·{' '}
+                                {getMediaYear(item) || '—'}
+                              </p>
+                              <p className="text-[11px] text-[#B3B3B3] truncate">
+                                {item.overview || 'No overview available.'}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {isTv && (
+                                <button
+                                  type="button"
+                                  aria-expanded={pickerOpen}
+                                  onClick={() => void toggleSeasonPicker(item)}
+                                  className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#F6D365]/70 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                                >
+                                  <ChevronDown
+                                    className={`w-3.5 h-3.5 transition-transform ${
+                                      pickerOpen ? 'rotate-180' : ''
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                  <span>Full season</span>
+                                </button>
                               )}
-                            </span>
-                          )}
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <p className="text-sm font-semibold text-[#FFFFFF] truncate">
-                              {getMediaTitle(item)}
-                            </p>
-                            <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
-                              {catalogMediaType === 'tv' ? 'TV Show' : 'Movie'} ·{' '}
-                              {getMediaYear(item) || '—'}
-                            </p>
-                            <p className="text-[11px] text-[#B3B3B3] truncate">
-                              {item.overview || 'No overview available.'}
-                            </p>
+                              <button
+                                type="button"
+                                disabled={draft.items.length >= MAX_LIVE_CHANNEL_ITEMS}
+                                onClick={() => handleAddCatalogItem(item)}
+                                title={
+                                  isTv
+                                    ? 'Add a single episode (Season 1, Episode 1) — use Full season for a whole season'
+                                    : undefined
+                                }
+                                className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                              >
+                                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Add</span>
+                              </button>
+                            </div>
                           </div>
-                          <button
-                            type="button"
-                            disabled={draft.items.length >= MAX_LIVE_CHANNEL_ITEMS}
-                            onClick={() => handleAddCatalogItem(item)}
-                            className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Add</span>
-                          </button>
+
+                          {pickerOpen && seasonPicker && (
+                            <div className="border-t border-[#FFFFFF]/10 px-2.5 py-3 space-y-2.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#F6D365]">
+                                  Pick a season to add every episode
+                                </p>
+                                <p className="text-[10px] font-mono text-[#808080] tabular-nums">
+                                  {Math.max(0, MAX_LIVE_CHANNEL_ITEMS - draft.items.length)} of{' '}
+                                  {MAX_LIVE_CHANNEL_ITEMS} playlist slots free
+                                </p>
+                              </div>
+                              {seasonPicker.loading ? (
+                                <p className="flex items-center gap-2 text-xs text-[#B3B3B3]">
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                  <span>Loading seasons…</span>
+                                </p>
+                              ) : seasonPicker.error ? (
+                                <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
+                                  {seasonPicker.error}
+                                </p>
+                              ) : seasonPicker.seasons.length === 0 ? (
+                                <p className="text-xs text-[#B3B3B3]">
+                                  TMDB has no seasons listed for this show.
+                                </p>
+                              ) : (
+                                <ul className="grid gap-2 sm:grid-cols-2">
+                                  {seasonPicker.seasons.map((season) => {
+                                    const addedCount = draft.items.filter(
+                                      (it) =>
+                                        it.source === 'catalog' &&
+                                        it.mediaType === 'tv' &&
+                                        it.tmdbId === item.id &&
+                                        it.seasonNumber === season.season_number
+                                    ).length;
+                                    const adding =
+                                      seasonPicker.addingSeason === season.season_number;
+                                    const addingAny = seasonPicker.addingSeason !== null;
+                                    const seasonName =
+                                      season.season_number === 0
+                                        ? 'Specials'
+                                        : `Season ${season.season_number}`;
+                                    return (
+                                      <li key={season.season_number}>
+                                        <button
+                                          type="button"
+                                          disabled={
+                                            addingAny ||
+                                            draft.items.length >= MAX_LIVE_CHANNEL_ITEMS
+                                          }
+                                          onClick={() => void handleAddSeason(item, season)}
+                                          className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl glass-control hover:!border-[#F6D365]/60 text-left cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                        >
+                                          <span className="min-w-0 space-y-0.5">
+                                            <span className="block text-xs font-semibold text-[#FFFFFF] truncate">
+                                              {seasonName}
+                                            </span>
+                                            <span className="block text-[10px] font-mono text-[#B3B3B3] tabular-nums truncate">
+                                              {season.episode_count} episode
+                                              {season.episode_count === 1 ? '' : 's'}
+                                              {season.air_date && season.air_date.length >= 4
+                                                ? ` · ${season.air_date.slice(0, 4)}`
+                                                : ''}
+                                              {addedCount > 0
+                                                ? ` · ${addedCount} in playlist`
+                                                : ''}
+                                            </span>
+                                          </span>
+                                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F6D365] shrink-0">
+                                            {adding ? (
+                                              <>
+                                                <Loader2
+                                                  className="w-3.5 h-3.5 animate-spin"
+                                                  aria-hidden="true"
+                                                />
+                                                <span>Adding…</span>
+                                              </>
+                                            ) : (
+                                              <>
+                                                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                                                <span>Add {season.episode_count} eps</span>
+                                              </>
+                                            )}
+                                          </span>
+                                        </button>
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              )}
+                            </div>
+                          )}
                         </li>
                       );
                     })}
@@ -1098,8 +1393,10 @@ export function AdminLiveRoomTab({
                   />
                 ) : (
                   <p className="text-xs text-[#B3B3B3] leading-relaxed">
-                    Search TMDB and add as many movies or TV episodes as you like. Selected titles
-                    join the end of the playlist — reorder them above, and tweak runtimes if needed.
+                    Search TMDB and add as many movies or TV episodes as you like. For TV shows,
+                    click Full season to drop every episode of a season into the playlist at once.
+                    Selected titles join the end of the playlist — reorder them above, and tweak
+                    runtimes if needed.
                   </p>
                 )}
               </div>
@@ -1227,6 +1524,7 @@ export function AdminLiveRoomTab({
               onClick={() => {
                 setDraft(null);
                 setSaveError('');
+                setSeasonPicker(null);
               }}
               disabled={isSaving}
               className="px-5 py-3 rounded-xl glass-control hover:!border-[#FFFFFF]/60 text-sm font-semibold text-[#D2D2D2] cursor-pointer transition-colors"
