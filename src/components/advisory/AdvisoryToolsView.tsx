@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import type { AdvisoryRoute } from './advisoryData';
 
-type ActiveTool = 'freight' | 'warehouse';
-type LaneProfile = 'regional' | 'multi-region' | 'cold-chain';
+type ActiveTool = 'mortgage' | 'yield';
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat('en-US', {
@@ -20,7 +19,7 @@ function formatNumber(value: number): string {
 }
 
 export function AdvisoryToolsView({
-  initialTool = 'freight',
+  initialTool = 'mortgage',
   onNavigate,
 }: {
   initialTool?: ActiveTool;
@@ -28,121 +27,104 @@ export function AdvisoryToolsView({
 }) {
   const [activeTool, setActiveTool] = useState<ActiveTool>(initialTool);
 
-  // Calculator 01: Freight Rate & Accessorial Leakage
-  const [annualFreightSpend, setAnnualFreightSpend] = useState(4_200_000);
-  const [annualShipments, setAnnualShipments] = useState(8_400);
-  const [accessorialPct, setAccessorialPct] = useState(11.5);
-  const [yearsSinceRfp, setYearsSinceRfp] = useState(3);
-  const [laneProfile, setLaneProfile] = useState<LaneProfile>('regional');
+  // Calculator 01: Mortgage Payment & Affordability
+  const [homePrice, setHomePrice] = useState(525_000);
+  const [downPct, setDownPct] = useState(10);
+  const [interestRate, setInterestRate] = useState(6.375);
+  const [termYears, setTermYears] = useState<15 | 30>(30);
+  const [taxRatePct, setTaxRatePct] = useState(2.05);
 
-  // Calculator 02: Warehouse Slotting & Pick-Path ROI
-  const [facilitySqFt, setFacilitySqFt] = useState(115_000);
-  const [activePickers, setActivePickers] = useState(32);
-  const [hourlyRate, setHourlyRate] = useState(29);
-  const [dailyOrderLines, setDailyOrderLines] = useState(2_800);
-  const [travelSharePct, setTravelSharePct] = useState(48);
+  // Calculator 02: Rental Yield & Cash Flow
+  const [purchasePrice, setPurchasePrice] = useState(385_000);
+  const [monthlyRent, setMonthlyRent] = useState(2_850);
+  const [investDownPct, setInvestDownPct] = useState(25);
+  const [investRate, setInvestRate] = useState(6.75);
+  const [vacancyPct, setVacancyPct] = useState(5);
+  const [expensePct, setExpensePct] = useState(38);
 
-  const freightModel = useMemo(() => {
-    const profileMultiplier =
-      laneProfile === 'cold-chain' ? 1.16 : laneProfile === 'multi-region' ? 1.08 : 1.0;
+  const mortgageModel = useMemo(() => {
+    const loanAmount = homePrice * (1 - downPct / 100);
+    const monthlyRate = interestRate / 100 / 12;
+    const payments = termYears * 12;
+    const principalInterest =
+      monthlyRate > 0
+        ? (loanAmount * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -payments))
+        : loanAmount / payments;
 
-    // Rate drift from unbid tariff cycles (1.8% to 6.2%)
-    const baseRateOpportunityPct = Math.min(0.062, 0.018 + (yearsSinceRfp - 1) * 0.011);
-    const tariffSavings = annualFreightSpend * baseRateOpportunityPct * profileMultiplier;
+    const monthlyTax = (homePrice * (taxRatePct / 100)) / 12;
+    const monthlyInsurance = (homePrice * 0.0045) / 12;
+    const monthlyPmi = downPct < 20 ? (loanAmount * 0.006) / 12 : 0;
 
-    // Accessorial & billing-error recovery (typically 28%–42% of excess accessorial spend above 4.5% floor)
-    const accessorialDollars = annualFreightSpend * (accessorialPct / 100);
-    const recoverableAccessorialShare = Math.max(0.18, Math.min(0.42, (accessorialPct - 3.5) * 0.032));
-    const accessorialRecovery = accessorialDollars * recoverableAccessorialShare;
-
-    // Fuel surcharge schedule normalization & regional lane consolidation (1.1%–2.2%)
-    const consolidationSavings =
-      annualFreightSpend * (laneProfile === 'multi-region' ? 0.019 : 0.014);
-
-    const targetAnnualSavings = tariffSavings + accessorialRecovery + consolidationSavings;
-    const conservativeAnnualSavings = targetAnnualSavings * 0.72;
-    const monthlySavings = targetAnnualSavings / 12;
-    const perShipmentSavings = annualShipments > 0 ? targetAnnualSavings / annualShipments : 0;
-    const effectiveSavingsPct =
-      annualFreightSpend > 0 ? (targetAnnualSavings / annualFreightSpend) * 100 : 0;
-    const rfpWeeks = annualFreightSpend >= 10_000_000 ? '8–10 weeks' : '6–8 weeks';
+    const totalMonthly = principalInterest + monthlyTax + monthlyInsurance + monthlyPmi;
+    const totalInterest = principalInterest * payments - loanAmount;
+    const cashToClose = homePrice * (downPct / 100) + homePrice * 0.02;
 
     return {
-      tariffSavings,
-      accessorialRecovery,
-      consolidationSavings,
-      targetAnnualSavings,
-      conservativeAnnualSavings,
-      monthlySavings,
-      perShipmentSavings,
-      effectiveSavingsPct,
-      rfpWeeks,
+      loanAmount,
+      principalInterest,
+      monthlyTax,
+      monthlyInsurance,
+      monthlyPmi,
+      totalMonthly,
+      totalInterest,
+      cashToClose,
     };
-  }, [accessorialPct, annualFreightSpend, annualShipments, laneProfile, yearsSinceRfp]);
+  }, [downPct, homePrice, interestRate, taxRatePct, termYears]);
 
-  const warehouseModel = useMemo(() => {
-    const annualHoursPerPicker = 2_000;
-    const totalAnnualLaborHours = activePickers * annualHoursPerPicker;
-    const totalAnnualLaborCost = totalAnnualLaborHours * hourlyRate;
+  const yieldModel = useMemo(() => {
+    const loanAmount = purchasePrice * (1 - investDownPct / 100);
+    const monthlyRate = investRate / 100 / 12;
+    const payments = 360;
+    const monthlyDebt =
+      monthlyRate > 0
+        ? (loanAmount * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -payments))
+        : loanAmount / payments;
 
-    // Travel reduction potential rises with current travel share and facility footprint
-    const footprintFactor = facilitySqFt >= 180_000 ? 1.12 : facilitySqFt >= 90_000 ? 1.04 : 0.96;
-    const excessTravelShare = Math.max(0.1, (travelSharePct - 24) / 100);
-    const reslottingTravelCutPct = Math.min(0.32, excessTravelShare * 0.56 * footprintFactor);
+    const grossAnnual = monthlyRent * 12;
+    const runCase = (vac: number, exp: number) => {
+      const vacancyLoss = grossAnnual * (vac / 100);
+      const operatingExpenses = grossAnnual * (exp / 100);
+      const noi = grossAnnual - vacancyLoss - operatingExpenses;
+      const annualDebt = monthlyDebt * 12;
+      const cashFlow = noi - annualDebt;
+      return { vacancyLoss, operatingExpenses, noi, annualDebt, cashFlow };
+    };
 
-    const hoursReturnedFromSlotting =
-      totalAnnualLaborHours * (travelSharePct / 100) * reslottingTravelCutPct;
-    const slottingLaborSavings = hoursReturnedFromSlotting * hourlyRate;
+    const target = runCase(vacancyPct, expensePct);
+    const conservative = runCase(Math.min(15, vacancyPct + 2), Math.min(60, expensePct + 5));
 
-    // Forward-pick replenishment balance & wave pack-station compression
-    const replenishmentSavings = totalAnnualLaborCost * 0.032;
-    const packCompressionSavings = totalAnnualLaborCost * 0.024;
-
-    const targetAnnualSavings =
-      slottingLaborSavings + replenishmentSavings + packCompressionSavings;
-    const conservativeAnnualSavings = targetAnnualSavings * 0.74;
-    const totalHoursReturned =
-      hoursReturnedFromSlotting +
-      (replenishmentSavings + packCompressionSavings) / Math.max(1, hourlyRate);
-
-    const baselineLinesPerHour =
-      activePickers > 0 ? dailyOrderLines / (activePickers * 7.5) : 0;
-    const productivityLiftPct =
-      totalAnnualLaborCost > 0 ? (targetAnnualSavings / totalAnnualLaborCost) * 100 : 0;
-    const projectedLinesPerHour = baselineLinesPerHour * (1 + productivityLiftPct / 100);
-
-    // Typical fixed-fee 8-week floor diagnostic payback in weeks
-    const estimatedFee = facilitySqFt >= 160_000 ? 58_000 : 42_000;
-    const weeklySavings = targetAnnualSavings / 52;
-    const paybackWeeks = weeklySavings > 0 ? Math.max(4, Math.round(estimatedFee / weeklySavings)) : 12;
+    const cashInvested = purchasePrice * (investDownPct / 100) + purchasePrice * 0.02;
+    const capRate = (target.noi / purchasePrice) * 100;
+    const cashOnCash = cashInvested > 0 ? (target.cashFlow / cashInvested) * 100 : 0;
+    const grossRentMultiplier = grossAnnual > 0 ? purchasePrice / grossAnnual : 0;
 
     return {
-      slottingLaborSavings,
-      replenishmentSavings,
-      packCompressionSavings,
-      targetAnnualSavings,
-      conservativeAnnualSavings,
-      totalHoursReturned,
-      baselineLinesPerHour,
-      projectedLinesPerHour,
-      productivityLiftPct,
-      paybackWeeks,
+      loanAmount,
+      grossAnnual,
+      target,
+      conservative,
+      cashInvested,
+      capRate,
+      cashOnCash,
+      grossRentMultiplier,
+      monthlyCashFlow: target.cashFlow / 12,
     };
-  }, [activePickers, dailyOrderLines, facilitySqFt, hourlyRate, travelSharePct]);
+  }, [expensePct, investDownPct, investRate, monthlyRent, purchasePrice, vacancyPct]);
 
   const handleResetCurrent = () => {
-    if (activeTool === 'freight') {
-      setAnnualFreightSpend(4_200_000);
-      setAnnualShipments(8_400);
-      setAccessorialPct(11.5);
-      setYearsSinceRfp(3);
-      setLaneProfile('regional');
+    if (activeTool === 'mortgage') {
+      setHomePrice(525_000);
+      setDownPct(10);
+      setInterestRate(6.375);
+      setTermYears(30);
+      setTaxRatePct(2.05);
     } else {
-      setFacilitySqFt(115_000);
-      setActivePickers(32);
-      setHourlyRate(29);
-      setDailyOrderLines(2_800);
-      setTravelSharePct(48);
+      setPurchasePrice(385_000);
+      setMonthlyRent(2_850);
+      setInvestDownPct(25);
+      setInvestRate(6.75);
+      setVacancyPct(5);
+      setExpensePct(38);
     }
   };
 
@@ -153,15 +135,15 @@ export function AdvisoryToolsView({
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 sm:py-16 space-y-6">
           <div className="max-w-3xl space-y-3">
             <p className="text-sm font-medium text-[#1E3A5F]">
-              Benchmarking &amp; Diagnostic Models
+              Calculators &amp; Planning Tools
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.025em] text-slate-900 leading-[1.08] [text-wrap:balance]">
-              Freight &amp; Warehouse ROI Calculators
+              Mortgage &amp; Rental Yield Calculators
             </h1>
             <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed">
-              Estimate recoverable carrier spend and warehouse labor capacity using median ranges
-              from our 42 Midwest and Great Lakes facility audits. Every figure updates live in your
-              browser and is never transmitted unless you request an assessment.
+              Estimate your monthly mortgage payment and rental returns using current Chicago-area
+              tax rates and lending benchmarks. Every figure updates live in your browser and is
+              never transmitted unless you request a consultation.
             </p>
           </div>
 
@@ -169,34 +151,34 @@ export function AdvisoryToolsView({
           <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
             <div
               role="tablist"
-              aria-label="ROI modeling tools"
+              aria-label="Real estate planning tools"
               className="inline-flex flex-wrap items-center gap-1.5 bg-[#F1F5F9] p-1 rounded-lg border border-slate-200"
             >
               <button
                 type="button"
                 role="tab"
-                aria-selected={activeTool === 'freight'}
-                onClick={() => setActiveTool('freight')}
+                aria-selected={activeTool === 'mortgage'}
+                onClick={() => setActiveTool('mortgage')}
                 className={`min-h-[40px] px-4 py-2 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                  activeTool === 'freight'
+                  activeTool === 'mortgage'
                     ? 'bg-white text-slate-900 shadow-xs border border-slate-200/80'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                01. Freight Rate &amp; Accessorial Leakage
+                01. Mortgage Payment &amp; Affordability
               </button>
               <button
                 type="button"
                 role="tab"
-                aria-selected={activeTool === 'warehouse'}
-                onClick={() => setActiveTool('warehouse')}
+                aria-selected={activeTool === 'yield'}
+                onClick={() => setActiveTool('yield')}
                 className={`min-h-[40px] px-4 py-2 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                  activeTool === 'warehouse'
+                  activeTool === 'yield'
                     ? 'bg-white text-slate-900 shadow-xs border border-slate-200/80'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                02. Warehouse Slotting &amp; Pick-Path ROI
+                02. Rental Yield &amp; Cash Flow
               </button>
             </div>
 
@@ -206,7 +188,7 @@ export function AdvisoryToolsView({
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Reset to Midwest Median Baseline</span>
+              <span>Reset to Chicago Baseline</span>
             </button>
           </div>
         </div>
@@ -215,139 +197,110 @@ export function AdvisoryToolsView({
       {/* Main Calculator Workspace */}
       <section className="py-12 sm:py-16">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
-          {activeTool === 'freight' ? (
+          {activeTool === 'mortgage' ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Inputs Column */}
               <div className="lg:col-span-5 rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-6">
                 <div className="space-y-1 border-b border-slate-200 pb-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
-                    Operating Profile
+                    Purchase Profile
                   </p>
                   <h2 className="font-display text-xl font-bold text-slate-900">
-                    Freight Spend Parameters
+                    Mortgage Parameters
                   </h2>
                 </div>
 
-                {/* Annual Spend */}
+                {/* Home Price */}
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor="freight-spend" className="text-sm font-medium text-slate-700">
-                      Annual LTL &amp; Regional TL Spend
+                    <label htmlFor="home-price" className="text-sm font-medium text-slate-700">
+                      Home Purchase Price
                     </label>
                     <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
-                      {formatCurrency(annualFreightSpend)}
+                      {formatCurrency(homePrice)}
                     </span>
                   </div>
                   <input
-                    id="freight-spend"
+                    id="home-price"
                     type="range"
-                    min={500_000}
-                    max={25_000_000}
-                    step={100_000}
-                    value={annualFreightSpend}
-                    onChange={(e) => setAnnualFreightSpend(Number(e.target.value))}
+                    min={150_000}
+                    max={2_500_000}
+                    step={5_000}
+                    value={homePrice}
+                    onChange={(e) => setHomePrice(Number(e.target.value))}
                     className="w-full accent-[#1E3A5F] cursor-pointer"
                   />
                   <div className="flex justify-between text-[11px] font-mono text-slate-500 tabular-nums">
-                    <span>$500K</span>
-                    <span>$12M</span>
-                    <span>$25M</span>
+                    <span>$150K</span>
+                    <span>$1.3M</span>
+                    <span>$2.5M</span>
                   </div>
                 </div>
 
-                {/* Shipment Count */}
+                {/* Down Payment */}
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor="shipment-count" className="text-sm font-medium text-slate-700">
-                      Annual Shipment Volume
+                    <label htmlFor="down-pct" className="text-sm font-medium text-slate-700">
+                      Down Payment
                     </label>
                     <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
-                      {formatNumber(annualShipments)} loads
+                      {downPct.toFixed(1)}% &middot; {formatCurrency(homePrice * (downPct / 100))}
                     </span>
                   </div>
                   <input
-                    id="shipment-count"
+                    id="down-pct"
                     type="range"
-                    min={1_000}
-                    max={45_000}
-                    step={200}
-                    value={annualShipments}
-                    onChange={(e) => setAnnualShipments(Number(e.target.value))}
-                    className="w-full accent-[#1E3A5F] cursor-pointer"
-                  />
-                  <div className="flex justify-between text-[11px] font-mono text-slate-500 tabular-nums">
-                    <span>1,000</span>
-                    <span>22,500</span>
-                    <span>45,000</span>
-                  </div>
-                </div>
-
-                {/* Accessorial Share */}
-                <div className="space-y-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor="accessorial-pct" className="text-sm font-medium text-slate-700">
-                      Accessorial Share of Freight Bills
-                    </label>
-                    <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
-                      {accessorialPct.toFixed(1)}%
-                    </span>
-                  </div>
-                  <input
-                    id="accessorial-pct"
-                    type="range"
-                    min={4}
-                    max={22}
+                    min={3}
+                    max={40}
                     step={0.5}
-                    value={accessorialPct}
-                    onChange={(e) => setAccessorialPct(Number(e.target.value))}
+                    value={downPct}
+                    onChange={(e) => setDownPct(Number(e.target.value))}
                     className="w-full accent-[#1E3A5F] cursor-pointer"
                   />
                   <p className="text-xs text-slate-500">
-                    Includes liftgate, re-weigh, re-class, detention, and residential delivery surcharges.
+                    Under 20% down adds estimated private mortgage insurance (PMI) until you reach
+                    20% equity.
                   </p>
                 </div>
 
-                {/* Years Since RFP */}
+                {/* Interest Rate */}
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor="rfp-years" className="text-sm font-medium text-slate-700">
-                      Years Since Last Competitive Bid
+                    <label htmlFor="interest-rate" className="text-sm font-medium text-slate-700">
+                      Interest Rate (30-yr fixed)
                     </label>
                     <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
-                      {yearsSinceRfp} {yearsSinceRfp === 1 ? 'year' : 'years'}
+                      {interestRate.toFixed(3)}%
                     </span>
                   </div>
                   <input
-                    id="rfp-years"
+                    id="interest-rate"
                     type="range"
-                    min={1}
-                    max={5}
-                    step={1}
-                    value={yearsSinceRfp}
-                    onChange={(e) => setYearsSinceRfp(Number(e.target.value))}
+                    min={4.5}
+                    max={9}
+                    step={0.125}
+                    value={interestRate}
+                    onChange={(e) => setInterestRate(Number(e.target.value))}
                     className="w-full accent-[#1E3A5F] cursor-pointer"
                   />
                 </div>
 
-                {/* Corridor Profile */}
-                <div className="space-y-2 pt-1">
-                  <span className="block text-sm font-medium text-slate-700">
-                    Primary Freight Corridor
-                  </span>
-                  <div className="grid grid-cols-3 gap-2">
+                {/* Loan Term */}
+                <div className="space-y-2">
+                  <span className="block text-sm font-medium text-slate-700">Loan Term</span>
+                  <div className="grid grid-cols-2 gap-2">
                     {(
                       [
-                        { id: 'regional', label: 'Regional LTL' },
-                        { id: 'multi-region', label: 'Multi-Region' },
-                        { id: 'cold-chain', label: 'Cold Chain' },
+                        { id: 30, label: '30-Year Fixed' },
+                        { id: 15, label: '15-Year Fixed' },
                       ] as const
                     ).map((opt) => (
                       <button
                         key={opt.id}
                         type="button"
-                        onClick={() => setLaneProfile(opt.id)}
+                        onClick={() => setTermYears(opt.id)}
                         className={`min-h-[40px] px-2.5 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-                          laneProfile === opt.id
+                          termYears === opt.id
                             ? 'bg-[#1E3A5F] border-[#1E3A5F] text-white'
                             : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
                         }`}
@@ -357,6 +310,31 @@ export function AdvisoryToolsView({
                     ))}
                   </div>
                 </div>
+
+                {/* Property Tax Rate */}
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <label htmlFor="tax-rate" className="text-sm font-medium text-slate-700">
+                      Effective Property Tax Rate
+                    </label>
+                    <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                      {taxRatePct.toFixed(2)}%
+                    </span>
+                  </div>
+                  <input
+                    id="tax-rate"
+                    type="range"
+                    min={1}
+                    max={3}
+                    step={0.05}
+                    value={taxRatePct}
+                    onChange={(e) => setTaxRatePct(Number(e.target.value))}
+                    className="w-full accent-[#1E3A5F] cursor-pointer"
+                  />
+                  <p className="text-xs text-slate-500">
+                    Chicago’s effective residential rate typically ranges from 1.8% to 2.3%.
+                  </p>
+                </div>
               </div>
 
               {/* Results Column */}
@@ -365,15 +343,16 @@ export function AdvisoryToolsView({
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-6">
                     <div className="space-y-1.5">
                       <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
-                        Estimated Annual Recoverable Spend
+                        Estimated Monthly Payment
                       </p>
                       <p className="font-display text-3xl sm:text-4xl font-bold text-slate-900 tabular-nums tracking-[-0.02em]">
-                        {formatCurrency(freightModel.conservativeAnnualSavings)} &ndash;{' '}
-                        {formatCurrency(freightModel.targetAnnualSavings)}
+                        {formatCurrency(mortgageModel.totalMonthly)}
+                        <span className="text-base font-semibold text-slate-500"> / month</span>
                       </p>
                       <p className="text-xs text-slate-500 tabular-nums">
-                        Target recovery of {freightModel.effectiveSavingsPct.toFixed(1)}% of annual
-                        spend &middot; Typical RFP turnaround: {freightModel.rfpWeeks}
+                        Principal &amp; interest {formatCurrency(mortgageModel.principalInterest)}
+                        &nbsp;&middot; Taxes {formatCurrency(mortgageModel.monthlyTax)} &middot;
+                        Insurance {formatCurrency(mortgageModel.monthlyInsurance)}
                       </p>
                     </div>
                   </div>
@@ -381,86 +360,98 @@ export function AdvisoryToolsView({
                   {/* Secondary Figures */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 border-b border-slate-200 pb-6">
                     <div className="space-y-1">
-                      <p className="text-xs text-slate-500">Monthly Cash-Flow Lift</p>
+                      <p className="text-xs text-slate-500">Loan Amount</p>
                       <p className="font-mono text-xl font-bold text-slate-900 tabular-nums">
-                        {formatCurrency(freightModel.monthlySavings)}
+                        {formatCurrency(mortgageModel.loanAmount)}
                       </p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-xs text-slate-500">Recovery Per Shipment</p>
+                      <p className="text-xs text-slate-500">Est. Cash to Close</p>
                       <p className="font-mono text-xl font-bold text-slate-900 tabular-nums">
-                        ${freightModel.perShipmentSavings.toFixed(2)}
+                        {formatCurrency(mortgageModel.cashToClose)}
                       </p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-xs text-slate-500">Accessorial Exposure</p>
+                      <p className="text-xs text-slate-500">Total Interest Over Term</p>
                       <p className="font-mono text-xl font-bold text-slate-900 tabular-nums">
-                        {formatCurrency(annualFreightSpend * (accessorialPct / 100))}
+                        {formatCurrency(mortgageModel.totalInterest)}
                       </p>
                     </div>
                   </div>
 
-                  {/* Audit Breakdown Table */}
+                  {/* Payment Breakdown Table */}
                   <div className="space-y-3">
                     <h3 className="font-display text-base font-bold text-slate-900">
-                      Modeled Recovery Breakdown
+                      Monthly Payment Breakdown
                     </h3>
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse text-sm">
                         <thead>
                           <tr className="border-b border-slate-200 text-xs text-slate-500">
-                            <th className="py-2.5 pr-4 font-semibold">Cost Lever</th>
-                            <th className="py-2.5 px-4 font-semibold text-right">Conservative</th>
-                            <th className="py-2.5 pl-4 font-semibold text-right">Target Annual</th>
+                            <th className="py-2.5 pr-4 font-semibold">Cost Component</th>
+                            <th className="py-2.5 px-4 font-semibold text-right">Monthly</th>
+                            <th className="py-2.5 pl-4 font-semibold text-right">Share</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-slate-700">
                           <tr>
                             <td className="py-3 pr-4">
-                              <p className="font-medium text-slate-900">Tariff &amp; Lane Re-Bid</p>
+                              <p className="font-medium text-slate-900">Principal &amp; Interest</p>
                               <p className="text-xs text-slate-500">
-                                Benchmark GRI rollback and regional carrier tiering
+                                {termYears}-year fixed amortization at {interestRate.toFixed(3)}%
                               </p>
                             </td>
                             <td className="py-3 px-4 text-right font-mono tabular-nums">
-                              {formatCurrency(freightModel.tariffSavings * 0.72)}
+                              {formatCurrency(mortgageModel.principalInterest)}
                             </td>
                             <td className="py-3 pl-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                              {formatCurrency(freightModel.tariffSavings)}
+                              {((mortgageModel.principalInterest / mortgageModel.totalMonthly) * 100).toFixed(1)}%
                             </td>
                           </tr>
                           <tr>
                             <td className="py-3 pr-4">
-                              <p className="font-medium text-slate-900">
-                                Accessorial &amp; Re-Weigh Recovery
-                              </p>
+                              <p className="font-medium text-slate-900">Property Taxes (est.)</p>
                               <p className="text-xs text-slate-500">
-                                Invoice audit, NMFC density validation, and detention caps
+                                {taxRatePct.toFixed(2)}% effective annual rate, escrowed monthly
                               </p>
                             </td>
                             <td className="py-3 px-4 text-right font-mono tabular-nums">
-                              {formatCurrency(freightModel.accessorialRecovery * 0.72)}
+                              {formatCurrency(mortgageModel.monthlyTax)}
                             </td>
                             <td className="py-3 pl-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                              {formatCurrency(freightModel.accessorialRecovery)}
+                              {((mortgageModel.monthlyTax / mortgageModel.totalMonthly) * 100).toFixed(1)}%
                             </td>
                           </tr>
                           <tr>
                             <td className="py-3 pr-4">
-                              <p className="font-medium text-slate-900">
-                                Fuel Schedule &amp; Pool Consolidation
-                              </p>
+                              <p className="font-medium text-slate-900">Homeowner’s Insurance (est.)</p>
                               <p className="text-xs text-slate-500">
-                                Indexed FSC alignment and multi-stop regional routing
+                                0.45% of purchase price annually, escrowed monthly
                               </p>
                             </td>
                             <td className="py-3 px-4 text-right font-mono tabular-nums">
-                              {formatCurrency(freightModel.consolidationSavings * 0.72)}
+                              {formatCurrency(mortgageModel.monthlyInsurance)}
                             </td>
                             <td className="py-3 pl-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                              {formatCurrency(freightModel.consolidationSavings)}
+                              {((mortgageModel.monthlyInsurance / mortgageModel.totalMonthly) * 100).toFixed(1)}%
                             </td>
                           </tr>
+                          {mortgageModel.monthlyPmi > 0 && (
+                            <tr>
+                              <td className="py-3 pr-4">
+                                <p className="font-medium text-slate-900">PMI (est.)</p>
+                                <p className="text-xs text-slate-500">
+                                  Applied while down payment is below 20%
+                                </p>
+                              </td>
+                              <td className="py-3 px-4 text-right font-mono tabular-nums">
+                                {formatCurrency(mortgageModel.monthlyPmi)}
+                              </td>
+                              <td className="py-3 pl-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                                {((mortgageModel.monthlyPmi / mortgageModel.totalMonthly) * 100).toFixed(1)}%
+                              </td>
+                            </tr>
+                          )}
                         </tbody>
                       </table>
                     </div>
@@ -468,21 +459,21 @@ export function AdvisoryToolsView({
 
                   <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
                     <p className="text-xs text-slate-500 max-w-md">
-                      Send these modeled assumptions directly into a confidential scope request for
-                      a line-by-line invoice review.
+                      Send these assumptions to a buyer specialist for a lender introduction and
+                      pre-approval review.
                     </p>
                     <button
                       type="button"
                       onClick={() =>
                         onNavigate({
                           page: 'contact',
-                          prefillScope: 'Freight & Carrier Benchmarking',
-                          prefillSummary: `Freight ROI Model: ${formatCurrency(annualFreightSpend)} annual spend across ${formatNumber(annualShipments)} loads (${accessorialPct.toFixed(1)}% accessorial share, ${yearsSinceRfp} yr since RFP). Estimated recoverable spend: ${formatCurrency(freightModel.conservativeAnnualSavings)}–${formatCurrency(freightModel.targetAnnualSavings)}/yr.`,
+                          prefillScope: 'Buyer Advisory',
+                          prefillSummary: `Mortgage estimate: ${formatCurrency(homePrice)} purchase with ${downPct.toFixed(1)}% down (${formatCurrency(homePrice * (downPct / 100))}), ${interestRate.toFixed(3)}% ${termYears}-yr fixed. Estimated monthly payment ${formatCurrency(mortgageModel.totalMonthly)}/mo on a ${formatCurrency(mortgageModel.loanAmount)} loan.`,
                         })
                       }
                       className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      <span>Request Freight Audit</span>
+                      <span>Request Pre-Approval Help</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
@@ -495,123 +486,145 @@ export function AdvisoryToolsView({
               <div className="lg:col-span-5 rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-6">
                 <div className="space-y-1 border-b border-slate-200 pb-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
-                    Facility Profile
+                    Investment Profile
                   </p>
                   <h2 className="font-display text-xl font-bold text-slate-900">
-                    Warehouse Floor Parameters
+                    Rental Property Parameters
                   </h2>
                 </div>
 
-                {/* Facility Footprint */}
+                {/* Purchase Price */}
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor="facility-sqft" className="text-sm font-medium text-slate-700">
-                      Active Distribution Footprint
+                    <label htmlFor="purchase-price" className="text-sm font-medium text-slate-700">
+                      Purchase Price
                     </label>
                     <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
-                      {formatNumber(facilitySqFt)} sq ft
+                      {formatCurrency(purchasePrice)}
                     </span>
                   </div>
                   <input
-                    id="facility-sqft"
+                    id="purchase-price"
                     type="range"
-                    min={25_000}
-                    max={400_000}
+                    min={150_000}
+                    max={1_500_000}
                     step={5_000}
-                    value={facilitySqFt}
-                    onChange={(e) => setFacilitySqFt(Number(e.target.value))}
+                    value={purchasePrice}
+                    onChange={(e) => setPurchasePrice(Number(e.target.value))}
                     className="w-full accent-[#1E3A5F] cursor-pointer"
                   />
                 </div>
 
-                {/* Active Pickers */}
+                {/* Monthly Rent */}
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor="active-pickers" className="text-sm font-medium text-slate-700">
-                      Pick &amp; Replenishment Headcount
+                    <label htmlFor="monthly-rent" className="text-sm font-medium text-slate-700">
+                      Expected Monthly Rent
                     </label>
                     <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
-                      {activePickers} FTE
+                      {formatCurrency(monthlyRent)}/mo
                     </span>
                   </div>
                   <input
-                    id="active-pickers"
+                    id="monthly-rent"
                     type="range"
-                    min={8}
-                    max={120}
-                    step={2}
-                    value={activePickers}
-                    onChange={(e) => setActivePickers(Number(e.target.value))}
+                    min={900}
+                    max={9_000}
+                    step={50}
+                    value={monthlyRent}
+                    onChange={(e) => setMonthlyRent(Number(e.target.value))}
                     className="w-full accent-[#1E3A5F] cursor-pointer"
                   />
                 </div>
 
-                {/* Loaded Hourly Labor Rate */}
+                {/* Down Payment */}
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor="hourly-rate" className="text-sm font-medium text-slate-700">
-                      Fully Loaded Hourly Labor Rate
+                    <label htmlFor="invest-down" className="text-sm font-medium text-slate-700">
+                      Down Payment
                     </label>
                     <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
-                      ${hourlyRate}/hr
+                      {investDownPct}% &middot; {formatCurrency(purchasePrice * (investDownPct / 100))}
                     </span>
                   </div>
                   <input
-                    id="hourly-rate"
+                    id="invest-down"
                     type="range"
-                    min={22}
-                    max={44}
+                    min={15}
+                    max={50}
                     step={1}
-                    value={hourlyRate}
-                    onChange={(e) => setHourlyRate(Number(e.target.value))}
+                    value={investDownPct}
+                    onChange={(e) => setInvestDownPct(Number(e.target.value))}
                     className="w-full accent-[#1E3A5F] cursor-pointer"
                   />
                 </div>
 
-                {/* Daily Order Lines */}
+                {/* Interest Rate */}
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor="daily-lines" className="text-sm font-medium text-slate-700">
-                      Daily Order Lines Shipped
+                    <label htmlFor="invest-rate" className="text-sm font-medium text-slate-700">
+                      Investment Loan Rate (30-yr)
                     </label>
                     <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
-                      {formatNumber(dailyOrderLines)} lines/day
+                      {investRate.toFixed(3)}%
                     </span>
                   </div>
                   <input
-                    id="daily-lines"
+                    id="invest-rate"
                     type="range"
-                    min={400}
-                    max={12_000}
-                    step={100}
-                    value={dailyOrderLines}
-                    onChange={(e) => setDailyOrderLines(Number(e.target.value))}
+                    min={4.5}
+                    max={9}
+                    step={0.125}
+                    value={investRate}
+                    onChange={(e) => setInvestRate(Number(e.target.value))}
                     className="w-full accent-[#1E3A5F] cursor-pointer"
                   />
                 </div>
 
-                {/* Pick Travel Share */}
+                {/* Vacancy */}
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor="travel-share" className="text-sm font-medium text-slate-700">
-                      Estimated Shift Time Spent Traveling
+                    <label htmlFor="vacancy-pct" className="text-sm font-medium text-slate-700">
+                      Vacancy &amp; Credit Loss Reserve
                     </label>
                     <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
-                      {travelSharePct}%
+                      {vacancyPct.toFixed(1)}%
                     </span>
                   </div>
                   <input
-                    id="travel-share"
+                    id="vacancy-pct"
                     type="range"
-                    min={30}
-                    max={62}
+                    min={3}
+                    max={12}
+                    step={0.5}
+                    value={vacancyPct}
+                    onChange={(e) => setVacancyPct(Number(e.target.value))}
+                    className="w-full accent-[#1E3A5F] cursor-pointer"
+                  />
+                </div>
+
+                {/* Operating Expenses */}
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <label htmlFor="expense-pct" className="text-sm font-medium text-slate-700">
+                      Operating Expenses (% of gross rent)
+                    </label>
+                    <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                      {expensePct}%
+                    </span>
+                  </div>
+                  <input
+                    id="expense-pct"
+                    type="range"
+                    min={25}
+                    max={55}
                     step={1}
-                    value={travelSharePct}
-                    onChange={(e) => setTravelSharePct(Number(e.target.value))}
+                    value={expensePct}
+                    onChange={(e) => setExpensePct(Number(e.target.value))}
                     className="w-full accent-[#1E3A5F] cursor-pointer"
                   />
                   <p className="text-xs text-slate-500">
-                    Unoptimized regional warehouses average 46%–55% travel time per pick shift.
+                    Includes taxes, insurance, management, maintenance, and capital reserves.
                   </p>
                 </div>
               </div>
@@ -622,15 +635,16 @@ export function AdvisoryToolsView({
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-6">
                     <div className="space-y-1.5">
                       <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
-                        Projected Annual Labor Capacity Recovery
+                        Projected Annual Pre-Tax Cash Flow
                       </p>
                       <p className="font-display text-3xl sm:text-4xl font-bold text-slate-900 tabular-nums tracking-[-0.02em]">
-                        {formatCurrency(warehouseModel.conservativeAnnualSavings)} &ndash;{' '}
-                        {formatCurrency(warehouseModel.targetAnnualSavings)}
+                        {formatCurrency(yieldModel.target.cashFlow)}
+                        <span className="text-base font-semibold text-slate-500"> / yr</span>
                       </p>
                       <p className="text-xs text-slate-500 tabular-nums">
-                        {warehouseModel.productivityLiftPct.toFixed(1)}% labor efficiency lift
-                        &middot; Estimated payback: ~{warehouseModel.paybackWeeks} weeks
+                        {yieldModel.capRate.toFixed(1)}% cap rate &middot;{' '}
+                        {yieldModel.cashOnCash.toFixed(1)}% cash-on-cash &middot;{' '}
+                        {formatCurrency(yieldModel.monthlyCashFlow)}/mo after debt service
                       </p>
                     </div>
                   </div>
@@ -638,85 +652,122 @@ export function AdvisoryToolsView({
                   {/* Secondary Figures */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 border-b border-slate-200 pb-6">
                     <div className="space-y-1">
-                      <p className="text-xs text-slate-500">Annual Hours Reclaimed</p>
+                      <p className="text-xs text-slate-500">Net Operating Income</p>
                       <p className="font-mono text-xl font-bold text-slate-900 tabular-nums">
-                        {formatNumber(warehouseModel.totalHoursReturned)} hrs
+                        {formatCurrency(yieldModel.target.noi)}
                       </p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-xs text-slate-500">Projected Pick Throughput</p>
+                      <p className="text-xs text-slate-500">Total Cash Invested</p>
                       <p className="font-mono text-xl font-bold text-slate-900 tabular-nums">
-                        {warehouseModel.baselineLinesPerHour.toFixed(1)} &rarr;{' '}
-                        {warehouseModel.projectedLinesPerHour.toFixed(1)} lph
+                        {formatCurrency(yieldModel.cashInvested)}
                       </p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-xs text-slate-500">Payback Horizon</p>
+                      <p className="text-xs text-slate-500">Gross Rent Multiplier</p>
                       <p className="font-mono text-xl font-bold text-slate-900 tabular-nums">
-                        {warehouseModel.paybackWeeks} weeks
+                        {yieldModel.grossRentMultiplier.toFixed(1)}x
                       </p>
                     </div>
                   </div>
 
-                  {/* Breakdown Table */}
+                  {/* Underwriting Table */}
                   <div className="space-y-3">
                     <h3 className="font-display text-base font-bold text-slate-900">
-                      Floor Engineering Impact Breakdown
+                      Conservative vs. Target Underwriting
                     </h3>
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse text-sm">
                         <thead>
                           <tr className="border-b border-slate-200 text-xs text-slate-500">
-                            <th className="py-2.5 pr-4 font-semibold">Intervention</th>
+                            <th className="py-2.5 pr-4 font-semibold">Line Item</th>
                             <th className="py-2.5 px-4 font-semibold text-right">Conservative</th>
-                            <th className="py-2.5 pl-4 font-semibold text-right">Target Annual</th>
+                            <th className="py-2.5 pl-4 font-semibold text-right">Target Case</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-slate-700">
                           <tr>
                             <td className="py-3 pr-4">
-                              <p className="font-medium text-slate-900">ABC Velocity Reslotting</p>
+                              <p className="font-medium text-slate-900">Gross Scheduled Rent</p>
                               <p className="text-xs text-slate-500">
-                                Golden-zone SKU placement by 90-day pick frequency and cube
+                                {formatCurrency(monthlyRent)}/mo &times; 12
                               </p>
                             </td>
                             <td className="py-3 px-4 text-right font-mono tabular-nums">
-                              {formatCurrency(warehouseModel.slottingLaborSavings * 0.74)}
+                              {formatCurrency(yieldModel.grossAnnual)}
                             </td>
                             <td className="py-3 pl-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                              {formatCurrency(warehouseModel.slottingLaborSavings)}
+                              {formatCurrency(yieldModel.grossAnnual)}
                             </td>
                           </tr>
                           <tr>
                             <td className="py-3 pr-4">
-                              <p className="font-medium text-slate-900">
-                                Forward-Pick &amp; Replenishment Balance
-                              </p>
+                              <p className="font-medium text-slate-900">Vacancy &amp; Credit Loss</p>
                               <p className="text-xs text-slate-500">
-                                Eliminating mid-shift stockouts and forklift aisle congestion
+                                Conservative case adds 2 points of vacancy
                               </p>
                             </td>
                             <td className="py-3 px-4 text-right font-mono tabular-nums">
-                              {formatCurrency(warehouseModel.replenishmentSavings * 0.74)}
+                              &minus;{formatCurrency(yieldModel.conservative.vacancyLoss)}
                             </td>
                             <td className="py-3 pl-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                              {formatCurrency(warehouseModel.replenishmentSavings)}
+                              &minus;{formatCurrency(yieldModel.target.vacancyLoss)}
                             </td>
                           </tr>
                           <tr>
                             <td className="py-3 pr-4">
-                              <p className="font-medium text-slate-900">
-                                Wave &amp; Pack-Station Compression
-                              </p>
+                              <p className="font-medium text-slate-900">Operating Expenses</p>
                               <p className="text-xs text-slate-500">
-                                Reducing end-of-wave staging bottlenecks before carrier cutoff
+                                Taxes, insurance, management, maintenance, reserves
                               </p>
                             </td>
                             <td className="py-3 px-4 text-right font-mono tabular-nums">
-                              {formatCurrency(warehouseModel.packCompressionSavings * 0.74)}
+                              &minus;{formatCurrency(yieldModel.conservative.operatingExpenses)}
                             </td>
                             <td className="py-3 pl-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                              {formatCurrency(warehouseModel.packCompressionSavings)}
+                              &minus;{formatCurrency(yieldModel.target.operatingExpenses)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-3 pr-4">
+                              <p className="font-medium text-slate-900">Net Operating Income</p>
+                              <p className="text-xs text-slate-500">
+                                Before mortgage debt service
+                              </p>
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono tabular-nums">
+                              {formatCurrency(yieldModel.conservative.noi)}
+                            </td>
+                            <td className="py-3 pl-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                              {formatCurrency(yieldModel.target.noi)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-3 pr-4">
+                              <p className="font-medium text-slate-900">Annual Debt Service</p>
+                              <p className="text-xs text-slate-500">
+                                {formatCurrency(yieldModel.loanAmount)} loan at {investRate.toFixed(3)}%
+                              </p>
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono tabular-nums">
+                              &minus;{formatCurrency(yieldModel.conservative.annualDebt)}
+                            </td>
+                            <td className="py-3 pl-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                              &minus;{formatCurrency(yieldModel.target.annualDebt)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-3 pr-4">
+                              <p className="font-medium text-slate-900">Pre-Tax Cash Flow</p>
+                              <p className="text-xs text-slate-500">
+                                Cash return on invested equity
+                              </p>
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums">
+                              {formatCurrency(yieldModel.conservative.cashFlow)}
+                            </td>
+                            <td className="py-3 pl-4 text-right font-mono font-semibold text-[#1E3A5F] tabular-nums">
+                              {formatCurrency(yieldModel.target.cashFlow)}
                             </td>
                           </tr>
                         </tbody>
@@ -726,21 +777,21 @@ export function AdvisoryToolsView({
 
                   <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
                     <p className="text-xs text-slate-500 max-w-md">
-                      Carry these facility inputs into a discovery request for a 2-week on-site
-                      floor walk and slotting audit.
+                      Share these assumptions with our investment team for a rent-roll review and
+                      financing options.
                     </p>
                     <button
                       type="button"
                       onClick={() =>
                         onNavigate({
                           page: 'contact',
-                          prefillScope: 'Warehouse Workflow & Slotting',
-                          prefillSummary: `Warehouse ROI Model: ${formatNumber(facilitySqFt)} sq ft facility, ${activePickers} FTE at $${hourlyRate}/hr, ${formatNumber(dailyOrderLines)} daily order lines, ${travelSharePct}% travel share. Projected capacity recovery: ${formatCurrency(warehouseModel.conservativeAnnualSavings)}–${formatCurrency(warehouseModel.targetAnnualSavings)}/yr (~${formatNumber(warehouseModel.totalHoursReturned)} hrs).`,
+                          prefillScope: 'Investment Advisory',
+                          prefillSummary: `Rental yield model: ${formatCurrency(purchasePrice)} purchase, ${formatCurrency(monthlyRent)}/mo rent, ${investDownPct}% down at ${investRate.toFixed(3)}%, ${vacancyPct.toFixed(1)}% vacancy, ${expensePct}% operating expenses. Target cash flow ${formatCurrency(yieldModel.target.cashFlow)}/yr (${yieldModel.capRate.toFixed(1)}% cap rate, ${yieldModel.cashOnCash.toFixed(1)}% cash-on-cash).`,
                         })
                       }
                       className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      <span>Scope Floor Diagnostic</span>
+                      <span>Request Investment Review</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
@@ -753,35 +804,35 @@ export function AdvisoryToolsView({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-slate-200">
             <div className="space-y-1.5">
               <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
-                01. Benchmark Basis
+                01. Local Assumptions
               </p>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Ranges reflect observed first-year realized savings across regional Midwest and
-                Great Lakes client facilities audited between 2021 and 2025.
+                Property tax defaults reflect the Chicago-area effective residential rate, and
+                lending figures assume standard fixed-rate amortization.
               </p>
             </div>
             <div className="space-y-1.5">
               <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
-                02. Zero-CapEx Bias
+                02. Estimates, Not Guarantees
               </p>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Calculations assume existing WMS and racking infrastructure—no conveyor retrofits,
-                autonomous robotics, or ERP replacements required.
+                Outputs are planning estimates only—not a loan commitment or investment guarantee.
+                Confirm rates, taxes, and returns with your lender and CPA.
               </p>
             </div>
             <div className="space-y-2">
               <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
-                03. Verify Against Actual Audits
+                03. Verify Against Real Closings
               </p>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Compare modeled output against published client results and line-item KPI tables.
+                Compare modeled output against published client results and verified closing data.
               </p>
               <button
                 type="button"
                 onClick={() => onNavigate({ page: 'case-studies' })}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F] hover:underline cursor-pointer"
               >
-                <span>Inspect Case Studies</span>
+                <span>Inspect Recent Closings</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>

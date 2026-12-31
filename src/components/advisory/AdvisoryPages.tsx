@@ -16,6 +16,14 @@ import {
 } from './advisoryData';
 import { ResilientPhoto } from './AdvisoryShared';
 
+function formatUsd(value: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+  }).format(Math.round(value));
+}
+
 /* ============================================================================
    1. HOME VIEW
    ============================================================================ */
@@ -42,16 +50,17 @@ export function AdvisoryHomeView({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-5 space-y-6">
               <p className="text-sm font-medium text-[#1E3A5F]">
-                Chicago &middot; Operations &amp; Supply Chain Advisory
+                Chicago &middot; Oak Park &middot; Real Estate Brokerage
               </p>
 
               <h1 className="font-display text-[clamp(2.25rem,3.7vw,3.35rem)] font-bold leading-[1.08] tracking-[-0.025em] text-slate-900 [text-wrap:balance]">
-                Practical operations consulting for regional supply chains.
+                A boutique Chicago brokerage built around your move.
               </h1>
 
               <p className="text-[15px] sm:text-base text-slate-600 leading-[1.68] max-w-xl">
-                Alder &amp; Finch audits warehouse workflows, carrier rate tables, and inventory turns
-                for mid-market distributors and light manufacturers across North America.
+                Alder &amp; Finch helps buyers, sellers, and investors navigate Chicago and the West
+                Suburbs with clear pricing, honest advice, and hands-on negotiation from first tour
+                to closing day.
               </p>
 
               <div className="flex flex-wrap items-center gap-4 pt-1">
@@ -60,7 +69,7 @@ export function AdvisoryHomeView({
                   onClick={() => onNavigate({ page: 'contact' })}
                   className="px-5 py-3 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>Schedule Discovery Call</span>
+                  <span>Book a Consultation</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
 
@@ -69,25 +78,25 @@ export function AdvisoryHomeView({
                   onClick={() => onNavigate({ page: 'case-studies' })}
                   className="px-2 py-2 text-sm font-semibold text-slate-700 hover:text-[#1E3A5F] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  Review Case Studies
+                  See Recent Closings
                 </button>
               </div>
 
               <div className="pt-5 border-t border-slate-200 text-xs sm:text-[13px] text-slate-500">
-                ISO 9001 Advisory &middot; 42 Audited Facilities &middot; Established 2018
+                200+ Homes Closed &middot; Licensed Illinois Brokerage &middot; Established 2012
               </div>
             </div>
 
             <div className="lg:col-span-7 space-y-2.5">
               <ResilientPhoto
-                photoKey="heroStudio"
-                alt="Alder and Finch advisory partners reviewing regional logistics reports around an oak conference table in Chicago"
+                photoKey="heroOffice"
+                alt="Alder and Finch real estate agents reviewing floor plans and listing photos around an oak conference table in Chicago"
                 aspectClass="aspect-[16/9]"
-                fallbackTitle="Alder & Finch Advisory Studio"
+                fallbackTitle="Alder & Finch Realty"
                 fallbackSubtitle="West Monroe Street, Chicago"
               />
               <p className="text-xs text-slate-500">
-                Quarterly freight benchmark review at our West Monroe office in Chicago.
+                Weekly listing strategy review at our West Monroe office in Chicago.
               </p>
             </div>
           </div>
@@ -101,11 +110,11 @@ export function AdvisoryHomeView({
             <div className="max-w-2xl space-y-3">
               <p className="text-sm font-medium text-[#1E3A5F]">Capabilities</p>
               <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-slate-900 [text-wrap:balance]">
-                Targeted floor and freight improvements without multi-year software overhauls.
+                Four practices covering every side of a Chicago-area move.
               </h2>
               <p className="text-[15px] text-slate-600 leading-relaxed">
-                Every engagement starts with physical floor observation and verifiable invoice data,
-                focused on operating cost reductions you can audit inside one fiscal quarter.
+                Every relationship starts with a walkthrough and honest numbers—whether you are
+                buying a first condo, listing a greystone, or stabilizing a six-flat.
               </p>
             </div>
             <button
@@ -123,19 +132,19 @@ export function AdvisoryHomeView({
             <article className="lg:col-span-7 rounded-xl bg-white border border-slate-200 p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
               <div className="sm:col-span-6 space-y-3">
                 <h3 className="font-display text-xl font-bold text-slate-900 tracking-[-0.015em]">
-                  01. Warehouse Workflow &amp; Slotting
+                  01. Buyer Representation &amp; Home Search
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  We map pick paths, staging zones, and receiving appointment schedules to cut
-                  forklift travel distance and shift bottlenecks.
+                  We help you set a realistic budget, tour only vetted homes, and write offers
+                  backed by real comparable-sales data.
                 </p>
                 <p className="text-xs text-slate-500 pt-1">
-                  Pick-path compression &middot; Receiving cadence &middot; Pack-station layout
+                  Budget guidance &middot; Curated tours &middot; Offer strategy
                 </p>
                 <div className="pt-2 flex flex-wrap items-center gap-4">
                   <button
                     type="button"
-                    onClick={() => onNavigate({ page: 'services', focusSlug: 'warehouse-workflow' })}
+                    onClick={() => onNavigate({ page: 'services', focusSlug: 'buyer-representation' })}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F] hover:underline cursor-pointer"
                   >
                     <span>View practice details</span>
@@ -143,20 +152,20 @@ export function AdvisoryHomeView({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onNavigate({ page: 'tools', activeTool: 'warehouse' })}
+                    onClick={() => onNavigate({ page: 'tools', activeTool: 'mortgage' })}
                     className="text-xs font-semibold text-slate-600 hover:text-[#1E3A5F] hover:underline cursor-pointer"
                   >
-                    Estimate ROI &rarr;
+                    Mortgage calculator &rarr;
                   </button>
                 </div>
               </div>
               <div className="sm:col-span-6">
                 <ResilientPhoto
-                  photoKey="warehouseOps"
-                  alt="Clean regional logistics warehouse with organized high-bay pallet racking and clear floor lanes"
+                  photoKey="livingRoom"
+                  alt="Bright staged living room with tall windows in a Chicago condo"
                   aspectClass="aspect-[4/3]"
-                  fallbackTitle="Regional Distribution Facility"
-                  fallbackSubtitle="Warehouse workflow & pallet slotting"
+                  fallbackTitle="Buyer Representation"
+                  fallbackSubtitle="Staged homes, vetted tours"
                 />
               </div>
             </article>
@@ -165,24 +174,18 @@ export function AdvisoryHomeView({
             <article className="lg:col-span-5 rounded-xl bg-white border border-slate-200 p-6 sm:p-8 flex flex-col justify-between space-y-5">
               <div className="space-y-3">
                 <h3 className="font-display text-xl font-bold text-slate-900 tracking-[-0.015em]">
-                  02. Freight &amp; Carrier Benchmarking
+                  02. Seller Strategy &amp; Listing Representation
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Line-by-line review of LTL, full-truckload, and parcel rate tariffs against current
-                  regional benchmarks, paired with carrier RFP bid tables.
+                  Comp-backed pricing, a prioritized prep plan, professional staging and photography,
+                  and a launch engineered to create competition in week one.
                 </p>
               </div>
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
+                <p className="text-xs text-slate-500">Comp-backed pricing &middot; Staging &middot; Launch week</p>
                 <button
                   type="button"
-                  onClick={() => onNavigate({ page: 'tools', activeTool: 'freight' })}
-                  className="text-xs font-semibold text-slate-600 hover:text-[#1E3A5F] hover:underline whitespace-nowrap cursor-pointer"
-                >
-                  Freight ROI Calculator &rarr;
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'services', focusSlug: 'freight-benchmarking' })}
+                  onClick={() => onNavigate({ page: 'services', focusSlug: 'seller-strategy' })}
                   className="text-xs font-semibold text-[#1E3A5F] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Details &rarr;
@@ -194,21 +197,25 @@ export function AdvisoryHomeView({
             <article className="lg:col-span-5 rounded-xl bg-white border border-slate-200 p-6 sm:p-8 flex flex-col justify-between space-y-5">
               <div className="space-y-3">
                 <h3 className="font-display text-xl font-bold text-slate-900 tracking-[-0.015em]">
-                  03. Inventory Working-Capital Audits
+                  03. Investment Property &amp; 1031 Advisory
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Recalibrating safety stock, reorder thresholds, and supplier lead-time buffers to
-                  release tied-up working capital without increasing stockouts.
+                  Rent-roll reconstruction, cap-rate and cash-flow underwriting, and coordinated 1031
+                  timelines for two- to six-unit buildings and mixed-use corners.
                 </p>
               </div>
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
-                <p className="text-xs text-slate-500">
-                  ABC velocity tiering &middot; Cycle-count design
-                </p>
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ page: 'tools', activeTool: 'yield' })}
+                  className="text-xs font-semibold text-slate-600 hover:text-[#1E3A5F] hover:underline whitespace-nowrap cursor-pointer"
+                >
+                  Rental Yield Analyzer &rarr;
+                </button>
                 <button
                   type="button"
                   onClick={() =>
-                    onNavigate({ page: 'services', focusSlug: 'inventory-working-capital' })
+                    onNavigate({ page: 'services', focusSlug: 'investment-property' })
                   }
                   className="text-xs font-semibold text-[#1E3A5F] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                 >
@@ -221,21 +228,20 @@ export function AdvisoryHomeView({
             <article className="lg:col-span-7 rounded-xl bg-white border border-slate-200 p-6 sm:p-8 flex flex-col justify-between space-y-5">
               <div className="space-y-3 max-w-2xl">
                 <h3 className="font-display text-xl font-bold text-slate-900 tracking-[-0.015em]">
-                  04. Floor Compliance &amp; SOP Documentation
+                  04. Property Management &amp; Leasing
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Clear, laminated standard operating procedures for cold-chain chain-of-custody,
-                  OSHA floor readiness, and supervisor shift handovers built for real warehouse
-                  teams rather than shelf binders.
+                  Full-service leasing, tenant screening, renewals, and vetted maintenance for small
+                  landlords and out-of-state owners—with plain-English monthly statements.
                 </p>
               </div>
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
                 <p className="text-xs text-slate-500">
-                  Cold-chain audit trails &middot; Shift handover checklists &middot; Safety reviews
+                  Tenant screening &middot; 24/7 maintenance line &middot; Monthly statements
                 </p>
                 <button
                   type="button"
-                  onClick={() => onNavigate({ page: 'services', focusSlug: 'compliance-sops' })}
+                  onClick={() => onNavigate({ page: 'services', focusSlug: 'property-management' })}
                   className="text-xs font-semibold text-[#1E3A5F] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Details &rarr;
@@ -251,9 +257,9 @@ export function AdvisoryHomeView({
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="max-w-2xl space-y-3">
-              <p className="text-sm font-medium text-[#1E3A5F]">Selected Engagements</p>
+              <p className="text-sm font-medium text-[#1E3A5F]">Recent Closings</p>
               <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-slate-900 [text-wrap:balance]">
-                Verified results across Midwest and Great Lakes facilities.
+                Verified results across Chicago and the West Suburbs.
               </h2>
             </div>
 
@@ -265,9 +271,9 @@ export function AdvisoryHomeView({
               {(
                 [
                   { id: 'all', label: 'All Sectors' },
-                  { id: 'cold-chain', label: 'Cold Chain' },
-                  { id: 'manufacturing', label: 'Manufacturing' },
-                  { id: 'distribution', label: 'Distribution' },
+                  { id: 'residential', label: 'Residential' },
+                  { id: 'investment', label: 'Investment' },
+                  { id: 'commercial', label: 'Commercial' },
                 ] as const
               ).map((tab) => {
                 const active = activeSector === tab.id;
@@ -381,9 +387,9 @@ export function AdvisoryHomeView({
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="max-w-2xl space-y-2">
-              <p className="text-sm font-medium text-[#1E3A5F]">Field Notes</p>
+              <p className="text-sm font-medium text-[#1E3A5F]">Market Insights</p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-slate-900 [text-wrap:balance]">
-                Recent operational research from our partners.
+                Recent market research from our brokers.
               </h2>
             </div>
             <button
@@ -391,7 +397,7 @@ export function AdvisoryHomeView({
               onClick={() => onNavigate({ page: 'insights' })}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1E3A5F] hover:text-[#162C49] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span>All Field Notes</span>
+              <span>All Market Insights</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
@@ -438,13 +444,13 @@ export function AdvisoryHomeView({
       <section className="bg-white border-t border-slate-200 py-16">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="max-w-2xl space-y-2.5">
-            <p className="text-sm font-medium text-[#1E3A5F]">Initial Scoping Call</p>
+            <p className="text-sm font-medium text-[#1E3A5F]">Let&rsquo;s Talk</p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-slate-900 [text-wrap:balance]">
-              Ready to audit a facility or benchmark your freight lanes?
+              Ready to buy, sell, or invest in Chicago real estate?
             </h2>
             <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
-              Speak directly with a managing partner in Chicago or Columbus. We review your footprint
-              under mutual NDA and provide a fixed-fee scoping outline within five business days.
+              Speak directly with a broker in Chicago or Oak Park. We will review your timeline,
+              budget, or property and outline next steps within one business day.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -453,7 +459,7 @@ export function AdvisoryHomeView({
               onClick={() => onNavigate({ page: 'contact' })}
               className="px-5 py-3 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span>Request Assessment</span>
+              <span>Book a Consultation</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
             <button
@@ -461,7 +467,7 @@ export function AdvisoryHomeView({
               onClick={() => onNavigate({ page: 'about' })}
               className="px-4 py-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Meet the Partners
+              Meet the Team
             </button>
           </div>
         </div>
@@ -489,42 +495,40 @@ export function AdvisoryServicesView({
     ADVISORY_SERVICES[initialIndex]?.slug || ADVISORY_SERVICES[0].slug
   );
 
-  // Interactive Scope & Payback Estimator state
-  const [facilityCount, setFacilityCount] = useState(2);
-  const [freightSpendM, setFreightSpendM] = useState(10);
-  const [skuTier, setSkuTier] = useState<'small' | 'mid' | 'large'>('mid');
+  // Interactive Seller Net Proceeds Estimator state
+  const [salePrice, setSalePrice] = useState(525_000);
+  const [mortgagePayoff, setMortgagePayoff] = useState(210_000);
+  const [prepTier, setPrepTier] = useState<'as-is' | 'refresh' | 'full'>('refresh');
 
   const activeService =
     ADVISORY_SERVICES.find((s) => s.slug === selectedSlug) || ADVISORY_SERVICES[0];
 
   const estimate = useMemo(() => {
-    const skuWeeks = skuTier === 'small' ? 0 : skuTier === 'mid' ? 2 : 4;
-    const minWeeks = Math.min(16, 6 + facilityCount * 2 + Math.floor(skuWeeks / 2));
-    const maxWeeks = minWeeks + 3;
-    const freightLow = freightSpendM * 0.065;
-    const freightHigh = freightSpendM * 0.115;
-    const floorLow = facilityCount * 0.18;
-    const floorHigh = facilityCount * 0.34;
-    const totalLow = freightLow + floorLow;
-    const totalHigh = freightHigh + floorHigh;
-    return {
-      weeks: `${minWeeks}–${maxWeeks} weeks`,
-      savingsRange: `$${totalLow.toFixed(1)}M – $${totalHigh.toFixed(1)}M`,
-      payback: totalLow >= 1.2 ? '4–6 months' : '5–8 months',
-    };
-  }, [facilityCount, freightSpendM, skuTier]);
+    const prepCost = prepTier === 'as-is' ? 0 : prepTier === 'refresh' ? 12_000 : 35_000;
+    const closingCosts = salePrice * 0.018;
+    const lowNet = salePrice * 0.985 - closingCosts - prepCost - mortgagePayoff;
+    const highNet = salePrice * 1.02 - closingCosts - prepCost - mortgagePayoff;
+    const timeline =
+      prepTier === 'as-is'
+        ? '18–24 days'
+        : prepTier === 'refresh'
+          ? '21–30 days'
+          : '30–45 days';
+    return { lowNet, highNet, closingCosts, prepCost, timeline };
+  }, [prepTier, salePrice, mortgagePayoff]);
 
   return (
     <>
       <section className="bg-white border-b border-slate-200 py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-6">
-          <p className="text-sm font-medium text-[#1E3A5F]">Advisory Services</p>
+          <p className="text-sm font-medium text-[#1E3A5F]">Our Services</p>
           <h1 className="font-display text-[clamp(2rem,3.6vw,3.15rem)] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900 max-w-3xl [text-wrap:balance]">
-            Four focused practices built around measurable floor and freight returns.
+            Four focused practices built around your home and your return.
           </h1>
           <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed max-w-2xl">
-            We do not sell enterprise software licenses or open-ended transformation retainers.
-            Every engagement runs on a fixed-fee milestone schedule led directly by our partners.
+            We do not chase listings or push inventory. Every relationship runs on a clear plan,
+            transparent fees disclosed in writing up front, and direct access to the broker
+            leading your file.
           </p>
         </div>
       </section>
@@ -609,7 +613,7 @@ export function AdvisoryServicesView({
 
                 <div className="rounded-lg bg-[#F7F8FA] border border-slate-200 p-5 space-y-3">
                   <p className="text-xs font-semibold text-slate-900">
-                    Typical Audited Impact Ranges
+                    Typical Client Outcome Ranges
                   </p>
                   <div className="divide-y divide-slate-200">
                     {activeService.targetMetrics.map((m) => (
@@ -636,7 +640,7 @@ export function AdvisoryServicesView({
                   }
                   className="w-full px-5 py-3 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
-                  <span>Scope a {activeService.shortTitle} Review</span>
+                  <span>Book a {activeService.shortTitle} Consultation</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
@@ -645,17 +649,17 @@ export function AdvisoryServicesView({
         </div>
       </section>
 
-      {/* Interactive Scope & Payback Estimator */}
+      {/* Interactive Seller Net Proceeds Estimator */}
       <section className="bg-white border-y border-slate-200 py-16 sm:py-24">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
           <div className="max-w-2xl space-y-3">
-            <p className="text-sm font-medium text-[#1E3A5F]">Scoping Tool</p>
+            <p className="text-sm font-medium text-[#1E3A5F]">Seller Planning Tool</p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-slate-900 [text-wrap:balance]">
-              Estimate audit duration and conservative first-year impact.
+              Estimate your net proceeds and listing timeline.
             </h2>
             <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
-              Based on median historical outcomes across 42 audited Midwest facilities. Adjust your
-              footprint below for an indicative planning range before our scoping call.
+              Based on median closing costs and prep spending across our recent Chicago-area
+              listings. Adjust your numbers for an indicative planning range before we meet.
             </p>
           </div>
 
@@ -663,72 +667,76 @@ export function AdvisoryServicesView({
             <div className="lg:col-span-7 rounded-xl bg-[#F7F8FA] border border-slate-200 p-6 sm:p-8 space-y-6">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-sm">
-                  <label htmlFor="est-facilities" className="font-semibold text-slate-800">
-                    Distribution Facilities / Plants
+                  <label htmlFor="est-price" className="font-semibold text-slate-800">
+                    Expected Sale Price
                   </label>
                   <span className="font-mono font-semibold text-[#1E3A5F] tabular-nums">
-                    {facilityCount} {facilityCount === 1 ? 'site' : 'sites'}
+                    {formatUsd(salePrice)}
                   </span>
                 </div>
                 <input
-                  id="est-facilities"
+                  id="est-price"
                   type="range"
-                  min={1}
-                  max={6}
-                  step={1}
-                  value={facilityCount}
-                  onChange={(e) => setFacilityCount(Number(e.target.value))}
+                  min={200_000}
+                  max={2_500_000}
+                  step={25_000}
+                  value={salePrice}
+                  onChange={(e) => {
+                    const next = Number(e.target.value);
+                    setSalePrice(next);
+                    if (mortgagePayoff > next * 0.9) setMortgagePayoff(Math.round(next * 0.5));
+                  }}
                   className="w-full accent-[#1E3A5F] cursor-pointer"
                 />
                 <div className="flex justify-between text-[11px] text-slate-500 font-mono tabular-nums">
-                  <span>1 site</span>
-                  <span>3 sites</span>
-                  <span>6 sites</span>
+                  <span>$200K</span>
+                  <span>$1.35M</span>
+                  <span>$2.5M</span>
                 </div>
               </div>
 
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-sm">
-                  <label htmlFor="est-freight" className="font-semibold text-slate-800">
-                    Annual Freight Spend (LTL, TL &amp; Parcel)
+                  <label htmlFor="est-payoff" className="font-semibold text-slate-800">
+                    Remaining Mortgage Payoff
                   </label>
                   <span className="font-mono font-semibold text-[#1E3A5F] tabular-nums">
-                    ${freightSpendM}M / yr
+                    {formatUsd(mortgagePayoff)}
                   </span>
                 </div>
                 <input
-                  id="est-freight"
+                  id="est-payoff"
                   type="range"
-                  min={2}
-                  max={35}
-                  step={1}
-                  value={freightSpendM}
-                  onChange={(e) => setFreightSpendM(Number(e.target.value))}
+                  min={0}
+                  max={1_500_000}
+                  step={10_000}
+                  value={mortgagePayoff}
+                  onChange={(e) =>
+                    setMortgagePayoff(Math.min(Number(e.target.value), Math.round(salePrice * 0.9)))
+                  }
                   className="w-full accent-[#1E3A5F] cursor-pointer"
                 />
-                <div className="flex justify-between text-[11px] text-slate-500 font-mono tabular-nums">
-                  <span>$2M</span>
-                  <span>$15M</span>
-                  <span>$35M</span>
-                </div>
+                <p className="text-xs text-slate-500">
+                  Paying cash? Slide to zero. Includes any home equity line or second mortgage.
+                </p>
               </div>
 
               <div className="space-y-2.5">
-                <p className="text-sm font-semibold text-slate-800">Active SKU Catalog Complexity</p>
+                <p className="text-sm font-semibold text-slate-800">Pre-Listing Prep Plan</p>
                 <div className="grid grid-cols-3 gap-2">
                   {(
                     [
-                      { id: 'small', label: 'Under 2,500 SKUs' },
-                      { id: 'mid', label: '2,500 – 15,000 SKUs' },
-                      { id: 'large', label: '15,000+ SKUs' },
+                      { id: 'as-is', label: 'List as-is' },
+                      { id: 'refresh', label: 'Paint & stage' },
+                      { id: 'full', label: 'Full refresh' },
                     ] as const
                   ).map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => setSkuTier(opt.id)}
+                      onClick={() => setPrepTier(opt.id)}
                       className={`px-3 py-2.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                        skuTier === opt.id
+                        prepTier === opt.id
                           ? 'bg-[#1E3A5F] text-white border-[#1E3A5F]'
                           : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
                       }`}
@@ -742,31 +750,40 @@ export function AdvisoryServicesView({
 
             <div className="lg:col-span-5 rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-6">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-500">Indicative Planning Range</p>
+                <p className="text-xs font-medium text-slate-500">Indicative Net Proceeds Range</p>
                 <p className="font-mono text-3xl sm:text-4xl font-semibold text-[#1E3A5F] tabular-nums">
-                  {estimate.savingsRange}
+                  {estimate.lowNet >= 0
+                    ? `${formatUsd(estimate.lowNet)} – ${formatUsd(estimate.highNet)}`
+                    : `${formatUsd(estimate.highNet)} (shortfall at low end)`}
                 </p>
                 <p className="text-xs text-slate-600">
-                  Conservative annualized freight &amp; floor labor savings
+                  After payoff, estimated seller closing costs, and prep investment. Listing
+                  commission is negotiable and excluded.
                 </p>
               </div>
 
               <div className="divide-y divide-slate-200 border-y border-slate-200 text-sm">
                 <div className="py-3 flex items-center justify-between gap-4">
-                  <span className="text-slate-600">Typical engagement length</span>
+                  <span className="text-slate-600">Estimated seller closing costs</span>
                   <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                    {estimate.weeks}
+                    ~{formatUsd(estimate.closingCosts)}
                   </span>
                 </div>
                 <div className="py-3 flex items-center justify-between gap-4">
-                  <span className="text-slate-600">Estimated fee payback</span>
+                  <span className="text-slate-600">Prep &amp; staging investment</span>
                   <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                    {estimate.payback}
+                    {formatUsd(estimate.prepCost)}
                   </span>
                 </div>
                 <div className="py-3 flex items-center justify-between gap-4">
-                  <span className="text-slate-600">Commercial structure</span>
-                  <span className="font-medium text-slate-900">Fixed-fee milestone</span>
+                  <span className="text-slate-600">Time to ready &amp; launch</span>
+                  <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                    {estimate.timeline}
+                  </span>
+                </div>
+                <div className="py-3 flex items-center justify-between gap-4">
+                  <span className="text-slate-600">Commission structure</span>
+                  <span className="font-medium text-slate-900">Negotiable, disclosed in writing</span>
                 </div>
               </div>
 
@@ -775,15 +792,17 @@ export function AdvisoryServicesView({
                 onClick={() =>
                   onNavigate({
                     page: 'contact',
-                    prefillScope: 'Freight Benchmarking',
-                    prefillSummary: `Planning review for ${facilityCount} ${
-                      facilityCount === 1 ? 'facility' : 'facilities'
-                    } with ~$${freightSpendM}M annual freight spend.`,
+                    prefillScope: 'Seller Advisory',
+                    prefillSummary: `Seller planning estimate: expected sale price ${formatUsd(
+                      salePrice
+                    )}, mortgage payoff ${formatUsd(mortgagePayoff)}, ${prepTier} prep plan. Indicative net proceeds ${formatUsd(
+                      estimate.lowNet
+                    )}–${formatUsd(estimate.highNet)}.`,
                   })
                 }
                 className="w-full px-5 py-3 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <span>Request Custom Scoping Call</span>
+                <span>Request a Listing Consultation</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
@@ -797,7 +816,7 @@ export function AdvisoryServicesView({
           <div className="max-w-2xl space-y-3">
             <p className="text-sm font-medium text-[#1E3A5F]">How We Work</p>
             <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-slate-900 [text-wrap:balance]">
-              A twelve-week cadence built for active warehouse teams.
+              A clear three-step cadence from first meeting to keys.
             </h2>
           </div>
 
@@ -848,13 +867,13 @@ export function AdvisoryCaseStudiesView({
     <>
       <section className="bg-white border-b border-slate-200 py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-6">
-          <p className="text-sm font-medium text-[#1E3A5F]">Client Engagements</p>
+          <p className="text-sm font-medium text-[#1E3A5F]">Recent Closings</p>
           <h1 className="font-display text-[clamp(2rem,3.6vw,3.15rem)] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900 max-w-3xl [text-wrap:balance]">
-            Documented outcomes across regional distribution, cold chain, and light manufacturing.
+            Documented results across residential sales, investments, and commercial repositioning.
           </h1>
           <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed max-w-2xl">
-            Every figure below reflects audited pre- and post-engagement operational data measured
-            directly with client finance and facility leadership.
+            Every figure below reflects actual closed transactions and verified operating data,
+            measured with our clients—not marketing estimates.
           </p>
         </div>
       </section>
@@ -870,9 +889,9 @@ export function AdvisoryCaseStudiesView({
               {(
                 [
                   { id: 'all', label: 'All Sectors' },
-                  { id: 'cold-chain', label: 'Cold Chain' },
-                  { id: 'manufacturing', label: 'Manufacturing' },
-                  { id: 'distribution', label: 'Distribution' },
+                  { id: 'residential', label: 'Residential' },
+                  { id: 'investment', label: 'Investment' },
+                  { id: 'commercial', label: 'Commercial' },
                 ] as const
               ).map((tab) => {
                 const active = activeSector === tab.id;
@@ -1065,7 +1084,7 @@ export function AdvisoryCaseStudyDetailView({
             <div className="lg:col-span-8 space-y-10">
               <div className="space-y-3">
                 <h2 className="font-display text-xl font-bold text-slate-900">
-                  01. Operational Context
+                  01. The Situation
                 </h2>
                 {study.situation.map((p) => (
                   <p key={p} className="text-[15px] text-slate-600 leading-[1.72]">
@@ -1076,7 +1095,7 @@ export function AdvisoryCaseStudyDetailView({
 
               <div className="space-y-3">
                 <h2 className="font-display text-xl font-bold text-slate-900">
-                  02. Floor &amp; Invoice Diagnostic Findings
+                  02. Key Findings
                 </h2>
                 <ul className="space-y-3 text-[15px] text-slate-600 leading-relaxed">
                   {study.diagnosticFindings.map((item) => (
@@ -1090,7 +1109,7 @@ export function AdvisoryCaseStudyDetailView({
 
               <div className="space-y-3">
                 <h2 className="font-display text-xl font-bold text-slate-900">
-                  03. Interventions Implemented
+                  03. How We Executed
                 </h2>
                 <ul className="space-y-3 text-[15px] text-slate-600 leading-relaxed">
                   {study.interventions.map((item) => (
@@ -1107,16 +1126,16 @@ export function AdvisoryCaseStudyDetailView({
 
               <div className="space-y-4">
                 <h2 className="font-display text-xl font-bold text-slate-900">
-                  04. Audited Before &amp; After Performance
+                  04. Before &amp; After Results
                 </h2>
                 <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 bg-[#F7F8FA] text-xs font-semibold text-slate-600">
-                        <th className="py-3 px-4">Operational Metric</th>
-                        <th className="py-3 px-4">Baseline</th>
-                        <th className="py-3 px-4">Post-Engagement</th>
-                        <th className="py-3 px-4 text-right">Audited Change</th>
+                        <th className="py-3 px-4">Key Metric</th>
+                        <th className="py-3 px-4">Before</th>
+                        <th className="py-3 px-4">After</th>
+                        <th className="py-3 px-4 text-right">Change</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
@@ -1156,23 +1175,23 @@ export function AdvisoryCaseStudyDetailView({
 
               <div className="rounded-xl bg-[#F1F5F9] border border-slate-200 p-6 space-y-4">
                 <h3 className="font-display text-base font-bold text-slate-900">
-                  Facing a similar operational challenge?
+                  Facing a similar real estate decision?
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Request a confidential 30-minute scoping review with the partner who led this
-                  practice area.
+                  Request a confidential 30-minute consultation with the broker who led this
+                  engagement.
                 </p>
                 <button
                   type="button"
                   onClick={() =>
                     onNavigate({
                       page: 'contact',
-                      prefillSummary: `Interested in a facility review similar to the ${study.client} engagement.`,
+                      prefillSummary: `Interested in a similar outcome to the ${study.client} closing.`,
                     })
                   }
                   className="w-full px-4 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  Request Scoping Call
+                  Request a Consultation
                 </button>
               </div>
             </aside>
@@ -1242,13 +1261,13 @@ export function AdvisoryInsightsView({
     <>
       <section className="bg-white border-b border-slate-200 py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-6">
-          <p className="text-sm font-medium text-[#1E3A5F]">Insights &amp; Field Notes</p>
+          <p className="text-sm font-medium text-[#1E3A5F]">Market Insights</p>
           <h1 className="font-display text-[clamp(2rem,3.6vw,3.15rem)] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900 max-w-3xl [text-wrap:balance]">
-            Practical research drawn from active warehouse floors and freight audits.
+            Practical guidance drawn from active listings, showings, and closed deals.
           </h1>
           <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed max-w-2xl">
-            Short, quantitative briefings written by Alder &amp; Finch partners on carrier tariff
-            structures, SKU velocity slotting, cold-chain scheduling, and working-capital control.
+            Short, quantitative briefings written by Alder &amp; Finch brokers on mortgage
+            financing, selling strategy, investment underwriting, and Chicago market trends.
           </p>
         </div>
       </section>
@@ -1263,10 +1282,10 @@ export function AdvisoryInsightsView({
             {(
               [
                 { id: 'all', label: 'All Topics' },
-                { id: 'freight', label: 'Freight & Tariffs' },
-                { id: 'warehouse', label: 'Warehouse Floor' },
-                { id: 'cold-chain', label: 'Cold Chain' },
-                { id: 'inventory', label: 'Inventory' },
+                { id: 'mortgage', label: 'Mortgage & Financing' },
+                { id: 'selling', label: 'Selling Strategy' },
+                { id: 'investment', label: 'Investment' },
+                { id: 'market', label: 'Market Trends' },
               ] as const
             ).map((tab) => (
               <button
@@ -1335,11 +1354,11 @@ export function AdvisoryInsightsView({
           <div className="rounded-xl bg-white border border-slate-200 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="max-w-xl space-y-1.5">
               <h2 className="font-display text-lg font-bold text-slate-900">
-                Quarterly Freight &amp; Floor Benchmark Dispatch
+                Quarterly Chicago Market Dispatch
               </h2>
               <p className="text-sm text-slate-600">
-                Receive our anonymized Midwest LTL rate index and warehouse labor benchmarks four
-                times a year. No marketing sequences.
+                Receive our neighborhood price-per-square-foot update and mortgage rate outlook
+                four times a year. No marketing sequences.
               </p>
             </div>
 
@@ -1362,8 +1381,8 @@ export function AdvisoryInsightsView({
                       setNewsletterEmail(e.target.value);
                       if (newsletterState === 'error') setNewsletterState('idle');
                     }}
-                    placeholder="name@company.com"
-                    aria-label="Work email for quarterly briefings"
+                    placeholder="you@email.com"
+                    aria-label="Email for quarterly market briefings"
                     className="w-full sm:w-64 px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
                   />
                   {newsletterState === 'error' && (
@@ -1408,7 +1427,7 @@ export function AdvisoryInsightDetailView({
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#1E3A5F] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Back to Field Notes</span>
+            <span>Back to Market Insights</span>
           </button>
 
           <p className="text-xs sm:text-sm text-slate-500">
@@ -1514,7 +1533,7 @@ export function AdvisoryInsightDetailView({
 
           <div className="pt-8 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-xs text-slate-500">Next Field Note</p>
+              <p className="text-xs text-slate-500">Next Insight</p>
               <button
                 type="button"
                 onClick={() => onNavigate({ page: 'insight-detail', slug: nextArticle.slug })}
@@ -1528,7 +1547,7 @@ export function AdvisoryInsightDetailView({
               onClick={() => onNavigate({ page: 'contact' })}
               className="px-4 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
             >
-              Discuss With Author
+              Talk to Our Team
             </button>
           </div>
         </div>

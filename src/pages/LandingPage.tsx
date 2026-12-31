@@ -81,7 +81,7 @@ export function LandingPage({ route, onNavigate, onEnterSite }: LandingPageProps
         )}
         {route.page === 'tools' && (
           <AdvisoryToolsView
-            key={route.activeTool || 'freight'}
+            key={route.activeTool || 'mortgage'}
             initialTool={route.activeTool}
             onNavigate={onNavigate}
           />

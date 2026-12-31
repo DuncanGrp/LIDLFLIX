@@ -33,13 +33,13 @@ export function AdvisoryAboutView({
           <div className="lg:col-span-6 space-y-5">
             <p className="text-sm font-medium text-[#1E3A5F]">About Alder &amp; Finch</p>
             <h1 className="font-display text-[clamp(2rem,3.5vw,3.1rem)] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900 [text-wrap:balance]">
-              An independent advisory firm led by former warehouse and freight operators.
+              An independent Chicago brokerage led by career agents and property operators.
             </h1>
             <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed">
-              Founded in Chicago in 2018, Alder &amp; Finch works exclusively with mid-market
-              distributors, cold-chain operators, and regional manufacturers. We stay small by
-              design so every facility audit is led on site by a partner—never handed off to junior
-              generalists after a pitch meeting.
+              Founded in Chicago in 2012, Alder &amp; Finch represents buyers, sellers, investors,
+              and property owners across the city and West Suburbs. We stay intentionally small so
+              every client works directly with a broker—never handed to a call center after the
+              first meeting.
             </p>
             <div className="pt-2 flex flex-wrap gap-3">
               <button
@@ -47,7 +47,7 @@ export function AdvisoryAboutView({
                 onClick={() => onNavigate({ page: 'contact' })}
                 className="px-5 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <span>Speak With a Partner</span>
+                <span>Book a Consultation</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
               <button
@@ -62,8 +62,8 @@ export function AdvisoryAboutView({
 
           <div className="lg:col-span-6 space-y-2.5">
             <ResilientPhoto
-              photoKey="heroStudio"
-              alt="Alder and Finch advisory partners reviewing regional facility plans in Chicago"
+              photoKey="heroOffice"
+              alt="Alder and Finch real estate brokers reviewing listing plans in Chicago"
               aspectClass="aspect-[16/9]"
               fallbackTitle="West Monroe Office"
               fallbackSubtitle="Chicago Headquarters"
@@ -79,23 +79,23 @@ export function AdvisoryAboutView({
       <section className="py-12 border-b border-slate-200 bg-[#F7F8FA]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="space-y-1">
-            <p className="font-mono text-3xl font-semibold text-[#1E3A5F] tabular-nums">42</p>
-            <p className="text-xs sm:text-sm text-slate-600">Facilities audited since 2018</p>
+            <p className="font-mono text-3xl font-semibold text-[#1E3A5F] tabular-nums">250+</p>
+            <p className="text-xs sm:text-sm text-slate-600">Homes &amp; units closed since 2012</p>
           </div>
           <div className="space-y-1">
-            <p className="font-mono text-3xl font-semibold text-[#1E3A5F] tabular-nums">$38M+</p>
+            <p className="font-mono text-3xl font-semibold text-[#1E3A5F] tabular-nums">$185M+</p>
             <p className="text-xs sm:text-sm text-slate-600">
-              Documented freight &amp; labor savings
+              Closed sales &amp; lease volume
             </p>
           </div>
           <div className="space-y-1">
-            <p className="font-mono text-3xl font-semibold text-[#1E3A5F] tabular-nums">14</p>
-            <p className="text-xs sm:text-sm text-slate-600">Midwest &amp; North American states</p>
+            <p className="font-mono text-3xl font-semibold text-[#1E3A5F] tabular-nums">12</p>
+            <p className="text-xs sm:text-sm text-slate-600">Neighborhoods &amp; suburbs served</p>
           </div>
           <div className="space-y-1">
-            <p className="font-mono text-3xl font-semibold text-[#1E3A5F] tabular-nums">0%</p>
+            <p className="font-mono text-3xl font-semibold text-[#1E3A5F] tabular-nums">98%</p>
             <p className="text-xs sm:text-sm text-slate-600">
-              Vendor or carrier referral commissions
+              Clients who would refer a friend
             </p>
           </div>
         </div>
@@ -107,37 +107,37 @@ export function AdvisoryAboutView({
           <div className="max-w-2xl space-y-2.5">
             <p className="text-sm font-medium text-[#1E3A5F]">Operating Principles</p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-[-0.02em]">
-              Three standards that govern every engagement.
+              Three standards that govern every relationship.
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div className="pt-5 border-t border-slate-300 space-y-2.5">
               <p className="text-xs font-mono text-slate-500">01</p>
-              <h3 className="font-display text-lg font-bold text-slate-900">Floor Before Slides</h3>
+              <h3 className="font-display text-lg font-bold text-slate-900">Walk the Property First</h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                We measure real dock dwell, walk pick aisles alongside second-shift leads, and audit
-                raw shipment invoices before proposing a single operational change.
+                We tour every home with you, read every lease and tax bill, and price from closed
+                sales within blocks before recommending a move.
               </p>
             </div>
             <div className="pt-5 border-t border-slate-300 space-y-2.5">
               <p className="text-xs font-mono text-slate-500">02</p>
               <h3 className="font-display text-lg font-bold text-slate-900">
-                Strict Vendor Independence
+                Client-First, Always Disclosed
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                We take zero compensation from WMS software publishers, automation vendors, or
-                freight brokers. When your current system can do the job, we tell you to keep it.
+                Compensation is negotiable and explained in writing before you sign. We take no
+                referral fees from lenders, inspectors, or contractors.
               </p>
             </div>
             <div className="pt-5 border-t border-slate-300 space-y-2.5">
               <p className="text-xs font-mono text-slate-500">03</p>
               <h3 className="font-display text-lg font-bold text-slate-900">
-                Built for Handover
+                Built for Closing Day
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Every scorecard, rate table, and laminated SOP is designed so your own supervisors
-                and traffic managers sustain the gains long after week twelve.
+                Every checklist, offer matrix, and disclosure is built so nothing slips between
+                accepted offer and keys in hand.
               </p>
             </div>
           </div>
@@ -148,9 +148,9 @@ export function AdvisoryAboutView({
       <section className="py-16 sm:py-24">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
           <div className="max-w-2xl space-y-2.5">
-            <p className="text-sm font-medium text-[#1E3A5F]">Leadership</p>
+            <p className="text-sm font-medium text-[#1E3A5F]">Our Team</p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-[-0.02em]">
-              Partners &amp; Principals
+              Brokers &amp; Principals
             </h2>
           </div>
 
@@ -179,7 +179,7 @@ export function AdvisoryAboutView({
 
                 <div className="pt-3 border-t border-slate-100 space-y-1 text-xs">
                   <p className="text-slate-700">
-                    <span className="font-semibold text-slate-900">Practice Focus:</span>{' '}
+                    <span className="font-semibold text-slate-900">Focus:</span>{' '}
                     {partner.focus}
                   </p>
                   <p className="text-slate-500">{partner.credentials}</p>
@@ -232,7 +232,7 @@ export function AdvisoryCareersView({
       return;
     }
     if (applicantNote.trim().length < 15) {
-      setApplyError('Please share a short summary of your operations or analytics background.');
+      setApplyError('Please share a short summary of your real estate or analytics background.');
       return;
     }
     setApplySubmitted(true);
@@ -244,12 +244,12 @@ export function AdvisoryCareersView({
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-5">
           <p className="text-sm font-medium text-[#1E3A5F]">Careers at Alder &amp; Finch</p>
           <h1 className="font-display text-[clamp(2rem,3.5vw,3.1rem)] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900 max-w-3xl [text-wrap:balance]">
-            Work directly on real distribution floors, not in slide factories.
+            Join a brokerage that values local expertise over cold calls.
           </h1>
           <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed max-w-2xl">
-            We hire industrial engineers, transportation analysts, and former DC supervisors who
-            prefer measurable field results over corporate theater. Regional travel stays within the
-            Midwest—home every Thursday evening.
+            We hire licensed agents, investment analysts, and property managers who know their
+            neighborhoods and explain the numbers plainly. Our agents stay local—showing across
+            Chicago and the West Suburbs, home for dinner.
           </p>
         </div>
       </section>
@@ -395,7 +395,7 @@ export function AdvisoryCareersView({
                           {r.title}
                         </option>
                       ))}
-                      <option value="General Advisory Inquiry">General Advisory Inquiry</option>
+                      <option value="General Brokerage Inquiry">General Brokerage Inquiry</option>
                     </select>
                   </div>
 
@@ -458,7 +458,7 @@ export function AdvisoryCareersView({
                       rows={4}
                       value={applicantNote}
                       onChange={(e) => setApplicantNote(e.target.value)}
-                      placeholder="Briefly describe your warehouse, freight, or supply chain experience."
+                      placeholder="Briefly describe your real estate, brokerage, or property management experience."
                       required
                       className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F] resize-y"
                     />
@@ -480,13 +480,13 @@ export function AdvisoryCareersView({
               )}
 
               <div className="pt-4 border-t border-slate-100 text-xs text-slate-500">
-                Looking for client advisory instead?{' '}
+                Looking for help buying or selling?{' '}
                 <button
                   type="button"
                   onClick={() => onNavigate({ page: 'contact' })}
                   className="font-semibold text-[#1E3A5F] hover:underline cursor-pointer"
                 >
-                  Contact our advisory desk
+                  Contact our client team
                 </button>
               </div>
             </div>
@@ -498,7 +498,7 @@ export function AdvisoryCareersView({
 }
 
 /* ============================================================================
-   3. CONTACT & FACILITY ASSESSMENT VIEW
+   3. CONTACT & CONSULTATION VIEW
    ============================================================================ */
 
 export function AdvisoryContactView({
@@ -511,7 +511,7 @@ export function AdvisoryContactView({
   const [fullName, setFullName] = useState('');
   const [workEmail, setWorkEmail] = useState('');
   const [company, setCompany] = useState('');
-  const [scope, setScope] = useState(prefillScope || 'Warehouse Operations');
+  const [scope, setScope] = useState(prefillScope || 'Buyer Representation');
   const [message, setMessage] = useState(prefillSummary || '');
   const [formError, setFormError] = useState<string | null>(null);
   const [formSubmitted, setFormSubmitted] = useState(false);
@@ -537,7 +537,7 @@ export function AdvisoryContactView({
       return;
     }
     if (message.trim().length < 10) {
-      setFormError('Please include a brief summary of your facility or operational goals.');
+      setFormError('Please include a brief summary of your property or real estate goals.');
       return;
     }
 
@@ -548,7 +548,7 @@ export function AdvisoryContactView({
     setFullName('');
     setWorkEmail('');
     setCompany('');
-    setScope('Warehouse Operations');
+    setScope('Buyer Representation');
     setMessage('');
     setFormError(null);
     setFormSubmitted(false);
@@ -559,13 +559,13 @@ export function AdvisoryContactView({
     <>
       <section className="bg-white border-b border-slate-200 py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-5">
-          <p className="text-sm font-medium text-[#1E3A5F]">Contact &amp; Scoping</p>
+          <p className="text-sm font-medium text-[#1E3A5F]">Contact &amp; Consultations</p>
           <h1 className="font-display text-[clamp(2rem,3.5vw,3.1rem)] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900 max-w-3xl [text-wrap:balance]">
-            Request an initial facility assessment.
+            Book a buyer, seller, or investor consultation.
           </h1>
           <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed max-w-2xl">
-            Share basic details about your distribution footprint or freight spend. A managing
-            partner will reply within one business day to schedule a 30-minute scoping call.
+            Share a little about your property, timeline, or budget. A broker will reply within one
+            business day to schedule a 30-minute consultation—by phone, video, or at the listing.
           </p>
         </div>
       </section>
@@ -582,7 +582,7 @@ export function AdvisoryContactView({
                   </div>
                   <div className="space-y-1.5">
                     <h2 className="font-display text-xl font-bold text-slate-900">
-                      Assessment inquiry received
+                      Consultation request received
                     </h2>
                     <p className="text-sm text-slate-600 leading-relaxed max-w-md">
                       Thank you, {fullName.trim()}. We have logged your request regarding{' '}
@@ -626,14 +626,14 @@ export function AdvisoryContactView({
                         htmlFor="af-work-email"
                         className="block text-xs font-semibold text-slate-700"
                       >
-                        Work Email
+                        Email Address
                       </label>
                       <input
                         id="af-work-email"
                         type="email"
                         value={workEmail}
                         onChange={(e) => setWorkEmail(e.target.value)}
-                        placeholder="j.ellis@company.com"
+                        placeholder="jordan@example.com"
                         required
                         className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
                       />
@@ -646,14 +646,14 @@ export function AdvisoryContactView({
                         htmlFor="af-company"
                         className="block text-xs font-semibold text-slate-700"
                       >
-                        Organization
+                        Current Neighborhood (optional)
                       </label>
                       <input
                         id="af-company"
                         type="text"
                         value={company}
                         onChange={(e) => setCompany(e.target.value)}
-                        placeholder="Company name (optional)"
+                        placeholder="e.g. Lincoln Park or Oak Park"
                         className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
                       />
                     </div>
@@ -671,10 +671,10 @@ export function AdvisoryContactView({
                         onChange={(e) => setScope(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#1E3A5F]"
                       >
-                        <option value="Warehouse Operations">Warehouse Operations</option>
-                        <option value="Freight Benchmarking">Freight Benchmarking</option>
-                        <option value="Inventory Audit">Inventory Working Capital</option>
-                        <option value="Compliance & SOPs">Compliance &amp; SOPs</option>
+                        <option value="Buyer Representation">Buyer Representation</option>
+                        <option value="Seller Strategy">Seller Strategy</option>
+                        <option value="Investment Advisory">Investment Advisory</option>
+                        <option value="Property Management">Property Management &amp; Leasing</option>
                       </select>
                     </div>
                   </div>
@@ -684,14 +684,14 @@ export function AdvisoryContactView({
                       htmlFor="af-message"
                       className="block text-xs font-semibold text-slate-700"
                     >
-                      Operational Summary
+                      How Can We Help?
                     </label>
                     <textarea
                       id="af-message"
                       rows={5}
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Tell us about your facility count, current throughput challenges, or target timeframe."
+                      placeholder="Tell us about the property, your timeline, budget, and what you want to achieve."
                       required
                       className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F] resize-y"
                     />
@@ -705,7 +705,7 @@ export function AdvisoryContactView({
 
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
                     <p className="text-xs text-slate-500">
-                      Confidential under our standard mutual NDA.
+                      No obligation. Your inquiry stays confidential.
                     </p>
                     <button
                       type="submit"
@@ -757,13 +757,13 @@ export function AdvisoryContactView({
         </div>
       </section>
 
-      {/* Engagement FAQ */}
+      {/* Consultation FAQ */}
       <section className="bg-white border-t border-slate-200 py-16">
         <div className="max-w-4xl mx-auto px-5 sm:px-8 space-y-8">
           <div className="space-y-2">
             <p className="text-sm font-medium text-[#1E3A5F]">Common Questions</p>
             <h2 className="font-display text-2xl font-bold text-slate-900">
-              How engagements work in practice.
+              Answers to common questions.
             </h2>
           </div>
 
@@ -804,7 +804,7 @@ export function AdvisoryContactView({
 }
 
 /* ============================================================================
-   4. CLIENT ENGAGEMENT PORTAL VIEW (REALISTIC CORPORATE SIGN-IN)
+   4. CLIENT PORTAL VIEW (PRIVATE CLIENT FILE SIGN-IN)
    ============================================================================ */
 
 export function AdvisoryPortalView({
@@ -813,7 +813,7 @@ export function AdvisoryPortalView({
   onNavigate: (next: AdvisoryRoute) => void;
 }) {
   const [clientEmail, setClientEmail] = useState('');
-  const [engagementCode, setEngagementCode] = useState('');
+  const [fileCode, setFileCode] = useState('');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -822,11 +822,11 @@ export function AdvisoryPortalView({
     setStatusMessage(null);
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail.trim())) {
-      setStatusMessage('Please enter your assigned corporate email address.');
+      setStatusMessage('Please enter the email address on file with your broker.');
       return;
     }
-    if (engagementCode.trim().length < 6) {
-      setStatusMessage('Please enter the engagement workspace code issued by your partner.');
+    if (fileCode.trim().length < 6) {
+      setStatusMessage('Please enter the client file code provided by your broker.');
       return;
     }
 
@@ -834,7 +834,7 @@ export function AdvisoryPortalView({
     window.setTimeout(() => {
       setSubmitting(false);
       setStatusMessage(
-        'Engagement code or corporate email was not recognized for an active data room. Contact your managing partner or inquiries@alderfinchadvisory.com for credential assistance.'
+        'File code or email was not recognized for an active client file. Contact your broker or inquiries@alderfinchrealty.com for access assistance.'
       );
     }, 350);
   };
@@ -848,25 +848,25 @@ export function AdvisoryPortalView({
               <Lock className="w-4 h-4 text-[#1E3A5F]" aria-hidden="true" />
             </div>
             <h1 className="font-display text-2xl font-bold text-slate-900">
-              Client Engagement Portal
+              Client Portal
             </h1>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Sign in to access active freight audit workbooks, weekly slotting trackers, and
-              signed NDA project files.
+              Sign in to view active listing documents, offer summaries, closing checklists, and
+              lease files shared with you.
             </p>
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div className="space-y-1.5">
               <label htmlFor="portal-email" className="block text-xs font-semibold text-slate-700">
-                Corporate Email
+                Email Address
               </label>
               <input
                 id="portal-email"
                 type="email"
                 value={clientEmail}
                 onChange={(e) => setClientEmail(e.target.value)}
-                placeholder="name@company.com"
+                placeholder="name@example.com"
                 required
                 className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
               />
@@ -874,13 +874,13 @@ export function AdvisoryPortalView({
 
             <div className="space-y-1.5">
               <label htmlFor="portal-code" className="block text-xs font-semibold text-slate-700">
-                Engagement Code
+                Client File Code
               </label>
               <input
                 id="portal-code"
                 type="text"
-                value={engagementCode}
-                onChange={(e) => setEngagementCode(e.target.value.toUpperCase())}
+                value={fileCode}
+                onChange={(e) => setFileCode(e.target.value.toUpperCase())}
                 placeholder="AF-2026-XXXX"
                 required
                 className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
@@ -901,12 +901,12 @@ export function AdvisoryPortalView({
               disabled={submitting}
               className="w-full px-5 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
             >
-              {submitting ? 'Verifying Workspace...' : 'Continue to Data Room'}
+              {submitting ? 'Verifying File...' : 'Continue to Client File'}
             </button>
           </form>
 
           <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-4 text-xs text-slate-500">
-            <span>Protected under client mutual NDA</span>
+            <span>Private client documents</span>
             <button
               type="button"
               onClick={() => onNavigate({ page: 'contact' })}
@@ -939,10 +939,10 @@ export function AdvisoryLegalView({
       <section className="bg-white border-b border-slate-200 py-12 sm:py-16">
         <div className="max-w-3xl mx-auto px-5 sm:px-8 space-y-3">
           <p className="text-xs font-medium text-slate-500">
-            Alder &amp; Finch Advisory LLC &middot; Updated January 2026
+            Alder &amp; Finch Realty LLC &middot; Updated January 2026
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900 tracking-[-0.02em]">
-            {isPrivacy ? 'Privacy Policy' : 'Terms of Engagement'}
+            {isPrivacy ? 'Privacy Policy' : 'Terms of Use'}
           </h1>
         </div>
       </section>
@@ -956,31 +956,32 @@ export function AdvisoryLegalView({
                   1. Information We Collect
                 </h2>
                 <p>
-                  Alder &amp; Finch Advisory LLC collects contact details voluntarily submitted
-                  through our facility assessment form, candidate inquiry form, and quarterly
-                  benchmarking briefing signup—including your name, corporate email address,
-                  organization name, and operational inquiry summary.
+                  Alder &amp; Finch Realty LLC collects contact details voluntarily submitted
+                  through our consultation form, candidate inquiry form, and quarterly market
+                  dispatch signup—including your name, email address, property address or
+                  neighborhood of interest, and the summary of your inquiry.
                 </p>
               </div>
               <div className="space-y-3">
                 <h2 className="font-display text-lg font-bold text-slate-900">
-                  2. How We Use Prospect &amp; Client Information
+                  2. How We Use Client Information
                 </h2>
                 <p>
-                  Submitted details are used solely to respond to consulting inquiries, execute
-                  mutual non-disclosure agreements, evaluate candidate applications, and distribute
-                  requested quarterly field notes. We do not sell, broker, or share contact lists
-                  with third-party advertisers, software publishers, or freight brokers.
+                  Submitted details are used solely to respond to buyer, seller, and investor
+                  inquiries, prepare listing or property review materials, evaluate candidate
+                  applications, and distribute requested market updates. We do not sell or share
+                  contact lists with third-party advertisers.
                 </p>
               </div>
               <div className="space-y-3">
                 <h2 className="font-display text-lg font-bold text-slate-900">
-                  3. Operational Data Confidentiality
+                  3. Client File Confidentiality
                 </h2>
                 <p>
-                  All carrier invoices, SKU velocity exports, and facility floor plans shared during
-                  active engagements are stored in access-controlled project rooms governed by a
-                  signed mutual NDA and destroyed or returned upon client request following handover.
+                  Documents shared during an active transaction—including offer terms,
+                  pre-approval letters, inspection reports, and leases—are stored in
+                  access-controlled client files, retained in accordance with Illinois brokerage
+                  record-keeping requirements, and shared only with the parties needed to close.
                 </p>
               </div>
               <div className="space-y-3">
@@ -989,7 +990,7 @@ export function AdvisoryLegalView({
                 </h2>
                 <p>
                   To request removal of contact records or ask questions regarding data handling,
-                  write to inquiries@alderfinchadvisory.com or Alder &amp; Finch Advisory LLC, 410
+                  write to inquiries@alderfinchrealty.com or Alder &amp; Finch Realty LLC, 410
                   West Monroe Street, Suite 600, Chicago, IL 60606.
                 </p>
               </div>
@@ -1001,30 +1002,31 @@ export function AdvisoryLegalView({
                   1. Informational Materials
                 </h2>
                 <p>
-                  Case studies, benchmark tables, scope estimator outputs, and field notes published
-                  on this website are provided for general informational purposes only and do not
-                  constitute a binding consulting proposal, financial guarantee, or engineering
-                  certification.
+                  Recent closing summaries, market insights, mortgage and rental yield calculator
+                  outputs, and seller planning estimates published on this website are provided for
+                  general informational purposes only and do not constitute a loan commitment,
+                  appraisal, legal or tax advice, or investment guarantee.
                 </p>
               </div>
               <div className="space-y-3">
                 <h2 className="font-display text-lg font-bold text-slate-900">
-                  2. Written Statements of Work
+                  2. Written Brokerage Agreements
                 </h2>
                 <p>
-                  All warehouse diagnostics, freight RFP management, inventory audits, and SOP
-                  documentation engagements are governed exclusively by a mutually executed Master
-                  Services Agreement, Statement of Work, and Mutual Non-Disclosure Agreement.
+                  Buyer representation, seller listing, investment advisory, and property
+                  management services are governed exclusively by a written brokerage agreement
+                  and Illinois agency disclosures signed before representation begins. Commission
+                  terms are negotiable and stated in writing.
                 </p>
               </div>
               <div className="space-y-3">
                 <h2 className="font-display text-lg font-bold text-slate-900">
-                  3. Vendor Independence
+                  3. Equal Housing Opportunity
                 </h2>
                 <p>
-                  Alder &amp; Finch Advisory LLC operates as an independent advisory practice and
-                  accepts no commissions, referral fees, or rebates from logistics carriers,
-                  warehouse management software providers, or material-handling equipment vendors.
+                  Alder &amp; Finch Realty LLC is an Equal Housing Opportunity brokerage and
+                  accepts no referral fees from lenders, inspectors, or contractors. Listings are
+                  subject to prior sale, change of price, or withdrawal without notice.
                 </p>
               </div>
             </>
@@ -1036,7 +1038,7 @@ export function AdvisoryLegalView({
               onClick={() => onNavigate({ page: isPrivacy ? 'terms' : 'privacy' })}
               className="font-semibold text-[#1E3A5F] hover:underline cursor-pointer"
             >
-              Read {isPrivacy ? 'Terms of Engagement' : 'Privacy Policy'}
+              Read {isPrivacy ? 'Terms of Use' : 'Privacy Policy'}
             </button>
             <span className="text-slate-300" aria-hidden="true">
               /
@@ -1046,7 +1048,7 @@ export function AdvisoryLegalView({
               onClick={() => onNavigate({ page: 'contact' })}
               className="font-semibold text-slate-700 hover:text-slate-900 cursor-pointer"
             >
-              Contact Advisory Desk
+              Contact Our Team
             </button>
           </div>
         </div>

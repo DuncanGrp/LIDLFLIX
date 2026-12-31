@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { Building2, Menu, X } from 'lucide-react';
-import heroAdvisoryImg from '../../assets/images/hero_advisory_studio_1798252487383.jpg';
-import warehouseOpsImg from '../../assets/images/warehouse_logistics_ops_1798252487610.jpg';
-import supplyChainReviewImg from '../../assets/images/supply_chain_review_1798252487493.jpg';
-import coldChainDepotImg from '../../assets/images/cold_chain_depot_1798295651527.jpg';
-import freightCorridorImg from '../../assets/images/freight_corridor_logistics_1798295649444.jpg';
+import heroOfficeImg from '../../assets/images/hero_realty_office_1798737345.png';
+import rowhouseImg from '../../assets/images/greystone_rowhouse_1798737345.png';
+import livingRoomImg from '../../assets/images/staged_living_room_1798737342.png';
+import kitchenImg from '../../assets/images/renovated_kitchen_1798737343.png';
+import commercialCornerImg from '../../assets/images/commercial_corner_1798737345.png';
+import apartmentBuildingImg from '../../assets/images/apartment_building_1798737392.png';
 import type { AdvisoryPhotoKey, AdvisoryRoute } from './advisoryData';
 
 export const ADVISORY_PHOTOS: Record<AdvisoryPhotoKey, string> = {
-  heroStudio: heroAdvisoryImg,
-  warehouseOps: warehouseOpsImg,
-  supplyChainReview: supplyChainReviewImg,
-  coldChainDepot: coldChainDepotImg,
-  freightCorridor: freightCorridorImg,
+  heroOffice: heroOfficeImg,
+  rowhouse: rowhouseImg,
+  livingRoom: livingRoomImg,
+  kitchen: kitchenImg,
+  commercialCorner: commercialCornerImg,
+  apartmentBuilding: apartmentBuildingImg,
 };
 
 export function ResilientPhoto({
@@ -137,7 +139,7 @@ export function AdvisoryHeader({
             onClick={() => handleNav({ page: 'contact' })}
             className="hidden sm:inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Request Assessment
+            Book a Consultation
           </button>
           <button
             type="button"
@@ -202,7 +204,7 @@ export function AdvisoryHeader({
               onClick={() => handleNav({ page: 'contact' })}
               className="w-full px-4 py-2.5 rounded-lg bg-[#1E3A5F] text-white text-sm font-medium cursor-pointer"
             >
-              Request Assessment
+              Book a Consultation
             </button>
           </div>
         </div>
@@ -222,11 +224,11 @@ export function AdvisoryFooter({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-slate-200">
           <div className="md:col-span-5 space-y-3">
             <p className="font-display text-base font-bold text-slate-900">
-              Alder &amp; Finch Advisory LLC
+              Alder &amp; Finch Realty
             </p>
             <p className="text-sm text-slate-600 leading-relaxed max-w-sm">
-              Independent operations, warehouse engineering, and freight benchmarking advisory for
-              regional distributors and light manufacturers across North America.
+              Independent Chicago real estate brokerage for buyers, sellers, investors, and
+              property owners—residential sales, investment advisory, and leasing under one roof.
             </p>
             <p className="text-xs text-slate-500 pt-1">
               410 West Monroe Street, Suite 600, Chicago, IL 60606 &middot; (312) 555-0194
@@ -239,39 +241,39 @@ export function AdvisoryFooter({
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate({ page: 'services', focusSlug: 'warehouse-workflow' })}
+                  onClick={() => onNavigate({ page: 'services', focusSlug: 'buyer-representation' })}
                   className="hover:text-slate-900 transition-colors cursor-pointer text-left"
                 >
-                  Warehouse Operations
+                  Buyer Advisory
                 </button>
               </li>
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate({ page: 'services', focusSlug: 'freight-benchmarking' })}
+                  onClick={() => onNavigate({ page: 'services', focusSlug: 'seller-strategy' })}
                   className="hover:text-slate-900 transition-colors cursor-pointer text-left"
                 >
-                  Freight Benchmarking
+                  Seller Advisory
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() =>
-                    onNavigate({ page: 'services', focusSlug: 'inventory-working-capital' })
+                    onNavigate({ page: 'services', focusSlug: 'investment-property' })
                   }
                   className="hover:text-slate-900 transition-colors cursor-pointer text-left"
                 >
-                  Inventory Audits
+                  Investment Advisory
                 </button>
               </li>
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate({ page: 'services', focusSlug: 'compliance-sops' })}
+                  onClick={() => onNavigate({ page: 'services', focusSlug: 'property-management' })}
                   className="hover:text-slate-900 transition-colors cursor-pointer text-left"
                 >
-                  Compliance &amp; SOPs
+                  Management &amp; Leasing
                 </button>
               </li>
             </ul>
@@ -304,7 +306,7 @@ export function AdvisoryFooter({
                   onClick={() => onNavigate({ page: 'insights' })}
                   className="hover:text-slate-900 transition-colors cursor-pointer text-left"
                 >
-                  Field Notes
+                  Market Insights
                 </button>
               </li>
               <li>
@@ -328,7 +330,7 @@ export function AdvisoryFooter({
                   onClick={() => onNavigate({ page: 'tools' })}
                   className="hover:text-slate-900 transition-colors cursor-pointer text-left"
                 >
-                  Freight &amp; Warehouse ROI Calculators
+                  Mortgage &amp; Rental Yield Calculators
                 </button>
               </li>
               <li>
@@ -337,7 +339,7 @@ export function AdvisoryFooter({
                   onClick={() => onNavigate({ page: 'contact' })}
                   className="hover:text-slate-900 transition-colors cursor-pointer text-left"
                 >
-                  Request Facility Assessment
+                  Book a Consultation
                 </button>
               </li>
               <li>
@@ -373,9 +375,9 @@ export function AdvisoryFooter({
 
         <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
           <p>
-            &copy; {new Date().getFullYear()} Alder &amp; Finch Advisory LLC. All rights reserved.
+            &copy; {new Date().getFullYear()} Alder &amp; Finch Realty LLC. All rights reserved.
           </p>
-          <p>Chicago &middot; Columbus &middot; ISO 9001 Advisory Practice</p>
+          <p>Chicago &middot; Oak Park &middot; Equal Housing Opportunity</p>
         </div>
       </div>
     </footer>

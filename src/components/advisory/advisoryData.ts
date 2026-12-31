@@ -1,7 +1,7 @@
 export type AdvisoryRoute =
   | { page: 'home' }
   | { page: 'services'; focusSlug?: string }
-  | { page: 'tools'; activeTool?: 'freight' | 'warehouse' }
+  | { page: 'tools'; activeTool?: 'mortgage' | 'yield' }
   | { page: 'case-studies' }
   | { page: 'case-study-detail'; slug: string }
   | { page: 'insights' }
@@ -14,14 +14,15 @@ export type AdvisoryRoute =
   | { page: 'terms' };
 
 export type AdvisoryPhotoKey =
-  | 'heroStudio'
-  | 'warehouseOps'
-  | 'supplyChainReview'
-  | 'coldChainDepot'
-  | 'freightCorridor';
+  | 'heroOffice'
+  | 'rowhouse'
+  | 'livingRoom'
+  | 'kitchen'
+  | 'commercialCorner'
+  | 'apartmentBuilding';
 
-export type SectorFilter = 'all' | 'cold-chain' | 'manufacturing' | 'distribution';
-export type InsightTopic = 'all' | 'freight' | 'warehouse' | 'inventory' | 'cold-chain';
+export type SectorFilter = 'all' | 'residential' | 'investment' | 'commercial';
+export type InsightTopic = 'all' | 'mortgage' | 'selling' | 'investment' | 'market';
 
 export interface AdvisoryService {
   slug: string;
@@ -144,557 +145,588 @@ export const ENGAGEMENT_PHASES = [
   {
     step: '01',
     duration: 'Weeks 1–2',
-    title: 'On-Site Floor Diagnostic',
+    title: 'Consultation & Property Walkthrough',
     detail:
-      'Our partners walk your receiving docks, pick aisles, and dispatch desks alongside shift leads to measure actual cycle times, labor utilization, and freight leakage.',
+      'We walk your home or target neighborhood with you, review condition and comparable sales, and map a realistic price, budget, and timeline before any paperwork is signed.',
   },
   {
     step: '02',
     duration: 'Weeks 3–6',
-    title: 'Rate & Workflow Modeling',
+    title: 'Strategy, Staging & Market Launch',
     detail:
-      'We deliver a prioritized operating plan backed by lane-level carrier benchmarks, slotting maps, and staffing curves—with zero unnecessary software spend.',
+      'Sellers receive a room-by-room prep plan, professional photography, and a pricing model built from live comps. Buyers get vetted matches, private tours, and pre-approved lending guidance.',
   },
   {
     step: '03',
     duration: 'Weeks 7–12',
-    title: 'Floor Rollout & Handover',
+    title: 'Negotiation, Inspection & Closing',
     detail:
-      'We stay on site through carrier transitions and layout changes, training supervisors on weekly KPI scorecards so improvements hold after we leave.',
+      'We negotiate offers, coordinate attorneys, inspection replies, and appraisals, and track every deadline on a shared closing checklist so keys change hands on time.',
   },
 ];
 
 export const ADVISORY_SERVICES: AdvisoryService[] = [
   {
-    slug: 'warehouse-workflow',
+    slug: 'buyer-representation',
     number: '01',
-    title: 'Warehouse Workflow & Slotting',
-    shortTitle: 'Warehouse Operations',
-    lead: 'Compress pick paths, balance dock scheduling, and remove evening-shift bottlenecks without replacing your existing WMS.',
+    title: 'Buyer Representation & Home Search',
+    shortTitle: 'Buyer Advisory',
+    lead: 'Find the right home without overpaying—guided from first tour through final walkthrough.',
     description:
-      'Most regional distribution centers lose 18% to 30% of paid floor hours to poor SKU placement, unpaced receiving appointments, and congested pack stations. We spend the first ten days on your floor timing real movements, then re-slot inventory and rebalance shift handoffs using the racking and systems you already own.',
-    typicalTimeline: '8–12 weeks',
-    idealFor: 'Distribution centers from 40,000 to 450,000 sq ft',
-    photoKey: 'warehouseOps',
-    photoCaption: 'High-bay velocity re-slotting and clear staging lanes across regional Midwest depots.',
-    photoAlt: 'Clean regional logistics warehouse with organized high-bay pallet racking and clear floor lanes',
-    highlights: ['Pick-path compression', 'Receiving cadence', 'Pack-station layout'],
+      'Chicago’s market rewards buyers who are prepared before the first showing. We start with a clear budget and neighborhood fit review, tour only homes that match your criteria, and write offers backed by real comparable-sales data—not guesswork. From inspection negotiation to lender coordination, your agent is at every step with you.',
+    typicalTimeline: '3–6 months typical search',
+    idealFor: 'First-time buyers, move-up families, and relocating professionals',
+    photoKey: 'livingRoom',
+    photoCaption: 'Staged living rooms and pre-inspection walkthroughs help buyers see past cosmetic updates.',
+    photoAlt: 'Bright staged living room with tall windows in a Chicago condo',
+    highlights: ['Budget & pre-approval guidance', 'Curated private tours', 'Offer strategy'],
     deliverables: [
-      'SKU velocity heat map and golden-zone re-slotting plan',
-      'Inbound dock appointment matrix by carrier type and pallet count',
-      'Pack-bench ergonomics, scan-verification flow, and staging lane markings',
-      'Supervisor shift-start huddle board and weekly labor-to-line scorecard',
+      'Neighborhood and school-fit shortlist matched to your budget and commute',
+      'Daily MLS alerts filtered by our team so you see vetted homes first',
+      'Comparable-sales offer analysis with escalation and contingency strategy',
+      'Inspection walkthrough attendance, contractor referrals, and closing checklist',
     ],
     targetMetrics: [
-      { label: 'Forklift & picker travel reduction', range: '18% – 28%' },
-      { label: 'Dock-to-stock cycle improvement', range: '20% – 35%' },
-      { label: 'Order pick accuracy post-rollout', range: '99.2% – 99.6%' },
+      { label: 'Average purchase price vs. list', range: '2% – 5% under' },
+      { label: 'Seller credits or closing costs negotiated', range: '$6K – $22K' },
+      { label: 'Median search length', range: '45 – 90 days' },
     ],
   },
   {
-    slug: 'freight-benchmarking',
+    slug: 'seller-strategy',
     number: '02',
-    title: 'Freight & Carrier Benchmarking',
-    shortTitle: 'Freight Benchmarking',
-    lead: 'Audit LTL, truckload, and parcel tariffs line-by-line against verified Midwest and national lane rates.',
+    title: 'Seller Strategy & Listing Representation',
+    shortTitle: 'Seller Advisory',
+    lead: 'Price it right, present it beautifully, and negotiate the strongest possible terms.',
     description:
-      'Carrier agreements drift quietly over multi-year renewals through compounded general rate increases, unmonitored accessorial fees, and outdated fuel tables. We rebuild your last 12 months of freight invoices at the shipment level, run structured carrier RFPs, and negotiate clean, auditable rate sheets.',
-    typicalTimeline: '6–10 weeks',
-    idealFor: 'Shippers spending $3M to $45M annually on freight',
-    photoKey: 'freightCorridor',
-    photoCaption: 'Regional carrier consolidation and lane-level tariff audits across Great Lakes corridors.',
-    photoAlt: 'Organized Midwest regional freight distribution terminal with white semi-trailers docked cleanly at concrete bays',
-    highlights: ['Accessorial fee recovery', 'Lane consolidation', 'Fuel table audits'],
+      'Most sellers leave money on the table before the first showing—through pricing that follows Zestimates instead of real comps, rushed photography, or a launch timed to the wrong week. We build a pricing model from closed sales within a half-mile, prepare a prioritized prep list, and stage a coordinated launch that creates competition in the first ten days.',
+    typicalTimeline: '30–45 days to close after offer',
+    idealFor: 'Homeowners, estates, and sellers upgrading or relocating',
+    photoKey: 'rowhouse',
+    photoCaption: 'Exterior prep and twilight photography create a strong first impression on listing day.',
+    photoAlt: 'Elegant Chicago greystone rowhouse on a tree-lined street at golden hour',
+    highlights: ['Comp-backed pricing', 'Staging & photography', 'Launch-week negotiation'],
     deliverables: [
-      '12-month invoice-level freight spend cube and accessorial leakage audit',
-      'Normalized carrier RFP bid package with blind benchmark comparison',
-      'Detention, liftgate, and re-weigh dispute recovery playbook',
-      'Monthly freight-per-hundredweight dashboard for finance and dispatch',
+      'Half-mile closed-sales pricing model with three scenario strategies',
+      'Room-by-room prep and staging plan with trusted painter, handyman, and staging referrals',
+      'Professional photography, floor plans, and listing copy written in-house',
+      'Offer matrix comparing price, financing, contingencies, and closing timelines',
     ],
     targetMetrics: [
-      { label: 'Annualized LTL & TL rate reduction', range: '7% – 13%' },
-      { label: 'Unbilled detention & accessorial cut', range: '35% – 55%' },
-      { label: 'Typical fee payback window', range: '4 – 7 months' },
+      { label: 'Sale-to-list price ratio', range: '100% – 104%' },
+      { label: 'Median days on market', range: '12 – 24 days' },
+      { label: 'Net proceeds lift vs. off-market estimate', range: '3% – 6%' },
     ],
   },
   {
-    slug: 'inventory-working-capital',
+    slug: 'investment-property',
     number: '03',
-    title: 'Inventory Working-Capital Audits',
-    shortTitle: 'Inventory Audit',
-    lead: 'Release cash trapped in slow-moving stock while improving fill rates on high-velocity core SKUs.',
+    title: 'Investment Property & 1031 Exchange Advisory',
+    shortTitle: 'Investment Advisory',
+    lead: 'Underwrite multifamily, mixed-use, and rental purchases with real numbers, not listing hype.',
     description:
-      'Static min/max reorder settings leave distributors simultaneously overstocked on slow-moving parts and expediting A-items every Friday afternoon. We segment every SKU by demand variability and supplier lead-time drift, recalibrating safety stock and cycle-count discipline.',
-    typicalTimeline: '8–10 weeks',
-    idealFor: 'Multi-SKU distributors carrying 3,000 to 60,000 active items',
-    photoKey: 'supplyChainReview',
-    photoCaption: 'SKU velocity stratification and reorder buffer modeling prepared for quarterly leadership reviews.',
-    photoAlt: 'Operations desk with printed logistics routing diagrams and carrier cost charts',
-    highlights: ['ABC velocity tiering', 'Slow-mover liquidation', 'Cycle-count design'],
+      'An investment purchase is only as good as its underwriting. We re-build rent rolls from actual leases, separate market rent from pro-forma optimism, stress-test expenses and vacancy, and model your return under realistic financing. For sellers of appreciated property, we coordinate 1031 exchange timelines with your CPA and qualified intermediary from day one.',
+    typicalTimeline: '45–90 days including due diligence',
+    idealFor: 'Individual investors, house hackers, and small multifamily buyers',
+    photoKey: 'apartmentBuilding',
+    photoCaption: 'Two- to six-unit Chicago buildings anchor most of our investment client portfolios.',
+    photoAlt: 'Classic Chicago brick apartment building on a tree-lined street in Lakeview',
+    highlights: ['Rent-roll audits', 'Cap-rate underwriting', '1031 exchange timelines'],
     deliverables: [
-      'ABC/XYZ SKU segmentation separating predictable runners from erratic tail items',
-      'Updated reorder points and safety-stock buffers calibrated to real supplier lead times',
-      'Dead-stock and excess-inventory disposition schedule by warehouse location',
-      'Daily ABC cycle-count calendar replacing disruptive annual wall-to-wall counts',
+      'Deal memo with in-place vs. market rents, true operating expenses, and stabilized cap rate',
+      'Financing scenarios comparing conventional, portfolio, and DSCR loan options',
+      'Property condition and city compliance review with rough repair budgets',
+      '1031 identification calendar and qualified intermediary coordination checklist',
     ],
     targetMetrics: [
-      { label: 'Working capital released in 6 months', range: '10% – 18%' },
-      { label: 'Emergency expedite freight reduction', range: '40% – 65%' },
-      { label: 'A-item order fill rate', range: '98.5%+' },
+      { label: 'Target stabilized cap rate', range: '5.5% – 7.5%' },
+      { label: 'Cash-on-cash return after financing', range: '6% – 9%' },
+      { label: 'Due diligence review window', range: '10 – 21 days' },
     ],
   },
   {
-    slug: 'compliance-sops',
+    slug: 'property-management',
     number: '04',
-    title: 'Floor Compliance & SOP Documentation',
-    shortTitle: 'Compliance & SOPs',
-    lead: 'Practical, visual operating standards for cold-chain integrity, safety readiness, and shift handovers.',
+    title: 'Property Management & Leasing',
+    shortTitle: 'Management & Leasing',
+    lead: 'Keep units occupied, renters screened, and maintenance handled without the midnight phone calls.',
     description:
-      'Three-ring binders sitting in a branch manager’s office do not prevent temperature excursions or OSHA citations. We write concise, station-level standard operating procedures built with your floor leads—short enough to train a new hire in one shift and specific enough to satisfy customer audits.',
-    typicalTimeline: '4–8 weeks',
-    idealFor: 'Cold-chain facilities, foodservice depots, and multi-shift plants',
-    photoKey: 'coldChainDepot',
-    photoCaption: 'Temperature-controlled dock staging and verified chain-of-custody handover protocols.',
-    photoAlt: 'Modern regional cold-chain logistics loading bay with neatly staged wrapped pallets and stainless steel dock doors',
-    highlights: ['Cold-chain audit trails', 'Shift handover checklists', 'Safety reviews'],
+      'Vacancy and surprise repair bills erode returns faster than almost anything else. We handle marketing, showings, tenant screening, lease renewals, and vetted maintenance vendors on a simple monthly management fee. Owners receive a plain-English statement every month and a full year-end package for tax time.',
+    typicalTimeline: 'Ongoing monthly management',
+    idealFor: 'Small landlords, out-of-state owners, and investor clients',
+    photoKey: 'kitchen',
+    photoCaption: 'Renovated kitchens and fresh paint consistently shorten vacancy days between tenants.',
+    photoAlt: 'Renovated modern kitchen with quartz island and navy cabinets in a Chicago condo',
+    highlights: ['Tenant screening', '24/7 maintenance line', 'Transparent monthly statements'],
     deliverables: [
-      'Laminated station SOPs for receiving, putaway, picking, and outbound staging',
-      'Cold-chain pulp-temperature and door-open excursion escalation protocols',
-      'Supervisor shift-change handover ledger and daily forklift readiness checks',
-      'Mock customer-audit and OSHA walkthrough readiness scorecard',
+      'Professional listing syndication, showings, and same-day inquiry response',
+      'Credit, income, and eviction-history screening with written approval criteria',
+      'Vetted painter, plumber, and turnover vendor pricing with owner approval thresholds',
+      'Monthly owner statement, reserve tracking, and year-end tax summary',
     ],
     targetMetrics: [
-      { label: 'New-hire floor onboarding time', range: '-30% – -45%' },
-      { label: 'Temperature & claims discrepancy rate', range: '-50%+' },
-      { label: 'Customer audit readiness score', range: '96% – 100%' },
+      { label: 'Average vacancy between tenants', range: '10 – 18 days' },
+      { label: 'Tenant renewal rate', range: '78% – 88%' },
+      { label: 'Maintenance response time', range: '24 – 48 hours' },
     ],
   },
 ];
 
 export const CASE_STUDIES: CaseStudy[] = [
   {
-    slug: 'midwest-cold-storage',
-    sector: 'cold-chain',
-    sectorLabel: 'Cold Chain',
-    client: 'Midwest Cold Storage Group',
-    location: 'Milwaukee & Joliet',
-    metric: '-22%',
-    metricLabel: 'Dock-to-stock turnaround time',
-    timeframe: '14-week engagement',
+    slug: 'lincoln-park-greystone',
+    sector: 'residential',
+    sectorLabel: 'Residential Sales',
+    client: 'The Halsted Greystone',
+    location: 'Lincoln Park, Chicago',
+    metric: '+4.6%',
+    metricLabel: 'Sale price above list',
+    timeframe: '18-day listing campaign',
     publishedYear: '2025',
-    facilityFootprint: '3 temperature-controlled depots · 310,000 sq ft combined',
+    facilityFootprint: '4-bed / 3.5-bath greystone · 3,200 sq ft',
     summary:
-      'Rebalanced inbound appointment windows and separated high-velocity pallet staging from long-term blast-freeze storage across three temperature-controlled depots.',
-    outcome: 'Eliminated 340 monthly detention hours ahead of peak autumn shipping.',
-    photoKey: 'coldChainDepot',
-    photoAlt: 'Temperature-controlled regional cold-chain loading bay with neatly staged wrapped pallets',
-    photoCaption: 'Joliet cold-dock staging lanes redesigned to separate cross-dock freight from reserve freezer putaway.',
+      'A tired but well-built greystone listed in a quiet October window. We staged the main living spaces, re-shot the exterior at dusk, and generated seven offers in the first weekend.',
+    outcome: 'Closed at $1.12M—$49,000 over list—with a 30-day rent-back for the sellers.',
+    photoKey: 'rowhouse',
+    photoAlt: 'Elegant Chicago greystone rowhouse on a tree-lined street at golden hour',
+    photoCaption: 'Exterior prep, fresh planters, and twilight photography keyed the launch weekend.',
     featured: true,
     secondaryMetrics: [
-      { value: '340 hrs', label: 'Monthly carrier detention eliminated' },
-      { value: '-31%', label: 'Peak-season evening shift overtime' },
-      { value: '$0', label: 'New WMS license spend required' },
+      { value: '7 offers', label: 'Written offers in first weekend' },
+      { value: '6 days', label: 'Days on market to accepted offer' },
+      { value: '$49K', label: 'Sale premium above list price' },
     ],
     situation: [
-      'Midwest Cold Storage Group operates three refrigerated and blast-freeze facilities serving regional protein, dairy, and produce shippers along the I-94 corridor. Following two years of volume growth, morning receiving congestion regularly backed trailers onto access roads by 9:30 a.m.',
-      'Carrier detention bills had climbed past $48,000 per month, while freezer reach-truck operators spent nearly a third of each shift moving reserve pallets out of the way to reach fast-turning cross-dock loads.',
+      'The owners had lived in the home for 14 years and were preparing to relocate. A previous agent had suggested listing as-is just after Thanksgiving with cell-phone photos and a price anchored to an online estimate that ignored the street’s recent renovation premiums.',
+      'Cosmetic deferred maintenance—worn paint, dated light fixtures, and an overgrown front garden—made the home read poorly against nearby comparables on first glance.',
     ],
     diagnosticFindings: [
-      '64% of weekly inbound volume was scheduled inside a four-hour window between 6:00 a.m. and 10:00 a.m. with no distinction between single-SKU full truckloads and 24-pallet mixed loads.',
-      'Fast-moving seasonal SKUs were slotted across four separate freezer bays rather than near dock doors 18 through 25, adding 1.9 minutes of cold-aisle travel per pallet.',
-      'Shift handoffs between first and second shift lacked a standard staging tally, leaving afternoon crews spending 35 minutes auditing partially checked inbound loads.',
+      'Three closed sales within two blocks in the prior 90 days set the pricing ceiling 4% above the automated estimate the previous agent used.',
+      'The home’s two best features—original leaded-glass windows and a rare private side yard—were invisible in listing photos taken without staging or dusk lighting.',
+      'Buyers consistently commented on the dated kitchen lighting and scuffed entry paint within the first thirty seconds of tours.',
     ],
     interventions: [
-      'Introduced a tiered dock-appointment schedule splitting live-unload mixed pallets from drop-trailer full loads and shifting 28% of bulk reserve arrivals to afternoon windows.',
-      'Dedicated six high-bay cold staging lanes near docks 20–25 exclusively for 48-hour cross-dock velocity SKUs, backed by simple floor-painted buffer zones.',
-      'Implemented a one-page laminated shift-handover ledger and 15-minute dock-door variance check owned by lead receivers.',
+      'Completed a targeted $9,400 prep plan: fresh entry and kitchen paint, new fixtures, deep cleaning, and a landscaper refresh of the front yard.',
+      'Staged the living and dining rooms with tailored neutral rental furniture and re-shot the exterior at golden hour.',
+      'Launched Thursday morning with an offer review deadline set for Sunday evening to concentrate buyer attention.',
     ],
     auditTable: [
-      { metric: 'Average dock-to-stock turnaround', baseline: '4.6 hours', postEngagement: '3.6 hours', change: '-21.7%' },
-      { metric: 'Monthly carrier detention hours', baseline: '485 hours', postEngagement: '145 hours', change: '-70.1%' },
-      { metric: 'Evening shift overtime (peak Q3)', baseline: '1,120 hrs/mo', postEngagement: '772 hrs/mo', change: '-31.1%' },
-      { metric: 'Inbound pulp-temp audit compliance', baseline: '91.4%', postEngagement: '99.2%', change: '+7.8 pts' },
+      { metric: 'Sale price vs. list price', baseline: '$1,049,000 list', postEngagement: '$1,120,000 sold', change: '+$71,000' },
+      { metric: 'Days on market', baseline: '38 days (previous attempt)', postEngagement: '6 days', change: '-84%' },
+      { metric: 'Written offers received', baseline: '0 offers', postEngagement: '7 offers', change: '7 written' },
+      { metric: 'Pre-listing prep investment', baseline: '$0', postEngagement: '$9,400', change: '7.6x return' },
     ],
     quote: {
-      text: 'Alder & Finch mapped every receiving bottleneck across our Joliet and Milwaukee docks in two weeks. We cut overtime hours by nearly a third before peak season without replacing our existing WMS.',
+      text: 'Alder & Finch told us exactly what to fix and what to leave alone. The paint and staging cost less than ten thousand dollars and paid back almost eight times over at closing.',
       author: 'Margaret Holloway',
-      role: 'VP of Operations',
-      organization: 'Midwest Cold Storage Group',
+      role: 'Seller',
+      organization: 'The Halsted Greystone',
     },
   },
   {
-    slug: 'kestrel-packaging',
-    sector: 'manufacturing',
-    sectorLabel: 'Light Manufacturing',
-    client: 'Kestrel Corrugated & Packaging',
-    location: 'Grand Rapids, MI',
-    metric: '$1.8M',
-    metricLabel: 'Annualized freight savings',
-    timeframe: '12-month contract cycle',
+    slug: 'avondale-first-home',
+    sector: 'residential',
+    sectorLabel: 'Residential Sales',
+    client: 'The Ramos Family',
+    location: 'Avondale, Chicago',
+    metric: '$22,400',
+    metricLabel: 'Seller credits & closing costs covered',
+    timeframe: '11-week buyer search',
     publishedYear: '2025',
-    facilityFootprint: '2 converting plants · $15.8M annual outbound freight',
+    facilityFootprint: '3-bed bungalow · $465,000 purchase price',
     summary:
-      'Audited 19 regional LTL and dedicated carrier agreements, consolidated overlapping Midwest lanes, and standardized fuel-surcharge schedules.',
-    outcome: 'Reduced average cost per hundredweight by 11.4% without changing transit SLAs.',
-    photoKey: 'freightCorridor',
-    photoAlt: 'Regional freight distribution terminal with white semi-trailers docked at loading bays',
-    photoCaption: 'Consolidated Midwest truckload and LTL carrier pool serving Grand Rapids and northern Indiana.',
+      'First-time buyers competing in a crowded price band. We negotiated a pre-inspection walkthrough, identified $19K of needed roof work, and structured credits to cover closing costs and repairs.',
+    outcome: 'Closed under budget with 2.75% seller credits and a repaired roof before move-in.',
+    photoKey: 'livingRoom',
+    photoAlt: 'Bright staged living room with bay windows in a Chicago bungalow',
+    photoCaption: 'A move-in ready bungalow with original woodwork won after a same-day pre-inspection strategy.',
     secondaryMetrics: [
-      { value: '-11.4%', label: 'Average cost per hundredweight' },
-      { value: '19 → 7', label: 'Core regional carriers consolidated' },
-      { value: '98.7%', label: 'On-time delivery held post-transition' },
+      { value: '9 homes', label: 'Toured after screening 41 listings' },
+      { value: '2.75%', label: 'Seller credits toward buyer costs' },
+      { value: '$465K', label: 'Final contract price—$10K under budget' },
     ],
     situation: [
-      'Kestrel Corrugated & Packaging ships custom corrugated cartons and retail displays from two West Michigan plants to food and industrial buyers across nine states. Over five years of plant-level carrier additions, Kestrel had accumulated 19 separate freight contracts with inconsistent fuel tables and heavy spot-market spillover.',
-      'Finance saw outbound freight climb from 6.1% to 8.4% of net sales, yet plant dispatchers lacked lane-level benchmarks to challenge annual rate increases.',
+      'The Ramos family was relocating from a rental in Logan Square with a six-month window, a modest down payment, and a strict monthly payment ceiling. Every home they liked in their price band drew multiple offers within 48 hours.',
+      'Their first solo offer attempt had been outbid by $35,000, leaving them discouraged and unsure whether more aggressive terms were the answer.',
     ],
     diagnosticFindings: [
-      'Twelve overlapping Michigan-to-Illinois and Michigan-to-Ohio lanes were split among six LTL carriers, forfeiting volume tier discounts and causing partial-cube dedicated runs.',
-      'Legacy fuel surcharge tables indexed 4.2 percentage points above current DOE Midwest diesel benchmarks on four key carriers.',
-      'Re-weigh and liftgate accessorial charges accounted for $214,000 annually, 41% of which lacked signed delivery-receipt verification.',
+      'Two matched lenders offered FHA and conventional options that let them restructure cash needs, covering closing costs through seller credits instead of draining savings.',
+      'A pre-inspection on their favorite bungalow revealed a roof with five years remaining—a $19,000 future cost most competing buyers never discovered.',
+      'Offer terms mattered more than raw price: a flexible closing date and strong lender letter solved the seller’s own timing problem.',
     ],
     interventions: [
-      'Normalized 14,600 historical bills of lading into a clean lane-and-weight cube and executed a disciplined two-round regional RFP across 11 pre-vetted asset carriers.',
-      'Converted three fragmented multi-stop LTL corridors into scheduled twice-weekly milk-run truckloads serving Chicago and Indianapolis buyers.',
-      'Standardized a single DOE-indexed fuel schedule across all seven awarded contracts and instituted weekly pre-payment invoice audits for accessorial charges.',
+      'Prepared a same-day offer using a pre-inspection contingency instead of a full inspection period, making it materially stronger.',
+      'Negotiated 2.75% seller credits toward closing costs and an escrow holdback for the roof replacement.',
+      'Coordinated lender, attorney, and inspector on a single timeline to close in 32 days.',
     ],
     auditTable: [
-      { metric: 'Annualized outbound freight spend', baseline: '$15.84M', postEngagement: '$14.03M', change: '-$1.81M' },
-      { metric: 'Average LTL cost per CWT', baseline: '$24.85', postEngagement: '$22.02', change: '-11.4%' },
-      { metric: 'Unverified accessorial charges / yr', baseline: '$214,000', postEngagement: '$68,000', change: '-68.2%' },
-      { metric: 'On-time customer delivery rate', baseline: '98.4%', postEngagement: '98.7%', change: '+0.3 pts' },
+      { metric: 'Contract price vs. search budget', baseline: '$475,000 budget', postEngagement: '$465,000 contract', change: '-$10,000' },
+      { metric: 'Seller credits toward buyer costs', baseline: '$0', postEngagement: '$12,788', change: '+2.75%' },
+      { metric: 'Estimated roof replacement deferred', baseline: '$19,000 exposure', postEngagement: 'Escrow funded', change: 'Resolved' },
+      { metric: 'Out-of-pocket cash at closing', baseline: '$41,000 estimate', postEngagement: '$18,600', change: '-55%' },
     ],
     quote: {
-      text: 'Instead of handing us a slide deck of theory, Alder & Finch sat with our traffic manager through every carrier negotiation. The savings hit our P&L in the very first month of the new rate sheets.',
-      author: 'Thomas Lindholm',
-      role: 'Chief Financial Officer',
-      organization: 'Kestrel Corrugated & Packaging',
+      text: 'We had been outbid once and almost gave up on buying this year. Our agent found the roof issue, turned it into a negotiating tool, and got the sellers to pay for it.',
+      author: 'Elena Ramos',
+      role: 'Buyer',
+      organization: 'The Ramos Family',
     },
   },
   {
-    slug: 'harborline-hardware',
-    sector: 'distribution',
-    sectorLabel: 'Regional Distribution',
-    client: 'Harborline Industrial Supply',
-    location: 'Columbus, OH',
-    metric: '99.4%',
-    metricLabel: 'Verified order pick accuracy',
-    timeframe: '90-day floor rollout',
+    slug: 'lakeview-six-flat',
+    sector: 'investment',
+    sectorLabel: 'Multifamily Investment',
+    client: 'Northside Capital Partners',
+    location: 'Lakeview, Chicago',
+    metric: '7.1%',
+    metricLabel: 'Stabilized cap rate',
+    timeframe: '45-day due diligence & close',
     publishedYear: '2025',
-    facilityFootprint: '1 master DC · 18,400 active SKUs · 145,000 sq ft',
+    facilityFootprint: '6-unit walk-up · $1.85M acquisition',
     summary:
-      'Re-slotted 18,400 active SKUs by order velocity, introduced barcode verification at pack benches, and established daily ABC cycle counts.',
-    outcome: 'Cut mis-shipped returns by 61% and trimmed evening shift overtime by 28%.',
-    photoKey: 'warehouseOps',
-    photoAlt: 'Clean regional logistics warehouse with organized high-bay pallet racking',
-    photoCaption: 'Fast-moving fastener and MRO pick modules relocated within 60 feet of outbound pack benches.',
+      'A 1920s six-flat with below-market rents and a tired common hallway. We rebuilt the rent roll from leases, validated market rents within three blocks, and closed while capturing a $340 rent increase per unit.',
+    outcome: 'Stabilized 7.1% cap rate with all six units leased within 60 days post-close.',
+    photoKey: 'apartmentBuilding',
+    photoAlt: 'Classic Chicago brick apartment building with bay windows on a tree-lined street',
+    photoCaption: 'Buyer’s rent roll reconstruction showed $2,100 in monthly upside hidden by stale leases.',
     secondaryMetrics: [
-      { value: '-61%', label: 'Mis-shipped customer return claims' },
-      { value: '-28%', label: 'Evening shift overtime hours' },
-      { value: '18,400', label: 'Active SKUs velocity-tiered' },
+      { value: '7.1%', label: 'Stabilized cap rate' },
+      { value: '6/6', label: 'Units leased within 60 days' },
+      { value: '$340', label: 'Monthly rent increase per unit' },
     ],
     situation: [
-      'Harborline Industrial Supply fulfills next-day MRO, fastener, and safety equipment orders for contractors and manufacturing plants across Ohio, Kentucky, and western Pennsylvania. Rapid catalog expansion had left SKUs stored wherever an empty bin existed.',
-      'Order pickers averaged 7.4 miles of walking per shift, while mis-picks on visually similar fittings were costing Harborline more than $310,000 a year in return freight and replacement rush shipments.',
+      'The buyer group targeted stable two- to six-unit buildings in Lakeview and Lincoln Square. A six-flat near Belmont came to market with a broker pro-forma claiming market rents, a 6.4% cap rate, and “minimal deferred maintenance.”',
+      'The listed rent roll hadn’t been updated in three years. Two long-term tenants were paying $650 below comparable units, and the hallway and boiler needed immediate attention.',
     ],
     diagnosticFindings: [
-      'The top 9% of SKUs generated 68% of daily order lines, yet only a third of those items were stored in waist-high forward pick locations.',
-      'Packers relied on visual part-number checks without barcode scan confirmation, allowing substitute bin picks to reach outbound parcel carriers.',
-      'Annual wall-to-wall physical inventory shut shipping down for two full days while still leaving mid-year bin accuracy below 92%.',
+      'In-place rents averaged $1,410 against $1,750 market comps within a three-block radius, creating $24,480 of annual rent upside.',
+      'The boiler was 22 years old with a $14,000 replacement estimate; the common hallway carpet and lighting needed $6,500.',
+      'Two of six leases were month-to-month, allowing quiet relocations to start the first turnover wave immediately.',
     ],
     interventions: [
-      'Consolidated top 1,650 A-velocity SKUs into two dedicated forward pick corridors immediately adjacent to packing stations, cutting average pick travel by 34%.',
-      'Added low-cost USB barcode scan verification at all 12 pack benches tied directly to Harborline’s existing ERP packing screen.',
-      'Replaced annual shutdown counts with a 25-minute daily ABC cycle-count routine targeting A-items monthly and reconciling root causes weekly.',
+      'Submitted a data-backed offer at $1.85M—$75,000 below list—with a 21-day due diligence window and a repair credit for the hallway.',
+      'Completed a full property inspection and boiler certification, negotiating a $9,000 seller credit toward the hallway refresh.',
+      'Coordinated a light renovation of the hallways and phased renewal strategy to lift rents to $1,750 without a full vacancy.',
     ],
     auditTable: [
-      { metric: 'Verified order pick accuracy', baseline: '97.9%', postEngagement: '99.4%', change: '+1.5 pts' },
-      { metric: 'Mis-shipped return volume / quarter', baseline: '412 orders', postEngagement: '161 orders', change: '-60.9%' },
-      { metric: 'Lines picked per labor hour', baseline: '34.2 lines', postEngagement: '44.8 lines', change: '+31.0%' },
-      { metric: 'Bin-level inventory accuracy', baseline: '91.8%', postEngagement: '98.9%', change: '+7.1 pts' },
+      { metric: 'Purchase price', baseline: '$1,925,000 list', postEngagement: '$1,850,000 closed', change: '-$75,000' },
+      { metric: 'In-place rent per unit', baseline: '$1,410/mo', postEngagement: '$1,750/mo', change: '+24.1%' },
+      { metric: 'Stabilized cap rate', baseline: '5.9% pro-forma', postEngagement: '7.1% actual', change: '+120 bps' },
+      { metric: 'Hallway & boiler capital plan', baseline: '$20,500 estimate', postEngagement: '$11,500 spent', change: '-$9,000' },
     ],
     quote: {
-      text: 'Our floor leads actually helped design the new pick lanes alongside Alder & Finch. Morale went up as soon as the walking distance dropped, and our error rate fell faster than anyone expected.',
-      author: 'Denise Kowalczyk',
-      role: 'Director of Distribution',
-      organization: 'Harborline Industrial Supply',
-    },
-  },
-  {
-    slug: 'prairie-valley-foodservice',
-    sector: 'cold-chain',
-    sectorLabel: 'Cold Chain',
-    client: 'Prairie Valley Foodservice',
-    location: 'Des Moines, IA',
-    metric: '$2.3M',
-    metricLabel: 'Working capital released',
-    timeframe: '16-week inventory reset',
-    publishedYear: '2024',
-    facilityFootprint: '2 regional foodservice branches · 6,800 dry & chilled SKUs',
-    summary:
-      'Recalibrated chilled and dry reorder buffers by seasonal demand variability, reducing spoilage write-offs and freeing $2.3M in excess safety stock.',
-    outcome: 'Cut short-dated product spoilage by 44% while raising A-item fill rates to 98.9%.',
-    photoKey: 'supplyChainReview',
-    photoAlt: 'Operations review desk with printed inventory models and routing sheets',
-    photoCaption: 'Weekly replenishment buffer review comparing supplier lead-time drift across 6,800 SKUs.',
-    secondaryMetrics: [
-      { value: '-44%', label: 'Short-dated chilled spoilage write-offs' },
-      { value: '98.9%', label: 'Core menu A-item fill rate' },
-      { value: '11 days', label: 'Reduction in average days-on-hand' },
-    ],
-    situation: [
-      'Prairie Valley Foodservice supplies independent restaurants, healthcare kitchens, and school districts across Iowa and eastern Nebraska. After post-pandemic supply disruptions, buyers had manually padded safety stock across nearly all categories, inflating warehouse utilization past 94% and driving up short-dated write-offs.',
-    ],
-    diagnosticFindings: [
-      'Uniform 21-day safety stock rules were applied equally to stable dry staples and volatile seasonal chilled SKUs, creating chronic overstock on slow movers.',
-      'Buyers lacked visibility into actual versus quoted vendor lead times, triggering unnecessary early purchase orders on reliable regional suppliers.',
-    ],
-    interventions: [
-      'Segmented all 6,800 SKUs into nine ABC/XYZ replenishment tiers with tailored shelf-life ceilings for chilled items.',
-      'Built an automated weekly exception queue highlighting only SKUs approaching stockout or exceeding shelf-life thresholds.',
-      'Instituted vendor lead-time scorecards reviewed during quarterly buyer-supplier check-ins.',
-    ],
-    auditTable: [
-      { metric: 'Average inventory carrying value', baseline: '$16.4M', postEngagement: '$14.1M', change: '-$2.3M' },
-      { metric: 'Quarterly chilled spoilage write-offs', baseline: '$142,000', postEngagement: '$79,500', change: '-44.0%' },
-      { metric: 'Core A-item customer fill rate', baseline: '96.4%', postEngagement: '98.9%', change: '+2.5 pts' },
-      { metric: 'Average inventory days-on-hand', baseline: '42 days', postEngagement: '31 days', change: '-11 days' },
-    ],
-    quote: {
-      text: 'We freed up over two million dollars in cash and gained back two aisles of cooler space before summer volume arrived—without hurting fill rates for our hospital accounts.',
+      text: 'The broker’s pro-forma was optimistic, but Alder & Finch rebuilt every lease and showed us the real upside to the dollar. The rent increases landed exactly as modeled.',
       author: 'Raymond Delgado',
-      role: 'VP of Supply Chain',
-      organization: 'Prairie Valley Foodservice',
+      role: 'Managing Partner',
+      organization: 'Northside Capital Partners',
     },
   },
   {
-    slug: 'northstar-precision',
-    sector: 'manufacturing',
-    sectorLabel: 'Light Manufacturing',
-    client: 'Northstar Precision Components',
-    location: 'Appleton, WI',
-    metric: '-38%',
-    metricLabel: 'Expedited inbound freight cost',
-    timeframe: '10-week plant & receiving engagement',
+    slug: 'wicker-park-corner',
+    sector: 'commercial',
+    sectorLabel: 'Commercial Mixed-Use',
+    client: 'Wicker Park Retail Group',
+    location: 'Wicker Park, Chicago',
+    metric: '$1.4M',
+    metricLabel: 'Value created through repositioning',
+    timeframe: '90-day lease-up & repositioning',
     publishedYear: '2024',
-    facilityFootprint: '1 machining & assembly plant · 115,000 sq ft',
+    facilityFootprint: '4,800 sq ft retail + 6 apartments · Milwaukee Ave corner',
     summary:
-      'Aligned raw-material receiving cadence with CNC cell schedules and redesigned line-side kitting supermarkets to eliminate surprise part shortages.',
-    outcome: 'Cut hot-shot expedited freight by 38% and improved assembly line uptime by 9.2 points.',
-    photoKey: 'heroStudio',
-    photoAlt: 'Advisory partners reviewing manufacturing floor cadence and kitting schedules around an oak conference table',
-    photoCaption: 'Cross-functional scheduling alignment between purchasing, receiving, and CNC production supervisors.',
+      'A struggling corner mixed-use building with a dark storefront and scattered leases. We repositioned the retail space, standardized apartment leases, and refilled the corner at market rent.',
+    outcome: 'Net operating income rose 38% within 12 months, appraised $1.4M above purchase.',
+    photoKey: 'commercialCorner',
+    photoAlt: 'Chicago brick mixed-use corner building with café storefront and apartments above',
+    photoCaption: 'Storefront façade refresh and a coffee operator restored foot traffic to the Milwaukee Ave corner.',
     secondaryMetrics: [
-      { value: '+9.2 pts', label: 'Assembly cell schedule adherence' },
-      { value: '-52%', label: 'Line-side material search time' },
-      { value: '10 weeks', label: 'Diagnostic to full floor handover' },
+      { value: '+38%', label: 'Net operating income growth' },
+      { value: '$1.4M', label: 'Appraised value created' },
+      { value: '100%', label: 'Retail occupied at market rent' },
     ],
     situation: [
-      'Northstar Precision Components produces hydraulic manifolds and custom assemblies for agricultural and construction OEMs. Frequent unrecorded transfers between receiving and machining cells forced schedulers to pay for emergency air and hot-shot trucking whenever stock counts diverged from ERP records.',
+      'The buyers acquired a 1970s mixed-use corner building with a vacant 1,600 sq ft storefront, a series of short-term tenants, and a patchwork of expiring apartment leases. The corner had lost its anchor café the year before.',
+      'The previous owners had kept the storefront dark and advertised the apartments with generic yard signs, leaving the community facing façade at half its potential income.',
     ],
     diagnosticFindings: [
-      'Material handlers pulled raw castings directly from receiving staging before goods-receipt entries were posted, creating phantom inventory discrepancies.',
-      'Kitting carts were assembled ad hoc during active shifts rather than staged 24 hours ahead of scheduled cell runs.',
+      'The corner storefront offered 1,600 sq ft with quick-service zoning and a patio opportunity—a fit for coffee, bakery, or casual dining operators.',
+      'Residential rents trailed nearby renovations by 18% while apartment turnover averaged 14 months.',
+      'The façade needed $28,000 in paint, lighting, and signage to reposition the building from “tired” to “local landmark.”',
     ],
     interventions: [
-      'Created a clean physical demarcation between receiving inspection, kanban raw-material supermarkets, and 24-hour pre-staged assembly kits.',
-      'Paired purchasing buyers with receiving leads in a 10-minute morning shortage stand-up to resolve vendor delays five days before line impact.',
+      'Prepared a lease-up package with architectural renderings, traffic counts, and demographic data to attract a boutique coffee operator.',
+      'Refreshed the storefront façade and exterior lighting and repaired the entryway to reset the building’s curb appeal.',
+      'Standardized residential leases to 12-month terms and coordinated a phased renewal program with modest unit refreshes.',
     ],
     auditTable: [
-      { metric: 'Quarterly expedited inbound freight', baseline: '$268,000', postEngagement: '$166,000', change: '-38.1%' },
-      { metric: 'Assembly schedule adherence', baseline: '83.1%', postEngagement: '92.3%', change: '+9.2 pts' },
-      { metric: 'Receiving-to-ERP posting lag', baseline: '19.5 hours', postEngagement: '2.1 hours', change: '-89.2%' },
-      { metric: 'Unplanned line stops due to parts', baseline: '14 / month', postEngagement: '4 / month', change: '-71.4%' },
+      { metric: 'Net operating income (annual)', baseline: '$162,000', postEngagement: '$224,000', change: '+38.3%' },
+      { metric: 'Retail occupancy', baseline: '0% leased', postEngagement: '100% leased', change: 'Full' },
+      { metric: 'Average residential rent', baseline: '$1,240/mo', postEngagement: '$1,510/mo', change: '+21.8%' },
+      { metric: 'Appraised value (Year 1)', baseline: '$3.4M acquired', postEngagement: '$4.8M appraised', change: '+$1.4M' },
     ],
     quote: {
-      text: 'The morning shortage stand-up and 24-hour kitting rule sounded simple on paper, but having Alder & Finch coach our floor leads through every shift made it stick permanently.',
+      text: 'Bringing a real operator into the corner transformed the whole block. Alder & Finch had the vision, the numbers, and the patience to get the deal done properly.',
+      author: 'Denise Kowalczyk',
+      role: 'Principal',
+      organization: 'Wicker Park Retail Group',
+    },
+  },
+  {
+    slug: 'oak-park-portfolio',
+    sector: 'residential',
+    sectorLabel: 'Property Management',
+    client: 'Maple & Euclid Portfolio',
+    location: 'Oak Park, IL',
+    metric: '96.4%',
+    metricLabel: 'Average occupancy across 24 units',
+    timeframe: '12-month management agreement',
+    publishedYear: '2024',
+    facilityFootprint: '24 residential units across 4 buildings',
+    summary:
+      'An out-of-state owner inherited four small buildings with scattered leases, two vacancies, and no maintenance records. We took over leasing, screening, and repairs on a single monthly fee.',
+    outcome: 'Occupancy reached 96.4% in 90 days, with a 12-month renewal rate of 83%.',
+    photoKey: 'kitchen',
+    photoAlt: 'Renovated modern kitchen with quartz waterfall island and navy cabinets',
+    photoCaption: 'A $4,200 kitchen refresh helped raise the average signed rent by $115 per unit.',
+    secondaryMetrics: [
+      { value: '96.4%', label: 'Portfolio occupancy at year one' },
+      { value: '83%', label: 'Tenant renewal rate' },
+      { value: '-22 days', label: 'Average vacancy vs. prior year' },
+    ],
+    situation: [
+      'The inheriting family lived out of state and had inherited four buildings with no consistent leases, a mix of verbal rent agreements, and two vacant units. Maintenance requests were routed to a former owner who had passed away.',
+      'They needed predictable statements and a tenant-facing system they themselves could answer to—without becoming landlords by accident.',
+    ],
+    diagnosticFindings: [
+      'Two units sat vacant with listing photos from 2019 and outdated kitchen appliances that amplified affordability objections.',
+      'Rent collection was ad hoc across four buildings with no consistent late-fee or lease-renewal policy.',
+      'Maintenance spending had no vendor accountability and no reserve tracking, making annual budgeting impossible.',
+    ],
+    interventions: [
+      'Listed both vacant units with new photography, fresh kitchen refreshes, and synchronized Saturday open houses across the portfolio.',
+      'Implemented a standard lease, online rent payment, and a written screening standard applied consistently to all applicants.',
+      'Built a vetted vendor roster with fixed-price repair tiers and funded a $2,000-per-building maintenance reserve.',
+    ],
+    auditTable: [
+      { metric: 'Portfolio occupancy', baseline: '91.7% (two vacancies)', postEngagement: '96.4%', change: '+4.7 pts' },
+      { metric: 'Average signed rent per unit', baseline: '$1,395/mo', postEngagement: '$1,510/mo', change: '+8.2%' },
+      { metric: 'Average days vacant between tenants', baseline: '34 days', postEngagement: '12 days', change: '-65%' },
+      { metric: 'Tenant renewal rate (12 mo.)', baseline: '57%', postEngagement: '83%', change: '+26 pts' },
+    ],
+    quote: {
+      text: 'As an out-of-state owner, I needed an operator I could trust. The monthly statements are clear, repairs are handled, and occupancy is the strongest it has been in years.',
       author: 'Kenneth Okafor',
-      role: 'Plant General Manager',
-      organization: 'Northstar Precision Components',
+      role: 'Owner Representative',
+      organization: 'Maple & Euclid Portfolio',
     },
   },
 ];
 
 export const INSIGHT_ARTICLES: InsightArticle[] = [
   {
-    slug: 'ltl-accessorial-fee-leakage',
-    topic: 'freight',
-    topicLabel: 'Freight & Tariffs',
-    title: 'Why LTL Accessorial Fees Quietly Eat 6% to 9% of Regional Freight Budgets',
+    slug: 'rate-buydowns-vs-price-cuts',
+    topic: 'mortgage',
+    topicLabel: 'Mortgage & Financing',
+    title: 'Rate Buydowns vs. Price Cuts: What Actually Moves Buyers in 2026',
     subtitle:
-      'Most mid-market shippers negotiate base tariff discounts hard—then lose half the savings on unverified liftgate, re-weigh, and limited-access surcharges.',
+      'A 1% rate reduction can offset a surprisingly small price cut. Here is the math sellers and buyers should run before negotiating.',
     publishedDate: 'November 18, 2025',
     readTime: '6 min read',
     authorName: 'Arthur Brennan',
-    authorRole: 'Managing Partner · Chicago',
-    photoKey: 'freightCorridor',
-    photoAlt: 'Regional freight terminal with semi-trailers lined up at loading docks',
-    photoCaption: 'Invoice audits across 24 Midwest shippers show accessorial charges growing twice as fast as base rates.',
+    authorRole: 'Managing Broker · Chicago',
+    photoKey: 'heroOffice',
+    photoAlt: 'Real estate agents reviewing floor plans and financing terms around an oak conference table',
+    photoCaption: 'Payment-first negotiations dominate buyer conversations in today’s higher-rate market.',
     keyTakeaways: [
-      'Across our last 24 carrier audits, accessorial fees averaged 7.8% of total LTL spend—nearly double what leadership estimated.',
-      'Re-weigh and re-classification adjustments are frequently triggered by outdated item master weights rather than carrier errors.',
-      'A three-point pre-payment audit rule catches over 65% of invalid surcharges without slowing accounts payable.',
+      'On a $500,000 loan at 6.75%, a $10,000 price cut lowers the monthly payment by only about $62, while a 2-1 buydown can reduce it by $400 or more in year one.',
+      'Sellers should compare the net cost of a rate buydown against a price reduction before choosing a counteroffer strategy.',
+      'Buyers today are payment-conscious—listings with clear, transparent HOA and tax figures receive measurably more showings.',
     ],
     sections: [
       {
-        heading: 'Where the quiet margin drift actually happens',
+        heading: 'Buyers are shopping payments, not prices',
         paragraphs: [
-          'When regional manufacturers renew less-than-truckload agreements, 90% of the conversation centers on the headline discount off base tariff and the annual general rate increase cap. Yet when we reconstruct twelve months of paid freight invoices line by line, the steepest year-over-year inflation almost always sits below the base linehaul charge.',
-          'Liftgate delivery, residential or limited-access delivery, inside delivery, detention past thirty minutes, and automatic weight-and-inspection re-bills now compound quietly across hundreds of weekly shipments. Because each line item looks modest—often $45 to $135—accounts payable approves invoices automatically unless a clear tolerance rule flags them.',
+          'With mortgage rates hovering in the mid-6% range, buyer behavior has shifted. In our showing data across Chicago neighborhoods, the first question is almost never “what did the sellers pay?”—it is “what is the monthly payment?” A house priced at $495,000 with a 6.5% rate can feel significantly more expensive than a similar $505,000 house where the seller offers credits or a temporary rate buydown.',
+          'Understanding that psychology helps both sides negotiate smarter. Sellers with room to negotiate should model the cash cost of rate concessions versus a straight price cut—and buyers should bring a lender who can quote buydown options in writing.',
         ],
       },
       {
-        heading: 'Benchmark breakdown from 24 Midwest audits',
+        heading: 'Payment impact of a price cut vs. a buydown',
         paragraphs: [
-          'The table below summarizes median accessorial exposure observed across mid-market distributors spending between $4M and $20M annually on regional freight before tariff normalization:',
+          'The table below compares strategies on a $500,000 purchase with a 10% down payment. Figures are illustrative and assume a 30-year fixed loan.',
         ],
         table: {
-          headers: ['Accessorial Category', 'Share of Total Accessorials', 'Typical Preventable Share'],
+          headers: ['Lever', 'Cash Cost to Seller', 'Buyer Monthly Savings', 'Duration'],
           rows: [
-            ['Re-weigh & density re-class', '31%', '55% – 70%'],
-            ['Liftgate & limited-access fees', '24%', '30% – 45%'],
-            ['Detention & layover billing', '22%', '60% – 75%'],
-            ['Redelivery & appointment fees', '14%', '40% – 55%'],
-            ['Miscellaneous & notification', '9%', '50% – 65%'],
+            ['$10,000 price reduction', '$10,000', '~$62 / month', 'Full loan term'],
+            ['2-1 rate buydown (year one)', '~$9,000', '~$415 / month', 'First 12 months'],
+            ['1% permanent buydown (2/1/0 points)', '~$8,500', '~$310 / month', 'Full loan term'],
+            ['Seller-paid closing costs', '~$9,000', '~$9,000 cash freed', 'One-time'],
           ],
         },
       },
       {
-        heading: 'Four practical controls to deploy in thirty days',
+        heading: 'Four questions to ask before you counter',
         paragraphs: [
-          'You do not need an enterprise transportation management suite to stop accessorial leakage. Start by pairing clean item-master weights with a straightforward weekly carrier exception check:',
+          'Before choosing between a price concession and a financing concession, run through this short list with your agent and lender:',
         ],
         checklist: [
-          'Re-weigh your top 200 shipped SKUs on a calibrated pallet scale and update master cube/weight fields in your ERP.',
-          'Require signed proof-of-delivery timestamps before approving any carrier detention charge exceeding 45 minutes.',
-          'Negotiate flat-cap accessorial tables during every RFP rather than accepting standard rules-tariff rates.',
-          'Review a single weekly exception report of every shipment whose final billed amount exceeded quoted linehaul by more than 12%.',
+          'How long will the buyer keep this loan? Buyers refinancing within 18 months gain less from a permanent buydown.',
+          'Does the seller’s net after a buydown beat their net after a price reduction? Compare both on the closing statement.',
+          'Will the home still appraise at the contract price? A buydown leaves the price intact, which can help appraisal comparables.',
+          'Is the buy-side lender licensed in Illinois and able to issue a written closing disclosure accurately reflecting credits?',
         ],
       },
     ],
   },
   {
-    slug: 'reslotting-without-new-wms',
-    topic: 'warehouse',
-    topicLabel: 'Warehouse Floor',
-    title: 'Re-Slotting Without Replacing Your WMS: A 30-Day Floor Playbook',
+    slug: 'pre-listing-prep-roi',
+    topic: 'selling',
+    topicLabel: 'Selling Strategy',
+    title: 'Pre-Listing Prep ROI: Which Projects Pay Back at the Closing Table',
     subtitle:
-      'Before signing a $400,000 software contract, fix the physical travel distance hiding inside your existing racking layout.',
+      'Not every renovation belongs before a sale. Here is where our sellers consistently earned the highest return per dollar spent.',
     publishedDate: 'October 29, 2025',
     readTime: '5 min read',
     authorName: 'Claire Takahashi',
-    authorRole: 'Partner, Warehouse Operations · Chicago',
-    photoKey: 'warehouseOps',
-    photoAlt: 'Organized regional distribution warehouse with high-bay pallet racking and clear aisles',
-    photoCaption: 'Velocity-based forward pick corridors regularly cut picker walking distance by 25% or more.',
+    authorRole: 'Partner, Residential Sales · Chicago',
+    photoKey: 'livingRoom',
+    photoAlt: 'Bright staged living room with neutral furniture and hardwood floors',
+    photoCaption: 'Paint, lighting, and staging typically deliver the strongest return per dollar before listing.',
     keyTakeaways: [
-      'Walking and forklift travel typically consume 50% to 60% of a picker’s paid shift in mid-market distribution centers.',
-      'Moving just the top 10% of SKUs by order-line frequency into waist-high golden zones delivers most of the throughput lift.',
-      'Weekend wave moves executed aisle by aisle avoid disrupting weekday shipping cutoffs.',
+      'Painting, lighting updates, deep cleaning, and landscaping deliver the highest return per dollar for most Chicago sellers.',
+      'Full kitchen and bath remodels rarely return their cost at closing and add months of delay.',
+      'A room-by-room prep plan focused on the first thirty seconds of a tour outperforms scatter-shot upgrades.',
     ],
     sections: [
       {
-        heading: 'Why software cannot outrun a bad floor map',
+        heading: 'The 80/20 of getting a home show-ready',
         paragraphs: [
-          'Every quarter we walk into distribution centers considering a costly WMS replacement because evening crews are missing 5:00 p.m. parcel cutoffs. Almost every time, a simple 90-day order-line export shows that the bottleneck is physical rather than digital: the fastest-moving 500 SKUs are scattered across twenty aisles simply because they were placed wherever space opened up three years ago.',
-          'A new software platform will happily route your pickers down the exact same long aisles. Re-slotting the physical floor first often releases enough labor capacity to defer capital upgrades for years—and makes any future system transition far cleaner.',
+          'Time and again, sellers ask whether to replace the kitchen before listing. Our answer is usually no—unless the kitchen is functionally broken. Buyers discount condition and reward care. A scuffed entry, dated brass fixtures, and overgrown front beds signal neglect far more loudly than a mid-grade countertop signals value.',
+          'Instead, we focus sellers on the five projects that consistently produce the strongest return per dollar in Chicago’s row-house and condo stock: paint, lighting, hardware, cleaning, and staging.',
         ],
       },
       {
-        heading: 'The four-week execution sequence',
+        heading: 'Observed returns from recent listings',
         paragraphs: [
-          'Effective re-slotting does not mean emptying the building. Focus exclusively on line-hit frequency—how many times a picker visits a bin—rather than total unit volume or dollar value:',
-        ],
-        checklist: [
-          'Week 1: Pull 90 days of order lines, rank SKUs by pick hits, and flag heavy/awkward items that belong at floor level near outbound docks.',
-          'Week 2: Map golden-zone bays (knee-to-chest height) closest to packing stations and pair frequently co-ordered SKUs in adjacent bins.',
-          'Week 3: Execute physical moves across two structured weekend shifts with clean bin-to-bin transfer scans so inventory records stay intact.',
-          'Week 4: Measure lines picked per labor hour and adjust overflow replenishment triggers for the highest-velocity runners.',
-        ],
-      },
-    ],
-  },
-  {
-    slug: 'cold-storage-detention-windows',
-    topic: 'cold-chain',
-    topicLabel: 'Cold Chain',
-    title: 'Detention Hours in Cold Storage: Fixing Receiving Windows Before Peak Season',
-    subtitle:
-      'How temperature-controlled depots can break morning dock gridlock without adding doors or overnight headcount.',
-    publishedDate: 'September 14, 2025',
-    readTime: '5 min read',
-    authorName: 'David Kowalski',
-    authorRole: 'Principal, Cold Chain & Compliance · Milwaukee',
-    photoKey: 'coldChainDepot',
-    photoAlt: 'Modern cold-chain loading bay with staged pallets and stainless steel dock doors',
-    photoCaption: 'Pacing mixed-pallet live unloads separately from full-truckload reserve freight prevents morning yard queues.',
-    keyTakeaways: [
-      'Unpacking a 24-pallet mixed refrigerated load takes 3x longer than a single-SKU truckload, yet most dock calendars treat both as identical 60-minute slots.',
-      'Staging fast cross-dock pallets near dedicated cold doors reduces door-open thermal loss and reach-truck congestion.',
-      'Publishing strict late-arrival rescheduling rules cuts carrier arrival variance within three weeks.',
-    ],
-    sections: [
-      {
-        heading: 'The hidden cost of identical appointment slots',
-        paragraphs: [
-          'Cold-chain receiving teams face a double penalty whenever dock queues back up: carrier detention fees rise immediately, and prolonged staging near warm dock seals risks pulp-temperature drift on sensitive protein and dairy loads.',
-          'In nearly every cold-storage audit we conduct, the root cause is an undifferentiated appointment book. Scheduling four complex multi-SKU live unloads back-to-back at 7:00 a.m. guarantees a three-hour backlog by mid-morning, even when total daily pallet volume sits well within building capacity.',
-        ],
-      },
-      {
-        heading: 'Separating slot types by work content',
-        paragraphs: [
-          'Replace flat one-hour appointment blocks with pallet-weighted slot points. A single-SKU drop trailer requires minimal dock checking and can slot beside a complex mixed load, smoothing forklift demand across the entire first shift.',
-        ],
-        checklist: [
-          'Cap mixed-SKU live unloads at two concurrent dock doors during peak morning outbound loading.',
-          'Reserve dedicated drop-trailer check-in hours between 1:00 p.m. and 4:00 p.m. for regional repeat vendors.',
-          'Measure actual arrival-to-door and door-to-release minutes weekly and share variance scores with repeat carriers.',
-        ],
-      },
-    ],
-  },
-  {
-    slug: 'working-capital-trapped-in-tail-skus',
-    topic: 'inventory',
-    topicLabel: 'Inventory',
-    title: 'Working Capital Trapped in B- and C-Velocity SKUs',
-    subtitle:
-      'Why blanket safety-stock rules lock millions in slow-moving inventory while leaving core customer items vulnerable to stockouts.',
-    publishedDate: 'August 4, 2025',
-    readTime: '4 min read',
-    authorName: 'Priya Nair',
-    authorRole: 'Partner, Inventory & Planning · Columbus',
-    photoKey: 'supplyChainReview',
-    photoAlt: 'Operations desk with printed inventory spreadsheets and regional distribution planning sheets',
-    photoCaption: 'Separating demand predictability from raw sales volume reveals where safety stock actually pays off.',
-    keyTakeaways: [
-      'Blanket days-of-supply targets over-invest in slow, predictable tail SKUs while under-protecting volatile top runners.',
-      'Tracking actual vendor lead-time variance—not quoted catalog lead times—prevents panic expediting.',
-      'A disciplined quarterly disposition review recovers both warehouse rack positions and working capital.',
-    ],
-    sections: [
-      {
-        heading: 'The flaw in one-size-fits-all days of supply',
-        paragraphs: [
-          'Many regional distributors manage replenishment using a single company-wide rule of thumb—for instance, holding 30 days of supply across the entire catalog. In practice, that rule creates two opposing failures at once: it starves high-velocity items whenever a supplier slips by five days, while keeping months of capital locked in B- and C-tier items that could easily be ordered to tighter minimums or consolidated.',
-          'By combining volume tiering (ABC) with demand volatility (XYZ), purchasing teams can direct safety stock strictly where variability creates real service risk.',
-        ],
-      },
-      {
-        heading: 'Recommended service-level targets by tier',
-        paragraphs: [
-          'Use differentiated target fill rates rather than flat buffer days when recalibrating ERP reorder parameters:',
+          'Median prep spend and price effect observed across our last 40 residential listings:',
         ],
         table: {
-          headers: ['SKU Segment', 'Demand Profile', 'Target Service Level', 'Replenishment Cadence'],
+          headers: ['Project', 'Typical Cost', 'Observed Impact', 'Recommendation'],
           rows: [
-            ['A / X (Core runners)', 'High volume, steady', '99.0% – 99.5%', 'Automated weekly review'],
-            ['A / Y-Z (Seasonal runners)', 'High volume, variable', '97.5% – 98.5%', 'Weekly buyer exception check'],
-            ['B / X-Y (Mid-tier)', 'Moderate volume', '95.0% – 96.5%', 'Bi-weekly min/max order'],
-            ['C / Z (Long tail)', 'Low, sporadic demand', 'Order-to-demand', 'Monthly review / vendor direct'],
+            ['Interior paint (neutral palette)', '$3,500 – $6,500', 'High—buyer first impression', 'Almost always'],
+            ['Light fixture & hardware updates', '$900 – $2,200', 'High—modernizes dated rooms', 'Almost always'],
+            ['Landscaping & front entry refresh', '$600 – $1,800', 'High—curb appeal', 'Almost always'],
+            ['Professional staging (occupied)', '$1,500 – $3,500', 'Medium to high', 'When vacant or sparse'],
+            ['Full kitchen remodel', '$28,000+', 'Low—rarely returns cost', 'Only if non-functional'],
           ],
         },
+      },
+      {
+        heading: 'A two-week prep timeline that works',
+        paragraphs: [
+          'Most sellers can complete the highest-return prep in under three weeks without delaying their ideal launch window:',
+        ],
+        checklist: [
+          'Week 1: declutter 30% of belongings, complete paint touch-ups, and replace dated light fixtures.',
+          'Week 1: deep clean windows, grout, and appliances; schedule HVAC filter changes and bulb replacements.',
+          'Week 2: refresh landscaping and entry, install staging furniture if needed, and photograph on a sunny morning.',
+          'Week 2: final walkthrough with your agent to confirm every room reads bright, spacious, and cared-for.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'chicago-cap-rate-bands',
+    topic: 'investment',
+    topicLabel: 'Investment',
+    title: 'Reading Chicago Cap Rates: Yield Bands by Neighborhood',
+    subtitle:
+      'Cap rates vary by nearly two percentage points across the city. Here is how we underwrite yield band by band in 2026.',
+    publishedDate: 'September 14, 2025',
+    readTime: '5 min read',
+    authorName: 'Priya Nair',
+    authorRole: 'Partner, Investment & Commercial · Chicago',
+    photoKey: 'apartmentBuilding',
+    photoAlt: 'Classic Chicago brick apartment building with bay windows and limestone entry',
+    photoCaption: 'Neighborhood yield bands help investors sanity-check broker pro-formas before touring.',
+    keyTakeaways: [
+      'Stabilized cap rates on two- to six-unit Chicago buildings generally range from about 4.8% in prime North Side neighborhoods to 7%+ on the South and West Sides.',
+      'Every pro-forma should be re-underwritten using actual leases, not claimed market rents.',
+      'Insurance and property tax increases—not rent growth—are the most common source of underwriting misses.',
+    ],
+    sections: [
+      {
+        heading: 'Why a single cap-rate benchmark misleads',
+        paragraphs: [
+          'Investors often ask for “the Chicago cap rate” as if the city were one market. In practice, a six-flat in Lakeview and a six-flat in Berwyn can differ by 200 basis points based on rent growth expectations, tenant demand, and building age.',
+          'We track closed transactions and in-place underwriting across the neighborhoods our clients buy in, then triangulate each deal into a yield band before making an offer.',
+        ],
+      },
+      {
+        heading: 'Yield bands we underwrite to in 2026',
+        paragraphs: [
+          'Indicative stabilized cap-rate bands for 2–6 unit buildings, based on in-place rents and normalized expenses:',
+        ],
+        table: {
+          headers: ['Neighborhood Cluster', 'Typical Cap Rate Band', 'Rent Growth Outlook', 'Underwriting Notes'],
+          rows: [
+            ['Lincoln Park / Lakeview', '4.8% – 5.8%', 'Moderate', 'Strong demand, tighter supply'],
+            ['Logan Square / Avondale', '5.5% – 6.5%', 'Moderate–High', 'Renovation upside common'],
+            ['Oak Park / Berwyn', '6.0% – 7.0%', 'Steady', 'Larger floorplans, stable tenants'],
+            ['West Side / South Side', '6.8% – 8.0%', 'Variable', 'Verify collections and taxes carefully'],
+          ],
+        },
+      },
+      {
+        heading: 'Three underwriting rules we never skip',
+        paragraphs: [
+          'Before writing an offer on any multifamily property, our team insists on:',
+        ],
+        checklist: [
+          'Reconstruct gross scheduled income from signed leases, not broker pro-forma estimates.',
+          'Stress-test insurance and property taxes using the last two actual bills plus a reasonable annual increase.',
+          'Inspect mechanicals age—boilers, roofs, and electrical panels—and price their replacement into your offer.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'spring-2026-inventory-outlook',
+    topic: 'market',
+    topicLabel: 'Market Trends',
+    title: 'Spring 2026 Inventory Outlook: Why Prepared Sellers Hold the Leverage',
+    subtitle:
+      'Low inventory and aging homeowner tenure continue to squeeze available homes. Sellers who prepare early will capture the strongest offers.',
+    publishedDate: 'August 4, 2025',
+    readTime: '4 min read',
+    authorName: 'Claire Takahashi',
+    authorRole: 'Partner, Residential Sales · Chicago',
+    photoKey: 'rowhouse',
+    photoAlt: 'Chicago greystone rowhouse on a tree-lined street at golden hour',
+    photoCaption: 'Well-prepared listings in move-in condition continue to attract multiple offers in spring.',
+    keyTakeaways: [
+      'Many homeowners remain locked into sub-4% rates, keeping available inventory tight across Chicago’s core neighborhoods.',
+      'Move-in-ready homes are still drawing multiple offers within their first week on market.',
+      'Sellers who prepare in February are positioned to list during the March–May demand peak.',
+    ],
+    sections: [
+      {
+        heading: 'The lock-in effect is not going away quickly',
+        paragraphs: [
+          'A large share of existing mortgages remain well below today’s rates. Moving means giving up that low payment, so many would-be sellers are choosing to stay put or renovate instead. The result is a persistent shortage of move-in-ready homes in Chicago’s most sought-after neighborhoods.',
+          'For sellers who must move—relocations, growing families, estate sales—that shortage is a real advantage. Well-prepared listings continue to draw multiple showings in their first weekend and, when priced correctly, competitive offers.',
+        ],
+      },
+      {
+        heading: 'What buyers are competing for in spring 2026',
+        paragraphs: [
+          'Our showing data shows buyer attention concentrating in three areas:',
+        ],
+        checklist: [
+          'Homes that are truly move-in ready—fresh paint, updated lighting, and clean mechanicals.',
+          'Blocks within walking distance of parks, transit, and neighborhood retail corridors.',
+          'Listings with transparent taxes, HOA documents, and pre-inspection reports available up front.',
+        ],
       },
     ],
   },
@@ -705,109 +737,110 @@ export const PARTNERS: PartnerProfile[] = [
     id: 'arthur-brennan',
     initials: 'AB',
     name: 'Arthur Brennan',
-    role: 'Managing Partner',
+    role: 'Managing Broker & Co-Founder',
     office: 'Chicago, IL',
-    tenure: 'Co-Founder · 19 years in regional logistics',
-    focus: 'Freight benchmarking, carrier RFP architecture, multi-site network design',
-    bio: 'Before co-founding Alder & Finch in 2018, Arthur led transportation procurement and regional distribution strategy for a $650M Midwest industrial distributor. He personally oversees all carrier RFP engagements and executive scoping reviews.',
-    credentials: 'B.S. Industrial Engineering, Purdue University · APICS CSCP',
+    tenure: 'Co-Founder · 19 years in Chicago real estate',
+    focus: 'Listing strategy, luxury resale, managing broker compliance',
+    bio: 'Before co-founding Alder & Finch in 2012, Arthur led a top-producing North Side sales team and built a reputation for disciplined, data-first pricing. As managing broker, he oversees every listing launch and personally handles complex resale and estate sales.',
+    credentials: 'Illinois Managing Broker License · CRS, GRI · B.S. Finance, Purdue University',
   },
   {
     id: 'claire-takahashi',
     initials: 'CT',
     name: 'Claire Takahashi',
-    role: 'Partner, Warehouse Operations',
+    role: 'Partner, Residential Sales & Staging',
     office: 'Chicago, IL',
-    tenure: 'Co-Founder · 16 years in floor engineering',
-    focus: 'Warehouse slotting, labor modeling, pack-station throughput, WMS optimization',
-    bio: 'Claire has led floor redesigns across 28 distribution centers ranging from 50,000 to 420,000 square feet. Her work emphasizes practical layout compression and supervisor coaching that holds without heavy software migrations.',
-    credentials: 'M.S. Supply Chain Management, Michigan State University · Six Sigma Black Belt',
+    tenure: 'Co-Founder · 16 years in residential brokerage',
+    focus: 'Buyer representation, staging, pricing strategy, first-time buyers',
+    bio: 'Claire has guided hundreds of Chicago families through first purchases, upgrades, and relocations. She leads our staging and listing-prep program and is known for helping buyers see through cosmetic updates to the real bones of a home.',
+    credentials: 'Illinois Broker License · Accredited Staging Professional · M.S. Real Estate, DePaul University',
   },
   {
     id: 'priya-nair',
     initials: 'PN',
     name: 'Priya Nair',
-    role: 'Partner, Inventory & Planning',
-    office: 'Columbus, OH',
-    tenure: '14 years in working-capital & demand planning',
-    focus: 'ABC/XYZ inventory segmentation, supplier lead-time recovery, cycle-count governance',
-    bio: 'Priya heads our Ohio Valley practice from Columbus, helping multi-SKU distributors and foodservice operators release trapped inventory capital while strengthening fill rates for core accounts.',
-    credentials: 'MBA, University of Chicago Booth · B.S. Operations Research, Ohio State',
+    role: 'Partner, Investment & Commercial',
+    office: 'Chicago, IL',
+    tenure: '14 years in multifamily & commercial brokerage',
+    focus: 'Multifamily underwriting, 1031 exchanges, retail leasing, mixed-use repositioning',
+    bio: 'Priya heads our investment practice, helping clients underwrite two- to six-unit buildings, mixed-use corners, and 1031 exchange timelines. She is known for rent-roll reconstruction that keeps pro-forma enthusiasm in check.',
+    credentials: 'Illinois Broker License · CCIM · MBA, University of Chicago Booth',
   },
   {
     id: 'david-kowalski',
     initials: 'DK',
     name: 'David Kowalski',
-    role: 'Principal, Cold Chain & Compliance',
-    office: 'Milwaukee, WI',
-    tenure: '15 years in refrigerated distribution & OSHA readiness',
-    focus: 'Cold-storage dock scheduling, chain-of-custody SOPs, shift handover design',
-    bio: 'A former multi-branch operations director for a Great Lakes refrigerated logistics group, David specializes in temperature-controlled dock throughput, detention elimination, and practical floor compliance documentation.',
-    credentials: 'B.S. Supply Chain & Operations, University of Wisconsin–Madison · PCQI Certified',
+    role: 'Principal, Property Management & Leasing',
+    office: 'Oak Park, IL',
+    tenure: '15 years in residential property management',
+    focus: 'Portfolio management, tenant screening, maintenance vendor oversight',
+    bio: 'David leads our West Suburban management practice, overseeing residential portfolios for local and out-of-state owners. His team handles leasing, screening, renewals, and maintenance with clear monthly reporting.',
+    credentials: 'Illinois Leasing Agent & Broker License · CPM Candidate · B.S. Business, UW–Madison',
   },
 ];
 
 export const OPEN_ROLES: OpenRole[] = [
   {
-    id: 'senior-supply-chain-associate',
-    title: 'Senior Supply Chain Associate',
-    department: 'Freight & Network Advisory',
+    id: 'senior-buyers-agent',
+    title: "Senior Buyer's Agent",
+    department: 'Residential Sales',
     location: 'Chicago, IL',
-    workModel: 'Hybrid · 35% Midwest client travel',
-    compensation: '$118,000 – $138,000 + performance bonus',
+    workModel: 'Hybrid · local showings across Chicagoland',
+    compensation: '$95,000 – $120,000 + commission split',
     summary:
-      'Lead shipment-level freight data modeling, carrier RFP analysis, and executive client presentations alongside our managing partners.',
+      'Guide first-time and move-up buyers from pre-approval through closing, backed by our marketing team, lender partners, and listing pipeline.',
     responsibilities: [
-      'Clean and normalize 12-month LTL, truckload, and parcel invoice datasets using SQL and Excel.',
-      'Build lane-level carrier benchmark comparisons and prepare blind RFP bid packages.',
-      'Join partners on site during client discovery weeks and carrier finalist reviews.',
-      'Co-author quarterly field notes and client KPI handover dashboards.',
+      'Lead buyer consultations and neighborhood/budget planning sessions.',
+      'Tour homes with clients and prepare comp-backed offer strategies.',
+      'Coordinate inspections, attorneys, and lenders through closing.',
+      'Maintain detailed CRM notes and post-closing follow-up touchpoints.',
     ],
     qualifications: [
-      '3–6 years in transportation analytics, 3PL pricing, or operations consulting.',
-      'Strong command of Excel modeling and SQL; comfort working with messy ERP/WMS exports.',
-      'Clear, jargon-free written and verbal communication with plant and finance leaders.',
+      'Active Illinois real estate license with 3+ years of residential buyer experience.',
+      'Strong local knowledge of Chicago neighborhoods and Chicagoland suburbs.',
+      'Excellent communication—clear, patient, and fluent in the numbers.',
     ],
   },
   {
-    id: 'warehouse-industrial-engineer',
-    title: 'Warehouse Industrial Engineer',
-    department: 'Warehouse Operations',
-    location: 'Chicago, IL or Milwaukee, WI',
-    workModel: 'Field-based · 50% regional travel (Mon–Thu)',
-    compensation: '$105,000 – $126,000 + performance bonus',
+    id: 'investment-analyst',
+    title: 'Investment Analyst',
+    department: 'Investment & Commercial',
+    location: 'Chicago, IL',
+    workModel: 'Hybrid · 25% local property tours',
+    compensation: '$105,000 – $128,000 + performance bonus',
     summary:
-      'Conduct time-and-motion studies, SKU velocity slotting analysis, and floor layout redesigns inside active Midwest distribution centers.',
+      'Build rent rolls, underwriting models, and deal memos for multifamily and mixed-use acquisitions alongside our investment partner.',
     responsibilities: [
-      'Run floor diagnostics measuring receiving dwell, pick travel paths, and pack-station utilization.',
-      'Design CAD/AutoCAD or Visio staging layouts and velocity-based forward pick zones.',
-      'Coach warehouse supervisors and lead pickers through weekend re-slotting rollouts.',
-      'Author laminated station SOPs and weekly shift KPI scorecards.',
+      'Reconstruct rent rolls and operating statements from leases and tax bills.',
+      'Build acquisition models covering cap rate, cash-on-cash, and DSCR scenarios.',
+      'Produce investor-facing deal memos and property condition summaries.',
+      'Track comparable sales and neighborhood yield bands across Chicago.',
     ],
     qualifications: [
-      'B.S. in Industrial Engineering, Supply Chain, or equivalent hands-on DC leadership experience.',
-      '3+ years working inside active distribution, cold-chain, or manufacturing warehouses.',
-      'Practical credibility on the warehouse floor—comfortable in steel-toe boots as well as boardrooms.',
+      '2–5 years in real estate underwriting, commercial banking, or brokerage analytics.',
+      'Advanced Excel modeling skills; comfort with messy leases and tax bills.',
+      'Clear, jargon-free writing and presentation habits.',
     ],
   },
   {
-    id: 'inventory-planning-consultant',
-    title: 'Inventory & Working-Capital Consultant',
-    department: 'Inventory & Planning',
-    location: 'Columbus, OH',
-    workModel: 'Hybrid · 30% regional travel',
-    compensation: '$112,000 – $132,000 + performance bonus',
+    id: 'leasing-property-manager',
+    title: 'Leasing & Property Manager',
+    department: 'Property Management',
+    location: 'Oak Park, IL',
+    workModel: 'On-site · West Suburban portfolio travel',
+    compensation: '$82,000 – $98,000 + performance bonus',
     summary:
-      'Partner with purchasing and finance teams at mid-market distributors to recalibrate reorder parameters, safety stock, and cycle-count discipline.',
+      'Own the leasing and day-to-day management of a 60-unit residential portfolio across Oak Park and neighboring suburbs.',
     responsibilities: [
-      'Build ABC/XYZ demand variability models across 5,000–50,000 SKU catalogs.',
-      'Quantify working-capital release opportunities and slow-mover disposition plans.',
-      'Train buyers on weekly exception-based replenishment workflows inside existing ERPs.',
+      'Market vacancies, coordinate showings, and screen applicants consistently.',
+      'Manage lease renewals, rent collection follow-up, and owner reporting.',
+      'Dispatch and verify maintenance vendors against fixed-price repair tiers.',
+      'Conduct move-in and move-out inspections and manage security deposits.',
     ],
     qualifications: [
-      '4+ years in inventory planning, distribution purchasing, or supply chain consulting.',
-      'Direct experience with mid-market ERP systems (NetSuite, Eclipse, Prophet 21, Infor, or SAP B1).',
-      'Track record of translating analytical models into durable day-to-day buyer habits.',
+      '2+ years of residential property management or leasing experience.',
+      'Illinois leasing license preferred (we will support licensing if needed).',
+      'Calm, practical judgment with tenants, vendors, and owners.',
     ],
   },
 ];
@@ -820,87 +853,87 @@ export const OFFICES: OfficeLocation[] = [
     suite: 'Suite 600',
     cityStateZip: 'Chicago, IL 60606',
     phone: '(312) 555-0194',
-    email: 'inquiries@alderfinchadvisory.com',
-    hours: 'Monday – Friday · 8:00 a.m. – 6:00 p.m. CT',
-    notes: 'Two blocks east of Union Station; partner meetings by appointment.',
+    email: 'inquiries@alderfinchrealty.com',
+    hours: 'Monday – Friday · 8:30 a.m. – 6:00 p.m. CT',
+    notes: 'Two blocks east of Union Station; consultations and listing meetings by appointment.',
   },
   {
-    city: 'Columbus',
-    label: 'Ohio Valley Field Office',
-    street: '175 South Third Street',
-    suite: 'Suite 920',
-    cityStateZip: 'Columbus, OH 43215',
-    phone: '(614) 555-0148',
-    email: 'ohio-valley@alderfinchadvisory.com',
-    hours: 'Monday – Friday · 8:30 a.m. – 5:30 p.m. ET',
-    notes: 'Supporting distribution and manufacturing clients across OH, KY, IN, and PA.',
+    city: 'Oak Park',
+    label: 'West Suburban Office',
+    street: '114 North Oak Park Avenue',
+    suite: 'Suite 210',
+    cityStateZip: 'Oak Park, IL 60301',
+    phone: '(708) 555-0162',
+    email: 'west-suburban@alderfinchrealty.com',
+    hours: 'Monday – Saturday · 9:00 a.m. – 5:00 p.m. CT',
+    notes: 'Serving Oak Park, River Forest, Forest Park, Berwyn, and nearby suburbs.',
   },
 ];
 
 export const CONTACT_FAQS = [
   {
-    question: 'Do you take commissions or referral fees from WMS vendors or freight brokers?',
+    question: 'Do you practice dual agency if you represent both the buyer and the seller?',
     answer:
-      'No. Alder & Finch is 100% client-funded and vendor-independent. We never accept software referral fees, carrier rebates, or brokerage commissions, which keeps every recommendation aligned strictly with your operating P&L.',
+      'Rarely, and only with written informed consent from both sides. In most cases we refer one side to a trusted partner agent so each client gets undivided loyalty—and for listing clients we explain exactly how buyer-agent cooperation and compensation will be handled in writing.',
   },
   {
-    question: 'How are engagements typically structured and priced?',
+    question: 'How are commissions and fees structured?',
     answer:
-      'Most initial engagements run 8 to 12 weeks on a fixed-fee schedule tied to clearly defined floor and invoice deliverables. We never bill open-ended hourly retainers without written milestone sign-off.',
+      'Brokerage compensation is always negotiable and disclosed in writing before you sign anything. Listing agreements state our fee and any offer of cooperation to buyer agents up front. Management clients pay a simple monthly fee per unit with no hidden markup on maintenance.',
   },
   {
-    question: 'Will our warehouse team need to shut down operations during an audit?',
+    question: 'How quickly can we list our home?',
     answer:
-      'Never. Diagnostics happen alongside normal shifts, and any physical re-slotting or lane re-striping is sequenced in manageable aisle waves or scheduled weekend blocks so customer shipping cutoffs stay untouched.',
+      'Most sellers are ready to launch 14 to 21 days after our initial walkthrough. That window covers paint and prep, photography, staging, and a pricing model built from closed sales within your immediate block.',
   },
   {
-    question: 'What regions do you serve?',
+    question: 'Which areas do you serve?',
     answer:
-      'Most of our active work spans Illinois, Wisconsin, Michigan, Indiana, Ohio, Iowa, Minnesota, Kentucky, and Pennsylvania, though we regularly support multi-site client footprints across North America.',
+      'Our residential and investment teams cover Chicago and the inner suburbs—Lincoln Park, Lakeview, Logan Square, Avondale, Wicker Park, and surrounding neighborhoods—along with Oak Park, River Forest, Forest Park, and Berwyn from our West Suburban office.',
   },
   {
-    question: 'Do you sign a mutual NDA before reviewing freight invoices or SKU data?',
+    question: 'Can you help with a 1031 exchange or an investment purchase?',
     answer:
-      'Yes. We execute a standard mutual non-disclosure agreement before receiving any shipment records, carrier contracts, or facility floor plans.',
+      'Yes. Our investment team coordinates 1031 timelines with your CPA and qualified intermediary from the first showing, re-underwrites every rent roll, and models realistic financing scenarios before you make an offer.',
   },
 ];
 
 export function getAdvisoryDocumentTitle(route: AdvisoryRoute): string {
   switch (route.page) {
     case 'home':
-      return 'Alder & Finch Advisory — Operations & Supply Chain Consulting';
+      return 'Alder & Finch Realty — Chicago Real Estate Brokerage';
     case 'services':
-      return 'Services — Alder & Finch Advisory';
+      return 'Services — Alder & Finch Realty';
     case 'tools':
-      return 'Freight & Warehouse ROI Calculators — Alder & Finch Advisory';
+      return 'Mortgage & Rental Yield Calculators — Alder & Finch Realty';
     case 'case-studies':
-      return 'Case Studies — Alder & Finch Advisory';
+      return 'Recent Closings & Case Studies — Alder & Finch Realty';
     case 'case-study-detail': {
       const match = CASE_STUDIES.find((c) => c.slug === route.slug);
       return match
-        ? `${match.client} Case Study — Alder & Finch Advisory`
-        : 'Case Study — Alder & Finch Advisory';
+        ? `${match.client} Case Study — Alder & Finch Realty`
+        : 'Case Study — Alder & Finch Realty';
     }
     case 'insights':
-      return 'Insights & Field Notes — Alder & Finch Advisory';
+      return 'Market Insights — Alder & Finch Realty';
     case 'insight-detail': {
       const match = INSIGHT_ARTICLES.find((a) => a.slug === route.slug);
       return match
-        ? `${match.title} — Alder & Finch Advisory`
-        : 'Field Note — Alder & Finch Advisory';
+        ? `${match.title} — Alder & Finch Realty`
+        : 'Market Insight — Alder & Finch Realty';
     }
     case 'about':
-      return 'About & Leadership — Alder & Finch Advisory';
+      return 'About & Team — Alder & Finch Realty';
     case 'careers':
-      return 'Careers — Alder & Finch Advisory';
+      return 'Careers — Alder & Finch Realty';
     case 'contact':
-      return 'Contact & Facility Assessment — Alder & Finch Advisory';
+      return 'Book a Consultation — Alder & Finch Realty';
     case 'portal':
-      return 'Client Portal — Alder & Finch Advisory';
+      return 'Client Portal — Alder & Finch Realty';
     case 'privacy':
-      return 'Privacy Policy — Alder & Finch Advisory';
+      return 'Privacy Policy — Alder & Finch Realty';
     case 'terms':
-      return 'Terms of Engagement — Alder & Finch Advisory';
+      return 'Terms of Engagement — Alder & Finch Realty';
   }
 }
 
@@ -950,7 +983,7 @@ export function parsePathnameToAdvisoryRoute(
   }
   if (normalized === '/tools') {
     const rawModel = params.get('model')?.trim();
-    const activeTool = rawModel === 'warehouse' ? 'warehouse' : rawModel === 'freight' ? 'freight' : undefined;
+    const activeTool = rawModel === 'yield' ? 'yield' : rawModel === 'mortgage' ? 'mortgage' : undefined;
     return { page: 'tools', activeTool };
   }
   if (normalized === '/case-studies') {
