@@ -13,6 +13,7 @@ import {
   deleteCustomCatalogItem,
   deleteFeedbackById,
   getAdminCredential,
+  getOrCreateSessionSecret,
   listCustomCatalog,
   listFeedback,
   saveAdminCredential,
@@ -29,19 +30,23 @@ import {
 } from './userStore.ts';
 import { deleteCommentById, deleteCommentsByUser } from './commentStore.ts';
 
-const EPHEMERAL_SESSION_KEY = crypto.randomBytes(32).toString('hex');
 const TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
 
 const loginIpAttempts = new Map<string, number[]>();
+const claimIpAttempts = new Map<string, number[]>();
 const feedbackIpAttempts = new Map<string, number[]>();
 
 function getSessionSecret(): string {
   const configured = (process.env.ADMIN_SESSION_SECRET || '').trim();
-  return configured || EPHEMERAL_SESSION_KEY;
+  return configured || getOrCreateSessionSecret();
 }
 
 function getEnvAdminPasscode(): string {
   return (process.env.ADMIN_PASSCODE || '').trim();
+}
+
+function getEnvAdminSetupToken(): string {
+  return (process.env.ADMIN_SETUP_TOKEN || '').trim();
 }
 
 function hashPasswordScrypt(password: string, saltHex: string): string {
@@ -260,6 +265,12 @@ export function attachAdminRoutes(app: Express): void {
   // Strict origin-checked CORS for authenticated Admin routes (never wildcard *)
   app.use('/api/admin', applyTrustedCors);
 
+  if (!getEnvAdminPasscode() && !getAdminCredential()) {
+    console.warn(
+      '[admin] No passcode admin configured: set ADMIN_PASSCODE, or ADMIN_SETUP_TOKEN to allow one-time /api/admin/claim setup.'
+    );
+  }
+
   // Public: submit movie request or feedback from Welcome screen
   app.post('/api/feedback', (req: Request, res: Response) => {
     const ip = req.ip || 'unknown';
@@ -326,11 +337,28 @@ export function attachAdminRoutes(app: Express): void {
     });
   });
 
-  // One-time first-run admin password setup when ADMIN_PASSCODE is unset and none claimed yet
+  // One-time first-run admin password setup.
+  // Only enabled when ADMIN_SETUP_TOKEN is configured and the request presents it;
+  // otherwise anyone who finds this public endpoint could claim admin.
   app.post('/api/admin/claim', (req: Request, res: Response) => {
+    const ip = req.ip || 'unknown';
+    if (isRateLimited(claimIpAttempts, ip, 15 * 60_000, 5)) {
+      res.status(429).json({ error: 'Too many setup attempts. Please wait a few minutes.' });
+      return;
+    }
+
     if (getEnvAdminPasscode() || getAdminCredential()) {
       res.status(409).json({
         error: 'Admin password is already configured. Please unlock using your password.',
+      });
+      return;
+    }
+
+    const setupToken = getEnvAdminSetupToken();
+    if (!setupToken) {
+      res.status(403).json({
+        error:
+          'Initial admin setup is disabled. Set ADMIN_PASSCODE or ADMIN_SETUP_TOKEN in the server environment.',
       });
       return;
     }
@@ -339,6 +367,12 @@ export function attachAdminRoutes(app: Express): void {
       string,
       unknown
     >;
+    const providedToken = typeof body.setupToken === 'string' ? body.setupToken.trim() : '';
+    if (!providedToken || !timingSafeUtf8Equal(providedToken, setupToken)) {
+      res.status(403).json({ error: 'Invalid admin setup token.' });
+      return;
+    }
+
     const password = typeof body.password === 'string' ? body.password.trim() : '';
     if (password.length < 6 || password.length > 128) {
       res.status(400).json({ error: 'Password must be between 6 and 128 characters.' });

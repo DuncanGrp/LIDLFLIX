@@ -15,17 +15,28 @@ export interface StoredAdminCredential {
 
 export interface LidlflixAdminStoreData {
   adminCredential: StoredAdminCredential | null;
+  sessionSecret: string | null;
   feedback: FeedbackSubmission[];
   customCatalog: AdminCatalogItem[];
 }
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const STORE_DIR = path.resolve(__dirname, 'data');
+
+function resolveDataDir(): string {
+  const configured = (process.env.LIDLFLIX_DATA_DIR || process.env.DATA_DIR || '').trim();
+  if (configured) {
+    return path.resolve(configured);
+  }
+  return path.resolve(__dirname, 'data');
+}
+
+const STORE_DIR = resolveDataDir();
 const STORE_FILE = path.join(STORE_DIR, 'lidlflix-store.json');
 
 const EMPTY_STORE: LidlflixAdminStoreData = {
   adminCredential: null,
+  sessionSecret: null,
   feedback: [],
   customCatalog: [],
 };
@@ -37,11 +48,7 @@ function ensureStoreLoaded(): LidlflixAdminStoreData {
 
   try {
     if (!fs.existsSync(STORE_FILE)) {
-      cache = {
-        adminCredential: null,
-        feedback: [],
-        customCatalog: [],
-      };
+      cache = { ...EMPTY_STORE };
       return cache;
     }
 
@@ -54,16 +61,16 @@ function ensureStoreLoaded(): LidlflixAdminStoreData {
         typeof parsed.adminCredential.hash === 'string'
           ? parsed.adminCredential
           : null,
+      sessionSecret:
+        typeof parsed.sessionSecret === 'string' && /^[a-f0-9]{32,128}$/.test(parsed.sessionSecret)
+          ? parsed.sessionSecret
+          : null,
       feedback: Array.isArray(parsed.feedback) ? parsed.feedback : [],
       customCatalog: Array.isArray(parsed.customCatalog) ? parsed.customCatalog : [],
     };
     return cache;
   } catch {
-    cache = {
-      adminCredential: null,
-      feedback: [],
-      customCatalog: [],
-    };
+    cache = { ...EMPTY_STORE };
     return cache;
   }
 }
@@ -86,6 +93,16 @@ export function saveAdminCredential(cred: StoredAdminCredential): void {
     ...store,
     adminCredential: cred,
   });
+}
+
+// Stable HMAC secret for passcode-admin sessions when ADMIN_SESSION_SECRET is unset,
+// persisted next to the store so sessions survive restarts on a persistent disk.
+export function getOrCreateSessionSecret(): string {
+  const store = ensureStoreLoaded();
+  if (store.sessionSecret) return store.sessionSecret;
+  const secret = crypto.randomBytes(32).toString('hex');
+  persistStore({ ...store, sessionSecret: secret });
+  return secret;
 }
 
 export function listFeedback(): FeedbackSubmission[] {

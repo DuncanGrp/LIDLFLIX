@@ -113,15 +113,6 @@ export async function getAdminStatus(): Promise<AdminAuthStatus> {
   return apiRequest<AdminAuthStatus>('/api/admin/status');
 }
 
-export async function claimAdminPassword(
-  password: string
-): Promise<{ token: string; expiresAtMs: number }> {
-  return apiRequest('/api/admin/claim', {
-    method: 'POST',
-    body: JSON.stringify({ password }),
-  });
-}
-
 export async function loginAdmin(
   password: string
 ): Promise<{ token: string; expiresAtMs: number }> {

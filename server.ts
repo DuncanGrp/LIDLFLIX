@@ -210,6 +210,11 @@ async function startServer() {
   attachBodyCamRoutes(app);
   attachIntroVideoRoutes(app);
 
+  // Generous per-IP throttle so the server-held TMDB key cannot be burned by a request loop
+  const tmdbRateMap = new Map<string, number[]>();
+  const TMDB_RATE_WINDOW_MS = 60_000;
+  const TMDB_RATE_MAX = 300;
+
   // Allow static deployments (e.g., GitHub Pages) to query this public TMDB proxy via VITE_API_BASE_URL
   app.use('/api/tmdb', (req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -219,6 +224,24 @@ async function startServer() {
     if (req.method === 'OPTIONS') {
       res.status(204).end();
       return;
+    }
+    const ip = req.ip || 'unknown';
+    const now = Date.now();
+    const recent = (tmdbRateMap.get(ip) || []).filter((t) => now - t < TMDB_RATE_WINDOW_MS);
+    if (recent.length >= TMDB_RATE_MAX) {
+      tmdbRateMap.set(ip, recent);
+      res.setHeader('Retry-After', '60');
+      res.status(429).json({ error: 'Too many requests. Please slow down.' });
+      return;
+    }
+    recent.push(now);
+    tmdbRateMap.set(ip, recent);
+    if (tmdbRateMap.size > 5000) {
+      for (const [key, hits] of tmdbRateMap) {
+        if (!hits.length || now - hits[hits.length - 1] >= TMDB_RATE_WINDOW_MS) {
+          tmdbRateMap.delete(key);
+        }
+      }
     }
     next();
   });

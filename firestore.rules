@@ -1425,6 +1425,15 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'status', 'redeemedByUid', 'redeemedByUsername', 'redeemedAt', 'expiresAtMs'
             ])
+            // Pin the redeemed expiry to key duration (allow 10 min client clock skew)
+            && (
+              (existing().isLifetime && incoming().expiresAtMs == 0)
+              || (
+                !existing().isLifetime
+                && incoming().expiresAtMs >= request.time.toMillis() + existing().durationHours * 3600000 - 600000
+                && incoming().expiresAtMs <= request.time.toMillis() + existing().durationHours * 3600000 + 600000
+              )
+            )
             && existsAfter(/databases/$(database)/documents/userAccess/$(request.auth.uid))
             && getAfter(/databases/$(database)/documents/userAccess/$(request.auth.uid)).data.activeKeyId == keyId
             && getAfter(/databases/$(database)/documents/userAccess/$(request.auth.uid)).data.revoked == false
@@ -1453,6 +1462,15 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/accessKeys/$(incoming().activeKeyId)).data.redeemedByUid == request.auth.uid
             && incoming().isLifetime == get(/databases/$(database)/documents/accessKeys/$(incoming().activeKeyId)).data.isLifetime
             && incoming().durationHours == get(/databases/$(database)/documents/accessKeys/$(incoming().activeKeyId)).data.durationHours
+            // Pin the pass expiry to the redeemed key's duration (allow 10 min client clock skew)
+            && (
+              (incoming().isLifetime && incoming().expiresAtMs == 0)
+              || (
+                !incoming().isLifetime
+                && incoming().expiresAtMs >= request.time.toMillis() + incoming().durationHours * 3600000 - 600000
+                && incoming().expiresAtMs <= request.time.toMillis() + incoming().durationHours * 3600000 + 600000
+              )
+            )
           )
         );
       allow delete: if isAdmin() && isValidId(userId);
