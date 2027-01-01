@@ -30,7 +30,7 @@ export function TopTenCarousel({
 
   return (
     <section className="group/row -mx-4 sm:-mx-8 lg:-mx-12 space-y-1">
-      <h2 className="px-4 sm:px-8 lg:px-12 font-sans text-base sm:text-lg lg:text-xl font-semibold tracking-[-0.01em] text-[#E5E5E5]">
+      <h2 className="px-4 sm:px-8 lg:px-12 font-sans text-base sm:text-lg lg:text-xl font-semibold tracking-[-0.01em] text-[#E2E5EF]">
         {title}
       </h2>
 
@@ -68,12 +68,12 @@ export function TopTenCarousel({
                   <text
                     x={isDoubleDigit ? '2' : '4'}
                     y="104"
-                    fontFamily="Outfit, sans-serif"
+                    fontFamily="Sora, sans-serif"
                     fontWeight="800"
                     fontSize={isDoubleDigit ? '92' : '112'}
                     letterSpacing={isDoubleDigit ? '-6' : '-3'}
-                    fill={isHighlighted ? '#1A1A1A' : '#141414'}
-                    stroke={isHighlighted ? '#FFFFFF' : '#8C8C8C'}
+                    fill={isHighlighted ? '#1B1F30' : '#07080F'}
+                    stroke={isHighlighted ? '#FFC857' : '#878EA3'}
                     strokeWidth={isHighlighted ? '3' : '2.2'}
                     strokeLinejoin="round"
                   >
@@ -83,14 +83,14 @@ export function TopTenCarousel({
 
                 {/* Portrait Poster */}
                 <div
-                  className={`relative z-10 ml-[44px] sm:ml-[52px] w-[124px] sm:w-[142px] lg:w-[158px] aspect-[2/3] rounded-[4px] overflow-hidden bg-[#181818] transition-transform duration-200 ease-out group-hover:scale-[1.05] ${
-                    isHighlighted ? 'ring-2 ring-[#FFFFFF]' : ''
+                  className={`relative z-10 ml-[44px] sm:ml-[52px] w-[124px] sm:w-[142px] lg:w-[158px] aspect-[2/3] rounded-xl overflow-hidden bg-[#111320] transition-transform duration-200 ease-out group-hover:scale-[1.03] ${
+                    isHighlighted ? 'ring-2 ring-[#FFC857] shadow-[0_18px_44px_-18px_rgba(255,200,87,0.45)]' : 'ring-1 ring-[#F8F7F3]/[0.06]'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => onSelectDetails(kind, item.id)}
-                    className="w-full h-full block text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFFFFF]"
+                    className="w-full h-full block text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8F7F3]"
                     aria-label={`#${rank} ${mediaTitle}`}
                   >
                     {imageUrl ? (
@@ -103,11 +103,11 @@ export function TopTenCarousel({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-[#222222] to-[#141414]" />
+                      <div className="w-full h-full bg-gradient-to-br from-[#1F2336] to-[#07080F]" />
                     )}
 
                     <div
-                      className="absolute inset-0 bg-gradient-to-t from-[#141414]/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
+                      className="absolute inset-0 bg-gradient-to-t from-[#07080F]/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
                       aria-hidden="true"
                     />
                   </button>
@@ -119,7 +119,7 @@ export function TopTenCarousel({
                       e.stopPropagation();
                       onQuickWatch(kind, item.id);
                     }}
-                    className="absolute bottom-2 right-2 z-20 w-9 h-9 rounded-full bg-[#FFFFFF] hover:bg-[#FFFFFF]/80 text-[#141414] flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all duration-150 active:scale-95 cursor-pointer"
+                    className="absolute bottom-2 right-2 z-20 w-9 h-9 rounded-full bg-[#F8F7F3] hover:bg-[#F8F7F3]/80 text-[#07080F] flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all duration-150 active:scale-95 cursor-pointer"
                     aria-label={`Play ${mediaTitle}`}
                     title={`Play ${mediaTitle}`}
                   >
@@ -132,11 +132,11 @@ export function TopTenCarousel({
                 <button
                   type="button"
                   onClick={() => onSelectDetails(kind, item.id)}
-                  className="font-sans text-xs sm:text-sm font-medium text-[#FFFFFF] truncate block w-full text-left cursor-pointer hover:text-[#D2D2D2] transition-colors"
+                  className="font-sans text-xs sm:text-sm font-semibold text-[#F8F7F3] truncate block w-full text-left cursor-pointer hover:text-[#FFC857] transition-colors"
                 >
                   {mediaTitle}
                 </button>
-                <p className="text-[11px] sm:text-xs font-sans text-[#A3A3A3] tabular-nums truncate">
+                <p className="text-[11px] sm:text-xs font-sans text-[#9BA2B6] tabular-nums truncate">
                   {year || (kind === 'tv' ? 'Series' : 'Movie')}
                   {rating ? ` · ★ ${rating}` : ''}
                   {year ? ` · ${kind === 'tv' ? 'Series' : 'Movie'}` : ''}

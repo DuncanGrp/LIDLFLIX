@@ -161,14 +161,14 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
   };
 
   return (
-    <div className="min-h-screen text-[#FFFFFF] flex flex-col justify-between relative overflow-hidden select-none">
+    <div className="min-h-screen text-[#F8F7F3] flex flex-col justify-between relative overflow-hidden select-none">
 
       {/* Top Navbar Header */}
       <header className="relative z-10 px-6 sm:px-10 py-6 flex items-center justify-between">
         <button
           type="button"
           onClick={() => (onBackToLanding ? onBackToLanding() : null)}
-          className="relative whitespace-nowrap flex items-center cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FFFFFF] rounded-lg py-1"
+          className="relative whitespace-nowrap flex items-center cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F8F7F3] rounded-lg py-1"
           aria-label="LIDLFLIX Home"
         >
           {siteConfig.holidayThemeEnabled && (
@@ -186,7 +186,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
           <button
             type="button"
             onClick={onBackToLanding}
-            className="text-xs font-semibold text-[#B3B3B3] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+            className="text-xs font-semibold text-[#A9B0C4] hover:text-[#F8F7F3] transition-colors cursor-pointer"
           >
             Exit to Welcome
           </button>
@@ -201,10 +201,10 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
           transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
           className="text-center space-y-2 mb-10 sm:mb-14"
         >
-          <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#FFFFFF] tracking-tight">
+          <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#F8F7F3] tracking-tight">
             Who&#39;s Watching?
           </h1>
-          <p className="text-sm sm:text-base text-[#B3B3B3] max-w-md mx-auto">
+          <p className="text-sm sm:text-base text-[#A9B0C4] max-w-md mx-auto">
             {isManaging
               ? 'Select any profile to edit its name, icon, or color.'
               : 'Every profile keeps its own Continue Watching progress and My List synced across devices.'}
@@ -247,16 +247,16 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                   <ProfileAvatar
                     profile={profile}
                     size="xl"
-                    className={`transition-all duration-200 group-hover:ring-4 group-hover:ring-[#FFFFFF] ${
+                    className={`transition-all duration-200 group-hover:ring-4 group-hover:ring-[#F8F7F3] ${
                       isCurrent && !isManaging
-                        ? 'ring-4 ring-[#E61E2A] shadow-2xl'
-                        : 'ring-2 ring-[#FFFFFF]/10'
+                        ? 'ring-4 ring-[#FF3B4E] shadow-2xl'
+                        : 'ring-2 ring-[#F8F7F3]/10'
                     }`}
                   />
 
                   {/* Edit icon overlay in manage mode */}
                   {isManaging && (
-                    <div className="absolute inset-0 rounded-2xl sm:rounded-3xl bg-black/60 backdrop-blur-xs flex items-center justify-center border-2 border-[#FFFFFF] text-[#FFFFFF]">
+                    <div className="absolute inset-0 rounded-2xl sm:rounded-3xl bg-black/60 backdrop-blur-xs flex items-center justify-center border-2 border-[#F8F7F3] text-[#F8F7F3]">
                       <Pencil className="w-8 h-8 drop-shadow-md" />
                     </div>
                   )}
@@ -265,7 +265,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                   {profile.isMain && !isManaging && (
                     <span
                       title="Primary Family Account"
-                      className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-[#141414]/90 border border-[#FFFFFF]/70 text-[#FFFFFF] text-[9px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full shadow-md"
+                      className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-[#07080F]/90 border border-[#F8F7F3]/70 text-[#F8F7F3] text-[9px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full shadow-md"
                     >
                       Main
                     </span>
@@ -273,10 +273,10 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                 </div>
 
                 <div className="flex items-center gap-1.5 pt-0.5">
-                  <span className="text-sm sm:text-base font-semibold text-[#D2D2D2] group-hover:text-[#FFFFFF] transition-colors max-w-[120px] truncate text-center">
+                  <span className="text-sm sm:text-base font-semibold text-[#CDD2E1] group-hover:text-[#F8F7F3] transition-colors max-w-[120px] truncate text-center">
                     {profile.name}
                   </span>
-                  {isManaging && <Edit2 className="w-3.5 h-3.5 text-[#FFFFFF]" />}
+                  {isManaging && <Edit2 className="w-3.5 h-3.5 text-[#F8F7F3]" />}
                 </div>
               </motion.div>
             );
@@ -306,10 +306,10 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
               role="button"
               aria-label="Add new family profile"
             >
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl sm:rounded-3xl glass-control border-dashed border-[#FFFFFF]/30 group-hover:border-[#FFFFFF] flex flex-col items-center justify-center text-[#FFFFFF]/60 group-hover:text-[#FFFFFF] transition-colors duration-200">
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl sm:rounded-3xl glass-control border-dashed border-[#F8F7F3]/30 group-hover:border-[#F8F7F3] flex flex-col items-center justify-center text-[#F8F7F3]/60 group-hover:text-[#F8F7F3] transition-colors duration-200">
                 <Plus className="w-10 h-10 stroke-[2]" />
               </div>
-              <span className="text-sm sm:text-base font-medium text-[#D2D2D2] group-hover:text-[#FFFFFF] transition-colors pt-0.5">
+              <span className="text-sm sm:text-base font-medium text-[#CDD2E1] group-hover:text-[#F8F7F3] transition-colors pt-0.5">
                 Add Profile
               </span>
             </motion.div>
@@ -324,7 +324,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
             className={`px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold tracking-wider uppercase cursor-pointer ${
               isManaging
                 ? 'glass-gold'
-                : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
+                : 'glass-control text-[#CDD2E1] hover:text-[#F8F7F3]'
             }`}
           >
             {isManaging ? 'Done' : 'Manage Profiles'}
@@ -333,7 +333,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
       </main>
 
       {/* Footer Info */}
-      <footer className="relative z-10 py-6 text-center text-xs text-[#808080]">
+      <footer className="relative z-10 py-6 text-center text-xs text-[#7E8599]">
         <span>Up to 5 family profiles with personal watch progress &amp; My List synced across devices.</span>
       </footer>
 
@@ -359,17 +359,17 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
             <button
               type="button"
               onClick={handleCloseModal}
-              className="absolute top-5 right-5 w-8 h-8 rounded-full glass-control text-[#D2D2D2] hover:text-[#FFFFFF] flex items-center justify-center cursor-pointer"
+              className="absolute top-5 right-5 w-8 h-8 rounded-full glass-control text-[#CDD2E1] hover:text-[#F8F7F3] flex items-center justify-center cursor-pointer"
               aria-label="Close"
             >
               <X className="w-4 h-4" />
             </button>
 
             <div className="space-y-1">
-              <h2 className="font-display text-2xl font-bold text-[#FFFFFF]">
+              <h2 className="font-display text-2xl font-bold text-[#F8F7F3]">
                 {isCreating ? 'Add Family Profile' : 'Edit Profile'}
               </h2>
-              <p className="text-xs text-[#B3B3B3]">
+              <p className="text-xs text-[#A9B0C4]">
                 Personalise this profile&#39;s name, avatar icon, and favourite colour.
               </p>
             </div>
@@ -392,12 +392,12 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingPhoto}
-                  className="px-3 py-1.5 rounded-xl glass-control hover:text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 text-[#D2D2D2] cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl glass-control hover:text-[#F8F7F3] text-xs font-semibold inline-flex items-center gap-1.5 text-[#CDD2E1] cursor-pointer"
                 >
                   {uploadingPhoto ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FFFFFF]" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F8F7F3]" />
                   ) : (
-                    <Upload className="w-3.5 h-3.5 text-[#FFFFFF]" />
+                    <Upload className="w-3.5 h-3.5 text-[#F8F7F3]" />
                   )}
                   <span>Upload Photo</span>
                 </button>
@@ -407,8 +407,8 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                   onClick={() => setShowUrlField((prev) => !prev)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                     showUrlField
-                      ? 'glass-cobalt border-[#FFFFFF] text-[#141414]'
-                      : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
+                      ? 'glass-cobalt border-[#F8F7F3] text-[#07080F]'
+                      : 'glass-control text-[#CDD2E1] hover:text-[#F8F7F3]'
                   }`}
                 >
                   <LinkIcon className="w-3.5 h-3.5" />
@@ -438,9 +438,9 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                     value={formAvatarUrl.startsWith('data:') ? '' : formAvatarUrl}
                     onChange={(e) => setFormAvatarUrl(e.target.value.trim())}
                     placeholder="https://example.com/avatar.jpg"
-                    className="w-full px-3 py-2 rounded-xl glass-control focus:border-[#FFFFFF] focus:outline-none text-[#FFFFFF] text-xs"
+                    className="w-full px-3 py-2 rounded-xl glass-control focus:border-[#F8F7F3] focus:outline-none text-[#F8F7F3] text-xs"
                   />
-                  <p className="text-[11px] text-[#B3B3B3]">
+                  <p className="text-[11px] text-[#A9B0C4]">
                     Paste any public image link (HTTPS).
                   </p>
                 </div>
@@ -450,7 +450,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
             <form onSubmit={handleSaveModal} className="space-y-5">
               {/* Name Input */}
               <div className="space-y-2">
-                <label htmlFor="profile-name-input" className="block text-xs font-semibold text-[#D2D2D2]">
+                <label htmlFor="profile-name-input" className="block text-xs font-semibold text-[#CDD2E1]">
                   Profile Name
                 </label>
                 <input
@@ -463,15 +463,15 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                   }}
                   placeholder="e.g. Mum, Dad, Kids, Alex"
                   maxLength={24}
-                  className="w-full px-4 py-2.5 rounded-xl glass-control focus:border-[#FFFFFF] focus:outline-none text-[#FFFFFF] text-sm"
+                  className="w-full px-4 py-2.5 rounded-xl glass-control focus:border-[#F8F7F3] focus:outline-none text-[#F8F7F3] text-sm"
                   autoFocus
                 />
-                {formError && <p className="text-xs text-[#E61E2A] font-medium">{formError}</p>}
+                {formError && <p className="text-xs text-[#FF3B4E] font-medium">{formError}</p>}
               </div>
 
               {/* Colour Selector */}
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-[#D2D2D2]">
+                <label className="block text-xs font-semibold text-[#CDD2E1]">
                   Avatar Colour
                 </label>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -487,7 +487,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                       }}
                       aria-label={`Select colour ${c}`}
                     >
-                      {formColor === c && <Check className="w-4 h-4 text-[#FFFFFF] drop-shadow-md" />}
+                      {formColor === c && <Check className="w-4 h-4 text-[#F8F7F3] drop-shadow-md" />}
                     </button>
                   ))}
                 </div>
@@ -495,7 +495,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
 
               {/* Icon Selector */}
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-[#D2D2D2]">
+                <label className="block text-xs font-semibold text-[#CDD2E1]">
                   Avatar Icon
                 </label>
                 <div className="grid grid-cols-5 gap-2">
@@ -506,8 +506,8 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                       onClick={() => setFormIcon(item.id)}
                       className={`p-2.5 rounded-xl flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
                         formIcon === item.id
-                          ? 'glass-cobalt border-[#FFFFFF] text-[#141414]'
-                          : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
+                          ? 'glass-cobalt border-[#F8F7F3] text-[#07080F]'
+                          : 'glass-control text-[#CDD2E1] hover:text-[#F8F7F3]'
                       }`}
                       aria-label={item.label}
                     >
@@ -538,7 +538,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-2.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] cursor-pointer"
+                        className="px-2.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] cursor-pointer"
                       >
                         Keep
                       </button>
@@ -561,7 +561,7 @@ export function ProfilesPage({ onSelectProfile, onBackToLanding }: ProfilesPageP
                   <button
                     type="button"
                     onClick={handleCloseModal}
-                    className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] cursor-pointer"
+                    className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] cursor-pointer"
                   >
                     Cancel
                   </button>

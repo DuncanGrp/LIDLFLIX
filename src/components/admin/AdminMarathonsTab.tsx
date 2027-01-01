@@ -227,7 +227,7 @@ function MarathonFilmPicker({
     <div className="space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-[#D2D2D2]">Search &amp; add films</p>
+          <p className="text-xs font-semibold text-[#CDD2E1]">Search &amp; add films</p>
           <AdminSegmented<SearchMode>
             ariaLabel="Marathon search mode"
             value={mode}
@@ -238,7 +238,7 @@ function MarathonFilmPicker({
             ]}
           />
         </div>
-        <p className="text-[11px] text-[#808080] leading-relaxed max-w-md">
+        <p className="text-[11px] text-[#7E8599] leading-relaxed max-w-md">
           {mode === 'movies'
             ? 'Type a film name (e.g. "Iron Man"), then click Add on each film you want in the marathon.'
             : 'Type a franchise name (e.g. "Iron Man"), then click Add all films to pull the whole TMDB collection in release order. You can reorder afterwards.'}
@@ -257,7 +257,7 @@ function MarathonFilmPicker({
       />
 
       {searchError && (
-        <div className="rounded-xl border border-[#E61E2A]/40 bg-[#E61E2A]/10 px-4 py-3 text-xs text-[#FCA5A5] leading-relaxed">
+        <div className="rounded-xl border border-[#FF3B4E]/40 bg-[#FF3B4E]/10 px-4 py-3 text-xs text-[#FF9AA6] leading-relaxed">
           {searchError}
         </div>
       )}
@@ -267,7 +267,7 @@ function MarathonFilmPicker({
       {!searching && !searchError && hasSearched && mode === 'movies' && (
         <>
           {movieResults.length === 0 ? (
-            <p className="text-xs text-[#B3B3B3] py-1">
+            <p className="text-xs text-[#A9B0C4] py-1">
               No films matched &ldquo;{query.trim()}&rdquo;. Try another spelling.
             </p>
           ) : (
@@ -279,31 +279,31 @@ function MarathonFilmPicker({
                 return (
                   <li
                     key={item.id}
-                    className="rounded-2xl border border-[#FFFFFF]/10 glass-control p-2.5 flex items-center gap-3"
+                    className="rounded-2xl border border-[#F8F7F3]/10 glass-control p-2.5 flex items-center gap-3"
                   >
                     {poster ? (
                       <img
                         src={poster}
                         alt=""
                         loading="lazy"
-                        className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                        className="w-11 h-16 object-cover rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-black/40"
                       />
                     ) : (
-                      <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
-                        <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                      <span className="w-11 h-16 rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-[#F8F7F3]/[0.05] flex items-center justify-center">
+                        <Film className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                       </span>
                     )}
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="text-sm font-semibold text-[#FFFFFF] truncate">
+                      <p className="text-sm font-semibold text-[#F8F7F3] truncate">
                         {getMediaTitle(item)}
                         {year ? (
-                          <span className="ml-2 text-[11px] font-mono font-normal text-[#B3B3B3] tabular-nums">
+                          <span className="ml-2 text-[11px] font-mono font-normal text-[#A9B0C4] tabular-nums">
                             {year}
                           </span>
                         ) : null}
                       </p>
                       {item.overview && (
-                        <p className="text-[11px] text-[#B3B3B3] leading-relaxed line-clamp-2">
+                        <p className="text-[11px] text-[#A9B0C4] leading-relaxed line-clamp-2">
                           {item.overview}
                         </p>
                       )}
@@ -314,7 +314,7 @@ function MarathonFilmPicker({
                       onClick={() => handleAddMovie(item)}
                       className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors ${
                         already
-                          ? 'glass-control text-[#808080] cursor-default'
+                          ? 'glass-control text-[#7E8599] cursor-default'
                           : 'glass-gold cursor-pointer hover:scale-[1.02]'
                       }`}
                     >
@@ -341,7 +341,7 @@ function MarathonFilmPicker({
       {!searching && !searchError && hasSearched && mode === 'franchises' && (
         <>
           {collectionResults.length === 0 ? (
-            <p className="text-xs text-[#B3B3B3] py-1">
+            <p className="text-xs text-[#A9B0C4] py-1">
               No franchises matched &ldquo;{query.trim()}&rdquo;. Try the franchise name or switch
               to Search Movies.
             </p>
@@ -353,26 +353,26 @@ function MarathonFilmPicker({
                 return (
                   <li
                     key={collection.id}
-                    className="rounded-2xl border border-[#FFFFFF]/10 glass-control p-2.5 flex items-center gap-3"
+                    className="rounded-2xl border border-[#F8F7F3]/10 glass-control p-2.5 flex items-center gap-3"
                   >
                     {poster ? (
                       <img
                         src={poster}
                         alt=""
                         loading="lazy"
-                        className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                        className="w-11 h-16 object-cover rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-black/40"
                       />
                     ) : (
-                      <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
-                        <Layers className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                      <span className="w-11 h-16 rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-[#F8F7F3]/[0.05] flex items-center justify-center">
+                        <Layers className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                       </span>
                     )}
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="text-sm font-semibold text-[#FFFFFF] truncate">
+                      <p className="text-sm font-semibold text-[#F8F7F3] truncate">
                         {collection.name}
                       </p>
                       {collection.overview && (
-                        <p className="text-[11px] text-[#B3B3B3] leading-relaxed line-clamp-2">
+                        <p className="text-[11px] text-[#A9B0C4] leading-relaxed line-clamp-2">
                           {collection.overview}
                         </p>
                       )}
@@ -669,7 +669,7 @@ export function AdminMarathonsTab({
             <button
               type="button"
               onClick={onOpenMarathons}
-              className="px-4 py-2.5 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
+              className="px-4 py-2.5 rounded-xl glass-control hover:!border-[#F8F7F3]/70 text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
             >
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Open Movie Marathon Page</span>
@@ -680,16 +680,16 @@ export function AdminMarathonsTab({
 
       {/* ---------- Marathon editor ---------- */}
       {draft && (
-        <div className="glass-surface rounded-3xl p-5 sm:p-7 space-y-6 border border-[#FFFFFF]/15">
+        <div className="glass-surface rounded-3xl p-5 sm:p-7 space-y-6 border border-[#F8F7F3]/15">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#F6D365]">
+              <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E2B857]">
                 {draft.isNew ? 'New Movie Marathon' : 'Edit Movie Marathon'}
               </p>
-              <h3 className="font-display text-xl font-bold text-[#FFFFFF]">
+              <h3 className="font-display text-xl font-bold text-[#F8F7F3]">
                 {draft.name.trim() || 'Untitled Marathon'}
               </h3>
-              <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+              <p className="text-[11px] font-mono text-[#A9B0C4] tabular-nums">
                 {draft.films.length} film{draft.films.length === 1 ? '' : 's'}
                 {draftRuntime > 0 ? ` · ${formatRuntimeMinutes(draftRuntime)} total` : ''}
               </p>
@@ -697,7 +697,7 @@ export function AdminMarathonsTab({
             <button
               type="button"
               onClick={closeDraft}
-              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFFFFF]/60 text-xs font-semibold text-[#D2D2D2] inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#F8F7F3]/60 text-xs font-semibold text-[#CDD2E1] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Close</span>
@@ -706,18 +706,18 @@ export function AdminMarathonsTab({
 
           <div className="grid gap-4 sm:grid-cols-[1fr_150px]">
             <label className="block space-y-2">
-              <span className="text-xs font-semibold text-[#D2D2D2]">Marathon name</span>
+              <span className="text-xs font-semibold text-[#CDD2E1]">Marathon name</span>
               <input
                 type="text"
                 value={draft.name}
                 maxLength={80}
                 onChange={(e) => patchDraft({ name: e.target.value })}
                 placeholder="e.g. Iron Man 1 to Iron Man 3"
-                className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#F6D365] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E2B857] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
               />
             </label>
             <label className="block space-y-2">
-              <span className="text-xs font-semibold text-[#D2D2D2]">Sort order</span>
+              <span className="text-xs font-semibold text-[#CDD2E1]">Sort order</span>
               <input
                 type="number"
                 min={0}
@@ -731,26 +731,26 @@ export function AdminMarathonsTab({
                       : 0,
                   });
                 }}
-                className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#F6D365] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818] tabular-nums"
+                className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E2B857] focus:outline-none text-sm text-[#F8F7F3] bg-[#111320] tabular-nums"
               />
             </label>
           </div>
 
           <label className="block space-y-2">
-            <span className="text-xs font-semibold text-[#D2D2D2]">Description (optional)</span>
+            <span className="text-xs font-semibold text-[#CDD2E1]">Description (optional)</span>
             <textarea
               value={draft.description}
               maxLength={300}
               rows={2}
               onChange={(e) => patchDraft({ description: e.target.value })}
               placeholder="Shown on the Movie Marathon page, e.g. Tony Stark's complete solo run."
-              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#F6D365] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] resize-y"
+              className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E2B857] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599] resize-y"
             />
           </label>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-[#D2D2D2]">Visibility</p>
+              <p className="text-xs font-semibold text-[#CDD2E1]">Visibility</p>
               <button
                 type="button"
                 role="switch"
@@ -758,21 +758,21 @@ export function AdminMarathonsTab({
                 onClick={() => patchDraft({ enabled: !draft.enabled })}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 cursor-pointer border transition-colors ${
                   draft.enabled
-                    ? 'glass-gold border-[#F6D365]/50 text-[#141414]'
-                    : 'glass-control border-transparent text-[#B3B3B3] hover:text-[#FFFFFF]'
+                    ? 'glass-gold border-[#E2B857]/50 text-[#07080F]'
+                    : 'glass-control border-transparent text-[#A9B0C4] hover:text-[#F8F7F3]'
                 }`}
               >
                 <Power className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{draft.enabled ? 'Published' : 'Hidden'}</span>
               </button>
             </div>
-            <p className="text-[11px] text-[#808080] leading-relaxed max-w-md">
+            <p className="text-[11px] text-[#7E8599] leading-relaxed max-w-md">
               Published marathons appear on the public Movie Marathon page and autoplay film after
               film. Hidden marathons stay here in the admin only.
             </p>
           </div>
 
-          <div className="h-px bg-[#FFFFFF]/10" aria-hidden="true" />
+          <div className="h-px bg-[#F8F7F3]/10" aria-hidden="true" />
 
           <MarathonFilmPicker
             existingIds={draftFilmIds}
@@ -782,12 +782,12 @@ export function AdminMarathonsTab({
           />
 
           <div className="space-y-2.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+            <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
               <ListVideo className="w-3.5 h-3.5" aria-hidden="true" />
               Marathon order · {draft.films.length}/{MAX_MARATHON_FILMS} films
             </p>
             {draft.films.length === 0 ? (
-              <p className="text-xs text-[#B3B3B3] rounded-xl border border-dashed border-[#FFFFFF]/15 px-4 py-5 text-center">
+              <p className="text-xs text-[#A9B0C4] rounded-xl border border-dashed border-[#F8F7F3]/15 px-4 py-5 text-center">
                 No films yet — search above and click Add to build your marathon.
               </p>
             ) : (
@@ -797,9 +797,9 @@ export function AdminMarathonsTab({
                   return (
                     <li
                       key={`${film.tmdbId}_${index}`}
-                      className="rounded-2xl border border-[#FFFFFF]/10 glass-control p-2.5 flex items-center gap-3"
+                      className="rounded-2xl border border-[#F8F7F3]/10 glass-control p-2.5 flex items-center gap-3"
                     >
-                      <span className="w-6 h-6 rounded-lg bg-[#FFFFFF]/[0.07] text-[#D2D2D2] text-[11px] font-mono font-bold inline-flex items-center justify-center shrink-0 tabular-nums">
+                      <span className="w-6 h-6 rounded-lg bg-[#F8F7F3]/[0.07] text-[#CDD2E1] text-[11px] font-mono font-bold inline-flex items-center justify-center shrink-0 tabular-nums">
                         {index + 1}
                       </span>
                       {poster ? (
@@ -807,23 +807,23 @@ export function AdminMarathonsTab({
                           src={poster}
                           alt=""
                           loading="lazy"
-                          className="w-10 h-14 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                          className="w-10 h-14 object-cover rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-black/40"
                         />
                       ) : (
-                        <span className="w-10 h-14 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
-                          <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                        <span className="w-10 h-14 rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-[#F8F7F3]/[0.05] flex items-center justify-center">
+                          <Film className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                         </span>
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-[#FFFFFF] truncate">
+                        <p className="text-sm font-semibold text-[#F8F7F3] truncate">
                           {film.title}
                           {film.year ? (
-                            <span className="ml-2 text-[11px] font-mono font-normal text-[#B3B3B3] tabular-nums">
+                            <span className="ml-2 text-[11px] font-mono font-normal text-[#A9B0C4] tabular-nums">
                               {film.year}
                             </span>
                           ) : null}
                         </p>
-                        <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+                        <p className="text-[11px] font-mono text-[#A9B0C4] tabular-nums">
                           TMDB #{film.tmdbId}
                           {film.runtimeMinutes > 0
                             ? ` · ${formatRuntimeMinutes(film.runtimeMinutes)}`
@@ -835,7 +835,7 @@ export function AdminMarathonsTab({
                           type="button"
                           onClick={() => moveDraftFilm(film.tmdbId, -1)}
                           disabled={index === 0}
-                          className="w-8 h-8 rounded-lg glass-control hover:!border-[#FFFFFF]/60 text-[#D2D2D2] inline-flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-default"
+                          className="w-8 h-8 rounded-lg glass-control hover:!border-[#F8F7F3]/60 text-[#CDD2E1] inline-flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-default"
                           aria-label={`Move ${film.title} up`}
                         >
                           <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
@@ -844,7 +844,7 @@ export function AdminMarathonsTab({
                           type="button"
                           onClick={() => moveDraftFilm(film.tmdbId, 1)}
                           disabled={index === draft.films.length - 1}
-                          className="w-8 h-8 rounded-lg glass-control hover:!border-[#FFFFFF]/60 text-[#D2D2D2] inline-flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-default"
+                          className="w-8 h-8 rounded-lg glass-control hover:!border-[#F8F7F3]/60 text-[#CDD2E1] inline-flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-default"
                           aria-label={`Move ${film.title} down`}
                         >
                           <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -852,7 +852,7 @@ export function AdminMarathonsTab({
                         <button
                           type="button"
                           onClick={() => removeDraftFilm(film.tmdbId)}
-                          className="w-8 h-8 rounded-lg glass-control hover:!border-[#E61E2A]/60 hover:text-[#FCA5A5] text-[#D2D2D2] inline-flex items-center justify-center cursor-pointer"
+                          className="w-8 h-8 rounded-lg glass-control hover:!border-[#FF3B4E]/60 hover:text-[#FF9AA6] text-[#CDD2E1] inline-flex items-center justify-center cursor-pointer"
                           aria-label={`Remove ${film.title} from marathon`}
                         >
                           <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -866,7 +866,7 @@ export function AdminMarathonsTab({
           </div>
 
           {saveError && (
-            <div className="rounded-xl border border-[#E61E2A]/40 bg-[#E61E2A]/10 px-4 py-3 text-xs text-[#FCA5A5] leading-relaxed">
+            <div className="rounded-xl border border-[#FF3B4E]/40 bg-[#FF3B4E]/10 px-4 py-3 text-xs text-[#FF9AA6] leading-relaxed">
               {saveError}
             </div>
           )}
@@ -893,7 +893,7 @@ export function AdminMarathonsTab({
                       type="button"
                       disabled={isSaving}
                       onClick={() => void handleDeleteMarathon(draft.id)}
-                      className="px-4 py-2.5 rounded-xl bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                      className="px-4 py-2.5 rounded-xl bg-[#FF3B4E] text-[#F8F7F3] text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
                     >
                       {saving === 'delete' ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -905,7 +905,7 @@ export function AdminMarathonsTab({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(null)}
-                      className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -915,7 +915,7 @@ export function AdminMarathonsTab({
                     type="button"
                     disabled={isSaving}
                     onClick={() => setConfirmDeleteId(draft.id)}
-                    className="px-4 py-2.5 rounded-xl glass-control hover:!border-[#E61E2A]/60 text-xs font-semibold text-[#D2D2D2] hover:text-[#FCA5A5] inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="px-4 py-2.5 rounded-xl glass-control hover:!border-[#FF3B4E]/60 text-xs font-semibold text-[#CDD2E1] hover:text-[#FF9AA6] inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Delete Marathon</span>
@@ -929,15 +929,15 @@ export function AdminMarathonsTab({
 
       {/* ---------- Quick picker when no draft is open ---------- */}
       {!draft && (
-        <div className="glass-surface rounded-3xl p-5 sm:p-7 space-y-4 border border-[#FFFFFF]/15">
+        <div className="glass-surface rounded-3xl p-5 sm:p-7 space-y-4 border border-[#F8F7F3]/15">
           <div className="space-y-1">
-            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#F6D365]">
+            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E2B857]">
               Create a custom marathon
             </p>
-            <h3 className="font-display text-lg font-bold text-[#FFFFFF]">
+            <h3 className="font-display text-lg font-bold text-[#F8F7F3]">
               Search a movie — click Add — the rest is automatic
             </h3>
-            <p className="text-xs text-[#B3B3B3] leading-relaxed">
+            <p className="text-xs text-[#A9B0C4] leading-relaxed">
               Start typing any film or franchise below and click Add. We&apos;ll open a new marathon
               with that film and let you add the rest, then save it to the Movie Marathon page.
             </p>
@@ -954,11 +954,11 @@ export function AdminMarathonsTab({
       {/* ---------- Custom marathons list ---------- */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+          <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
             <Clapperboard className="w-3.5 h-3.5" aria-hidden="true" />
             Your Custom Marathons · {sortedCustomMarathons.length}
           </p>
-          <p className="text-[11px] font-mono text-[#808080]">
+          <p className="text-[11px] font-mono text-[#7E8599]">
             Stored in Firestore · visible on the Movie Marathon page
           </p>
         </div>
@@ -991,7 +991,7 @@ export function AdminMarathonsTab({
               return (
                 <li
                   key={marathon.id}
-                  className="rounded-2xl border border-[#FFFFFF]/10 glass-control p-3.5 sm:p-4 flex flex-wrap items-center gap-3 sm:gap-4"
+                  className="rounded-2xl border border-[#F8F7F3]/10 glass-control p-3.5 sm:p-4 flex flex-wrap items-center gap-3 sm:gap-4"
                 >
                   <div className="flex items-end -space-x-2.5 shrink-0">
                     {posters.length > 0 ? (
@@ -1001,18 +1001,18 @@ export function AdminMarathonsTab({
                           src={poster}
                           alt=""
                           loading="lazy"
-                          className="w-9 h-14 object-cover rounded-lg border border-[#FFFFFF]/15 bg-black/40"
+                          className="w-9 h-14 object-cover rounded-lg border border-[#F8F7F3]/15 bg-black/40"
                         />
                       ))
                     ) : (
-                      <span className="w-10 h-14 rounded-lg border border-[#FFFFFF]/10 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
-                        <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                      <span className="w-10 h-14 rounded-lg border border-[#F8F7F3]/10 bg-[#F8F7F3]/[0.05] flex items-center justify-center">
+                        <Film className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                       </span>
                     )}
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-bold text-[#FFFFFF] truncate">{marathon.name}</p>
+                      <p className="text-sm font-bold text-[#F8F7F3] truncate">{marathon.name}</p>
                       {marathon.enabled ? (
                         <AdminPill tone="success" dot>
                           Published
@@ -1022,11 +1022,11 @@ export function AdminMarathonsTab({
                       )}
                     </div>
                     {marathon.description && (
-                      <p className="text-[11px] text-[#B3B3B3] leading-relaxed line-clamp-1">
+                      <p className="text-[11px] text-[#A9B0C4] leading-relaxed line-clamp-1">
                         {marathon.description}
                       </p>
                     )}
-                    <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                    <p className="text-[11px] font-mono text-[#A9B0C4] tabular-nums flex flex-wrap items-center gap-x-3 gap-y-0.5">
                       <span className="inline-flex items-center gap-1">
                         <ListVideo className="w-3 h-3" aria-hidden="true" />
                         {marathon.films.length} film{marathon.films.length === 1 ? '' : 's'}
@@ -1044,7 +1044,7 @@ export function AdminMarathonsTab({
                     <button
                       type="button"
                       onClick={() => openEditMarathon(marathon)}
-                      className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/60 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#F8F7F3]/60 text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Edit</span>
@@ -1055,7 +1055,7 @@ export function AdminMarathonsTab({
                           type="button"
                           disabled={isSaving}
                           onClick={() => void handleDeleteMarathon(marathon.id)}
-                          className="px-3.5 py-2 rounded-xl bg-[#E61E2A] text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                          className="px-3.5 py-2 rounded-xl bg-[#FF3B4E] text-[#F8F7F3] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                         >
                           {saving === 'delete' ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -1067,7 +1067,7 @@ export function AdminMarathonsTab({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] cursor-pointer"
+                          className="px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -1077,7 +1077,7 @@ export function AdminMarathonsTab({
                         type="button"
                         disabled={isSaving}
                         onClick={() => setConfirmDeleteId(marathon.id)}
-                        className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/60 text-xs font-semibold text-[#D2D2D2] hover:text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FF3B4E]/60 text-xs font-semibold text-[#CDD2E1] hover:text-[#FF9AA6] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Delete</span>
@@ -1094,11 +1094,11 @@ export function AdminMarathonsTab({
       {/* ---------- Built-in official universes ---------- */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+          <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
             <Layers className="w-3.5 h-3.5" aria-hidden="true" />
             Official Film Universes · {DEFAULT_MOVIE_MARATHONS.length} built in
           </p>
-          <p className="text-[11px] font-mono text-[#808080]">
+          <p className="text-[11px] font-mono text-[#7E8599]">
             Always available · autoplay enabled
           </p>
         </div>
@@ -1106,15 +1106,15 @@ export function AdminMarathonsTab({
           {DEFAULT_MOVIE_MARATHONS.map((marathon) => (
             <li
               key={marathon.id}
-              className="rounded-2xl border border-[#FFFFFF]/10 glass-control p-3.5 space-y-1"
+              className="rounded-2xl border border-[#F8F7F3]/10 glass-control p-3.5 space-y-1"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-bold text-[#FFFFFF] truncate">{marathon.name}</p>
+                <p className="text-sm font-bold text-[#F8F7F3] truncate">{marathon.name}</p>
                 <AdminPill tone="gold">
                   {marathon.films.length} film{marathon.films.length === 1 ? '' : 's'}
                 </AdminPill>
               </div>
-              <p className="text-[11px] text-[#B3B3B3] leading-relaxed line-clamp-2">
+              <p className="text-[11px] text-[#A9B0C4] leading-relaxed line-clamp-2">
                 {marathon.description}
               </p>
             </li>

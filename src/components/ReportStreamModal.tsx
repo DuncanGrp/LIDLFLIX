@@ -136,16 +136,16 @@ export function ReportStreamModal({
       aria-labelledby="report-stream-heading"
     >
       <div className="w-full max-w-lg rounded-3xl glass-elevated p-6 sm:p-7 space-y-5 relative">
-        <div className="flex items-start justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#F8F7F3]/10 pb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#E61E2A]/20 border border-[#E61E2A]/45 flex items-center justify-center shrink-0">
-              <Flag className="w-4 h-4 text-[#FCA5A5]" aria-hidden="true" />
+            <div className="w-10 h-10 rounded-xl bg-[#FF3B4E]/20 border border-[#FF3B4E]/45 flex items-center justify-center shrink-0">
+              <Flag className="w-4 h-4 text-[#FF9AA6]" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h2 id="report-stream-heading" className="font-display text-lg font-bold text-[#FFFFFF] truncate">
+              <h2 id="report-stream-heading" className="font-display text-lg font-bold text-[#F8F7F3] truncate">
                 {isWholeSeason ? 'Report Broken Season' : 'Report Broken Stream'}
               </h2>
-              <p className="text-xs text-[#B3B3B3] truncate">
+              <p className="text-xs text-[#A9B0C4] truncate">
                 {title}
                 {mediaType === 'tv' && effectiveSeason >= 1
                   ? isWholeSeason
@@ -163,7 +163,7 @@ export function ReportStreamModal({
             type="button"
             onClick={onClose}
             aria-label="Close report modal"
-            className="w-8 h-8 rounded-full glass-control text-[#D2D2D2] hover:text-[#FFFFFF] flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-8 h-8 rounded-full glass-control text-[#CDD2E1] hover:text-[#F8F7F3] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -173,8 +173,8 @@ export function ReportStreamModal({
           <div className="py-6 text-center space-y-4">
             <CheckCircle2 className="w-11 h-11 text-emerald-400 mx-auto" />
             <div className="space-y-1">
-              <p className="font-display text-lg font-bold text-[#FFFFFF]">Report Sent to Admin</p>
-              <p className="text-sm text-[#D2D2D2]">
+              <p className="font-display text-lg font-bold text-[#F8F7F3]">Report Sent to Admin</p>
+              <p className="text-sm text-[#CDD2E1]">
                 {isWholeSeason
                   ? `Thanks for flagging Season ${effectiveSeason}. An admin will check the season and switch players if needed.`
                   : 'Thanks for flagging this stream. In the meantime, try switching servers from the selector below the player.'}
@@ -192,7 +192,7 @@ export function ReportStreamModal({
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             {canChooseSeasonScope && (
               <div className="space-y-2">
-                <span className="text-xs font-semibold text-[#D2D2D2]">What are you reporting?</span>
+                <span className="text-xs font-semibold text-[#CDD2E1]">What are you reporting?</span>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -200,8 +200,8 @@ export function ReportStreamModal({
                     disabled={!episodeNumber || episodeNumber < 1}
                     className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                       !isWholeSeason
-                        ? 'glass-cobalt text-[#141414]'
-                        : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
+                        ? 'glass-cobalt text-[#07080F]'
+                        : 'glass-control text-[#CDD2E1] hover:text-[#F8F7F3]'
                     }`}
                   >
                     {seasonNumber && episodeNumber
@@ -213,8 +213,8 @@ export function ReportStreamModal({
                     onClick={() => setReportScope('season')}
                     className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                       isWholeSeason
-                        ? 'glass-gold text-[#141414] font-bold'
-                        : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
+                        ? 'glass-gold text-[#07080F] font-bold'
+                        : 'glass-control text-[#CDD2E1] hover:text-[#F8F7F3]'
                     }`}
                   >
                     Whole Season
@@ -223,14 +223,14 @@ export function ReportStreamModal({
 
                 {isWholeSeason && seasonOptions.length > 1 && (
                   <label className="block space-y-1.5 pt-1">
-                    <span className="text-xs font-semibold text-[#D2D2D2]">Select Season</span>
+                    <span className="text-xs font-semibold text-[#CDD2E1]">Select Season</span>
                     <select
                       value={selectedSeason}
                       onChange={(e) => setSelectedSeason(Number(e.target.value))}
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#181818] text-sm text-[#FFFFFF] focus:border-[#FFFFFF] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#111320] text-sm text-[#F8F7F3] focus:border-[#F8F7F3] focus:outline-none"
                     >
                       {seasonOptions.map((num) => (
-                        <option key={num} value={num} className="bg-[#181818] text-[#FFFFFF]">
+                        <option key={num} value={num} className="bg-[#111320] text-[#F8F7F3]">
                           Season {num}
                         </option>
                       ))}
@@ -241,14 +241,14 @@ export function ReportStreamModal({
             )}
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#D2D2D2]">What went wrong?</span>
+              <span className="text-xs font-semibold text-[#CDD2E1]">What went wrong?</span>
               <select
                 value={errorSummary}
                 onChange={(e) => setErrorSummary(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#181818] text-sm text-[#FFFFFF] focus:border-[#FFFFFF] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#111320] text-sm text-[#F8F7F3] focus:border-[#F8F7F3] focus:outline-none"
               >
                 {PRESET_ISSUES.map((issue) => (
-                  <option key={issue} value={issue} className="bg-[#181818] text-[#FFFFFF]">
+                  <option key={issue} value={issue} className="bg-[#111320] text-[#F8F7F3]">
                     {issue}
                   </option>
                 ))}
@@ -257,20 +257,20 @@ export function ReportStreamModal({
 
             {!user && (
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[#D2D2D2]">Your Name (optional)</span>
+                <span className="text-xs font-semibold text-[#CDD2E1]">Your Name (optional)</span>
                 <input
                   type="text"
                   maxLength={80}
                   value={reporterName}
                   onChange={(e) => setReporterName(e.target.value)}
                   placeholder="Guest Viewer"
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#F8F7F3] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
                 />
               </label>
             )}
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#D2D2D2]">
+              <span className="text-xs font-semibold text-[#CDD2E1]">
                 Additional Details (optional)
               </span>
               <textarea
@@ -283,12 +283,12 @@ export function ReportStreamModal({
                     ? `e.g. Multiple episodes in Season ${effectiveSeason} fail to load or keep buffering...`
                     : 'e.g. Keeps stopping at 14:20 on Nebula server...'
                 }
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#F8F7F3] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
               />
             </label>
 
             {errorMsg && (
-              <div role="alert" className="flex items-center gap-2 text-xs text-[#FCA5A5]">
+              <div role="alert" className="flex items-center gap-2 text-xs text-[#FF9AA6]">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{errorMsg}</span>
               </div>
@@ -298,7 +298,7 @@ export function ReportStreamModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] cursor-pointer"
+                className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] cursor-pointer"
               >
                 Cancel
               </button>

@@ -78,7 +78,7 @@ function MarathonCard({
   const yearRange = getYearRangeLabel(films);
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-[#FFFFFF]/12 glass-surface shadow-[0_24px_80px_-30px_rgba(0,0,0,0.9)] transition-colors hover:border-[#F6D365]/45">
+    <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-[#F8F7F3]/12 glass-surface shadow-[0_24px_80px_-30px_rgba(0,0,0,0.9)] transition-colors hover:border-[#E2B857]/45">
       <button
         type="button"
         onClick={onOpen}
@@ -95,16 +95,16 @@ function MarathonCard({
           />
         ) : (
           <span
-            className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(230,30,42,0.35),transparent_55%),radial-gradient(circle_at_85%_75%,rgba(246,211,101,0.28),transparent_55%)]"
+            className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255, 59, 78,0.35),transparent_55%),radial-gradient(circle_at_85%_75%,rgba(246,211,101,0.28),transparent_55%)]"
             aria-hidden="true"
           />
         )}
         <span
-          className="absolute inset-0 bg-gradient-to-t from-[#0B0B0F] via-[#0B0B0F]/55 to-[#0B0B0F]/10"
+          className="absolute inset-0 bg-gradient-to-t from-[#03040A] via-[#03040A]/55 to-[#03040A]/10"
           aria-hidden="true"
         />
 
-        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-[#FFFFFF]/15 text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#F6D365]">
+        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-[#F8F7F3]/15 text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#E2B857]">
           {marathon.isDefault ? (
             <Sparkles className="w-3 h-3" aria-hidden="true" />
           ) : (
@@ -112,7 +112,7 @@ function MarathonCard({
           )}
           {marathon.isDefault ? 'Official Universe' : 'Custom Marathon'}
         </span>
-        <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-[#FFFFFF]/15 text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#FFFFFF] tabular-nums">
+        <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-[#F8F7F3]/15 text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#F8F7F3] tabular-nums">
           {films.length} film{films.length === 1 ? '' : 's'}
         </span>
 
@@ -125,7 +125,7 @@ function MarathonCard({
                 alt=""
                 aria-hidden="true"
                 loading="lazy"
-                className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/25 shadow-xl bg-black/50"
+                className="w-11 h-16 object-cover rounded-lg border border-[#F8F7F3]/25 shadow-xl bg-black/50"
                 style={{ zIndex: posters.length - index }}
               />
             ))}
@@ -139,17 +139,17 @@ function MarathonCard({
           onClick={onOpen}
           className="text-left cursor-pointer"
         >
-          <h3 className="font-display text-lg sm:text-xl font-extrabold leading-tight tracking-[-0.01em] text-[#FFFFFF] group-hover:text-[#F6D365] transition-colors">
+          <h3 className="font-display text-lg sm:text-xl font-extrabold leading-tight tracking-[-0.01em] text-[#F8F7F3] group-hover:text-[#E2B857] transition-colors">
             {marathon.name}
           </h3>
         </button>
         {marathon.description && (
-          <p className="text-xs sm:text-[13px] text-[#B3B3B3] leading-relaxed line-clamp-3">
+          <p className="text-xs sm:text-[13px] text-[#A9B0C4] leading-relaxed line-clamp-3">
             {marathon.description}
           </p>
         )}
 
-        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-mono text-[#A9B0C4] tabular-nums">
           <span className="inline-flex items-center gap-1.5">
             <ListVideo className="w-3.5 h-3.5" aria-hidden="true" />
             {films.length} film{films.length === 1 ? '' : 's'}
@@ -175,7 +175,7 @@ function MarathonCard({
           <button
             type="button"
             onClick={onOpen}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-xs font-semibold text-[#FFFFFF] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl glass-control hover:!border-[#F8F7F3]/70 text-xs font-semibold text-[#F8F7F3] cursor-pointer transition-colors"
           >
             <span>View Lineup</span>
             <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -344,14 +344,14 @@ export function MovieMarathonPage({
         <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 pt-6 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex flex-wrap items-center gap-2.5 min-w-0">
-              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F6D365]/15 border border-[#F6D365]/55 text-[#F6D365] text-[11px] font-mono font-bold uppercase tracking-[0.16em]">
+              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E2B857]/15 border border-[#E2B857]/55 text-[#E2B857] text-[11px] font-mono font-bold uppercase tracking-[0.16em]">
                 <Popcorn className="w-3.5 h-3.5" aria-hidden="true" />
                 Movie Marathon
               </span>
-              <span className="font-display text-base sm:text-lg font-bold text-[#FFFFFF] truncate max-w-[50vw]">
+              <span className="font-display text-base sm:text-lg font-bold text-[#F8F7F3] truncate max-w-[50vw]">
                 {playingMarathon.name}
               </span>
-              <span className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+              <span className="text-[11px] font-mono text-[#A9B0C4] tabular-nums">
                 Film {safeIndex + 1} of {totalFilms} · {activeFilm.title}
                 {activeFilm.year ? ` (${activeFilm.year})` : ''}
               </span>
@@ -359,9 +359,9 @@ export function MovieMarathonPage({
             <button
               type="button"
               onClick={() => handleExitMarathon(playingMarathon.id)}
-              className="px-4 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-4 py-2 rounded-xl glass-control hover:!border-[#F8F7F3]/70 text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
-              <X className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+              <X className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
               <span>Exit Marathon</span>
             </button>
           </div>
@@ -386,11 +386,11 @@ export function MovieMarathonPage({
 
         <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+            <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
               <ListVideo className="w-3.5 h-3.5" aria-hidden="true" />
               Marathon Queue · {totalFilms} film{totalFilms === 1 ? '' : 's'}
             </p>
-            <p className="text-[11px] font-mono text-[#808080]">
+            <p className="text-[11px] font-mono text-[#7E8599]">
               {nextFilm
                 ? `Up next: ${nextFilm.title} — plays automatically when this film ends`
                 : 'Final film in this marathon'}
@@ -407,8 +407,8 @@ export function MovieMarathonPage({
                   onClick={() => handleStartMarathon(playingMarathon.id, index)}
                   className={`relative shrink-0 w-[220px] rounded-xl border p-2.5 flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
                     active
-                      ? 'border-[#F6D365]/60 bg-[#F6D365]/[0.08]'
-                      : 'border-[#FFFFFF]/10 glass-control hover:!border-[#FFFFFF]/40'
+                      ? 'border-[#E2B857]/60 bg-[#E2B857]/[0.08]'
+                      : 'border-[#F8F7F3]/10 glass-control hover:!border-[#F8F7F3]/40'
                   }`}
                   aria-current={active ? 'true' : undefined}
                 >
@@ -417,28 +417,28 @@ export function MovieMarathonPage({
                       src={poster}
                       alt=""
                       loading="lazy"
-                      className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                      className="w-11 h-16 object-cover rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-black/40"
                     />
                   ) : (
-                    <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
-                      <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                    <span className="w-11 h-16 rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-[#F8F7F3]/[0.05] flex items-center justify-center">
+                      <Film className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                     </span>
                   )}
                   <span className="min-w-0 flex-1 space-y-0.5 block">
-                    <span className="block text-[10px] font-mono uppercase tracking-[0.14em] text-[#808080]">
+                    <span className="block text-[10px] font-mono uppercase tracking-[0.14em] text-[#7E8599]">
                       {active ? (
-                        <span className="inline-flex items-center gap-1.5 text-[#F6D365] font-bold">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#F6D365] animate-pulse" />
+                        <span className="inline-flex items-center gap-1.5 text-[#E2B857] font-bold">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#E2B857] animate-pulse" />
                           Now Playing
                         </span>
                       ) : (
                         <span>Film #{index + 1}</span>
                       )}
                     </span>
-                    <span className="block text-xs font-semibold text-[#FFFFFF] truncate">
+                    <span className="block text-xs font-semibold text-[#F8F7F3] truncate">
                       {film.title}
                     </span>
-                    <span className="block text-[10px] font-mono text-[#B3B3B3] tabular-nums truncate">
+                    <span className="block text-[10px] font-mono text-[#A9B0C4] tabular-nums truncate">
                       {film.year || 'Movie'}
                       {film.runtimeMinutes > 0 ? ` · ${formatRuntimeMinutes(film.runtimeMinutes)}` : ''}
                     </span>
@@ -466,24 +466,24 @@ export function MovieMarathonPage({
           <button
             type="button"
             onClick={() => onOpenMarathon(undefined)}
-            className="px-4 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            className="px-4 py-2 rounded-xl glass-control hover:!border-[#F8F7F3]/70 text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
           >
-            <ArrowLeft className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+            <ArrowLeft className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
             <span>All Film Universes</span>
           </button>
           {firstFilm && (
             <button
               type="button"
               onClick={() => onSelectDetails('movie', firstFilm.tmdbId)}
-              className="px-4 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-4 py-2 rounded-xl glass-control hover:!border-[#F8F7F3]/70 text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
-              <Info className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+              <Info className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
               <span>First Film Details</span>
             </button>
           )}
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border border-[#FFFFFF]/12 glass-surface shadow-[0_24px_80px_-24px_rgba(0,0,0,0.9)]">
+        <div className="relative overflow-hidden rounded-3xl border border-[#F8F7F3]/12 glass-surface shadow-[0_24px_80px_-24px_rgba(0,0,0,0.9)]">
           {heroBackdrop && (
             <img
               src={heroBackdrop}
@@ -493,17 +493,17 @@ export function MovieMarathonPage({
             />
           )}
           <div
-            className="absolute inset-0 bg-gradient-to-r from-[#0B0B0F] via-[#0B0B0F]/85 to-[#0B0B0F]/35"
+            className="absolute inset-0 bg-gradient-to-r from-[#03040A] via-[#03040A]/85 to-[#03040A]/35"
             aria-hidden="true"
           />
           <div
-            className="absolute inset-0 bg-gradient-to-t from-[#0B0B0F] via-transparent to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-[#03040A] via-transparent to-transparent"
             aria-hidden="true"
           />
 
           <div className="relative p-6 sm:p-8 lg:p-10 space-y-5">
             <div className="space-y-2.5 max-w-3xl">
-              <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#F6D365]">
+              <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#E2B857]">
                 {selectedMarathon.isDefault ? (
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                 ) : (
@@ -511,27 +511,27 @@ export function MovieMarathonPage({
                 )}
                 Movie Marathon · {selectedMarathon.isDefault ? 'Official Universe' : 'Custom Marathon'}
               </p>
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#FFFFFF] leading-tight tracking-[-0.02em]">
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#F8F7F3] leading-tight tracking-[-0.02em]">
                 {selectedMarathon.name}
               </h1>
               {selectedMarathon.description && (
-                <p className="text-sm sm:text-[15px] text-[#D2D2D2] leading-relaxed">
+                <p className="text-sm sm:text-[15px] text-[#CDD2E1] leading-relaxed">
                   {selectedMarathon.description}
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono text-[#D2D2D2] tabular-nums">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/12 text-[#FFFFFF] font-semibold">
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono text-[#CDD2E1] tabular-nums">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F8F7F3]/[0.06] border border-[#F8F7F3]/12 text-[#F8F7F3] font-semibold">
                   <ListVideo className="w-3 h-3" aria-hidden="true" />
                   {films.length} film{films.length === 1 ? '' : 's'}
                 </span>
                 {totalRuntime > 0 && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/12">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F8F7F3]/[0.06] border border-[#F8F7F3]/12">
                     <Clock className="w-3 h-3" aria-hidden="true" />
                     {formatRuntimeMinutes(totalRuntime)} total
                   </span>
                 )}
                 {yearRange && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/12">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F8F7F3]/[0.06] border border-[#F8F7F3]/12">
                     {yearRange}
                   </span>
                 )}
@@ -547,7 +547,7 @@ export function MovieMarathonPage({
                 <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                 <span>Play Marathon from Film 1</span>
               </button>
-              <span className="text-xs text-[#B3B3B3] leading-relaxed max-w-md">
+              <span className="text-xs text-[#A9B0C4] leading-relaxed max-w-md">
                 Films play back-to-back automatically — when one ends, the next starts after a
                 short Up Next countdown. Press Enter to skip the wait or Esc to cancel.
               </span>
@@ -556,7 +556,7 @@ export function MovieMarathonPage({
         </div>
 
         <div className="space-y-2.5">
-          <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+          <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
             <ListVideo className="w-3.5 h-3.5" aria-hidden="true" />
             The Lineup — in marathon order
           </p>
@@ -566,9 +566,9 @@ export function MovieMarathonPage({
               return (
                 <li
                   key={`${film.tmdbId}_${index}`}
-                  className="rounded-2xl border border-[#FFFFFF]/10 glass-control p-3 sm:p-4 flex items-center gap-3 sm:gap-4"
+                  className="rounded-2xl border border-[#F8F7F3]/10 glass-control p-3 sm:p-4 flex items-center gap-3 sm:gap-4"
                 >
-                  <span className="w-7 h-7 rounded-lg bg-[#FFFFFF]/[0.07] text-[#D2D2D2] text-xs font-mono font-bold inline-flex items-center justify-center shrink-0 tabular-nums">
+                  <span className="w-7 h-7 rounded-lg bg-[#F8F7F3]/[0.07] text-[#CDD2E1] text-xs font-mono font-bold inline-flex items-center justify-center shrink-0 tabular-nums">
                     {index + 1}
                   </span>
                   {poster ? (
@@ -576,29 +576,29 @@ export function MovieMarathonPage({
                       src={poster}
                       alt=""
                       loading="lazy"
-                      className="w-14 h-20 sm:w-16 sm:h-24 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                      className="w-14 h-20 sm:w-16 sm:h-24 object-cover rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-black/40"
                     />
                   ) : (
-                    <span className="w-14 h-20 sm:w-16 sm:h-24 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
-                      <Film className="w-5 h-5 text-[#808080]" aria-hidden="true" />
+                    <span className="w-14 h-20 sm:w-16 sm:h-24 rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-[#F8F7F3]/[0.05] flex items-center justify-center">
+                      <Film className="w-5 h-5 text-[#7E8599]" aria-hidden="true" />
                     </span>
                   )}
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-sm sm:text-base font-bold text-[#FFFFFF] leading-snug">
+                    <p className="text-sm sm:text-base font-bold text-[#F8F7F3] leading-snug">
                       {film.title}
                       {film.year ? (
-                        <span className="ml-2 text-[11px] font-mono font-normal text-[#B3B3B3] tabular-nums">
+                        <span className="ml-2 text-[11px] font-mono font-normal text-[#A9B0C4] tabular-nums">
                           {film.year}
                         </span>
                       ) : null}
                     </p>
-                    <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+                    <p className="text-[11px] font-mono text-[#A9B0C4] tabular-nums">
                       {film.runtimeMinutes > 0 ? formatRuntimeMinutes(film.runtimeMinutes) : 'Movie'}
                       {film.runtimeMinutes > 0 ? ' · Film ' : 'Film '}
                       {index + 1} in marathon
                     </p>
                     {film.overview && (
-                      <p className="hidden sm:block text-xs text-[#B3B3B3] leading-relaxed line-clamp-2">
+                      <p className="hidden sm:block text-xs text-[#A9B0C4] leading-relaxed line-clamp-2">
                         {film.overview}
                       </p>
                     )}
@@ -615,7 +615,7 @@ export function MovieMarathonPage({
                     <button
                       type="button"
                       onClick={() => onSelectDetails('movie', film.tmdbId)}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-xs font-semibold text-[#FFFFFF] cursor-pointer whitespace-nowrap transition-colors"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl glass-control hover:!border-[#F8F7F3]/70 text-xs font-semibold text-[#F8F7F3] cursor-pointer whitespace-nowrap transition-colors"
                     >
                       <Info className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Details</span>
@@ -633,24 +633,24 @@ export function MovieMarathonPage({
   /* ---------- List view: every film universe ---------- */
   return (
     <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-6 pb-20 space-y-8">
-      <div className="relative overflow-hidden rounded-3xl border border-[#FFFFFF]/12 glass-surface px-6 py-8 sm:px-10 sm:py-10">
+      <div className="relative overflow-hidden rounded-3xl border border-[#F8F7F3]/12 glass-surface px-6 py-8 sm:px-10 sm:py-10">
         <div
-          className="absolute inset-0 bg-[radial-gradient(circle_at_12%_18%,rgba(230,30,42,0.32),transparent_50%),radial-gradient(circle_at_88%_82%,rgba(246,211,101,0.24),transparent_52%)]"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_12%_18%,rgba(255, 59, 78,0.32),transparent_50%),radial-gradient(circle_at_88%_82%,rgba(246,211,101,0.24),transparent_52%)]"
           aria-hidden="true"
         />
         <div
-          className="absolute inset-0 bg-gradient-to-t from-[#0B0B0F]/90 via-transparent to-transparent"
+          className="absolute inset-0 bg-gradient-to-t from-[#03040A]/90 via-transparent to-transparent"
           aria-hidden="true"
         />
         <div className="relative space-y-3 max-w-3xl">
-          <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#F6D365]">
+          <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#E2B857]">
             <Popcorn className="w-3.5 h-3.5" aria-hidden="true" />
             Movie Marathon
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#FFFFFF] leading-tight tracking-[-0.02em]">
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#F8F7F3] leading-tight tracking-[-0.02em]">
             Film Universes
           </h1>
-          <p className="text-sm sm:text-[15px] text-[#D2D2D2] leading-relaxed">
+          <p className="text-sm sm:text-[15px] text-[#CDD2E1] leading-relaxed">
             Pick a universe and press play. Every franchise runs in order and autoplays film after
             film — Iron Man 1 through Iron Man 3, the entire Marvel Cinematic Universe in
             chronological story order, Star Wars, Harry Potter, and more.
@@ -659,15 +659,15 @@ export function MovieMarathonPage({
       </div>
 
       {isMissingRoute ? (
-        <div className="max-w-xl mx-auto glass-elevated rounded-3xl p-8 sm:p-10 text-center space-y-4 border border-[#FFFFFF]/12">
+        <div className="max-w-xl mx-auto glass-elevated rounded-3xl p-8 sm:p-10 text-center space-y-4 border border-[#F8F7F3]/12">
           <div className="w-14 h-14 rounded-2xl glass-control mx-auto flex items-center justify-center">
-            <Film className="w-7 h-7 text-[#F6D365]" aria-hidden="true" />
+            <Film className="w-7 h-7 text-[#E2B857]" aria-hidden="true" />
           </div>
           <div className="space-y-2">
-            <h2 className="font-display text-2xl font-bold text-[#FFFFFF]">
+            <h2 className="font-display text-2xl font-bold text-[#F8F7F3]">
               This marathon isn&apos;t available
             </h2>
-            <p className="text-sm text-[#D2D2D2] leading-relaxed">
+            <p className="text-sm text-[#CDD2E1] leading-relaxed">
               It may have been removed or switched off. Browse the film universes below to find
               another marathon.
             </p>
@@ -681,15 +681,15 @@ export function MovieMarathonPage({
           </button>
         </div>
       ) : enabledMarathons.length === 0 ? (
-        <div className="max-w-xl mx-auto glass-elevated rounded-3xl p-8 sm:p-10 text-center space-y-4 border border-[#FFFFFF]/12">
+        <div className="max-w-xl mx-auto glass-elevated rounded-3xl p-8 sm:p-10 text-center space-y-4 border border-[#F8F7F3]/12">
           <div className="w-14 h-14 rounded-2xl glass-control mx-auto flex items-center justify-center">
-            <Popcorn className="w-7 h-7 text-[#F6D365]" aria-hidden="true" />
+            <Popcorn className="w-7 h-7 text-[#E2B857]" aria-hidden="true" />
           </div>
           <div className="space-y-2">
-            <h2 className="font-display text-2xl font-bold text-[#FFFFFF]">
+            <h2 className="font-display text-2xl font-bold text-[#F8F7F3]">
               No marathons on right now
             </h2>
-            <p className="text-sm text-[#D2D2D2] leading-relaxed">
+            <p className="text-sm text-[#CDD2E1] leading-relaxed">
               Check back soon — new film universes are on the way.
             </p>
           </div>
@@ -697,11 +697,11 @@ export function MovieMarathonPage({
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+            <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
               <Film className="w-3.5 h-3.5" aria-hidden="true" />
               {enabledMarathons.length} film universe{enabledMarathons.length === 1 ? '' : 'es'}
             </p>
-            <p className="text-[11px] font-mono text-[#808080]">
+            <p className="text-[11px] font-mono text-[#7E8599]">
               Autoplay · Up Next countdown between every film
             </p>
           </div>
@@ -719,9 +719,9 @@ export function MovieMarathonPage({
         </div>
       )}
 
-      <div className="rounded-2xl border border-[#FFFFFF]/10 glass-control px-4 py-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#B3B3B3] leading-relaxed">
-        <span className="inline-flex items-center gap-2 text-[#FFFFFF] font-semibold">
-          <Sparkles className="w-4 h-4 text-[#F6D365]" aria-hidden="true" />
+      <div className="rounded-2xl border border-[#F8F7F3]/10 glass-control px-4 py-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#A9B0C4] leading-relaxed">
+        <span className="inline-flex items-center gap-2 text-[#F8F7F3] font-semibold">
+          <Sparkles className="w-4 h-4 text-[#E2B857]" aria-hidden="true" />
           How marathons work
         </span>
         <span>

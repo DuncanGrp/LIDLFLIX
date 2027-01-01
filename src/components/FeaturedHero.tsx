@@ -88,7 +88,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
     <section
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative w-full overflow-hidden bg-[#141414]"
+      className="relative w-full overflow-hidden bg-[#07080F] border-b border-[#F8F7F3]/[0.06]"
     >
       <div className="relative min-h-[72vh] sm:min-h-[80vh] lg:min-h-[88vh] max-h-[900px] w-full flex items-end">
         {/* Full-Bleed Backdrop */}
@@ -113,7 +113,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
 
         {/* Netflix Billboard Scrims */}
         <div
-          className="absolute inset-0 bg-gradient-to-r from-[#141414] via-[#141414]/70 sm:via-[#141414]/35 to-transparent pointer-events-none"
+          className="absolute inset-0 bg-gradient-to-r from-[#07080F] via-[#07080F]/70 sm:via-[#07080F]/35 to-transparent pointer-events-none"
           aria-hidden="true"
         />
         <div
@@ -121,7 +121,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
           aria-hidden="true"
         />
         <div
-          className="absolute inset-x-0 bottom-0 h-48 sm:h-64 bg-gradient-to-t from-[#141414] via-[#141414]/70 to-transparent pointer-events-none"
+          className="absolute inset-x-0 bottom-0 h-48 sm:h-64 bg-gradient-to-t from-[#07080F] via-[#07080F]/70 to-transparent pointer-events-none"
           aria-hidden="true"
         />
 
@@ -136,46 +136,46 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
               transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
               className="max-w-xl lg:max-w-2xl space-y-4"
             >
-              {/* Netflix-style Brand Glyph Badge: L · FILM / SERIES */}
-              <div className="inline-flex items-end gap-2.5">
+              {/* Editorial Eyebrow Pill */}
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#F8F7F3]/15 bg-[#07080F]/45 px-3.5 py-1.5 backdrop-blur-md">
                 <span
-                  className="font-display text-[34px] sm:text-[42px] font-extrabold leading-[0.8] tracking-[-0.05em] text-[#E61E2A] drop-shadow-[0_2px_12px_rgba(230,30,42,0.55)]"
+                  className="h-2 w-2 rounded-full bg-gradient-to-r from-[#FF3B4E] to-[#FF8A3D] shadow-[0_0_12px_rgba(255,59,78,0.8)]"
                   aria-hidden="true"
-                >
-                  L
-                </span>
-                <span className="pb-0.5 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.45em] text-[#D2D2D2]">
-                  {kind === 'tv' ? 'Series' : 'Film'}
+                />
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.28em] text-[#F8F7F3]">
+                  Featured {kind === 'tv' ? 'Series' : 'Film'}
                 </span>
               </div>
 
               {/* Billboard Headline */}
-              <h1 className="font-display text-[2.15rem] leading-[1.02] sm:text-6xl lg:text-7xl xl:text-[76px] font-extrabold tracking-[-0.03em] text-[#FFFFFF] [text-wrap:balance] drop-shadow-[0_6px_28px_rgba(0,0,0,0.75)]">
+              <h1 className="font-display text-[2.15rem] leading-[0.98] sm:text-6xl lg:text-7xl xl:text-[78px] font-extrabold tracking-[-0.045em] text-[#F8F7F3] [text-wrap:balance] drop-shadow-[0_8px_34px_rgba(0,0,0,0.8)]">
                 {title}
               </h1>
 
               {/* Metadata Row */}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-[#D2D2D2] tabular-nums">
+              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-[13px] text-[#CDD2E1] tabular-nums">
                 {rating && (
-                  <span className="inline-flex items-center gap-1 text-[#FFFFFF] font-semibold">
-                    <Star className="w-3.5 h-3.5 fill-[#FFD100] text-[#FFD100]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#FFC857]/30 bg-[#FFC857]/15 px-2.5 py-1 text-[#FFC857] font-bold">
+                    <Star className="w-3.5 h-3.5 fill-[#FFC857] text-[#FFC857]" aria-hidden="true" />
                     <span>{rating}</span>
                   </span>
                 )}
-                {year && <span>{year}</span>}
-                <span className="px-1.5 py-px border border-[#FFFFFF]/40 rounded-[2px] text-[10px] font-semibold uppercase tracking-wider text-[#D2D2D2]">
+                {year && (
+                  <span className="rounded-full border border-[#F8F7F3]/12 bg-[#07080F]/45 px-2.5 py-1 backdrop-blur-md">{year}</span>
+                )}
+                <span className="rounded-full border border-[#F8F7F3]/12 bg-[#07080F]/45 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] backdrop-blur-md">
                   {kind === 'tv' ? 'Series' : 'Movie'}
                 </span>
                 {activeQuality && (
-                  <span className="px-1.5 py-px border border-[#FFFFFF]/40 rounded-[2px] text-[10px] font-semibold uppercase tracking-wider text-[#D2D2D2]">
+                  <span className="rounded-full border border-[#F8F7F3]/12 bg-[#07080F]/45 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] backdrop-blur-md">
                     {activeQuality === 'HD' ? 'Full HD' : activeQuality}
                   </span>
                 )}
-                <span className="text-[#FFFFFF]/70">LIDLFLIX</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#F8F7F3]/60">LIDLFLIX</span>
               </div>
 
               {/* Concise Synopsis */}
-              <p className="text-sm sm:text-base lg:text-[17px] text-[#D2D2D2] leading-relaxed line-clamp-3 max-w-xl [text-shadow:0_2px_10px_rgba(0,0,0,0.6)]">
+              <p className="text-sm sm:text-base lg:text-[17px] text-[#CDD2E1] leading-relaxed line-clamp-3 max-w-xl [text-shadow:0_2px_12px_rgba(0,0,0,0.65)]">
                 {active.overview || 'Stream in crisp HD quality on LIDLFLIX.'}
               </p>
 
@@ -185,7 +185,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
                   whileTap={{ scale: 0.96 }}
                   type="button"
                   onClick={() => onWatch(kind, active.id)}
-                  className="px-6 sm:px-7 py-2.5 sm:py-3 rounded-[4px] bg-[#FFFFFF] hover:bg-[#FFFFFF]/80 text-[#141414] font-bold text-sm sm:text-base inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  className="px-6 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#F8F7F3] hover:bg-white text-[#07080F] font-bold text-sm sm:text-base inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-all shadow-[0_12px_34px_-14px_rgba(248,247,243,0.5)] hover:shadow-[0_16px_40px_-12px_rgba(248,247,243,0.55)]"
                 >
                   <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" aria-hidden="true" />
                   <span>{playLabel}</span>
@@ -205,12 +205,12 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
                       voteAverage: active.vote_average || 0,
                     })
                   }
-                  className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-[4px] lidl-red-outline-btn font-semibold text-sm sm:text-base inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full lidl-red-outline-btn font-semibold text-sm sm:text-base inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {saved ? (
-                    <Check className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFFFFF]" aria-hidden="true" />
+                    <Check className="w-4 h-4 sm:w-5 sm:h-5 text-[#F8F7F3]" aria-hidden="true" />
                   ) : (
-                    <Plus className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFFFFF]" aria-hidden="true" />
+                    <Plus className="w-4 h-4 sm:w-5 sm:h-5 text-[#F8F7F3]" aria-hidden="true" />
                   )}
                   <span>{saved ? 'In My List' : 'My List'}</span>
                 </motion.button>
@@ -219,9 +219,9 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
                   whileTap={{ scale: 0.96 }}
                   type="button"
                   onClick={() => onSelectDetails(kind, active.id)}
-                  className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-[4px] lidl-outline-btn font-semibold text-sm sm:text-base inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full lidl-outline-btn font-semibold text-sm sm:text-base inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Info className="w-4 h-4 sm:w-5 sm:h-5 text-[#D2D2D2]" aria-hidden="true" />
+                  <Info className="w-4 h-4 sm:w-5 sm:h-5 text-[#CDD2E1]" aria-hidden="true" />
                   <span>More Info</span>
                 </motion.button>
               </div>
@@ -230,7 +230,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
 
           {/* Slide Indicators + Paddles */}
           {featuredList.length > 1 && (
-            <div className="flex items-center gap-3 self-start lg:self-end">
+            <div className="flex items-center gap-3 self-start lg:self-end rounded-full border border-[#F8F7F3]/10 bg-[#07080F]/45 px-3.5 py-2 backdrop-blur-md">
               <div className="flex items-center gap-1.5">
                 {featuredList.map((f, idx) => {
                   const isCurrent = idx === safeIndex;
@@ -240,7 +240,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
                       type="button"
                       onClick={() => setActiveIndex(idx)}
                       className={`relative h-1.5 rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${
-                        isCurrent ? 'w-9 bg-[#FFFFFF]/25' : 'w-2.5 bg-[#FFFFFF]/25 hover:bg-[#FFFFFF]/60'
+                        isCurrent ? 'w-9 bg-[#F8F7F3]/20' : 'w-2.5 bg-[#F8F7F3]/25 hover:bg-[#F8F7F3]/60'
                       }`}
                       aria-label={`Show featured title ${idx + 1}: ${getMediaTitle(f)}`}
                     >
@@ -250,7 +250,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
                           initial={{ scaleX: 0 }}
                           animate={{ scaleX: 1 }}
                           transition={{ duration: HERO_SLIDE_MS / 1000, ease: 'linear' }}
-                          className="absolute inset-0 bg-[#E61E2A] origin-left rounded-full"
+                          className="absolute inset-0 bg-gradient-to-r from-[#FF3B4E] to-[#FF8A3D] origin-left rounded-full"
                         />
                       )}
                     </button>
@@ -263,7 +263,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
                   type="button"
                   onClick={() => goStep(-1)}
                   aria-label="Previous featured title"
-                  className="w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-[#FFFFFF] flex items-center justify-center active:scale-95 transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[#F8F7F3]/10 hover:bg-[#F8F7F3]/20 text-[#F8F7F3] flex items-center justify-center active:scale-95 transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -271,7 +271,7 @@ export function FeaturedHero({ items, onWatch, onSelectDetails }: FeaturedHeroPr
                   type="button"
                   onClick={() => goStep(1)}
                   aria-label="Next featured title"
-                  className="w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-[#FFFFFF] flex items-center justify-center active:scale-95 transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[#F8F7F3]/10 hover:bg-[#F8F7F3]/20 text-[#F8F7F3] flex items-center justify-center active:scale-95 transition-colors cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </button>

@@ -199,17 +199,17 @@ function PoliceYouTubePlayer({
       <div ref={hostRef} className="w-full h-full pointer-events-none" />
       {!ready && !apiError && (
         <div className="absolute inset-0 z-20 bg-black/80 flex flex-col items-center justify-center gap-3 text-center p-6">
-          <span className="w-10 h-10 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin" />
-          <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#D2D2D2]">
+          <span className="w-10 h-10 rounded-full border-2 border-[#F8F7F3] border-t-transparent animate-spin" />
+          <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#CDD2E1]">
             Tuning in…
           </p>
         </div>
       )}
       {apiError && (
         <div className="absolute inset-0 z-20 bg-black/85 flex flex-col items-center justify-center gap-2 p-6 text-center">
-          <ShieldAlert className="w-8 h-8 text-[#FCA5A5]" aria-hidden="true" />
-          <p className="text-sm font-semibold text-[#FFFFFF]">Unable to play this channel</p>
-          <p className="text-xs text-[#B3B3B3] max-w-sm leading-relaxed">{apiError}</p>
+          <ShieldAlert className="w-8 h-8 text-[#FF9AA6]" aria-hidden="true" />
+          <p className="text-sm font-semibold text-[#F8F7F3]">Unable to play this channel</p>
+          <p className="text-xs text-[#A9B0C4] max-w-sm leading-relaxed">{apiError}</p>
         </div>
       )}
       {needsTap && !apiError && (
@@ -222,12 +222,12 @@ function PoliceYouTubePlayer({
             if (e.key === 'Enter' || e.key === ' ') handleTapToJoin();
           }}
         >
-          <div className="w-16 h-16 rounded-full glass-gold flex items-center justify-center text-[#141414] shadow-[0_0_30px_rgba(242,184,102,0.5)]">
+          <div className="w-16 h-16 rounded-full glass-gold flex items-center justify-center text-[#07080F] shadow-[0_0_30px_rgba(242,184,102,0.5)]">
             <Play className="w-8 h-8 fill-current translate-x-0.5" />
           </div>
           <div className="space-y-1">
-            <p className="font-display text-lg font-bold text-[#FFFFFF]">Tap to Join Live Channel</p>
-            <p className="text-xs text-[#D2D2D2] max-w-xs leading-relaxed">
+            <p className="font-display text-lg font-bold text-[#F8F7F3]">Tap to Join Live Channel</p>
+            <p className="text-xs text-[#CDD2E1] max-w-xs leading-relaxed">
               This channel is on air 24/7. Tap once to start playback with sound.
             </p>
           </div>
@@ -337,7 +337,7 @@ export function LivePoliceChannelPlayer({ channel, videos }: LivePoliceChannelPl
     <div className="space-y-5">
       <div
         ref={containerRef}
-        className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-[#FFFFFF]/15 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.9)] ${
+        className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-[#F8F7F3]/15 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.9)] ${
           isPseudoFullscreen ? 'player-pseudo-fullscreen-box' : ''
         }`}
       >
@@ -353,22 +353,22 @@ export function LivePoliceChannelPlayer({ channel, videos }: LivePoliceChannelPl
           />
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center p-6">
-            <ShieldAlert className="w-8 h-8 text-[#B3B3B3]" aria-hidden="true" />
-            <p className="text-sm font-semibold text-[#FFFFFF]">No police clips available right now</p>
-            <p className="text-xs text-[#B3B3B3]">Check back soon — the feed refreshes automatically.</p>
+            <ShieldAlert className="w-8 h-8 text-[#A9B0C4]" aria-hidden="true" />
+            <p className="text-sm font-semibold text-[#F8F7F3]">No police clips available right now</p>
+            <p className="text-xs text-[#A9B0C4]">Check back soon — the feed refreshes automatically.</p>
           </div>
         )}
 
         {/* Top-left live flag */}
         <div className="absolute top-3 left-3 z-10 inline-flex flex-wrap items-center gap-2 pointer-events-none">
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E61E2A]/85 border border-[#FFFFFF]/20 text-[#FFFFFF] text-[10px] font-mono font-bold uppercase tracking-[0.16em] shadow-lg">
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FF3B4E]/85 border border-[#F8F7F3]/20 text-[#F8F7F3] text-[10px] font-mono font-bold uppercase tracking-[0.16em] shadow-lg">
             <span className="relative flex w-2 h-2" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-[#FFFFFF] opacity-70 animate-ping" />
-              <span className="relative inline-flex rounded-full w-2 h-2 bg-[#FFFFFF]" />
+              <span className="absolute inline-flex h-full w-full rounded-full bg-[#F8F7F3] opacity-70 animate-ping" />
+              <span className="relative inline-flex rounded-full w-2 h-2 bg-[#F8F7F3]" />
             </span>
             24/7 Live
           </span>
-          <span className="px-2.5 py-1.5 rounded-full bg-black/60 border border-[#FFFFFF]/15 text-[#FFFFFF] text-[10px] font-mono font-semibold uppercase tracking-[0.14em] backdrop-blur-md">
+          <span className="px-2.5 py-1.5 rounded-full bg-black/60 border border-[#F8F7F3]/15 text-[#F8F7F3] text-[10px] font-mono font-semibold uppercase tracking-[0.14em] backdrop-blur-md">
             {channel.name}
           </span>
         </div>
@@ -377,14 +377,14 @@ export function LivePoliceChannelPlayer({ channel, videos }: LivePoliceChannelPl
         {currentVideo && (
           <div className="absolute inset-x-0 bottom-0 z-10 px-3 sm:px-4 pb-3 sm:pb-4 pt-10 bg-gradient-to-t from-black/90 via-black/55 to-transparent flex items-end justify-between gap-3">
             <div className="min-w-0 pointer-events-none">
-              <p className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-[#F6D365]">
+              <p className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-[#E2B857]">
                 <Radio className="w-3 h-3" aria-hidden="true" />
                 Now Playing
               </p>
-              <p className="font-display text-sm sm:text-base font-bold text-[#FFFFFF] truncate">
+              <p className="font-display text-sm sm:text-base font-bold text-[#F8F7F3] truncate">
                 {currentVideo.title}
               </p>
-              <p className="text-[11px] text-[#D2D2D2] truncate">
+              <p className="text-[11px] text-[#CDD2E1] truncate">
                 {currentVideo.channelName}
                 {currentVideo.agency && currentVideo.agency !== 'Unspecified Agency'
                   ? ` · ${currentVideo.agency}`
@@ -397,7 +397,7 @@ export function LivePoliceChannelPlayer({ channel, videos }: LivePoliceChannelPl
                 type="button"
                 onClick={() => setMuted((prev) => !prev)}
                 aria-label={muted ? 'Unmute live channel' : 'Mute live channel'}
-                className="w-9 h-9 rounded-xl bg-black/60 border border-[#FFFFFF]/20 hover:border-[#FFFFFF]/60 text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer backdrop-blur-md transition-colors"
+                className="w-9 h-9 rounded-xl bg-black/60 border border-[#F8F7F3]/20 hover:border-[#F8F7F3]/60 text-[#F8F7F3] inline-flex items-center justify-center cursor-pointer backdrop-blur-md transition-colors"
               >
                 {muted ? (
                   <VolumeX className="w-4 h-4" aria-hidden="true" />
@@ -409,7 +409,7 @@ export function LivePoliceChannelPlayer({ channel, videos }: LivePoliceChannelPl
                 type="button"
                 onClick={toggleFullscreen}
                 aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                className="w-9 h-9 rounded-xl bg-black/60 border border-[#FFFFFF]/20 hover:border-[#FFFFFF]/60 text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer backdrop-blur-md transition-colors"
+                className="w-9 h-9 rounded-xl bg-black/60 border border-[#F8F7F3]/20 hover:border-[#F8F7F3]/60 text-[#F8F7F3] inline-flex items-center justify-center cursor-pointer backdrop-blur-md transition-colors"
               >
                 {isFullscreen ? (
                   <Minimize className="w-4 h-4" aria-hidden="true" />
@@ -423,11 +423,11 @@ export function LivePoliceChannelPlayer({ channel, videos }: LivePoliceChannelPl
 
         {fatalError && (
           <div className="absolute inset-0 z-40 bg-black/90 flex flex-col items-center justify-center gap-3 p-6 text-center">
-            <ShieldAlert className="w-9 h-9 text-[#FCA5A5]" aria-hidden="true" />
-            <p className="text-sm font-semibold text-[#FFFFFF]">
+            <ShieldAlert className="w-9 h-9 text-[#FF9AA6]" aria-hidden="true" />
+            <p className="text-sm font-semibold text-[#F8F7F3]">
               Unable to play this live channel right now
             </p>
-            <p className="text-xs text-[#B3B3B3] max-w-sm leading-relaxed">
+            <p className="text-xs text-[#A9B0C4] max-w-sm leading-relaxed">
               The police clips for this channel could not be embedded. Try again or pick another
               channel.
             </p>
@@ -446,10 +446,10 @@ export function LivePoliceChannelPlayer({ channel, videos }: LivePoliceChannelPl
       {upcoming.length > 0 && (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+            <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
               Up Next on {channel.name}
             </p>
-            <p className="text-[11px] font-mono text-[#808080] tabular-nums">
+            <p className="text-[11px] font-mono text-[#7E8599] tabular-nums">
               {videos.length} clips in rotation
             </p>
           </div>
@@ -457,23 +457,23 @@ export function LivePoliceChannelPlayer({ channel, videos }: LivePoliceChannelPl
             {upcoming.map((video) => (
               <div
                 key={video.videoId}
-                className="flex items-center gap-3 rounded-xl glass-control border border-[#FFFFFF]/10 p-2.5 min-w-0"
+                className="flex items-center gap-3 rounded-xl glass-control border border-[#F8F7F3]/10 p-2.5 min-w-0"
               >
                 {video.thumbnailUrl ? (
                   <img
                     src={video.thumbnailUrl}
                     alt=""
                     loading="lazy"
-                    className="w-20 h-12 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                    className="w-20 h-12 object-cover rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-black/40"
                   />
                 ) : (
-                  <span className="w-20 h-12 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
-                    <ShieldAlert className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                  <span className="w-20 h-12 rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-[#F8F7F3]/[0.05] flex items-center justify-center">
+                    <ShieldAlert className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                   </span>
                 )}
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="text-xs font-semibold text-[#FFFFFF] truncate">{video.title}</p>
-                  <p className="text-[11px] text-[#B3B3B3] truncate">
+                  <p className="text-xs font-semibold text-[#F8F7F3] truncate">{video.title}</p>
+                  <p className="text-[11px] text-[#A9B0C4] truncate">
                     {video.channelName}
                     {video.region ? ` · ${video.region}` : ''}
                   </p>

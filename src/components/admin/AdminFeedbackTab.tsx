@@ -59,8 +59,8 @@ export function AdminFeedbackTab({
             { id: 'added', label: `Added (${addedCount})` },
           ]}
         />
-        <p className="text-xs font-mono text-[#B3B3B3] tabular-nums">
-          Showing <span className="text-[#FFFFFF] font-bold">{filteredFeedback.length}</span> of{' '}
+        <p className="text-xs font-mono text-[#A9B0C4] tabular-nums">
+          Showing <span className="text-[#F8F7F3] font-bold">{filteredFeedback.length}</span> of{' '}
           {feedbackList.length}
         </p>
       </div>
@@ -94,18 +94,18 @@ export function AdminFeedbackTab({
                     <AdminPill tone={isAdded ? 'success' : 'warning'} dot>
                       {isAdded ? 'Added' : 'Pending'}
                     </AdminPill>
-                    <span className="text-[#D2D2D2] font-semibold">{entry.topic}</span>
-                    <span aria-hidden="true" className="text-[#808080]">
+                    <span className="text-[#CDD2E1] font-semibold">{entry.topic}</span>
+                    <span aria-hidden="true" className="text-[#7E8599]">
                       ·
                     </span>
-                    <span className="font-semibold text-[#FFFFFF]">{entry.name}</span>
-                    <span className="text-[#B3B3B3]">({entry.email})</span>
-                    <span className="font-mono text-[#808080]">
+                    <span className="font-semibold text-[#F8F7F3]">{entry.name}</span>
+                    <span className="text-[#A9B0C4]">({entry.email})</span>
+                    <span className="font-mono text-[#7E8599]">
                       · {formatDate(entry.createdAtMs)}
                     </span>
                   </div>
 
-                  <p className="text-sm text-[#D2D2D2] leading-relaxed whitespace-pre-wrap break-words">
+                  <p className="text-sm text-[#CDD2E1] leading-relaxed whitespace-pre-wrap break-words">
                     {entry.message}
                   </p>
                 </div>
@@ -115,7 +115,7 @@ export function AdminFeedbackTab({
                     <button
                       type="button"
                       onClick={() => onFindFromRequest(entry)}
-                      className="px-3 py-1.5 rounded-lg glass-cobalt text-[#141414] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg glass-cobalt text-[#07080F] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Search className="w-3.5 h-3.5" />
                       <span>Find &amp; Add</span>
@@ -125,9 +125,9 @@ export function AdminFeedbackTab({
                   <button
                     type="button"
                     onClick={() => onSendDm(entry)}
-                    className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFFFFF] text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#F8F7F3] text-[#F8F7F3] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <MessageSquare className="w-3.5 h-3.5 text-[#FFFFFF]" />
+                    <MessageSquare className="w-3.5 h-3.5 text-[#F8F7F3]" />
                     <span>Send DM</span>
                   </button>
 
@@ -135,7 +135,7 @@ export function AdminFeedbackTab({
                     type="button"
                     onClick={() => onToggleStatus(entry)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
-                      isAdded ? 'glass-control text-[#D2D2D2]' : 'glass-gold font-bold'
+                      isAdded ? 'glass-control text-[#CDD2E1]' : 'glass-gold font-bold'
                     }`}
                   >
                     <Check className="w-3.5 h-3.5" />
@@ -147,14 +147,14 @@ export function AdminFeedbackTab({
                       <button
                         type="button"
                         onClick={() => onDelete(entry.id)}
-                        className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-[#FF3B4E] text-[#07080F] text-xs font-bold cursor-pointer"
                       >
                         Confirm Delete
                       </button>
                       <button
                         type="button"
                         onClick={() => onRequestDelete(null)}
-                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#CDD2E1] cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -163,7 +163,7 @@ export function AdminFeedbackTab({
                     <button
                       type="button"
                       onClick={() => onRequestDelete(entry.id)}
-                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FF3B4E]/70 text-xs font-semibold text-[#FF9AA6] inline-flex items-center gap-1 cursor-pointer"
                       aria-label={`Delete entry from ${entry.name}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />

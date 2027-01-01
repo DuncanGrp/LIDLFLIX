@@ -798,7 +798,7 @@ export function AdminLiveRoomTab({
             <button
               type="button"
               onClick={onOpenLiveRoom}
-              className="px-4 py-2.5 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
+              className="px-4 py-2.5 rounded-xl glass-control hover:!border-[#F8F7F3]/70 text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
             >
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Open Live Page</span>
@@ -808,10 +808,10 @@ export function AdminLiveRoomTab({
       />
 
       {liveRoom.enabled && (
-        <div className="glass-surface rounded-2xl p-4 flex items-start gap-3 border border-[#F6D365]/30">
-          <CalendarClock className="w-4 h-4 text-[#F6D365] shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="text-xs text-[#D2D2D2] leading-relaxed">
-            Your legacy <span className="font-semibold text-[#FFFFFF]">Movie Room</span> screening is
+        <div className="glass-surface rounded-2xl p-4 flex items-start gap-3 border border-[#E2B857]/30">
+          <CalendarClock className="w-4 h-4 text-[#E2B857] shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="text-xs text-[#CDD2E1] leading-relaxed">
+            Your legacy <span className="font-semibold text-[#F8F7F3]">Movie Room</span> screening is
             still live and shows on the Live page as the &ldquo;Movie Room&rdquo; channel. Saving any
             scheduled channel here switches the legacy screening off automatically.
           </p>
@@ -820,13 +820,13 @@ export function AdminLiveRoomTab({
 
       {/* ---------- Channel editor ---------- */}
       {draft && (
-        <div className="glass-surface rounded-3xl p-5 sm:p-7 space-y-6 border border-[#FFFFFF]/15">
+        <div className="glass-surface rounded-3xl p-5 sm:p-7 space-y-6 border border-[#F8F7F3]/15">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#F6D365]">
+              <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E2B857]">
                 {draft.isNew ? 'New Channel' : 'Edit Channel'}
               </p>
-              <h3 className="font-display text-xl font-bold text-[#FFFFFF]">
+              <h3 className="font-display text-xl font-bold text-[#F8F7F3]">
                 {draft.name.trim() || 'Untitled Live Channel'}
               </h3>
             </div>
@@ -837,7 +837,7 @@ export function AdminLiveRoomTab({
                 setSaveError('');
                 setSeasonPicker(null);
               }}
-              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFFFFF]/60 text-xs font-semibold text-[#D2D2D2] inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#F8F7F3]/60 text-xs font-semibold text-[#CDD2E1] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Close</span>
@@ -847,32 +847,32 @@ export function AdminLiveRoomTab({
           {/* Basics */}
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block space-y-2">
-              <span className="text-xs font-semibold text-[#D2D2D2]">Channel name</span>
+              <span className="text-xs font-semibold text-[#CDD2E1]">Channel name</span>
               <input
                 type="text"
                 value={draft.name}
                 maxLength={80}
                 onChange={(e) => patchDraft({ name: e.target.value })}
                 placeholder="e.g. 24/7 Police Shows"
-                className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
               />
             </label>
             <label className="block space-y-2">
-              <span className="text-xs font-semibold text-[#D2D2D2]">Tagline (optional)</span>
+              <span className="text-xs font-semibold text-[#CDD2E1]">Tagline (optional)</span>
               <input
                 type="text"
                 value={draft.tagline}
                 maxLength={160}
                 onChange={(e) => patchDraft({ tagline: e.target.value })}
                 placeholder="e.g. Non-stop cops, chases and traffic stops"
-                className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
               />
             </label>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-[#D2D2D2]">Channel type</p>
+              <p className="text-xs font-semibold text-[#CDD2E1]">Channel type</p>
               <AdminSegmented<LiveChannelKind>
                 ariaLabel="Live channel type"
                 value={draft.kind}
@@ -884,7 +884,7 @@ export function AdminLiveRoomTab({
               />
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-[#D2D2D2]">Visibility</p>
+              <p className="text-xs font-semibold text-[#CDD2E1]">Visibility</p>
               <button
                 type="button"
                 role="switch"
@@ -892,8 +892,8 @@ export function AdminLiveRoomTab({
                 onClick={() => patchDraft({ enabled: !draft.enabled })}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 cursor-pointer border transition-colors ${
                   draft.enabled
-                    ? 'glass-gold border-[#F6D365]/50 text-[#141414]'
-                    : 'glass-control border-transparent text-[#B3B3B3] hover:text-[#FFFFFF]'
+                    ? 'glass-gold border-[#E2B857]/50 text-[#07080F]'
+                    : 'glass-control border-transparent text-[#A9B0C4] hover:text-[#F8F7F3]'
                 }`}
               >
                 <Power className="w-3.5 h-3.5" aria-hidden="true" />
@@ -902,7 +902,7 @@ export function AdminLiveRoomTab({
             </div>
           </div>
 
-          <p className="text-[11px] text-[#808080] leading-relaxed">
+          <p className="text-[11px] text-[#7E8599] leading-relaxed">
             {draft.kind === 'alwaysOn'
               ? '24/7 channels loop their playlist forever and are always live. Everyone watching sees the same title at the same moment.'
               : 'Scheduled channels show a countdown, then play every title in the playlist back-to-back in sync for everyone.'}
@@ -912,8 +912,8 @@ export function AdminLiveRoomTab({
           {draft.kind === 'scheduled' && (
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-2">
-                <span className="text-xs font-semibold text-[#D2D2D2] flex items-center gap-1.5">
-                  <CalendarClock className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                <span className="text-xs font-semibold text-[#CDD2E1] flex items-center gap-1.5">
+                  <CalendarClock className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
                   <span>Start Date &amp; Time</span>
                 </span>
                 <input
@@ -921,22 +921,22 @@ export function AdminLiveRoomTab({
                   step={1}
                   value={draft.startsAtLocal}
                   onChange={(e) => patchDraft({ startsAtLocal: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818] tabular-nums"
+                  className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] bg-[#111320] tabular-nums"
                 />
-                <span className="text-[11px] text-[#B3B3B3] block">
+                <span className="text-[11px] text-[#A9B0C4] block">
                   The countdown runs until this moment, then the playlist starts in sync.
                   {startGmtPreview && (
                     <>
                       {' '}
                       Shown on the live page as{' '}
-                      <span className="text-[#FFFFFF] font-semibold">{startGmtPreview}</span>
+                      <span className="text-[#F8F7F3] font-semibold">{startGmtPreview}</span>
                     </>
                   )}
                 </span>
               </label>
               <label className="block space-y-2">
-                <span className="text-xs font-semibold text-[#D2D2D2] flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                <span className="text-xs font-semibold text-[#CDD2E1] flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
                   <span>End Time (optional)</span>
                 </span>
                 <input
@@ -944,16 +944,16 @@ export function AdminLiveRoomTab({
                   step={1}
                   value={draft.endLocal}
                   onChange={(e) => patchDraft({ endLocal: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818] tabular-nums"
+                  className="w-full px-4 py-3 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] bg-[#111320] tabular-nums"
                 />
-                <span className="text-[11px] text-[#B3B3B3] flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-[11px] text-[#A9B0C4] flex flex-wrap items-center gap-x-2 gap-y-1">
                   Leave blank to close after the playlist finishes.
                   <button
                     type="button"
                     onClick={() =>
                       patchDraft({ startsAtLocal: defaultStartLocal(), endLocal: '' })
                     }
-                    className="inline-flex items-center gap-1 text-[#D2D2D2] hover:text-[#FFFFFF] font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[#CDD2E1] hover:text-[#F8F7F3] font-semibold cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" aria-hidden="true" />
                     Reset to next half hour
@@ -967,17 +967,17 @@ export function AdminLiveRoomTab({
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="space-y-0.5">
-                <p className="text-sm font-bold text-[#FFFFFF] flex items-center gap-2">
-                  <ListVideo className="w-4 h-4 text-[#F6D365]" aria-hidden="true" />
+                <p className="text-sm font-bold text-[#F8F7F3] flex items-center gap-2">
+                  <ListVideo className="w-4 h-4 text-[#E2B857]" aria-hidden="true" />
                   <span>Playlist</span>
                 </p>
-                <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+                <p className="text-[11px] font-mono text-[#A9B0C4] tabular-nums">
                   {draft.items.length} title{draft.items.length === 1 ? '' : 's'} ·{' '}
                   {formatRuntimeMinutes(draftTotalMinutes)} loop
                 </p>
               </div>
               {draft.items.length > 0 && (
-                <p className="text-[11px] text-[#808080]">
+                <p className="text-[11px] text-[#7E8599]">
                   Titles play in this order. Adjust runtimes so each one hands over on time.
                 </p>
               )}
@@ -996,23 +996,23 @@ export function AdminLiveRoomTab({
                   return (
                     <li
                       key={item.id}
-                      className="flex flex-col lg:flex-row lg:items-center gap-3 p-3 rounded-2xl glass-control border border-[#FFFFFF]/10"
+                      className="flex flex-col lg:flex-row lg:items-center gap-3 p-3 rounded-2xl glass-control border border-[#F8F7F3]/10"
                     >
-                      <span className="hidden sm:inline-flex w-7 h-7 rounded-lg bg-[#FFFFFF]/[0.07] text-[#D2D2D2] text-[11px] font-mono font-bold items-center justify-center shrink-0 tabular-nums">
+                      <span className="hidden sm:inline-flex w-7 h-7 rounded-lg bg-[#F8F7F3]/[0.07] text-[#CDD2E1] text-[11px] font-mono font-bold items-center justify-center shrink-0 tabular-nums">
                         {index + 1}
                       </span>
                       {poster ? (
                         <img
                           src={poster}
                           alt=""
-                          className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                          className="w-11 h-16 object-cover rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-black/40"
                         />
                       ) : (
-                        <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
+                        <span className="w-11 h-16 rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-[#F8F7F3]/[0.05] flex items-center justify-center">
                           {item.mediaType === 'tv' ? (
-                            <Tv className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                            <Tv className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                           ) : (
-                            <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                            <Film className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                           )}
                         </span>
                       )}
@@ -1033,11 +1033,11 @@ export function AdminLiveRoomTab({
                                 ? 'TV Show'
                                 : 'Movie'}
                           </AdminPill>
-                          <p className="text-sm font-semibold text-[#FFFFFF] truncate">
+                          <p className="text-sm font-semibold text-[#F8F7F3] truncate">
                             {item.title}
                           </p>
                         </div>
-                        <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+                        <p className="text-[11px] font-mono text-[#A9B0C4] tabular-nums">
                           {item.year || '—'}
                           {item.source === 'custom' && item.customId
                             ? ` · ${item.customId}`
@@ -1049,7 +1049,7 @@ export function AdminLiveRoomTab({
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
                         {item.mediaType === 'tv' && (
                           <div className="flex items-center gap-1.5">
-                            <label className="text-[10px] font-mono text-[#B3B3B3]">S</label>
+                            <label className="text-[10px] font-mono text-[#A9B0C4]">S</label>
                             <input
                               type="number"
                               min={1}
@@ -1064,9 +1064,9 @@ export function AdminLiveRoomTab({
                                 })
                               }
                               aria-label={`Season number for ${item.title}`}
-                              className="w-14 px-2 py-1.5 rounded-lg glass-control text-xs text-[#FFFFFF] tabular-nums"
+                              className="w-14 px-2 py-1.5 rounded-lg glass-control text-xs text-[#F8F7F3] tabular-nums"
                             />
-                            <label className="text-[10px] font-mono text-[#B3B3B3]">E</label>
+                            <label className="text-[10px] font-mono text-[#A9B0C4]">E</label>
                             <input
                               type="number"
                               min={1}
@@ -1081,11 +1081,11 @@ export function AdminLiveRoomTab({
                                 })
                               }
                               aria-label={`Episode number for ${item.title}`}
-                              className="w-14 px-2 py-1.5 rounded-lg glass-control text-xs text-[#FFFFFF] tabular-nums"
+                              className="w-14 px-2 py-1.5 rounded-lg glass-control text-xs text-[#F8F7F3] tabular-nums"
                             />
                           </div>
                         )}
-                        <label className="inline-flex items-center gap-1.5 text-[10px] font-mono text-[#B3B3B3]">
+                        <label className="inline-flex items-center gap-1.5 text-[10px] font-mono text-[#A9B0C4]">
                           <span>Min</span>
                           <input
                             type="number"
@@ -1101,7 +1101,7 @@ export function AdminLiveRoomTab({
                               })
                             }
                             aria-label={`Runtime minutes for ${item.title}`}
-                            className="w-16 px-2 py-1.5 rounded-lg glass-control text-xs text-[#FFFFFF] tabular-nums"
+                            className="w-16 px-2 py-1.5 rounded-lg glass-control text-xs text-[#F8F7F3] tabular-nums"
                           />
                         </label>
                         <div className="flex items-center gap-1">
@@ -1110,7 +1110,7 @@ export function AdminLiveRoomTab({
                             disabled={index === 0}
                             onClick={() => moveDraftItem(item.id, -1)}
                             aria-label={`Move ${item.title} up`}
-                            className="w-8 h-8 rounded-lg glass-control hover:!border-[#FFFFFF]/60 text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                            className="w-8 h-8 rounded-lg glass-control hover:!border-[#F8F7F3]/60 text-[#F8F7F3] inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                           >
                             <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
@@ -1119,7 +1119,7 @@ export function AdminLiveRoomTab({
                             disabled={index === draft.items.length - 1}
                             onClick={() => moveDraftItem(item.id, 1)}
                             aria-label={`Move ${item.title} down`}
-                            className="w-8 h-8 rounded-lg glass-control hover:!border-[#FFFFFF]/60 text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                            className="w-8 h-8 rounded-lg glass-control hover:!border-[#F8F7F3]/60 text-[#F8F7F3] inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                           >
                             <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
@@ -1127,7 +1127,7 @@ export function AdminLiveRoomTab({
                             type="button"
                             onClick={() => removeDraftItem(item.id)}
                             aria-label={`Remove ${item.title}`}
-                            className="w-8 h-8 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] inline-flex items-center justify-center cursor-pointer"
+                            className="w-8 h-8 rounded-lg glass-control hover:!border-[#FF3B4E]/70 text-[#FF9AA6] inline-flex items-center justify-center cursor-pointer"
                           >
                             <X className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
@@ -1141,9 +1141,9 @@ export function AdminLiveRoomTab({
           </div>
 
           {/* Add media */}
-          <div className="rounded-2xl glass-control border border-[#FFFFFF]/10 p-4 sm:p-5 space-y-4">
+          <div className="rounded-2xl glass-control border border-[#F8F7F3]/10 p-4 sm:p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p className="text-sm font-bold text-[#FFFFFF]">Add titles to the playlist</p>
+              <p className="text-sm font-bold text-[#F8F7F3]">Add titles to the playlist</p>
               <AdminSegmented<PickerMode>
                 ariaLabel="Playlist source"
                 value={pickerMode}
@@ -1156,7 +1156,7 @@ export function AdminLiveRoomTab({
             </div>
 
             {draft.items.length >= MAX_LIVE_CHANNEL_ITEMS && (
-              <p className="text-xs text-[#F6D365] font-medium">
+              <p className="text-xs text-[#E2B857] font-medium">
                 Playlist is full ({MAX_LIVE_CHANNEL_ITEMS} titles max). Remove a title to add another.
               </p>
             )}
@@ -1196,7 +1196,7 @@ export function AdminLiveRoomTab({
                   <button
                     type="submit"
                     disabled={searching}
-                    className="px-4 py-2.5 rounded-xl glass-cobalt text-xs font-bold text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    className="px-4 py-2.5 rounded-xl glass-cobalt text-xs font-bold text-[#07080F] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
                   >
                     {searching ? (
                       <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -1208,7 +1208,7 @@ export function AdminLiveRoomTab({
                 </form>
 
                 {searchError && (
-                  <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
+                  <p role="alert" className="text-xs font-medium text-[#FF9AA6]">
                     {searchError}
                   </p>
                 )}
@@ -1225,7 +1225,7 @@ export function AdminLiveRoomTab({
                         <li
                           key={item.id}
                           className={`rounded-xl glass-control border transition-colors ${
-                            pickerOpen ? 'border-[#F6D365]/45' : 'border-transparent'
+                            pickerOpen ? 'border-[#E2B857]/45' : 'border-transparent'
                           }`}
                         >
                           <div className="flex flex-wrap items-center gap-3 p-2.5 sm:flex-nowrap">
@@ -1233,26 +1233,26 @@ export function AdminLiveRoomTab({
                               <img
                                 src={poster}
                                 alt=""
-                                className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                                className="w-11 h-16 object-cover rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-black/40"
                               />
                             ) : (
-                              <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
+                              <span className="w-11 h-16 rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-[#F8F7F3]/[0.05] flex items-center justify-center">
                                 {catalogMediaType === 'tv' ? (
-                                  <Tv className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                                  <Tv className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                                 ) : (
-                                  <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                                  <Film className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                                 )}
                               </span>
                             )}
                             <div className="min-w-0 flex-1 space-y-0.5">
-                              <p className="text-sm font-semibold text-[#FFFFFF] truncate">
+                              <p className="text-sm font-semibold text-[#F8F7F3] truncate">
                                 {getMediaTitle(item)}
                               </p>
-                              <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+                              <p className="text-[11px] font-mono text-[#A9B0C4] tabular-nums">
                                 {catalogMediaType === 'tv' ? 'TV Show' : 'Movie'} ·{' '}
                                 {getMediaYear(item) || '—'}
                               </p>
-                              <p className="text-[11px] text-[#B3B3B3] truncate">
+                              <p className="text-[11px] text-[#A9B0C4] truncate">
                                 {item.overview || 'No overview available.'}
                               </p>
                             </div>
@@ -1262,7 +1262,7 @@ export function AdminLiveRoomTab({
                                   type="button"
                                   aria-expanded={pickerOpen}
                                   onClick={() => void toggleSeasonPicker(item)}
-                                  className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#F6D365]/70 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                                  className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E2B857]/70 text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                                 >
                                   <ChevronDown
                                     className={`w-3.5 h-3.5 transition-transform ${
@@ -1291,27 +1291,27 @@ export function AdminLiveRoomTab({
                           </div>
 
                           {pickerOpen && seasonPicker && (
-                            <div className="border-t border-[#FFFFFF]/10 px-2.5 py-3 space-y-2.5">
+                            <div className="border-t border-[#F8F7F3]/10 px-2.5 py-3 space-y-2.5">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#F6D365]">
+                                <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#E2B857]">
                                   Pick a season to add every episode
                                 </p>
-                                <p className="text-[10px] font-mono text-[#808080] tabular-nums">
+                                <p className="text-[10px] font-mono text-[#7E8599] tabular-nums">
                                   {Math.max(0, MAX_LIVE_CHANNEL_ITEMS - draft.items.length)} of{' '}
                                   {MAX_LIVE_CHANNEL_ITEMS} playlist slots free
                                 </p>
                               </div>
                               {seasonPicker.loading ? (
-                                <p className="flex items-center gap-2 text-xs text-[#B3B3B3]">
+                                <p className="flex items-center gap-2 text-xs text-[#A9B0C4]">
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                                   <span>Loading seasons…</span>
                                 </p>
                               ) : seasonPicker.error ? (
-                                <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
+                                <p role="alert" className="text-xs font-medium text-[#FF9AA6]">
                                   {seasonPicker.error}
                                 </p>
                               ) : seasonPicker.seasons.length === 0 ? (
-                                <p className="text-xs text-[#B3B3B3]">
+                                <p className="text-xs text-[#A9B0C4]">
                                   TMDB has no seasons listed for this show.
                                 </p>
                               ) : (
@@ -1340,13 +1340,13 @@ export function AdminLiveRoomTab({
                                             draft.items.length >= MAX_LIVE_CHANNEL_ITEMS
                                           }
                                           onClick={() => void handleAddSeason(item, season)}
-                                          className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl glass-control hover:!border-[#F6D365]/60 text-left cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                          className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl glass-control hover:!border-[#E2B857]/60 text-left cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
                                           <span className="min-w-0 space-y-0.5">
-                                            <span className="block text-xs font-semibold text-[#FFFFFF] truncate">
+                                            <span className="block text-xs font-semibold text-[#F8F7F3] truncate">
                                               {seasonName}
                                             </span>
-                                            <span className="block text-[10px] font-mono text-[#B3B3B3] tabular-nums truncate">
+                                            <span className="block text-[10px] font-mono text-[#A9B0C4] tabular-nums truncate">
                                               {season.episode_count} episode
                                               {season.episode_count === 1 ? '' : 's'}
                                               {season.air_date && season.air_date.length >= 4
@@ -1357,7 +1357,7 @@ export function AdminLiveRoomTab({
                                                 : ''}
                                             </span>
                                           </span>
-                                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F6D365] shrink-0">
+                                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E2B857] shrink-0">
                                             {adding ? (
                                               <>
                                                 <Loader2
@@ -1392,7 +1392,7 @@ export function AdminLiveRoomTab({
                     description="Try a different title or switch to the Custom Library tab."
                   />
                 ) : (
-                  <p className="text-xs text-[#B3B3B3] leading-relaxed">
+                  <p className="text-xs text-[#A9B0C4] leading-relaxed">
                     Search TMDB and add as many movies or TV episodes as you like. For TV shows,
                     click Full season to drop every episode of a season into the playlist at once.
                     Selected titles join the end of the playlist — reorder them above, and tweak
@@ -1429,22 +1429,22 @@ export function AdminLiveRoomTab({
                             <img
                               src={poster}
                               alt=""
-                              className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                              className="w-11 h-16 object-cover rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-black/40"
                             />
                           ) : (
-                            <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
+                            <span className="w-11 h-16 rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-[#F8F7F3]/[0.05] flex items-center justify-center">
                               {item.mediaType === 'tv' ? (
-                                <Tv className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                                <Tv className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                               ) : (
-                                <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                                <Film className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                               )}
                             </span>
                           )}
                           <div className="min-w-0 flex-1 space-y-0.5">
-                            <p className="text-sm font-semibold text-[#FFFFFF] truncate">
+                            <p className="text-sm font-semibold text-[#F8F7F3] truncate">
                               {item.title}
                             </p>
-                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-[#A9B0C4] tabular-nums">
                               <span>{item.mediaType === 'tv' ? 'TV Show' : 'Movie'}</span>
                               {item.year && (
                                 <>
@@ -1456,7 +1456,7 @@ export function AdminLiveRoomTab({
                                 <AdminPill tone="gold">Custom Stream</AdminPill>
                               )}
                               {addCount > 0 && (
-                                <span className="text-[#B3B3B3]">· in playlist ×{addCount}</span>
+                                <span className="text-[#A9B0C4]">· in playlist ×{addCount}</span>
                               )}
                             </div>
                           </div>
@@ -1484,7 +1484,7 @@ export function AdminLiveRoomTab({
           {saveError && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl bg-[#E61E2A]/12 border border-[#E61E2A]/40 px-3.5 py-2.5 text-xs text-[#FCA5A5] font-medium"
+              className="flex items-start gap-2 rounded-xl bg-[#FF3B4E]/12 border border-[#FF3B4E]/40 px-3.5 py-2.5 text-xs text-[#FF9AA6] font-medium"
             >
               <span>{saveError}</span>
             </div>
@@ -1495,7 +1495,7 @@ export function AdminLiveRoomTab({
               type="button"
               onClick={() => void saveDraft('save')}
               disabled={isSaving}
-              className="px-5 py-3 rounded-xl glass-gold text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap shadow-lg shadow-[#FFFFFF]/10"
+              className="px-5 py-3 rounded-xl glass-gold text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap shadow-lg shadow-[#F8F7F3]/10"
             >
               {saving === 'save' ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -1509,7 +1509,7 @@ export function AdminLiveRoomTab({
                 type="button"
                 onClick={() => void saveDraft('liveNow')}
                 disabled={isSaving || draft.items.length === 0}
-                className="px-5 py-3 rounded-xl glass-cobalt text-sm font-bold text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                className="px-5 py-3 rounded-xl glass-cobalt text-sm font-bold text-[#07080F] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {saving === 'liveNow' ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -1527,12 +1527,12 @@ export function AdminLiveRoomTab({
                 setSeasonPicker(null);
               }}
               disabled={isSaving}
-              className="px-5 py-3 rounded-xl glass-control hover:!border-[#FFFFFF]/60 text-sm font-semibold text-[#D2D2D2] cursor-pointer transition-colors"
+              className="px-5 py-3 rounded-xl glass-control hover:!border-[#F8F7F3]/60 text-sm font-semibold text-[#CDD2E1] cursor-pointer transition-colors"
             >
               Cancel
             </button>
           </div>
-          <p className="text-[11px] text-[#808080] leading-relaxed">
+          <p className="text-[11px] text-[#7E8599] leading-relaxed">
             Going live sets the start time to right now and switches the channel on, so every viewer
             jumps straight into the first title. Late joiners join at the current point of the
             playlist.
@@ -1544,14 +1544,14 @@ export function AdminLiveRoomTab({
       <div className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div className="space-y-1">
-            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
               Your Channels
             </p>
-            <h3 className="font-display text-lg font-bold text-[#FFFFFF]">
+            <h3 className="font-display text-lg font-bold text-[#F8F7F3]">
               Custom &amp; 24/7 rooms
             </h3>
           </div>
-          <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+          <p className="text-[11px] font-mono text-[#A9B0C4] tabular-nums">
             {sortedChannels.length} custom channel{sortedChannels.length === 1 ? '' : 's'}
           </p>
         </div>
@@ -1572,25 +1572,25 @@ export function AdminLiveRoomTab({
               return (
                 <li
                   key={channel.id}
-                  className="glass-surface rounded-2xl p-4 space-y-3 border border-[#FFFFFF]/10"
+                  className="glass-surface rounded-2xl p-4 space-y-3 border border-[#F8F7F3]/10"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         {channel.kind === 'alwaysOn' ? (
-                          <Radio className="w-4 h-4 text-[#FCA5A5] shrink-0" aria-hidden="true" />
+                          <Radio className="w-4 h-4 text-[#FF9AA6] shrink-0" aria-hidden="true" />
                         ) : (
                           <CalendarClock
-                            className="w-4 h-4 text-[#F6D365] shrink-0"
+                            className="w-4 h-4 text-[#E2B857] shrink-0"
                             aria-hidden="true"
                           />
                         )}
-                        <p className="font-display text-base font-bold text-[#FFFFFF] truncate">
+                        <p className="font-display text-base font-bold text-[#F8F7F3] truncate">
                           {channel.name}
                         </p>
                       </div>
                       {channel.tagline && (
-                        <p className="text-xs text-[#B3B3B3] leading-relaxed line-clamp-2">
+                        <p className="text-xs text-[#A9B0C4] leading-relaxed line-clamp-2">
                           {channel.tagline}
                         </p>
                       )}
@@ -1602,7 +1602,7 @@ export function AdminLiveRoomTab({
 
                   <div className="flex flex-wrap items-center gap-2">
                     {statusInfo.pill}
-                    <span className="text-[11px] text-[#B3B3B3] tabular-nums break-words">
+                    <span className="text-[11px] text-[#A9B0C4] tabular-nums break-words">
                       {statusInfo.detail}
                     </span>
                   </div>
@@ -1612,13 +1612,13 @@ export function AdminLiveRoomTab({
                       {channel.items.slice(0, 4).map((item) => (
                         <span
                           key={item.id}
-                          className="px-2 py-0.5 rounded-md bg-[#FFFFFF]/[0.05] border border-[#FFFFFF]/10 text-[10px] font-mono text-[#B3B3B3] truncate max-w-[160px]"
+                          className="px-2 py-0.5 rounded-md bg-[#F8F7F3]/[0.05] border border-[#F8F7F3]/10 text-[10px] font-mono text-[#A9B0C4] truncate max-w-[160px]"
                         >
                           {item.title}
                         </span>
                       ))}
                       {channel.items.length > 4 && (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono text-[#808080]">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono text-[#7E8599]">
                           +{channel.items.length - 4} more
                         </span>
                       )}
@@ -1629,7 +1629,7 @@ export function AdminLiveRoomTab({
                     <button
                       type="button"
                       onClick={() => openEditChannel(channel)}
-                      className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/60 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#F8F7F3]/60 text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Edit</span>
@@ -1640,7 +1640,7 @@ export function AdminLiveRoomTab({
                           type="button"
                           disabled={saving === 'delete'}
                           onClick={() => void handleDeleteChannel(channel.id)}
-                          className="px-3.5 py-2 rounded-xl bg-[#E61E2A] hover:bg-[#F02B37] text-xs font-bold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
+                          className="px-3.5 py-2 rounded-xl bg-[#FF3B4E] hover:bg-[#F02B37] text-xs font-bold text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
                         >
                           {saving === 'delete' ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -1652,7 +1652,7 @@ export function AdminLiveRoomTab({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -1661,7 +1661,7 @@ export function AdminLiveRoomTab({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(channel.id)}
-                        className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FF3B4E]/70 text-xs font-semibold text-[#FF9AA6] hover:text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Delete</span>
@@ -1685,14 +1685,14 @@ export function AdminLiveRoomTab({
       <div className="glass-surface rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#F6D365]">
+            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E2B857]">
               Preloaded 24/7
             </p>
-            <h3 className="font-display text-lg font-bold text-[#FFFFFF] flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+            <h3 className="font-display text-lg font-bold text-[#F8F7F3] flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
               <span>Built-in police channels</span>
             </h3>
-            <p className="text-xs text-[#B3B3B3] leading-relaxed max-w-2xl">
+            <p className="text-xs text-[#A9B0C4] leading-relaxed max-w-2xl">
               These channels are already live on the Live page and play the public police body cam
               feed around the clock — no setup needed. Use New Channel above to add your own 24/7
               police shows or custom streams.
@@ -1706,14 +1706,14 @@ export function AdminLiveRoomTab({
           {DEFAULT_LIVE_CHANNELS.map((channel) => (
             <li
               key={channel.id}
-              className="flex items-start gap-3 rounded-2xl glass-control border border-[#FFFFFF]/10 p-3.5"
+              className="flex items-start gap-3 rounded-2xl glass-control border border-[#F8F7F3]/10 p-3.5"
             >
-              <span className="w-9 h-9 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 text-[#FCA5A5] inline-flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-xl bg-[#FF3B4E]/15 border border-[#FF3B4E]/40 text-[#FF9AA6] inline-flex items-center justify-center shrink-0">
                 <ShieldAlert className="w-4 h-4" aria-hidden="true" />
               </span>
               <div className="min-w-0 space-y-0.5">
-                <p className="text-sm font-semibold text-[#FFFFFF] truncate">{channel.name}</p>
-                <p className="text-[11px] text-[#B3B3B3] leading-relaxed">{channel.tagline}</p>
+                <p className="text-sm font-semibold text-[#F8F7F3] truncate">{channel.name}</p>
+                <p className="text-[11px] text-[#A9B0C4] leading-relaxed">{channel.tagline}</p>
               </div>
             </li>
           ))}

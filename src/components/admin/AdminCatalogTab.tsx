@@ -475,7 +475,7 @@ export function AdminCatalogTab({
           eyebrow="Catalogue Studio"
           title="Add Movie or TV Show"
           description="Search existing titles to feature them, or publish a custom stream URL."
-          className="border-b border-[#FFFFFF]/10 pb-4"
+          className="border-b border-[#F8F7F3]/10 pb-4"
           actions={
             <AdminSegmented<AddMode>
               ariaLabel="Add title mode"
@@ -492,13 +492,13 @@ export function AdminCatalogTab({
         {error && (
           <div
             role="alert"
-            className="px-4 py-3 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 text-sm text-[#FCA5A5] flex items-center justify-between gap-3"
+            className="px-4 py-3 rounded-xl bg-[#FF3B4E]/15 border border-[#FF3B4E]/40 text-sm text-[#FF9AA6] flex items-center justify-between gap-3"
           >
             <span>{error}</span>
             <button
               type="button"
               onClick={() => setError('')}
-              className="text-xs text-[#FFFFFF] hover:underline cursor-pointer shrink-0"
+              className="text-xs text-[#F8F7F3] hover:underline cursor-pointer shrink-0"
             >
               Dismiss
             </button>
@@ -513,7 +513,7 @@ export function AdminCatalogTab({
             >
               <div className="relative flex-1">
                 <Search
-                  className="w-4 h-4 text-[#B3B3B3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[#A9B0C4] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -521,7 +521,7 @@ export function AdminCatalogTab({
                   value={catalogSearchQuery}
                   onChange={(e) => setCatalogSearchQuery(e.target.value)}
                   placeholder="Search movie or TV show title..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
                 />
               </div>
 
@@ -573,7 +573,7 @@ export function AdminCatalogTab({
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-[#808080]">
+                          <div className="w-full h-full flex items-center justify-center text-[#7E8599]">
                             {mediaType === 'tv' ? (
                               <Tv className="w-5 h-5" />
                             ) : (
@@ -584,10 +584,10 @@ export function AdminCatalogTab({
                       </div>
 
                       <div className="flex-1 min-w-0 space-y-1">
-                        <p className="font-display text-sm font-semibold text-[#FFFFFF] truncate">
+                        <p className="font-display text-sm font-semibold text-[#F8F7F3] truncate">
                           {title}
                         </p>
-                        <p className="text-xs font-mono text-[#B3B3B3] truncate tabular-nums">
+                        <p className="text-xs font-mono text-[#A9B0C4] truncate tabular-nums">
                           {year || 'TBA'} · {mediaType === 'tv' ? 'TV' : 'Movie'} · {firstGenre}
                           {item.vote_average > 0 ? ` · ★ ${item.vote_average.toFixed(1)}` : ''}
                         </p>
@@ -632,55 +632,55 @@ export function AdminCatalogTab({
           <form onSubmit={handleAddCustomSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[#D2D2D2]">Type</span>
+                <span className="text-xs font-semibold text-[#CDD2E1]">Type</span>
                 <select
                   value={customType}
                   onChange={(e) => setCustomType(e.target.value as AdminMediaType)}
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#181818] text-sm text-[#FFFFFF]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#111320] text-sm text-[#F8F7F3]"
                 >
-                  <option value="movie" className="bg-[#181818] text-[#FFFFFF]">
+                  <option value="movie" className="bg-[#111320] text-[#F8F7F3]">
                     Movie
                   </option>
-                  <option value="tv" className="bg-[#181818] text-[#FFFFFF]">
+                  <option value="tv" className="bg-[#111320] text-[#F8F7F3]">
                     TV Show
                   </option>
                 </select>
               </label>
 
               <label className="block space-y-1.5 sm:col-span-2">
-                <span className="text-xs font-semibold text-[#D2D2D2]">Title</span>
+                <span className="text-xs font-semibold text-[#CDD2E1]">Title</span>
                 <input
                   type="text"
                   value={customTitle}
                   onChange={(e) => setCustomTitle(e.target.value)}
                   placeholder="e.g. Indie Feature Film"
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
                 />
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[#D2D2D2]">Release Year</span>
+                <span className="text-xs font-semibold text-[#CDD2E1]">Release Year</span>
                 <input
                   type="text"
                   maxLength={4}
                   value={customYear}
                   onChange={(e) => setCustomYear(e.target.value)}
                   placeholder="2025"
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] font-mono"
                 />
               </label>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[#D2D2D2]">Genre</span>
+                <span className="text-xs font-semibold text-[#CDD2E1]">Genre</span>
                 <select
                   value={customGenre}
                   onChange={(e) => setCustomGenre(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#181818] text-sm text-[#FFFFFF]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#111320] text-sm text-[#F8F7F3]"
                 >
                   {CUSTOM_GENRE_OPTIONS.map((g) => (
-                    <option key={g} value={g} className="bg-[#181818] text-[#FFFFFF]">
+                    <option key={g} value={g} className="bg-[#111320] text-[#F8F7F3]">
                       {g}
                     </option>
                   ))}
@@ -688,7 +688,7 @@ export function AdminCatalogTab({
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[#D2D2D2]">Rating (0–10)</span>
+                <span className="text-xs font-semibold text-[#CDD2E1]">Rating (0–10)</span>
                 <input
                   type="number"
                   min={0}
@@ -696,12 +696,12 @@ export function AdminCatalogTab({
                   step={0.1}
                   value={customRating}
                   onChange={(e) => setCustomRating(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] font-mono"
                 />
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[#D2D2D2]">
+                <span className="text-xs font-semibold text-[#CDD2E1]">
                   Video / Embed URL (https://)
                 </span>
                 <input
@@ -709,14 +709,14 @@ export function AdminCatalogTab({
                   value={customStreamUrl}
                   onChange={(e) => setCustomStreamUrl(e.target.value)}
                   placeholder="https://example.com/embed/video"
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
                 />
               </label>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[#D2D2D2]">
+                <span className="text-xs font-semibold text-[#CDD2E1]">
                   Poster Image URL (optional https://)
                 </span>
                 <input
@@ -724,12 +724,12 @@ export function AdminCatalogTab({
                   value={customPosterUrl}
                   onChange={(e) => setCustomPosterUrl(e.target.value)}
                   placeholder="https://example.com/poster.jpg"
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
                 />
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[#D2D2D2]">
+                <span className="text-xs font-semibold text-[#CDD2E1]">
                   Backdrop Image URL (optional https://)
                 </span>
                 <input
@@ -737,19 +737,19 @@ export function AdminCatalogTab({
                   value={customBackdropUrl}
                   onChange={(e) => setCustomBackdropUrl(e.target.value)}
                   placeholder="https://example.com/backdrop.jpg"
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
                 />
               </label>
             </div>
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#D2D2D2]">Synopsis</span>
+              <span className="text-xs font-semibold text-[#CDD2E1]">Synopsis</span>
               <textarea
                 rows={3}
                 value={customOverview}
                 onChange={(e) => setCustomOverview(e.target.value)}
                 placeholder="Short description shown on the watch page..."
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
               />
             </label>
 
@@ -768,14 +768,14 @@ export function AdminCatalogTab({
       </div>
 
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F8F7F3]/10 pb-3">
           <div className="flex items-center gap-3 min-w-0">
             <AdminIconTile icon={Film} accent="gold" size="md" />
             <div>
-              <h2 className="font-display text-xl font-bold text-[#FFFFFF]">
+              <h2 className="font-display text-xl font-bold text-[#F8F7F3]">
                 Published Admin Additions
               </h2>
-              <p className="text-xs text-[#B3B3B3]">
+              <p className="text-xs text-[#A9B0C4]">
                 Live in Home, Movies/TV pages, and Search.
               </p>
             </div>
@@ -862,7 +862,7 @@ export function AdminCatalogTab({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[#808080]">
+                      <div className="w-full h-full flex items-center justify-center text-[#7E8599]">
                         {item.mediaType === 'tv' ? (
                           <Tv className="w-5 h-5" />
                         ) : (
@@ -873,14 +873,14 @@ export function AdminCatalogTab({
                   </div>
 
                   <div className="flex-1 min-w-0 space-y-1">
-                    <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums truncate">
-                      <span className="text-[#FFFFFF] uppercase">
+                    <p className="text-[11px] font-mono text-[#A9B0C4] tabular-nums truncate">
+                      <span className="text-[#F8F7F3] uppercase">
                         {item.source === 'custom' ? 'Custom' : 'Catalogue'}
                       </span>{' '}
                       · {item.mediaType === 'tv' ? 'TV' : 'Movie'} · {item.year || 'TBA'} ·{' '}
                       {item.genre}
                     </p>
-                    <p className="font-display text-base font-bold text-[#FFFFFF] truncate">
+                    <p className="font-display text-base font-bold text-[#F8F7F3] truncate">
                       {item.title}
                     </p>
                     {hasStream && (
@@ -901,7 +901,7 @@ export function AdminCatalogTab({
                           <AdminPill tone="neutral">Link unchecked</AdminPill>
                         )}
                         {health?.checkedAtMs ? (
-                          <span className="text-[10px] font-mono text-[#808080] tabular-nums">
+                          <span className="text-[10px] font-mono text-[#7E8599] tabular-nums">
                             Checked {formatDate(health.checkedAtMs)}
                           </span>
                         ) : null}
@@ -929,7 +929,7 @@ export function AdminCatalogTab({
                       <button
                         type="button"
                         onClick={() => onSelectCatalogDetails(item.mediaType, item.tmdbId!)}
-                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#FFFFFF] cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#F8F7F3] cursor-pointer"
                       >
                         Details
                       </button>
@@ -940,14 +940,14 @@ export function AdminCatalogTab({
                         <button
                           type="button"
                           onClick={() => void handleDeleteCatalogItem(item)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#FF3B4E] text-[#07080F] text-xs font-bold cursor-pointer"
                         >
                           Remove
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteCatalogId(null)}
-                          className="px-2 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
+                          className="px-2 py-1.5 rounded-lg glass-control text-xs text-[#CDD2E1] cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -956,7 +956,7 @@ export function AdminCatalogTab({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteCatalogId(item.id)}
-                        className="w-8 h-8 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] flex items-center justify-center cursor-pointer"
+                        className="w-8 h-8 rounded-lg glass-control hover:!border-[#FF3B4E]/70 text-[#FF9AA6] flex items-center justify-center cursor-pointer"
                         title="Remove"
                         aria-label={`Remove ${item.title}`}
                       >

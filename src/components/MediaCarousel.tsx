@@ -35,11 +35,11 @@ export function MediaCarousel({
     <section className="group/row -mx-4 sm:-mx-8 lg:-mx-12 space-y-1">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 lg:px-12">
         <div className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 min-w-0">
-          <h2 className="font-sans text-base sm:text-lg lg:text-xl font-semibold tracking-[-0.01em] text-[#E5E5E5]">
+          <h2 className="font-display text-[17px] sm:text-xl lg:text-[22px] font-bold tracking-[-0.03em] text-[#F8F7F3]">
             {title}
           </h2>
           {subtitle && (
-            <p className="text-xs text-[#808080] truncate">{subtitle}</p>
+            <p className="text-xs text-[#7E8599] truncate">{subtitle}</p>
           )}
         </div>
 
@@ -49,7 +49,7 @@ export function MediaCarousel({
             <button
               type="button"
               onClick={onActionClick}
-              className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#B3B3B3] hover:text-[#FFFFFF] transition-all cursor-pointer whitespace-nowrap opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
+              className="inline-flex items-center gap-1 rounded-full border border-[#F8F7F3]/10 bg-[#F8F7F3]/[0.04] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#A9B0C4] hover:text-[#F8F7F3] hover:border-[#F8F7F3]/30 transition-all cursor-pointer whitespace-nowrap opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
             >
               <span>{actionLabel}</span>
               <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />

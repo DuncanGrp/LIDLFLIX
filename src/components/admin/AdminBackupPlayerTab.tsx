@@ -286,18 +286,18 @@ export function AdminBackupPlayerTab({
         <div className="flex items-start gap-3">
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-              serverConfigured ? 'glass-cobalt' : 'bg-[#E61E2A]/20 border border-[#E61E2A]/45'
+              serverConfigured ? 'glass-cobalt' : 'bg-[#FF3B4E]/20 border border-[#FF3B4E]/45'
             }`}
           >
             {serverConfigured ? (
-              <Server className="w-5 h-5 text-[#141414]" aria-hidden="true" />
+              <Server className="w-5 h-5 text-[#07080F]" aria-hidden="true" />
             ) : (
-              <AlertTriangle className="w-5 h-5 text-[#FCA5A5]" aria-hidden="true" />
+              <AlertTriangle className="w-5 h-5 text-[#FF9AA6]" aria-hidden="true" />
             )}
           </div>
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-lg font-bold text-[#FFFFFF]">
+              <h2 className="font-display text-lg font-bold text-[#F8F7F3]">
                 CodeSpecters Backup Player
               </h2>
               {serverConfigured === true && (
@@ -311,10 +311,10 @@ export function AdminBackupPlayerTab({
                 </AdminPill>
               )}
             </div>
-            <p className="text-xs text-[#B3B3B3] leading-relaxed">
+            <p className="text-xs text-[#A9B0C4] leading-relaxed">
               {serverConfigured === false ? (
                 <>
-                  Set <code className="font-mono text-[#FFFFFF]">CODESPECTERS_API_KEY</code> in AI Studio Secrets (server-side only) so backup streams can play. Overrides you toggle stay hidden from viewers.
+                  Set <code className="font-mono text-[#F8F7F3]">CODESPECTERS_API_KEY</code> in AI Studio Secrets (server-side only) so backup streams can play. Overrides you toggle stay hidden from viewers.
                 </>
               ) : (
                 'Admin-exclusive override routing. Enable per movie, full TV season, or individual episode when CineSRC has broken audio, black screen, or missing sources.'
@@ -327,7 +327,7 @@ export function AdminBackupPlayerTab({
           type="button"
           onClick={() => void checkKeyStatus()}
           disabled={checkingStatus}
-          className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-55 self-start sm:self-auto"
+          className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-55 self-start sm:self-auto"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${checkingStatus ? 'animate-spin' : ''}`} />
           <span>Check Status</span>
@@ -336,12 +336,12 @@ export function AdminBackupPlayerTab({
 
       {/* Add New Override Panel */}
       <section className="glass-surface rounded-2xl p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F8F7F3]/10 pb-4">
           <div>
-            <h3 className="font-display text-base font-bold text-[#FFFFFF]">
+            <h3 className="font-display text-base font-bold text-[#F8F7F3]">
               Add Movie, Season, or Episode Override
             </h3>
-            <p className="text-xs text-[#B3B3B3]">
+            <p className="text-xs text-[#A9B0C4]">
               Search TMDB to switch a movie, a full TV season, or an individual episode onto CodeSpecters.
             </p>
           </div>
@@ -362,7 +362,7 @@ export function AdminBackupPlayerTab({
                   setSelectedItem(null);
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  searchKind === id ? 'glass-cobalt text-[#141414]' : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
+                  searchKind === id ? 'glass-cobalt text-[#07080F]' : 'text-[#CDD2E1] hover:text-[#F8F7F3]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -375,7 +375,7 @@ export function AdminBackupPlayerTab({
         <form onSubmit={(e) => void handleSearch(e)} className="flex flex-col sm:flex-row gap-2.5">
           <div className="relative flex-1">
             <Search
-              className="w-4 h-4 text-[#B3B3B3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#A9B0C4] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -387,13 +387,13 @@ export function AdminBackupPlayerTab({
                   ? 'Search TV show title (e.g. Severance)...'
                   : 'Search movie title (e.g. Inception)...'
               }
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#F8F7F3] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
             />
           </div>
           <button
             type="submit"
             disabled={searching || !searchQuery.trim()}
-            className="px-5 py-2.5 rounded-xl glass-cobalt text-xs font-bold text-[#141414] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55 whitespace-nowrap"
+            className="px-5 py-2.5 rounded-xl glass-cobalt text-xs font-bold text-[#07080F] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55 whitespace-nowrap"
           >
             {searching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
             <span>Search</span>
@@ -412,9 +412,9 @@ export function AdminBackupPlayerTab({
                   key={`${searchKind}_${item.id}`}
                   type="button"
                   onClick={() => void handlePickItem(item)}
-                  className="glass-control hover:border-[#FFFFFF] rounded-xl p-2.5 flex items-center gap-3 text-left cursor-pointer"
+                  className="glass-control hover:border-[#F8F7F3] rounded-xl p-2.5 flex items-center gap-3 text-left cursor-pointer"
                 >
-                  <div className="w-10 h-14 rounded-lg overflow-hidden bg-[#141414] shrink-0">
+                  <div className="w-10 h-14 rounded-lg overflow-hidden bg-[#07080F] shrink-0">
                     {poster ? (
                       <img
                         src={poster}
@@ -423,18 +423,18 @@ export function AdminBackupPlayerTab({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-[#808080]">
+                      <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-[#7E8599]">
                         TMDB
                       </div>
                     )}
                   </div>
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="text-xs font-bold text-[#FFFFFF] truncate">{title}</p>
-                    <p className="text-[11px] font-mono text-[#B3B3B3]">
+                    <p className="text-xs font-bold text-[#F8F7F3] truncate">{title}</p>
+                    <p className="text-[11px] font-mono text-[#A9B0C4]">
                       {year || 'N/A'} · ID {item.id}
                     </p>
                   </div>
-                  <Plus className="w-4 h-4 text-[#FFFFFF] shrink-0" aria-hidden="true" />
+                  <Plus className="w-4 h-4 text-[#F8F7F3] shrink-0" aria-hidden="true" />
                 </button>
               );
             })}
@@ -445,11 +445,11 @@ export function AdminBackupPlayerTab({
         {selectedItem && (
           <form
             onSubmit={(e) => void handleSaveNewOverride(e)}
-            className="rounded-2xl bg-[#FFFFFF]/[0.04] border border-[#FFFFFF]/35 p-4 space-y-4"
+            className="rounded-2xl bg-[#F8F7F3]/[0.04] border border-[#F8F7F3]/35 p-4 space-y-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-16 rounded-lg overflow-hidden bg-[#141414] shrink-0">
+                <div className="w-11 h-16 rounded-lg overflow-hidden bg-[#07080F] shrink-0">
                   {getTmdbPosterUrl(selectedItem.poster_path, 'w185') ? (
                     <img
                       src={getTmdbPosterUrl(selectedItem.poster_path, 'w185') || ''}
@@ -460,10 +460,10 @@ export function AdminBackupPlayerTab({
                   ) : null}
                 </div>
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-bold text-[#FFFFFF] truncate">
+                  <p className="font-display text-sm font-bold text-[#F8F7F3] truncate">
                     {getMediaTitle(selectedItem)}
                   </p>
-                  <p className="text-[11px] font-mono text-[#B3B3B3]">
+                  <p className="text-[11px] font-mono text-[#A9B0C4]">
                     {searchKind === 'tv'
                       ? tvScope === 'season'
                         ? 'Full TV Season Override'
@@ -472,7 +472,7 @@ export function AdminBackupPlayerTab({
                     · TMDB {selectedItem.id}
                   </p>
                   {existingSelectedOverride && (
-                    <p className="text-[11px] font-semibold text-[#FFFFFF] mt-0.5">
+                    <p className="text-[11px] font-semibold text-[#F8F7F3] mt-0.5">
                       Override already exists ({existingSelectedOverride.enabled ? 'Backup ON' : 'Disabled'}) — saving will update and enable it.
                     </p>
                   )}
@@ -481,7 +481,7 @@ export function AdminBackupPlayerTab({
               <button
                 type="button"
                 onClick={() => setSelectedItem(null)}
-                className="p-1.5 rounded-lg glass-control text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer"
+                className="p-1.5 rounded-lg glass-control text-[#A9B0C4] hover:text-[#F8F7F3] cursor-pointer"
                 aria-label="Cancel selection"
               >
                 <X className="w-4 h-4" />
@@ -491,7 +491,7 @@ export function AdminBackupPlayerTab({
             {searchKind === 'tv' && (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#D2D2D2]">Override Scope</span>
+                  <span className="text-xs font-semibold text-[#CDD2E1]">Override Scope</span>
                   <div className="inline-flex items-center gap-1 p-1 rounded-xl glass-control">
                     {(
                       [
@@ -505,8 +505,8 @@ export function AdminBackupPlayerTab({
                         onClick={() => setTvScope(opt.id)}
                         className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                           tvScope === opt.id
-                            ? 'glass-cobalt text-[#141414]'
-                            : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
+                            ? 'glass-cobalt text-[#07080F]'
+                            : 'text-[#CDD2E1] hover:text-[#F8F7F3]'
                         }`}
                       >
                         {opt.label}
@@ -521,7 +521,7 @@ export function AdminBackupPlayerTab({
                   }`}
                 >
                   <label className="block space-y-1">
-                    <span className="text-xs font-semibold text-[#D2D2D2]">
+                    <span className="text-xs font-semibold text-[#CDD2E1]">
                       Season {loadingSeasons ? '(loading...)' : ''}
                     </span>
                     {tvSeasons.length > 0 ? (
@@ -531,13 +531,13 @@ export function AdminBackupPlayerTab({
                           setSelectedSeason(Number(e.target.value));
                           setSelectedEpisode(1);
                         }}
-                        className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#181818] text-sm text-[#FFFFFF]"
+                        className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#111320] text-sm text-[#F8F7F3]"
                       >
                         {tvSeasons.map((s) => (
                           <option
                             key={s.season_number}
                             value={s.season_number}
-                            className="bg-[#181818] text-[#FFFFFF]"
+                            className="bg-[#111320] text-[#F8F7F3]"
                           >
                             Season {s.season_number} ({s.episode_count} eps)
                           </option>
@@ -552,25 +552,25 @@ export function AdminBackupPlayerTab({
                         onChange={(e) =>
                           setSelectedSeason(Math.max(1, Number(e.target.value) || 1))
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl glass-control text-sm text-[#FFFFFF]"
+                        className="w-full px-3.5 py-2.5 rounded-xl glass-control text-sm text-[#F8F7F3]"
                       />
                     )}
                   </label>
 
                   {tvScope === 'episode' && (
                     <label className="block space-y-1">
-                      <span className="text-xs font-semibold text-[#D2D2D2]">Episode Number</span>
+                      <span className="text-xs font-semibold text-[#CDD2E1]">Episode Number</span>
                       {activeSeasonMeta && activeSeasonMeta.episode_count > 0 ? (
                         <select
                           value={selectedEpisode}
                           onChange={(e) => setSelectedEpisode(Number(e.target.value))}
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#181818] text-sm text-[#FFFFFF]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#111320] text-sm text-[#F8F7F3]"
                         >
                           {Array.from({ length: activeSeasonMeta.episode_count }).map((_, i) => (
                             <option
                               key={i + 1}
                               value={i + 1}
-                              className="bg-[#181818] text-[#FFFFFF]"
+                              className="bg-[#111320] text-[#F8F7F3]"
                             >
                               Episode {i + 1}
                             </option>
@@ -585,7 +585,7 @@ export function AdminBackupPlayerTab({
                           onChange={(e) =>
                             setSelectedEpisode(Math.max(1, Number(e.target.value) || 1))
                           }
-                          className="w-full px-3.5 py-2.5 rounded-xl glass-control text-sm text-[#FFFFFF]"
+                          className="w-full px-3.5 py-2.5 rounded-xl glass-control text-sm text-[#F8F7F3]"
                         />
                       )}
                     </label>
@@ -593,7 +593,7 @@ export function AdminBackupPlayerTab({
                 </div>
 
                 {tvScope === 'season' && (
-                  <p className="text-[11px] text-[#B3B3B3] leading-relaxed">
+                  <p className="text-[11px] text-[#A9B0C4] leading-relaxed">
                     Every episode in Season {selectedSeason} will use the backup player. Any individual episode override you add takes priority over the season setting.
                   </p>
                 )}
@@ -601,14 +601,14 @@ export function AdminBackupPlayerTab({
             )}
 
             <label className="block space-y-1">
-              <span className="text-xs font-semibold text-[#D2D2D2]">Optional Admin Note</span>
+              <span className="text-xs font-semibold text-[#CDD2E1]">Optional Admin Note</span>
               <input
                 type="text"
                 maxLength={240}
                 value={overrideNote}
                 onChange={(e) => setOverrideNote(e.target.value)}
                 placeholder="e.g. CineSRC audio out of sync / buffering"
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#F8F7F3] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
               />
             </label>
 
@@ -616,7 +616,7 @@ export function AdminBackupPlayerTab({
               <button
                 type="button"
                 onClick={() => setSelectedItem(null)}
-                className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] cursor-pointer"
+                className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] cursor-pointer"
               >
                 Cancel
               </button>
@@ -651,7 +651,7 @@ export function AdminBackupPlayerTab({
                 type="button"
                 onClick={() => setFilter(tab.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer tabular-nums ${
-                  filter === tab.id ? 'glass-cobalt text-[#141414]' : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
+                  filter === tab.id ? 'glass-cobalt text-[#07080F]' : 'glass-control text-[#CDD2E1] hover:text-[#F8F7F3]'
                 }`}
               >
                 {tab.label}
@@ -661,7 +661,7 @@ export function AdminBackupPlayerTab({
 
           <div className="relative w-full md:w-64">
             <Search
-              className="w-3.5 h-3.5 text-[#B3B3B3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-3.5 h-3.5 text-[#A9B0C4] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -669,20 +669,20 @@ export function AdminBackupPlayerTab({
               value={listQuery}
               onChange={(e) => setListQuery(e.target.value)}
               placeholder="Filter overrides..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl glass-control focus:border-[#FFFFFF] focus:outline-none text-xs text-[#FFFFFF] placeholder:text-[#808080]"
+              className="w-full pl-9 pr-3 py-2 rounded-xl glass-control focus:border-[#F8F7F3] focus:outline-none text-xs text-[#F8F7F3] placeholder:text-[#7E8599]"
             />
           </div>
         </div>
 
         {filteredOverrides.length === 0 ? (
           <div className="glass-surface rounded-2xl p-10 text-center space-y-2">
-            <Server className="w-7 h-7 text-[#FFFFFF] mx-auto" aria-hidden="true" />
-            <p className="font-display text-lg font-semibold text-[#FFFFFF]">
+            <Server className="w-7 h-7 text-[#F8F7F3] mx-auto" aria-hidden="true" />
+            <p className="font-display text-lg font-semibold text-[#F8F7F3]">
               {overrides.length === 0
                 ? 'No backup player overrides yet'
                 : 'No overrides match your filter'}
             </p>
-            <p className="text-sm text-[#B3B3B3]">
+            <p className="text-sm text-[#A9B0C4]">
               Search above or use the quick toggle inside Stream Reports to route a broken movie, full season, or episode to CodeSpecters.
             </p>
           </div>
@@ -699,7 +699,7 @@ export function AdminBackupPlayerTab({
                   className="glass-surface rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                    <div className="w-11 h-16 rounded-lg overflow-hidden bg-[#141414] shrink-0">
+                    <div className="w-11 h-16 rounded-lg overflow-hidden bg-[#07080F] shrink-0">
                       {poster ? (
                         <img
                           src={poster}
@@ -708,7 +708,7 @@ export function AdminBackupPlayerTab({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-[#808080]">
+                        <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-[#7E8599]">
                           {item.mediaType.toUpperCase()}
                         </div>
                       )}
@@ -716,11 +716,11 @@ export function AdminBackupPlayerTab({
 
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-display text-sm font-bold text-[#FFFFFF] truncate">
+                        <span className="font-display text-sm font-bold text-[#F8F7F3] truncate">
                           {item.title}
                         </span>
                         {item.mediaType === 'tv' && (
-                          <span className="px-2 py-0.5 rounded-md bg-[#FFFFFF]/10 text-[11px] font-mono text-[#FFFFFF]">
+                          <span className="px-2 py-0.5 rounded-md bg-[#F8F7F3]/10 text-[11px] font-mono text-[#F8F7F3]">
                             {item.episodeNumber === 0
                               ? `S${String(item.seasonNumber).padStart(2, '0')} · Full Season`
                               : `S${String(item.seasonNumber).padStart(2, '0')}E${String(item.episodeNumber).padStart(2, '0')}`}
@@ -729,14 +729,14 @@ export function AdminBackupPlayerTab({
                         <span
                           className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-full ${
                             item.enabled
-                              ? 'bg-[#FFFFFF]/15 border border-[#FFFFFF]/45 text-[#FFFFFF]'
-                              : 'bg-[#FFFFFF]/5 border border-[#FFFFFF]/10 text-[#B3B3B3]'
+                              ? 'bg-[#F8F7F3]/15 border border-[#F8F7F3]/45 text-[#F8F7F3]'
+                              : 'bg-[#F8F7F3]/5 border border-[#F8F7F3]/10 text-[#A9B0C4]'
                           }`}
                         >
                           {item.enabled ? 'Backup ON' : 'CineSRC'}
                         </span>
                       </div>
-                      <p className="text-[11px] font-mono text-[#B3B3B3]">
+                      <p className="text-[11px] font-mono text-[#A9B0C4]">
                         {item.mediaType === 'tv'
                           ? item.episodeNumber === 0
                             ? 'TV Season'
@@ -753,7 +753,7 @@ export function AdminBackupPlayerTab({
                             value={editingNoteText}
                             onChange={(e) => setEditingNoteText(e.target.value)}
                             placeholder="Admin note..."
-                            className="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg glass-control focus:border-[#FFFFFF] focus:outline-none text-xs text-[#FFFFFF] placeholder:text-[#808080]"
+                            className="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg glass-control focus:border-[#F8F7F3] focus:outline-none text-xs text-[#F8F7F3] placeholder:text-[#7E8599]"
                           />
                           <button
                             type="button"
@@ -767,14 +767,14 @@ export function AdminBackupPlayerTab({
                           <button
                             type="button"
                             onClick={() => setEditingNoteId(null)}
-                            className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#CDD2E1] cursor-pointer"
                           >
                             Cancel
                           </button>
                         </div>
                       ) : (
                         item.note && (
-                          <p className="text-xs text-[#D2D2D2] truncate">{item.note}</p>
+                          <p className="text-xs text-[#CDD2E1] truncate">{item.note}</p>
                         )
                       )}
                     </div>
@@ -788,7 +788,7 @@ export function AdminBackupPlayerTab({
                         setEditingNoteId(item.id);
                         setEditingNoteText(item.note || '');
                       }}
-                      className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1 cursor-pointer disabled:opacity-55"
+                      className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] inline-flex items-center gap-1 cursor-pointer disabled:opacity-55"
                       title="Edit note"
                     >
                       <Pencil className="w-3 h-3" aria-hidden="true" />
@@ -801,8 +801,8 @@ export function AdminBackupPlayerTab({
                       onClick={() => void handleToggleOverride(item)}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer disabled:opacity-55 ${
                         item.enabled
-                          ? 'glass-gold text-[#141414]'
-                          : 'glass-control text-[#FFFFFF] hover:border-[#FFFFFF]'
+                          ? 'glass-gold text-[#07080F]'
+                          : 'glass-control text-[#F8F7F3] hover:border-[#F8F7F3]'
                       }`}
                     >
                       {item.enabled ? 'Backup ON' : 'Turn Backup ON'}
@@ -822,7 +822,7 @@ export function AdminBackupPlayerTab({
                             : undefined
                         )
                       }
-                      className="px-3 py-1.5 rounded-lg glass-cobalt text-[#141414] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg glass-cobalt text-[#07080F] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                       <span>Test Stream</span>
@@ -834,14 +834,14 @@ export function AdminBackupPlayerTab({
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleDeleteOverride(item)}
-                          className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer disabled:opacity-55"
+                          className="px-3 py-1.5 rounded-lg bg-[#FF3B4E] text-[#07080F] text-xs font-bold cursor-pointer disabled:opacity-55"
                         >
                           Confirm
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#CDD2E1] cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -851,7 +851,7 @@ export function AdminBackupPlayerTab({
                         type="button"
                         disabled={isBusy}
                         onClick={() => setConfirmDeleteId(item.id)}
-                        className="p-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-[#B3B3B3] hover:text-[#FCA5A5] cursor-pointer disabled:opacity-55"
+                        className="p-1.5 rounded-lg glass-control hover:!border-[#FF3B4E]/70 text-[#A9B0C4] hover:text-[#FF9AA6] cursor-pointer disabled:opacity-55"
                         aria-label={`Delete override for ${item.title}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />

@@ -79,10 +79,10 @@ function DrawerSection({
 }) {
   return (
     <section className="glass-surface rounded-2xl overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[#FFFFFF]/10">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[#F8F7F3]/10">
         <div className="flex items-center gap-2.5 min-w-0">
           <AdminIconTile icon={icon} accent={accent || 'neutral'} size="sm" />
-          <h3 className="font-display text-sm font-bold text-[#FFFFFF] truncate">{title}</h3>
+          <h3 className="font-display text-sm font-bold text-[#F8F7F3] truncate">{title}</h3>
         </div>
         <AdminPill tone="neutral">{count}</AdminPill>
       </div>
@@ -196,20 +196,20 @@ export function AdminUserDrawer({
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
               <div
-                className="w-12 h-12 rounded-full glass-control flex items-center justify-center font-display text-lg font-bold text-[#FFFFFF] shrink-0"
+                className="w-12 h-12 rounded-full glass-control flex items-center justify-center font-display text-lg font-bold text-[#F8F7F3] shrink-0"
                 aria-hidden="true"
               >
                 {(user.displayName || user.username || '?').slice(0, 1).toUpperCase()}
               </div>
               <div className="min-w-0 space-y-1">
-                <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+                <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
                   Account 360
                 </p>
-                <h2 className="font-display text-xl font-bold text-[#FFFFFF] truncate leading-tight">
+                <h2 className="font-display text-xl font-bold text-[#F8F7F3] truncate leading-tight">
                   {user.displayName}
                 </h2>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono text-xs text-[#D2D2D2]">@{user.username}</span>
+                  <span className="font-mono text-xs text-[#CDD2E1]">@{user.username}</span>
                   {user.verified && <VerifiedBadge />}
                   {isSiteOwner && currentOwnerUid === user.id && (
                     <AdminPill tone="gold">Site Owner</AdminPill>
@@ -226,8 +226,8 @@ export function AdminUserDrawer({
                   )}
                   {user.lgbtqBlessed && <PrideBadge size="xs" showLabel />}
                   {user.accountType === 'key' && (
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#FFD100]">
-                      <KeyRound className="w-3 h-3 text-[#FFFFFF]" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#FFC857]">
+                      <KeyRound className="w-3 h-3 text-[#F8F7F3]" aria-hidden="true" />
                       <span>Key Account</span>
                     </span>
                   )}
@@ -238,7 +238,7 @@ export function AdminUserDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg glass-control flex items-center justify-center text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-lg glass-control flex items-center justify-center text-[#A9B0C4] hover:text-[#F8F7F3] cursor-pointer shrink-0"
               aria-label="Close account details"
             >
               <X className="w-4 h-4" aria-hidden="true" />
@@ -256,7 +256,7 @@ export function AdminUserDrawer({
                   lockRecipient: true,
                 })
               }
-              className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold text-[#141414] inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold text-[#07080F] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Message</span>
@@ -264,7 +264,7 @@ export function AdminUserDrawer({
             <button
               type="button"
               onClick={() => onOpenKeysConsole(user.id)}
-              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Add Key</span>
@@ -276,7 +276,7 @@ export function AdminUserDrawer({
                 void loadUser(user.id, true);
               }}
               disabled={refreshing || loading}
-              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#CDD2E1] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`}
@@ -284,7 +284,7 @@ export function AdminUserDrawer({
               />
               <span>Refresh</span>
             </button>
-            <span className="ml-auto font-mono text-[10px] text-[#808080] truncate max-w-[140px]">
+            <span className="ml-auto font-mono text-[10px] text-[#7E8599] truncate max-w-[140px]">
               UID {user.id}
             </span>
           </div>
@@ -294,7 +294,7 @@ export function AdminUserDrawer({
           {error && (
             <div
               role="alert"
-              className="px-4 py-3 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 text-sm text-[#FCA5A5]"
+              className="px-4 py-3 rounded-xl bg-[#FF3B4E]/15 border border-[#FF3B4E]/40 text-sm text-[#FF9AA6]"
             >
               {error}
             </div>
@@ -302,32 +302,32 @@ export function AdminUserDrawer({
 
           <div className="grid grid-cols-3 gap-3">
             <div className="glass-surface rounded-xl p-3 space-y-1">
-              <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#808080]">
+              <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#7E8599]">
                 Watchlist
               </p>
-              <p className="font-display text-xl font-extrabold text-[#FFFFFF] tabular-nums leading-none">
+              <p className="font-display text-xl font-extrabold text-[#F8F7F3] tabular-nums leading-none">
                 {user.watchlistCount}
               </p>
             </div>
             <div className="glass-surface rounded-xl p-3 space-y-1">
-              <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#808080]">
+              <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#7E8599]">
                 History
               </p>
-              <p className="font-display text-xl font-extrabold text-[#FFFFFF] tabular-nums leading-none">
+              <p className="font-display text-xl font-extrabold text-[#F8F7F3] tabular-nums leading-none">
                 {user.historyCount}
               </p>
             </div>
             <div className="glass-surface rounded-xl p-3 space-y-1">
-              <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#808080]">
+              <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#7E8599]">
                 Watch Time
               </p>
-              <p className="font-display text-xl font-extrabold text-[#FFFFFF] tabular-nums leading-none">
+              <p className="font-display text-xl font-extrabold text-[#F8F7F3] tabular-nums leading-none">
                 {referral ? formatWatchHours(referral.totalWatchSeconds) : '—'}
               </p>
             </div>
           </div>
 
-          <p className="text-[11px] font-mono text-[#808080] tabular-nums">
+          <p className="text-[11px] font-mono text-[#7E8599] tabular-nums">
             Joined {formatDate(user.createdAtMs)} · Updated {formatDate(user.updatedAtMs)} ·{' '}
             {user.accountType === 'key' ? 'Key account' : 'Standard account'}
           </p>
@@ -363,18 +363,18 @@ export function AdminUserDrawer({
                     </div>
                     <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                       <div className="min-w-0">
-                        <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#808080]">
+                        <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#7E8599]">
                           Active Key
                         </dt>
-                        <dd className="font-mono text-[#FFFFFF] break-all">
+                        <dd className="font-mono text-[#F8F7F3] break-all">
                           {pass.activeKeyId || '—'}
                         </dd>
                       </div>
                       <div className="min-w-0">
-                        <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#808080]">
+                        <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#7E8599]">
                           Expires
                         </dt>
-                        <dd className="text-[#D2D2D2]">
+                        <dd className="text-[#CDD2E1]">
                           {pass.isLifetime
                             ? 'Never (Lifetime)'
                             : pass.expiresAtMs > 0
@@ -383,30 +383,30 @@ export function AdminUserDrawer({
                         </dd>
                       </div>
                       <div className="min-w-0">
-                        <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#808080]">
+                        <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#7E8599]">
                           Activated
                         </dt>
-                        <dd className="text-[#D2D2D2]">
+                        <dd className="text-[#CDD2E1]">
                           {pass.activatedAtMs > 0 ? formatDate(pass.activatedAtMs) : '—'}
                         </dd>
                       </div>
                       <div className="min-w-0">
-                        <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#808080]">
+                        <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#7E8599]">
                           Note
                         </dt>
-                        <dd className="text-[#D2D2D2] break-words">{pass.note || '—'}</dd>
+                        <dd className="text-[#CDD2E1] break-words">{pass.note || '—'}</dd>
                       </div>
                     </dl>
                   </div>
                 ) : (
-                  <p className="text-xs text-[#B3B3B3]">
+                  <p className="text-xs text-[#A9B0C4]">
                     No access pass on file for this account. Use Add Key to grant one.
                   </p>
                 )}
 
                 {linkedKeys.length > 0 && (
                   <div className="space-y-2">
-                    <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#808080]">
+                    <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#7E8599]">
                       Linked keys ({linkedKeys.length})
                     </p>
                     <ul className="space-y-2">
@@ -416,8 +416,8 @@ export function AdminUserDrawer({
                           className="flex flex-wrap items-center justify-between gap-2 rounded-xl glass-control px-3 py-2"
                         >
                           <div className="min-w-0">
-                            <p className="font-mono text-xs text-[#FFFFFF] break-all">{key.id}</p>
-                            <p className="text-[11px] font-mono text-[#808080]">
+                            <p className="font-mono text-xs text-[#F8F7F3] break-all">{key.id}</p>
+                            <p className="text-[11px] font-mono text-[#7E8599]">
                               {formatAccessDuration(key.durationHours, key.isLifetime)} · redeemed{' '}
                               {key.redeemedAtMs > 0 ? formatDate(key.redeemedAtMs) : '—'}
                             </p>
@@ -453,34 +453,34 @@ export function AdminUserDrawer({
             ) : referral ? (
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                 <div>
-                  <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#808080]">
+                  <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#7E8599]">
                     Total watched
                   </dt>
-                  <dd className="text-[#FFFFFF] font-semibold tabular-nums">
+                  <dd className="text-[#F8F7F3] font-semibold tabular-nums">
                     {formatWatchHours(referral.totalWatchSeconds)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#808080]">
+                  <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#7E8599]">
                     Keys this window
                   </dt>
-                  <dd className="text-[#FFFFFF] font-semibold tabular-nums">
+                  <dd className="text-[#F8F7F3] font-semibold tabular-nums">
                     {referral.generatedInWindow}
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#808080]">
+                  <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#7E8599]">
                     Total referral keys
                   </dt>
-                  <dd className="text-[#FFFFFF] font-semibold tabular-nums">
+                  <dd className="text-[#F8F7F3] font-semibold tabular-nums">
                     {referral.totalGenerated}
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#808080]">
+                  <dt className="font-mono uppercase text-[10px] tracking-[0.14em] text-[#7E8599]">
                     28-day window started
                   </dt>
-                  <dd className="text-[#D2D2D2]">
+                  <dd className="text-[#CDD2E1]">
                     {referral.windowStartedAtMs > 0
                       ? formatDate(referral.windowStartedAtMs)
                       : '—'}
@@ -488,7 +488,7 @@ export function AdminUserDrawer({
                 </div>
               </dl>
             ) : (
-              <p className="text-xs text-[#B3B3B3]">
+              <p className="text-xs text-[#A9B0C4]">
                 No watch time or referral activity has been recorded for this account yet.
               </p>
             )}
@@ -498,7 +498,7 @@ export function AdminUserDrawer({
             {loading && !data ? (
               <AdminSkeleton rows={2} />
             ) : history.length === 0 ? (
-              <p className="text-xs text-[#B3B3B3]">No watch history recorded.</p>
+              <p className="text-xs text-[#A9B0C4]">No watch history recorded.</p>
             ) : (
               <ul className="space-y-3">
                 {history.map((item) => {
@@ -526,12 +526,12 @@ export function AdminUserDrawer({
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                          <Film className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                         )}
                       </div>
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-semibold text-[#FFFFFF] truncate">
+                          <span className="text-sm font-semibold text-[#F8F7F3] truncate">
                             {item.title}
                           </span>
                           <AdminPill tone="neutral">
@@ -543,16 +543,16 @@ export function AdminUserDrawer({
                             <AdminPill tone="info">{pct}%</AdminPill>
                           ) : null}
                         </div>
-                        <p className="text-[11px] font-mono text-[#808080] truncate">
+                        <p className="text-[11px] font-mono text-[#7E8599] truncate">
                           {episode ? `${episode} · ` : ''}
                           {item.lastWatchedAtMs > 0
                             ? formatDate(item.lastWatchedAtMs)
                             : 'Unknown date'}
                         </p>
                         {pct > 0 && !item.completed && (
-                          <div className="h-1 rounded-full bg-[#FFFFFF]/10 overflow-hidden">
+                          <div className="h-1 rounded-full bg-[#F8F7F3]/10 overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-[#E61E2A]"
+                              className="h-full rounded-full bg-[#FF3B4E]"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -572,7 +572,7 @@ export function AdminUserDrawer({
             count={userFeedback.length}
           >
             {userFeedback.length === 0 ? (
-              <p className="text-xs text-[#B3B3B3]">
+              <p className="text-xs text-[#A9B0C4]">
                 No feedback or title requests submitted from this signed-in account.
               </p>
             ) : (
@@ -583,15 +583,15 @@ export function AdminUserDrawer({
                       <AdminPill tone={entry.status === 'added' ? 'success' : 'warning'}>
                         {entry.status === 'added' ? 'Added' : 'Pending'}
                       </AdminPill>
-                      <span className="text-xs font-semibold text-[#FFFFFF]">{entry.topic}</span>
-                      <span className="text-[11px] font-mono text-[#808080] ml-auto tabular-nums">
+                      <span className="text-xs font-semibold text-[#F8F7F3]">{entry.topic}</span>
+                      <span className="text-[11px] font-mono text-[#7E8599] ml-auto tabular-nums">
                         {formatDate(entry.createdAtMs)}
                       </span>
                     </div>
-                    <p className="text-xs text-[#D2D2D2] leading-relaxed break-words">
+                    <p className="text-xs text-[#CDD2E1] leading-relaxed break-words">
                       {entry.message}
                     </p>
-                    <p className="text-[11px] font-mono text-[#808080]">
+                    <p className="text-[11px] font-mono text-[#7E8599]">
                       {entry.name} · {entry.email}
                     </p>
                   </li>
@@ -607,7 +607,7 @@ export function AdminUserDrawer({
             count={userReports.length}
           >
             {userReports.length === 0 ? (
-              <p className="text-xs text-[#B3B3B3]">No stream issues reported by this account.</p>
+              <p className="text-xs text-[#A9B0C4]">No stream issues reported by this account.</p>
             ) : (
               <ul className="space-y-2.5">
                 {userReports.map((report) => (
@@ -616,28 +616,28 @@ export function AdminUserDrawer({
                       <AdminPill tone={report.status === 'open' ? 'warning' : 'success'}>
                         {report.status === 'open' ? 'Open' : 'Resolved'}
                       </AdminPill>
-                      <span className="text-xs font-semibold text-[#FFFFFF] truncate">
+                      <span className="text-xs font-semibold text-[#F8F7F3] truncate">
                         {report.title}
                       </span>
                       {report.seasonNumber >= 1 && (
-                        <span className="font-mono text-[11px] text-[#B3B3B3]">
+                        <span className="font-mono text-[11px] text-[#A9B0C4]">
                           S{report.seasonNumber}
                           {report.episodeNumber >= 1 ? ` E${report.episodeNumber}` : ''}
                         </span>
                       )}
-                      <span className="text-[11px] font-mono text-[#808080] ml-auto tabular-nums">
+                      <span className="text-[11px] font-mono text-[#7E8599] ml-auto tabular-nums">
                         {formatDate(report.createdAtMs)}
                       </span>
                     </div>
-                    <p className="text-xs text-[#D2D2D2] leading-relaxed break-words">
+                    <p className="text-xs text-[#CDD2E1] leading-relaxed break-words">
                       {report.errorSummary}
                     </p>
                     {report.details && (
-                      <p className="text-[11px] text-[#B3B3B3] leading-relaxed break-words">
+                      <p className="text-[11px] text-[#A9B0C4] leading-relaxed break-words">
                         {report.details}
                       </p>
                     )}
-                    <p className="text-[11px] font-mono text-[#808080]">
+                    <p className="text-[11px] font-mono text-[#7E8599]">
                       Server {report.serverId}
                     </p>
                   </li>
@@ -655,7 +655,7 @@ export function AdminUserDrawer({
             {loading && !data ? (
               <AdminSkeleton rows={1} />
             ) : messages.length === 0 ? (
-              <p className="text-xs text-[#B3B3B3]">
+              <p className="text-xs text-[#A9B0C4]">
                 No admin messages have been sent to this account yet.
               </p>
             ) : (
@@ -664,17 +664,17 @@ export function AdminUserDrawer({
                   <li key={message.id} className="rounded-xl glass-control p-3 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <AdminPill tone="violet">{categoryLabel(message.category)}</AdminPill>
-                      <span className="text-xs font-semibold text-[#FFFFFF] truncate">
+                      <span className="text-xs font-semibold text-[#F8F7F3] truncate">
                         {message.subject}
                       </span>
                       <AdminPill tone={message.read ? 'success' : 'warning'} className="ml-auto">
                         {message.read ? 'Read' : 'Unread'}
                       </AdminPill>
                     </div>
-                    <p className="text-xs text-[#D2D2D2] leading-relaxed whitespace-pre-wrap break-words">
+                    <p className="text-xs text-[#CDD2E1] leading-relaxed whitespace-pre-wrap break-words">
                       {message.body}
                     </p>
-                    <p className="text-[11px] font-mono text-[#808080] tabular-nums">
+                    <p className="text-[11px] font-mono text-[#7E8599] tabular-nums">
                       {message.relatedTitle ? `${message.relatedTitle} · ` : ''}
                       {message.createdAtMs > 0 ? formatDate(message.createdAtMs) : '—'}
                     </p>

@@ -39,7 +39,7 @@ export const STREAMING_PLATFORMS: StreamingPlatformDef[] = [
     tmdbNetworkIds: '213',
     primaryTmdbId: 8,
     tagline: 'Original films, global series & documentaries',
-    brandColor: '#E50914',
+    brandColor: '#FF3B4E',
     availableRegions: ['GB', 'US', 'CA', 'AU', 'DE', 'FR'],
   },
   {
@@ -75,7 +75,7 @@ export const STREAMING_PLATFORMS: StreamingPlatformDef[] = [
     tmdbNetworkIds: '2552',
     primaryTmdbId: 350,
     tagline: 'Apple Originals & prestige cinema',
-    brandColor: '#D2D2D2',
+    brandColor: '#CDD2E1',
     availableRegions: ['GB', 'US', 'CA', 'AU', 'DE', 'FR'],
   },
   {

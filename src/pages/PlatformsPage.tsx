@@ -289,15 +289,15 @@ export function PlatformsPage({
   return (
     <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-8 sm:py-10 space-y-6">
       {/* Page Heading & Compact Filter Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FFFFFF] tracking-[-0.02em]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#F8F7F3]/10 pb-4">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F8F7F3] tracking-[-0.02em]">
           Streaming Platforms
         </h1>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Media Type Toggle: Movies | TV Shows */}
           <div
-            className="inline-flex items-center p-0.5 rounded-full bg-[#181818] border border-[#FFFFFF]/10"
+            className="inline-flex items-center p-0.5 rounded-full bg-[#111320] border border-[#F8F7F3]/10"
             role="tablist"
             aria-label="Media type"
           >
@@ -309,7 +309,7 @@ export function PlatformsPage({
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 mediaType === 'movie'
                   ? 'glass-gold font-bold'
-                  : 'text-[#A3A3A3] hover:text-[#FFFFFF]'
+                  : 'text-[#9BA2B6] hover:text-[#F8F7F3]'
               }`}
             >
               Movies
@@ -322,7 +322,7 @@ export function PlatformsPage({
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 mediaType === 'tv'
                   ? 'glass-gold font-bold'
-                  : 'text-[#A3A3A3] hover:text-[#FFFFFF]'
+                  : 'text-[#9BA2B6] hover:text-[#F8F7F3]'
               }`}
             >
               TV Shows
@@ -331,7 +331,7 @@ export function PlatformsPage({
 
           {/* Exclusives vs Full Library Toggle */}
           <div
-            className="inline-flex items-center p-0.5 rounded-full bg-[#181818] border border-[#FFFFFF]/10"
+            className="inline-flex items-center p-0.5 rounded-full bg-[#111320] border border-[#F8F7F3]/10"
             role="tablist"
             aria-label="Catalog filter scope"
           >
@@ -346,8 +346,8 @@ export function PlatformsPage({
               }}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 catalogScope === 'exclusives'
-                  ? 'bg-[#1F1F1F] text-[#FFFFFF]'
-                  : 'text-[#A3A3A3] hover:text-[#FFFFFF]'
+                  ? 'bg-[#1B1F30] text-[#F8F7F3]'
+                  : 'text-[#9BA2B6] hover:text-[#F8F7F3]'
               }`}
             >
               Exclusives
@@ -363,8 +363,8 @@ export function PlatformsPage({
               }}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                 catalogScope === 'all'
-                  ? 'bg-[#1F1F1F] text-[#FFFFFF]'
-                  : 'text-[#A3A3A3] hover:text-[#FFFFFF]'
+                  ? 'bg-[#1B1F30] text-[#F8F7F3]'
+                  : 'text-[#9BA2B6] hover:text-[#F8F7F3]'
               }`}
             >
               Full Library
@@ -372,16 +372,16 @@ export function PlatformsPage({
           </div>
 
           {/* Region Switcher */}
-          <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#181818] border border-[#FFFFFF]/10 text-xs text-[#FFFFFF]">
-            <Globe className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" aria-hidden="true" />
+          <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#111320] border border-[#F8F7F3]/10 text-xs text-[#F8F7F3]">
+            <Globe className="w-3.5 h-3.5 text-[#F8F7F3] shrink-0" aria-hidden="true" />
             <select
               value={region}
               onChange={(e) => handleChangeRegion(e.target.value as WatchRegionCode)}
               aria-label="Streaming catalog region"
-              className="bg-transparent text-xs font-semibold text-[#FFFFFF] focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs font-semibold text-[#F8F7F3] focus:outline-none cursor-pointer"
             >
               {WATCH_REGIONS.map((r) => (
-                <option key={r.code} value={r.code} className="bg-[#181818] text-[#FFFFFF]">
+                <option key={r.code} value={r.code} className="bg-[#111320] text-[#F8F7F3]">
                   {r.label}
                 </option>
               ))}
@@ -398,12 +398,12 @@ export function PlatformsPage({
               syncRoute({ sortBy: nextSort, page: 1 });
             }}
             aria-label="Sort catalog"
-            className="px-3.5 py-2 rounded-full bg-[#181818] border border-[#FFFFFF]/10 text-xs font-semibold text-[#FFFFFF] cursor-pointer focus:outline-none focus:border-[#FFFFFF]"
+            className="px-3.5 py-2 rounded-full bg-[#111320] border border-[#F8F7F3]/10 text-xs font-semibold text-[#F8F7F3] cursor-pointer focus:outline-none focus:border-[#F8F7F3]"
           >
-            <option value="popularity.desc" className="bg-[#181818] text-[#FFFFFF]">Most Popular</option>
-            <option value="vote_count.desc" className="bg-[#181818] text-[#FFFFFF]">Most Watched</option>
-            <option value="vote_average.desc" className="bg-[#181818] text-[#FFFFFF]">Top Rated</option>
-            <option value={mediaType === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'} className="bg-[#181818] text-[#FFFFFF]">
+            <option value="popularity.desc" className="bg-[#111320] text-[#F8F7F3]">Most Popular</option>
+            <option value="vote_count.desc" className="bg-[#111320] text-[#F8F7F3]">Most Watched</option>
+            <option value="vote_average.desc" className="bg-[#111320] text-[#F8F7F3]">Top Rated</option>
+            <option value={mediaType === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'} className="bg-[#111320] text-[#F8F7F3]">
               Newest Releases
             </option>
           </select>
@@ -433,8 +433,8 @@ export function PlatformsPage({
               onClick={() => handleSelectPlatform(platform.id)}
               className={`group p-3 sm:p-3.5 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center ${
                 isSelected
-                  ? 'bg-[#222222] border border-[#FFFFFF] shadow-[0_8px_24px_-12px_rgba(242,184,102,0.45)] -translate-y-0.5'
-                  : 'bg-[#181818]/80 border border-[#FFFFFF]/8 hover:border-[#FFFFFF]/25 hover:-translate-y-0.5'
+                  ? 'bg-[#1F2336] border border-[#F8F7F3] shadow-[0_8px_24px_-12px_rgba(242,184,102,0.45)] -translate-y-0.5'
+                  : 'bg-[#111320]/80 border border-[#F8F7F3]/8 hover:border-[#F8F7F3]/25 hover:-translate-y-0.5'
               }`}
             >
               <PlatformLogo
@@ -460,17 +460,17 @@ export function PlatformsPage({
               size="lg"
             />
             <div>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#FFFFFF]">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#F8F7F3]">
                 {activePlatform.name} — {mediaType === 'tv' ? 'TV Shows' : 'Movies'}
               </h2>
-              <p className="text-xs sm:text-sm text-[#B3B3B3]">
+              <p className="text-xs sm:text-sm text-[#A9B0C4]">
                 {activePlatform.tagline}
               </p>
             </div>
           </div>
 
           {!loading && !errorMsg && (
-            <p className="text-xs font-mono text-[#B3B3B3] tabular-nums whitespace-nowrap">
+            <p className="text-xs font-mono text-[#A9B0C4] tabular-nums whitespace-nowrap">
               {formatUkNumber(totalResults)} {effectiveKind === 'tv' ? 'series' : 'movies'} ·{' '}
               {isTvExclusives ? 'Original series' : `${effectiveRegion} catalogue`}
             </p>
@@ -478,18 +478,18 @@ export function PlatformsPage({
         </div>
 
         {usedFallback && !isTvExclusives && (
-          <div className="rounded-2xl glass-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#D2D2D2]">
+          <div className="rounded-2xl glass-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#CDD2E1]">
             <div className="flex items-center gap-2">
-              <Info className="w-4 h-4 text-[#FFFFFF] shrink-0" aria-hidden="true" />
+              <Info className="w-4 h-4 text-[#F8F7F3] shrink-0" aria-hidden="true" />
               <span>
-                Showing the <strong className="text-[#FFFFFF]">US catalogue</strong> because{' '}
+                Showing the <strong className="text-[#F8F7F3]">US catalogue</strong> because{' '}
                 {activePlatform.name} does not operate natively in {selectedRegionLabel}. All titles stream directly on LIDLFLIX.
               </span>
             </div>
             <button
               type="button"
               onClick={() => handleChangeRegion('US')}
-              className="px-3 py-1.5 rounded-xl glass-cobalt text-[#141414] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl glass-cobalt text-[#07080F] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               Switch Region to US
             </button>
@@ -509,7 +509,7 @@ export function PlatformsPage({
           className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
             selectedGenreId === 0
               ? 'glass-gold font-bold'
-              : 'bg-[#181818]/80 border border-[#FFFFFF]/10 text-[#D2D2D2] hover:text-[#FFFFFF] hover:border-[#FFFFFF]/25'
+              : 'bg-[#111320]/80 border border-[#F8F7F3]/10 text-[#CDD2E1] hover:text-[#F8F7F3] hover:border-[#F8F7F3]/25'
           }`}
         >
           All Genres
@@ -526,7 +526,7 @@ export function PlatformsPage({
             className={`px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               selectedGenreId === g.id
                 ? 'glass-gold font-bold'
-                : 'bg-[#181818]/80 border border-[#FFFFFF]/10 text-[#D2D2D2] hover:text-[#FFFFFF] hover:border-[#FFFFFF]/25'
+                : 'bg-[#111320]/80 border border-[#F8F7F3]/10 text-[#CDD2E1] hover:text-[#F8F7F3] hover:border-[#F8F7F3]/25'
             }`}
           >
             {g.name}
@@ -536,7 +536,7 @@ export function PlatformsPage({
 
       {/* Error State */}
       {errorMsg && (
-        <div className="p-6 rounded-2xl glass-surface !border-[#E61E2A]/45 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-6 rounded-2xl glass-surface !border-[#FF3B4E]/45 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="text-sm text-red-200">{errorMsg}</p>
           <button
             type="button"
@@ -557,10 +557,10 @@ export function PlatformsPage({
         </div>
       ) : items.length === 0 ? (
         <div className="glass-surface rounded-2xl p-10 text-center space-y-3">
-          <p className="font-display text-lg font-semibold text-[#FFFFFF]">
+          <p className="font-display text-lg font-semibold text-[#F8F7F3]">
             No titles found for this filter combination
           </p>
-          <p className="text-sm text-[#B3B3B3]">
+          <p className="text-sm text-[#A9B0C4]">
             Try clearing the genre filter or switching between Movies and TV Shows.
           </p>
           <button
@@ -595,7 +595,7 @@ export function PlatformsPage({
                 disabled={page <= 1}
                 onClick={() => goToPage(page - 10)}
                 aria-label="Skip back 10 pages"
-                className="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-full bg-[#181818] border border-[#FFFFFF]/10 text-xs font-mono text-[#A3A3A3] hover:text-[#FFFFFF] hover:border-[#FFFFFF]/50 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+                className="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-full bg-[#111320] border border-[#F8F7F3]/10 text-xs font-mono text-[#9BA2B6] hover:text-[#F8F7F3] hover:border-[#F8F7F3]/50 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
               >
                 -10
               </button>
@@ -604,13 +604,13 @@ export function PlatformsPage({
                 type="button"
                 disabled={page <= 1}
                 onClick={() => goToPage(page - 1)}
-                className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#181818] border border-[#FFFFFF]/12 text-xs font-semibold text-[#FFFFFF] hover:border-[#FFFFFF]/60 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#111320] border border-[#F8F7F3]/12 text-xs font-semibold text-[#F8F7F3] hover:border-[#F8F7F3]/60 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Previous</span>
               </button>
 
-              <span className="px-3 text-xs font-mono text-[#A3A3A3] tabular-nums whitespace-nowrap">
+              <span className="px-3 text-xs font-mono text-[#9BA2B6] tabular-nums whitespace-nowrap">
                 {page} / {totalPages}
               </span>
 
@@ -618,7 +618,7 @@ export function PlatformsPage({
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => goToPage(page + 1)}
-                className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#181818] border border-[#FFFFFF]/12 text-xs font-semibold text-[#FFFFFF] hover:border-[#FFFFFF]/60 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#111320] border border-[#F8F7F3]/12 text-xs font-semibold text-[#F8F7F3] hover:border-[#F8F7F3]/60 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <span>Next</span>
                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -629,7 +629,7 @@ export function PlatformsPage({
                 disabled={page >= totalPages}
                 onClick={() => goToPage(page + 10)}
                 aria-label="Skip forward 10 pages"
-                className="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-full bg-[#181818] border border-[#FFFFFF]/10 text-xs font-mono text-[#A3A3A3] hover:text-[#FFFFFF] hover:border-[#FFFFFF]/50 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
+                className="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-full bg-[#111320] border border-[#F8F7F3]/10 text-xs font-mono text-[#9BA2B6] hover:text-[#F8F7F3] hover:border-[#F8F7F3]/50 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 tabular-nums cursor-pointer transition-colors"
               >
                 +10
               </button>

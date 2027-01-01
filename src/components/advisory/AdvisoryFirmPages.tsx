@@ -31,7 +31,7 @@ export function AdvisoryAboutView({
       <section className="bg-white border-b border-slate-200 py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-5">
-            <p className="text-sm font-medium text-[#1E3A5F]">About Alder &amp; Finch</p>
+            <p className="text-sm font-medium text-[#1F4D3C]">About Alder &amp; Finch</p>
             <h1 className="font-display text-[clamp(2rem,3.5vw,3.1rem)] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900 [text-wrap:balance]">
               An independent Chicago brokerage led by career agents and property operators.
             </h1>
@@ -45,7 +45,7 @@ export function AdvisoryAboutView({
               <button
                 type="button"
                 onClick={() => onNavigate({ page: 'contact' })}
-                className="px-5 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-lg bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <span>Book a Consultation</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -76,24 +76,24 @@ export function AdvisoryAboutView({
       </section>
 
       {/* Track Record Strip */}
-      <section className="py-12 border-b border-slate-200 bg-[#F7F8FA]">
+      <section className="py-12 border-b border-slate-200 bg-[#F5F1E8]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="space-y-1">
-            <p className="font-mono text-3xl font-semibold text-[#1E3A5F] tabular-nums">250+</p>
+            <p className="font-mono text-3xl font-semibold text-[#1F4D3C] tabular-nums">250+</p>
             <p className="text-xs sm:text-sm text-slate-600">Homes &amp; units closed since 2012</p>
           </div>
           <div className="space-y-1">
-            <p className="font-mono text-3xl font-semibold text-[#1E3A5F] tabular-nums">$185M+</p>
+            <p className="font-mono text-3xl font-semibold text-[#1F4D3C] tabular-nums">$185M+</p>
             <p className="text-xs sm:text-sm text-slate-600">
               Closed sales &amp; lease volume
             </p>
           </div>
           <div className="space-y-1">
-            <p className="font-mono text-3xl font-semibold text-[#1E3A5F] tabular-nums">12</p>
+            <p className="font-mono text-3xl font-semibold text-[#1F4D3C] tabular-nums">12</p>
             <p className="text-xs sm:text-sm text-slate-600">Neighborhoods &amp; suburbs served</p>
           </div>
           <div className="space-y-1">
-            <p className="font-mono text-3xl font-semibold text-[#1E3A5F] tabular-nums">98%</p>
+            <p className="font-mono text-3xl font-semibold text-[#1F4D3C] tabular-nums">98%</p>
             <p className="text-xs sm:text-sm text-slate-600">
               Clients who would refer a friend
             </p>
@@ -105,7 +105,7 @@ export function AdvisoryAboutView({
       <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
           <div className="max-w-2xl space-y-2.5">
-            <p className="text-sm font-medium text-[#1E3A5F]">Operating Principles</p>
+            <p className="text-sm font-medium text-[#1F4D3C]">Operating Principles</p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-[-0.02em]">
               Three standards that govern every relationship.
             </h2>
@@ -148,7 +148,7 @@ export function AdvisoryAboutView({
       <section className="py-16 sm:py-24">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
           <div className="max-w-2xl space-y-2.5">
-            <p className="text-sm font-medium text-[#1E3A5F]">Our Team</p>
+            <p className="text-sm font-medium text-[#1F4D3C]">Our Team</p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-[-0.02em]">
               Brokers &amp; Principals
             </h2>
@@ -161,14 +161,14 @@ export function AdvisoryAboutView({
                 className="rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-4"
               >
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-lg bg-[#1E3A5F] text-white font-display font-bold text-base flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-lg bg-[#1F4D3C] text-white font-display font-bold text-base flex items-center justify-center shrink-0">
                     {partner.initials}
                   </div>
                   <div className="space-y-0.5">
                     <h3 className="font-display text-lg font-bold text-slate-900">
                       {partner.name}
                     </h3>
-                    <p className="text-sm font-medium text-[#1E3A5F]">{partner.role}</p>
+                    <p className="text-sm font-medium text-[#1F4D3C]">{partner.role}</p>
                     <p className="text-xs text-slate-500">
                       {partner.office} &middot; {partner.tenure}
                     </p>
@@ -242,7 +242,7 @@ export function AdvisoryCareersView({
     <>
       <section className="bg-white border-b border-slate-200 py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-5">
-          <p className="text-sm font-medium text-[#1E3A5F]">Careers at Alder &amp; Finch</p>
+          <p className="text-sm font-medium text-[#1F4D3C]">Careers at Alder &amp; Finch</p>
           <h1 className="font-display text-[clamp(2rem,3.5vw,3.1rem)] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900 max-w-3xl [text-wrap:balance]">
             Join a brokerage that values local expertise over cold calls.
           </h1>
@@ -279,7 +279,7 @@ export function AdvisoryCareersView({
                         {role.department} &middot; {role.location} &middot; {role.workModel}
                       </p>
                       <h3 className="font-display text-lg font-bold text-slate-900">{role.title}</h3>
-                      <p className="text-xs font-mono text-[#1E3A5F] tabular-nums">
+                      <p className="text-xs font-mono text-[#1F4D3C] tabular-nums">
                         {role.compensation}
                       </p>
                     </div>
@@ -300,7 +300,7 @@ export function AdvisoryCareersView({
                         <ul className="space-y-1.5">
                           {role.responsibilities.map((item) => (
                             <li key={item} className="flex items-start gap-2">
-                              <span className="text-[#1E3A5F] font-mono text-xs mt-1">&mdash;</span>
+                              <span className="text-[#1F4D3C] font-mono text-xs mt-1">&mdash;</span>
                               <span>{item}</span>
                             </li>
                           ))}
@@ -313,7 +313,7 @@ export function AdvisoryCareersView({
                           {role.qualifications.map((item) => (
                             <li key={item} className="flex items-start gap-2">
                               <CheckCircle2
-                                className="w-4 h-4 text-[#1E3A5F] mt-0.5 shrink-0"
+                                className="w-4 h-4 text-[#1F4D3C] mt-0.5 shrink-0"
                                 aria-hidden="true"
                               />
                               <span>{item}</span>
@@ -326,7 +326,7 @@ export function AdvisoryCareersView({
                         <button
                           type="button"
                           onClick={() => handleStartApplication(role.title)}
-                          className="px-4 py-2 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-xs font-semibold transition-colors cursor-pointer"
+                          className="px-4 py-2 rounded-lg bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-xs font-semibold transition-colors cursor-pointer"
                         >
                           Apply for This Role
                         </button>
@@ -388,7 +388,7 @@ export function AdvisoryCareersView({
                       id="car-role"
                       value={selectedRoleTitle}
                       onChange={(e) => setSelectedRoleTitle(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#1E3A5F]"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F1E8] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#1F4D3C]"
                     >
                       {OPEN_ROLES.map((r) => (
                         <option key={r.id} value={r.title}>
@@ -410,7 +410,7 @@ export function AdvisoryCareersView({
                       onChange={(e) => setApplicantName(e.target.value)}
                       placeholder="Morgan Reyes"
                       required
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F1E8] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1F4D3C]"
                     />
                   </div>
 
@@ -428,7 +428,7 @@ export function AdvisoryCareersView({
                       onChange={(e) => setApplicantEmail(e.target.value)}
                       placeholder="morgan.reyes@example.com"
                       required
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F1E8] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1F4D3C]"
                     />
                   </div>
 
@@ -445,7 +445,7 @@ export function AdvisoryCareersView({
                       value={applicantLinkedin}
                       onChange={(e) => setApplicantLinkedin(e.target.value)}
                       placeholder="https://linkedin.com/in/..."
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F1E8] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1F4D3C]"
                     />
                   </div>
 
@@ -460,7 +460,7 @@ export function AdvisoryCareersView({
                       onChange={(e) => setApplicantNote(e.target.value)}
                       placeholder="Briefly describe your real estate, brokerage, or property management experience."
                       required
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F] resize-y"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F1E8] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1F4D3C] resize-y"
                     />
                   </div>
 
@@ -472,7 +472,7 @@ export function AdvisoryCareersView({
 
                   <button
                     type="submit"
-                    className="w-full px-5 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold transition-colors cursor-pointer"
+                    className="w-full px-5 py-2.5 rounded-lg bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-sm font-semibold transition-colors cursor-pointer"
                   >
                     Send Introduction
                   </button>
@@ -484,7 +484,7 @@ export function AdvisoryCareersView({
                 <button
                   type="button"
                   onClick={() => onNavigate({ page: 'contact' })}
-                  className="font-semibold text-[#1E3A5F] hover:underline cursor-pointer"
+                  className="font-semibold text-[#1F4D3C] hover:underline cursor-pointer"
                 >
                   Contact our client team
                 </button>
@@ -559,7 +559,7 @@ export function AdvisoryContactView({
     <>
       <section className="bg-white border-b border-slate-200 py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-5">
-          <p className="text-sm font-medium text-[#1E3A5F]">Contact &amp; Consultations</p>
+          <p className="text-sm font-medium text-[#1F4D3C]">Contact &amp; Consultations</p>
           <h1 className="font-display text-[clamp(2rem,3.5vw,3.1rem)] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900 max-w-3xl [text-wrap:balance]">
             Book a buyer, seller, or investor consultation.
           </h1>
@@ -617,7 +617,7 @@ export function AdvisoryContactView({
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="Jordan Ellis"
                         required
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F1E8] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1F4D3C]"
                       />
                     </div>
 
@@ -635,7 +635,7 @@ export function AdvisoryContactView({
                         onChange={(e) => setWorkEmail(e.target.value)}
                         placeholder="jordan@example.com"
                         required
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F1E8] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1F4D3C]"
                       />
                     </div>
                   </div>
@@ -654,7 +654,7 @@ export function AdvisoryContactView({
                         value={company}
                         onChange={(e) => setCompany(e.target.value)}
                         placeholder="e.g. Lincoln Park or Oak Park"
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F1E8] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1F4D3C]"
                       />
                     </div>
 
@@ -669,7 +669,7 @@ export function AdvisoryContactView({
                         id="af-scope"
                         value={scope}
                         onChange={(e) => setScope(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#1E3A5F]"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F1E8] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#1F4D3C]"
                       >
                         <option value="Buyer Representation">Buyer Representation</option>
                         <option value="Seller Strategy">Seller Strategy</option>
@@ -693,7 +693,7 @@ export function AdvisoryContactView({
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder="Tell us about the property, your timeline, budget, and what you want to achieve."
                       required
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F] resize-y"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F1E8] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1F4D3C] resize-y"
                     />
                   </div>
 
@@ -709,7 +709,7 @@ export function AdvisoryContactView({
                     </p>
                     <button
                       type="submit"
-                      className="px-5 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-5 py-2.5 rounded-lg bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Submit Inquiry
                     </button>
@@ -726,13 +726,13 @@ export function AdvisoryContactView({
                 key={office.city}
                 className="rounded-xl bg-white border border-slate-200 p-6 space-y-3"
               >
-                <p className="text-xs font-medium text-[#1E3A5F]">{office.label}</p>
+                <p className="text-xs font-medium text-[#1F4D3C]">{office.label}</p>
                 <h2 className="font-display text-lg font-bold text-slate-900">
                   {office.city} Office
                 </h2>
                 <div className="space-y-2 text-sm text-slate-600">
                   <p className="flex items-start gap-2.5">
-                    <MapPin className="w-4 h-4 text-[#1E3A5F] mt-0.5 shrink-0" aria-hidden="true" />
+                    <MapPin className="w-4 h-4 text-[#1F4D3C] mt-0.5 shrink-0" aria-hidden="true" />
                     <span>
                       {office.street}, {office.suite}
                       <br />
@@ -740,11 +740,11 @@ export function AdvisoryContactView({
                     </span>
                   </p>
                   <p className="flex items-center gap-2.5 font-mono text-xs tabular-nums">
-                    <Phone className="w-4 h-4 text-[#1E3A5F] shrink-0" aria-hidden="true" />
+                    <Phone className="w-4 h-4 text-[#1F4D3C] shrink-0" aria-hidden="true" />
                     <span>{office.phone}</span>
                   </p>
                   <p className="flex items-center gap-2.5 text-xs">
-                    <Mail className="w-4 h-4 text-[#1E3A5F] shrink-0" aria-hidden="true" />
+                    <Mail className="w-4 h-4 text-[#1F4D3C] shrink-0" aria-hidden="true" />
                     <span>{office.email}</span>
                   </p>
                 </div>
@@ -761,7 +761,7 @@ export function AdvisoryContactView({
       <section className="bg-white border-t border-slate-200 py-16">
         <div className="max-w-4xl mx-auto px-5 sm:px-8 space-y-8">
           <div className="space-y-2">
-            <p className="text-sm font-medium text-[#1E3A5F]">Common Questions</p>
+            <p className="text-sm font-medium text-[#1F4D3C]">Common Questions</p>
             <h2 className="font-display text-2xl font-bold text-slate-900">
               Answers to common questions.
             </h2>
@@ -844,8 +844,8 @@ export function AdvisoryPortalView({
       <div className="max-w-lg mx-auto px-5 sm:px-8">
         <div className="rounded-xl bg-white border border-slate-200 p-7 sm:p-9 space-y-6">
           <div className="space-y-2">
-            <div className="w-10 h-10 rounded-lg bg-[#F1F5F9] border border-slate-200 flex items-center justify-center">
-              <Lock className="w-4 h-4 text-[#1E3A5F]" aria-hidden="true" />
+            <div className="w-10 h-10 rounded-lg bg-[#EDEFF5] border border-slate-200 flex items-center justify-center">
+              <Lock className="w-4 h-4 text-[#1F4D3C]" aria-hidden="true" />
             </div>
             <h1 className="font-display text-2xl font-bold text-slate-900">
               Client Portal
@@ -868,7 +868,7 @@ export function AdvisoryPortalView({
                 onChange={(e) => setClientEmail(e.target.value)}
                 placeholder="name@example.com"
                 required
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F1E8] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1F4D3C]"
               />
             </div>
 
@@ -883,7 +883,7 @@ export function AdvisoryPortalView({
                 onChange={(e) => setFileCode(e.target.value.toUpperCase())}
                 placeholder="AF-2026-XXXX"
                 required
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F1E8] border border-slate-300 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1F4D3C]"
               />
             </div>
 
@@ -899,7 +899,7 @@ export function AdvisoryPortalView({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full px-5 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full px-5 py-2.5 rounded-lg bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
             >
               {submitting ? 'Verifying File...' : 'Continue to Client File'}
             </button>
@@ -910,7 +910,7 @@ export function AdvisoryPortalView({
             <button
               type="button"
               onClick={() => onNavigate({ page: 'contact' })}
-              className="font-semibold text-[#1E3A5F] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              className="font-semibold text-[#1F4D3C] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
               Request Access
             </button>
@@ -1036,7 +1036,7 @@ export function AdvisoryLegalView({
             <button
               type="button"
               onClick={() => onNavigate({ page: isPrivacy ? 'terms' : 'privacy' })}
-              className="font-semibold text-[#1E3A5F] hover:underline cursor-pointer"
+              className="font-semibold text-[#1F4D3C] hover:underline cursor-pointer"
             >
               Read {isPrivacy ? 'Terms of Use' : 'Privacy Policy'}
             </button>

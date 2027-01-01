@@ -485,13 +485,13 @@ export function AdminUsersTab({
         {suspendedUsersCount > 0 && (
           <AdminPill tone="danger">Suspended {suspendedUsersCount}</AdminPill>
         )}
-        <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-[#D2D2D2] px-2">
+        <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-[#CDD2E1] px-2">
           <input
             type="checkbox"
             checked={allFilteredSelected}
             onChange={toggleSelectAllFiltered}
             disabled={filteredUsers.length === 0}
-            className="w-4 h-4 accent-[#E61E2A] cursor-pointer"
+            className="w-4 h-4 accent-[#FF3B4E] cursor-pointer"
           />
           <span>Select all</span>
         </label>
@@ -509,13 +509,13 @@ export function AdminUsersTab({
       {localError && (
         <div
           role="alert"
-          className="px-4 py-3 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 text-sm text-[#FCA5A5] flex items-center justify-between gap-3"
+          className="px-4 py-3 rounded-xl bg-[#FF3B4E]/15 border border-[#FF3B4E]/40 text-sm text-[#FF9AA6] flex items-center justify-between gap-3"
         >
           <span>{localError}</span>
           <button
             type="button"
             onClick={() => setLocalError('')}
-            className="text-xs text-[#FFFFFF] hover:underline cursor-pointer shrink-0"
+            className="text-xs text-[#F8F7F3] hover:underline cursor-pointer shrink-0"
           >
             Dismiss
           </button>
@@ -527,7 +527,7 @@ export function AdminUsersTab({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <AdminPill tone="info">{selectedUsers.length} selected</AdminPill>
-              <span className="text-[11px] font-mono text-[#808080]">
+              <span className="text-[11px] font-mono text-[#7E8599]">
                 {selectedActiveCount} active · {selectedSuspendedCount} suspended
               </span>
             </div>
@@ -535,7 +535,7 @@ export function AdminUsersTab({
               type="button"
               onClick={clearUserSelection}
               disabled={bulkBusy}
-              className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+              className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#CDD2E1] inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Clear selection</span>
@@ -559,7 +559,7 @@ export function AdminUsersTab({
               type="button"
               disabled={bulkBusy || selectedActiveCount === 0}
               onClick={() => void handleBulkSuspend(true)}
-              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FF3B4E]/70 text-xs font-semibold text-[#FF9AA6] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <UserX className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Suspend{selectedActiveCount > 0 ? ` (${selectedActiveCount})` : ''}</span>
@@ -582,13 +582,13 @@ export function AdminUsersTab({
                 setBulkKeyOpen((prev) => !prev);
                 setBulkDmOpen(false);
               }}
-              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
               <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Grant Access Key</span>
             </button>
             {bulkBusy && (
-              <span className="text-[11px] font-mono text-[#B3B3B3]">
+              <span className="text-[11px] font-mono text-[#A9B0C4]">
                 Working through selected accounts...
               </span>
             )}
@@ -597,50 +597,50 @@ export function AdminUsersTab({
           {bulkDmOpen && (
             <form
               onSubmit={(e) => void handleBulkDmSubmit(e)}
-              className="space-y-3 pt-3 border-t border-[#FFFFFF]/10"
+              className="space-y-3 pt-3 border-t border-[#F8F7F3]/10"
             >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-[#D2D2D2]">Subject</span>
+                  <span className="text-xs font-semibold text-[#CDD2E1]">Subject</span>
                   <input
                     type="text"
                     maxLength={120}
                     value={bulkDmSubject}
                     onChange={(e) => setBulkDmSubject(e.target.value)}
                     placeholder="e.g. LIDLFLIX service update"
-                    className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                    className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#F8F7F3] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
                   />
                 </label>
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-[#D2D2D2]">Category</span>
+                  <span className="text-xs font-semibold text-[#CDD2E1]">Category</span>
                   <select
                     value={bulkDmCategory}
                     onChange={(e) =>
                       setBulkDmCategory(e.target.value as DirectMessageCategory)
                     }
-                    className="w-full px-3 py-2 rounded-lg glass-control bg-[#181818] text-sm text-[#FFFFFF]"
+                    className="w-full px-3 py-2 rounded-lg glass-control bg-[#111320] text-sm text-[#F8F7F3]"
                   >
-                    <option value="general" className="bg-[#181818] text-[#FFFFFF]">
+                    <option value="general" className="bg-[#111320] text-[#F8F7F3]">
                       General
                     </option>
-                    <option value="stream_fixed" className="bg-[#181818] text-[#FFFFFF]">
+                    <option value="stream_fixed" className="bg-[#111320] text-[#F8F7F3]">
                       Stream Sorted
                     </option>
-                    <option value="request_added" className="bg-[#181818] text-[#FFFFFF]">
+                    <option value="request_added" className="bg-[#111320] text-[#F8F7F3]">
                       Request Added
                     </option>
                   </select>
                 </label>
               </div>
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-[#D2D2D2]">Message</span>
+                <span className="text-xs font-semibold text-[#CDD2E1]">Message</span>
                 <textarea
                   rows={3}
                   maxLength={1500}
                   value={bulkDmBody}
                   onChange={(e) => setBulkDmBody(e.target.value)}
                   placeholder="Write the message every selected viewer will receive..."
-                  className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                  className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#F8F7F3] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
                 />
               </label>
               <div className="flex flex-wrap items-center justify-end gap-2">
@@ -648,7 +648,7 @@ export function AdminUsersTab({
                   type="button"
                   onClick={() => setBulkDmOpen(false)}
                   disabled={bulkBusy}
-                  className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] cursor-pointer disabled:opacity-60"
+                  className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#CDD2E1] cursor-pointer disabled:opacity-60"
                 >
                   Cancel
                 </button>
@@ -667,21 +667,21 @@ export function AdminUsersTab({
           {bulkKeyOpen && (
             <form
               onSubmit={(e) => void handleBulkGrantKey(e)}
-              className="space-y-3 pt-3 border-t border-[#FFFFFF]/10"
+              className="space-y-3 pt-3 border-t border-[#F8F7F3]/10"
             >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-[#D2D2D2]">Access Duration</span>
+                  <span className="text-xs font-semibold text-[#CDD2E1]">Access Duration</span>
                   <select
                     value={bulkKeyPresetId}
                     onChange={(e) => setBulkKeyPresetId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg glass-control bg-[#181818] text-sm text-[#FFFFFF]"
+                    className="w-full px-3 py-2 rounded-lg glass-control bg-[#111320] text-sm text-[#F8F7F3]"
                   >
                     {ACCESS_DURATION_PRESETS.map((preset) => (
                       <option
                         key={preset.id}
                         value={preset.id}
-                        className="bg-[#181818] text-[#FFFFFF]"
+                        className="bg-[#111320] text-[#F8F7F3]"
                       >
                         {preset.label}
                       </option>
@@ -689,18 +689,18 @@ export function AdminUsersTab({
                   </select>
                 </label>
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-[#D2D2D2]">Note (optional)</span>
+                  <span className="text-xs font-semibold text-[#CDD2E1]">Note (optional)</span>
                   <input
                     type="text"
                     maxLength={120}
                     value={bulkKeyNote}
                     onChange={(e) => setBulkKeyNote(e.target.value)}
                     placeholder="e.g. Community giveaway"
-                    className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                    className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#F8F7F3] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
                   />
                 </label>
               </div>
-              <p className="text-[11px] text-[#808080]">
+              <p className="text-[11px] text-[#7E8599]">
                 Each selected account receives its own newly issued access key for the chosen
                 duration and is activated immediately.
               </p>
@@ -709,7 +709,7 @@ export function AdminUsersTab({
                   type="button"
                   onClick={() => setBulkKeyOpen(false)}
                   disabled={bulkBusy}
-                  className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] cursor-pointer disabled:opacity-60"
+                  className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#CDD2E1] cursor-pointer disabled:opacity-60"
                 >
                   Cancel
                 </button>
@@ -741,7 +741,7 @@ export function AdminUsersTab({
           description="Viewers who sign up from the top navbar or Welcome page will appear here with their saved counts."
         />
       ) : (
-        <div className="glass-surface rounded-2xl divide-y divide-[#FFFFFF]/10 overflow-hidden">
+        <div className="glass-surface rounded-2xl divide-y divide-[#F8F7F3]/10 overflow-hidden">
           {filteredUsers.map((userItem) => {
             const isEditing = editingUserId === userItem.id;
             const confirmingDelete = confirmDeleteUserId === userItem.id;
@@ -750,7 +750,7 @@ export function AdminUsersTab({
               <div
                 key={userItem.id}
                 className={`p-5 space-y-4 transition-colors ${
-                  selectedUserIds.has(userItem.id) ? 'bg-[#E61E2A]/10' : ''
+                  selectedUserIds.has(userItem.id) ? 'bg-[#FF3B4E]/10' : ''
                 }`}
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -761,7 +761,7 @@ export function AdminUsersTab({
                         checked={selectedUserIds.has(userItem.id)}
                         onChange={() => toggleUserSelected(userItem.id)}
                         aria-label={`Select @${userItem.username}`}
-                        className="w-4 h-4 accent-[#E61E2A] cursor-pointer"
+                        className="w-4 h-4 accent-[#FF3B4E] cursor-pointer"
                       />
                     </label>
                     <button
@@ -771,7 +771,7 @@ export function AdminUsersTab({
                       className="flex items-start gap-3 min-w-0 flex-1 text-left cursor-pointer group"
                     >
                     <div
-                      className="w-10 h-10 rounded-full glass-control flex items-center justify-center font-display text-sm font-bold text-[#FFFFFF] shrink-0"
+                      className="w-10 h-10 rounded-full glass-control flex items-center justify-center font-display text-sm font-bold text-[#F8F7F3] shrink-0"
                       aria-hidden="true"
                     >
                       {(userItem.displayName || userItem.username || '?')
@@ -781,7 +781,7 @@ export function AdminUsersTab({
 
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-display text-base font-bold text-[#FFFFFF] truncate">
+                        <span className="font-display text-base font-bold text-[#F8F7F3] truncate">
                           {userItem.displayName}
                         </span>
                         {userItem.verified && <VerifiedBadge />}
@@ -807,12 +807,12 @@ export function AdminUsersTab({
                           </span>
                         )}
                         {userItem.lgbtqBlessed && <PrideBadge size="xs" showLabel />}
-                        <span className="font-mono text-xs text-[#FFFFFF]">
+                        <span className="font-mono text-xs text-[#F8F7F3]">
                           @{userItem.username}
                         </span>
                         {userItem.accountType === 'key' && (
-                          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#FFD100]">
-                            <KeyRound className="w-3 h-3 text-[#FFFFFF]" aria-hidden="true" />
+                          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#FFC857]">
+                            <KeyRound className="w-3 h-3 text-[#F8F7F3]" aria-hidden="true" />
                             <span>Key Account</span>
                           </span>
                         )}
@@ -820,10 +820,10 @@ export function AdminUsersTab({
                           <AdminPill tone="danger">Suspended</AdminPill>
                         )}
                       </div>
-                      <p className="text-xs text-[#B3B3B3] font-mono tabular-nums">
+                      <p className="text-xs text-[#A9B0C4] font-mono tabular-nums">
                         {userItem.watchlistCount} in My List · {userItem.historyCount} in
                         Continue Watching · Joined {formatDate(userItem.createdAtMs)}{' '}
-                        <span className="text-[#FFFFFF] underline decoration-dotted underline-offset-2 group-hover:text-[#FFD100]">
+                        <span className="text-[#F8F7F3] underline decoration-dotted underline-offset-2 group-hover:text-[#FFC857]">
                           Open 360 →
                         </span>
                       </p>
@@ -835,7 +835,7 @@ export function AdminUsersTab({
                     <button
                       type="button"
                       onClick={() => onOpenKeysConsole(userItem.id)}
-                      className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold text-[#141414] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg glass-gold text-xs font-bold text-[#07080F] inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Add Key</span>
@@ -851,10 +851,10 @@ export function AdminUsersTab({
                           lockRecipient: true,
                         })
                       }
-                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFFFFF] text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#F8F7F3] text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <MessageSquare
-                        className="w-3.5 h-3.5 text-[#FFFFFF]"
+                        className="w-3.5 h-3.5 text-[#F8F7F3]"
                         aria-hidden="true"
                       />
                       <span>Message</span>
@@ -867,8 +867,8 @@ export function AdminUsersTab({
                       }
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                         isEditing
-                          ? 'glass-cobalt text-[#141414] font-bold'
-                          : 'glass-control text-[#FFFFFF] hover:!border-[#FFFFFF]/70'
+                          ? 'glass-cobalt text-[#07080F] font-bold'
+                          : 'glass-control text-[#F8F7F3] hover:!border-[#F8F7F3]/70'
                       }`}
                     >
                       <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
@@ -880,14 +880,14 @@ export function AdminUsersTab({
                         <button
                           type="button"
                           onClick={() => void handleDeleteUser(userItem)}
-                          className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-[#FF3B4E] text-[#07080F] text-xs font-bold cursor-pointer"
                         >
                           Confirm Delete
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteUserId(null)}
-                          className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#CDD2E1] cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -896,7 +896,7 @@ export function AdminUsersTab({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteUserId(userItem.id)}
-                        className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FF3B4E]/70 text-xs font-semibold text-[#FF9AA6] inline-flex items-center gap-1.5 cursor-pointer"
                         aria-label={`Delete account @${userItem.username}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -909,11 +909,11 @@ export function AdminUsersTab({
                 {isEditing && (
                   <form
                     onSubmit={(e) => void handleSaveUserEdit(e, userItem)}
-                    className="space-y-4 pt-4 border-t border-[#FFFFFF]/10"
+                    className="space-y-4 pt-4 border-t border-[#F8F7F3]/10"
                   >
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                       <label className="block space-y-1.5">
-                        <span className="text-xs font-semibold text-[#D2D2D2]">
+                        <span className="text-xs font-semibold text-[#CDD2E1]">
                           Display Name
                         </span>
                         <input
@@ -921,7 +921,7 @@ export function AdminUsersTab({
                           maxLength={40}
                           value={editDisplayName}
                           onChange={(e) => setEditDisplayName(e.target.value)}
-                          className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF]"
+                          className="w-full px-3 py-2 rounded-lg glass-control focus:border-[#F8F7F3] focus:outline-none text-sm text-[#F8F7F3]"
                         />
                       </label>
 
@@ -933,7 +933,7 @@ export function AdminUsersTab({
                             onChange={(e) => setEditVerified(e.target.checked)}
                             className="w-4 h-4 accent-[#0EA5E9] rounded cursor-pointer"
                           />
-                          <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#FFFFFF]">
+                          <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#F8F7F3]">
                             <span>Verified account</span>
                             <VerifiedBadge size="sm" />
                           </span>
@@ -944,9 +944,9 @@ export function AdminUsersTab({
                             type="checkbox"
                             checked={editSuspended}
                             onChange={(e) => setEditSuspended(e.target.checked)}
-                            className="w-4 h-4 accent-[#E61E2A] rounded cursor-pointer"
+                            className="w-4 h-4 accent-[#FF3B4E] rounded cursor-pointer"
                           />
-                          <span className="text-xs sm:text-sm font-semibold text-[#FCA5A5]">
+                          <span className="text-xs sm:text-sm font-semibold text-[#FF9AA6]">
                             Suspend account
                           </span>
                         </label>
@@ -954,12 +954,12 @@ export function AdminUsersTab({
                     </div>
 
                     {/* All Private Themes consolidated under Manage */}
-                    <div className="pt-3 border-t border-[#FFFFFF]/10 space-y-3">
+                    <div className="pt-3 border-t border-[#F8F7F3]/10 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-bold uppercase tracking-wider font-mono text-[#D2D2D2]">
+                        <span className="text-xs font-bold uppercase tracking-wider font-mono text-[#CDD2E1]">
                           Themes &amp; Blessings
                         </span>
-                        <span className="text-[11px] font-mono text-[#B3B3B3]">
+                        <span className="text-[11px] font-mono text-[#A9B0C4]">
                           Grant access &amp; choose active theme
                         </span>
                       </div>
@@ -978,9 +978,9 @@ export function AdminUsersTab({
                                 setEditActiveTheme('default');
                               }
                             }}
-                            className="w-4 h-4 accent-[#F6D365] rounded cursor-pointer"
+                            className="w-4 h-4 accent-[#E2B857] rounded cursor-pointer"
                           />
-                          <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#F6D365]">
+                          <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#E2B857]">
                             <span>Day 1 Theme</span>
                             <Day1Badge size="sm" />
                           </span>
@@ -1031,7 +1031,7 @@ export function AdminUsersTab({
 
                       {(editDay1Blessed || editWinterBlessed || editLgbtqBlessed) && (
                         <div className="flex flex-wrap items-center gap-2 pt-1">
-                          <span className="text-[11px] font-mono text-[#B3B3B3] mr-1">
+                          <span className="text-[11px] font-mono text-[#A9B0C4] mr-1">
                             Active right now:
                           </span>
                           {(
@@ -1050,8 +1050,8 @@ export function AdminUsersTab({
                                 onClick={() => setEditActiveTheme(opt.id)}
                                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                                   editActiveTheme === opt.id
-                                    ? 'glass-cobalt text-[#141414] font-bold'
-                                    : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
+                                    ? 'glass-cobalt text-[#07080F] font-bold'
+                                    : 'glass-control text-[#CDD2E1] hover:text-[#F8F7F3]'
                                 }`}
                               >
                                 {opt.label}
@@ -1062,38 +1062,38 @@ export function AdminUsersTab({
                     </div>
 
                     {isSiteOwner && (
-                      <div className="pt-3 border-t border-[#FFFFFF]/10 space-y-2.5">
+                      <div className="pt-3 border-t border-[#F8F7F3]/10 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-bold uppercase tracking-wider font-mono text-[#FFFFFF] inline-flex items-center gap-1.5">
+                          <span className="text-xs font-bold uppercase tracking-wider font-mono text-[#F8F7F3] inline-flex items-center gap-1.5">
                             <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Administrator Access (Owner Only)</span>
                           </span>
-                          <span className="text-[11px] font-mono text-[#B3B3B3]">
+                          <span className="text-[11px] font-mono text-[#A9B0C4]">
                             Only you can grant or revoke admin access
                           </span>
                         </div>
 
                         {currentOwnerUid === userItem.id ? (
-                          <p className="text-xs text-[#D2D2D2]">
+                          <p className="text-xs text-[#CDD2E1]">
                             This is your{' '}
-                            <span className="text-[#FFFFFF] font-semibold">Site Owner</span>{' '}
+                            <span className="text-[#F8F7F3] font-semibold">Site Owner</span>{' '}
                             account. Owner admin privileges are permanent and cannot be removed.
                           </p>
                         ) : userItem.accountType === 'key' ? (
-                          <p className="text-xs text-[#B3B3B3]">
+                          <p className="text-xs text-[#A9B0C4]">
                             Key-only accounts (<code className="font-mono">@key.lidlflix.local</code>)
                             cannot be promoted to admin. Admin access requires a verified email or
                             Google account.
                           </p>
                         ) : (
-                          <label className="inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2.5 rounded-xl glass-control border border-[#FFFFFF]/25 hover:border-[#FFFFFF]/60 transition-colors">
+                          <label className="inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2.5 rounded-xl glass-control border border-[#F8F7F3]/25 hover:border-[#F8F7F3]/60 transition-colors">
                             <input
                               type="checkbox"
                               checked={editIsAdmin}
                               onChange={(e) => setEditIsAdmin(e.target.checked)}
-                              className="w-4 h-4 accent-[#FFFFFF] rounded cursor-pointer"
+                              className="w-4 h-4 accent-[#F8F7F3] rounded cursor-pointer"
                             />
-                            <span className="text-xs sm:text-sm font-semibold text-[#FFFFFF]">
+                            <span className="text-xs sm:text-sm font-semibold text-[#F8F7F3]">
                               Grant Admin Access (Admin Panel &amp; Keys Console)
                             </span>
                           </label>
@@ -1101,11 +1101,11 @@ export function AdminUsersTab({
                       </div>
                     )}
 
-                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#FFFFFF]/10">
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F8F7F3]/10">
                       <button
                         type="button"
                         onClick={() => setEditingUserId(null)}
-                        className="px-3.5 py-2 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] cursor-pointer"
+                        className="px-3.5 py-2 rounded-lg glass-control text-xs font-semibold text-[#CDD2E1] cursor-pointer"
                       >
                         Cancel
                       </button>

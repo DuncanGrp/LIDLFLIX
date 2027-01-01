@@ -61,14 +61,14 @@ export function Day1BlessingModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 selection:bg-[#F6D365] selection:text-[#090704]"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 selection:bg-[#E2B857] selection:text-[#090704]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="day1-blessing-title"
       onClick={() => void handleKeepClassic()}
     >
       <div
-        className="w-full max-w-lg rounded-3xl overflow-hidden relative shadow-2xl border border-[#F6D365]/35 bg-[#09070B]"
+        className="w-full max-w-lg rounded-3xl overflow-hidden relative shadow-2xl border border-[#E2B857]/35 bg-[#09070B]"
         style={{
           backgroundImage:
             'radial-gradient(85% 60% at 50% 0%, rgba(246, 211, 101, 0.22) 0%, rgba(217, 155, 38, 0.06) 48%, transparent 80%)',
@@ -81,7 +81,7 @@ export function Day1BlessingModal({
           type="button"
           disabled={Boolean(busyAction)}
           onClick={() => void handleKeepClassic()}
-          className="absolute top-4 right-4 w-8 h-8 rounded-xl bg-[#FFFFFF]/5 hover:bg-[#FFFFFF]/10 border border-[#F6D365]/25 text-[#C4B89B] hover:text-[#FFFFFF] flex items-center justify-center cursor-pointer transition-colors disabled:opacity-50"
+          className="absolute top-4 right-4 w-8 h-8 rounded-xl bg-[#F8F7F3]/5 hover:bg-[#F8F7F3]/10 border border-[#E2B857]/25 text-[#C4B89B] hover:text-[#F8F7F3] flex items-center justify-center cursor-pointer transition-colors disabled:opacity-50"
           aria-label="Close blessing reveal"
         >
           <X className="w-4 h-4" aria-hidden="true" />
@@ -89,12 +89,12 @@ export function Day1BlessingModal({
 
         <div className="p-6 sm:p-8 space-y-6 text-center">
           {/* Halo Medallion */}
-          <div className="mx-auto w-20 h-20 rounded-full flex items-center justify-center border border-[#F6D365]/45 bg-[#15110A] shadow-[0_0_36px_rgba(246,201,69,0.32)]">
+          <div className="mx-auto w-20 h-20 rounded-full flex items-center justify-center border border-[#E2B857]/45 bg-[#15110A] shadow-[0_0_36px_rgba(246,201,69,0.32)]">
             <Sparkles className="w-9 h-9 text-[#FDE68A]" aria-hidden="true" />
           </div>
 
           <div className="space-y-2.5">
-            <div className="inline-flex items-center justify-center gap-2 text-xs font-mono text-[#F6D365]">
+            <div className="inline-flex items-center justify-center gap-2 text-xs font-mono text-[#E2B857]">
               <Day1Badge size="sm" showLabel />
               <span aria-hidden="true">·</span>
               <span>Private Founder Blessing</span>
@@ -102,45 +102,45 @@ export function Day1BlessingModal({
 
             <h2
               id="day1-blessing-title"
-              className="font-display text-2xl sm:text-3xl font-extrabold text-[#FBF8F1] tracking-tight text-balance"
+              className="font-display text-2xl sm:text-3xl font-extrabold text-[#F7F3E8] tracking-tight text-balance"
             >
               You Were Here From Day 1
             </h2>
 
             <p className="text-sm text-[#C4B89B] leading-relaxed max-w-md mx-auto">
-              Thank you, <span className="text-[#FBF8F1] font-semibold">{displayName}</span>. An
+              Thank you, <span className="text-[#F7F3E8] font-semibold">{displayName}</span>. An
               administrator has personally blessed your account with our private{' '}
-              <span className="text-[#F6D365] font-semibold">Celestial Gold &amp; Obsidian</span>{' '}
+              <span className="text-[#E2B857] font-semibold">Celestial Gold &amp; Obsidian</span>{' '}
               sanctuary theme and your Day 1 emblem.
             </p>
           </div>
 
           {/* Palette & Perk Preview Strip */}
           <div className="grid grid-cols-3 gap-2.5 pt-1 text-left">
-            <div className="rounded-2xl p-3 border border-[#F6D365]/25 bg-[#120F0A]/90 space-y-2">
+            <div className="rounded-2xl p-3 border border-[#E2B857]/25 bg-[#120F0A]/90 space-y-2">
               <div
-                className="h-6 rounded-lg border border-[#F6D365]/35"
+                className="h-6 rounded-lg border border-[#E2B857]/35"
                 style={{
                   background:
                     'radial-gradient(circle at 50% 0%, rgba(246,211,101,0.45), #07050A 78%)',
                 }}
               />
-              <p className="text-xs font-semibold text-[#FBF8F1]">Golden Aura</p>
+              <p className="text-xs font-semibold text-[#F7F3E8]">Golden Aura</p>
             </div>
-            <div className="rounded-2xl p-3 border border-[#F6D365]/25 bg-[#120F0A]/90 space-y-2">
+            <div className="rounded-2xl p-3 border border-[#E2B857]/25 bg-[#120F0A]/90 space-y-2">
               <div
                 className="h-6 rounded-lg"
                 style={{
-                  background: 'linear-gradient(180deg, #fef08a 0%, #f6c945 55%, #d99b26 100%)',
+                  background: 'linear-gradient(180deg, #fef08a 0%, #E2B857 55%, #B98A2E 100%)',
                 }}
               />
-              <p className="text-xs font-semibold text-[#FBF8F1]">Celestial Gold</p>
+              <p className="text-xs font-semibold text-[#F7F3E8]">Celestial Gold</p>
             </div>
-            <div className="rounded-2xl p-3 border border-[#F6D365]/25 bg-[#120F0A]/90 space-y-2">
-              <div className="h-6 rounded-lg bg-[#09070B] border border-[#F6D365]/30 flex items-center justify-center">
+            <div className="rounded-2xl p-3 border border-[#E2B857]/25 bg-[#120F0A]/90 space-y-2">
+              <div className="h-6 rounded-lg bg-[#09070B] border border-[#E2B857]/30 flex items-center justify-center">
                 <Day1Badge size="sm" showLabel />
               </div>
-              <p className="text-xs font-semibold text-[#FBF8F1]">Day 1 Emblem</p>
+              <p className="text-xs font-semibold text-[#F7F3E8]">Day 1 Emblem</p>
             </div>
           </div>
 
@@ -157,7 +157,7 @@ export function Day1BlessingModal({
               onClick={() => void handleActivate()}
               className="w-full sm:flex-1 px-5 py-3 rounded-xl font-bold text-sm text-[#090704] inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap disabled:opacity-60 transition-transform active:scale-[0.99]"
               style={{
-                background: 'linear-gradient(180deg, #fef08a 0%, #f6c945 55%, #d99b26 100%)',
+                background: 'linear-gradient(180deg, #fef08a 0%, #E2B857 55%, #B98A2E 100%)',
                 boxShadow: '0 12px 28px -8px rgba(246, 201, 69, 0.55)',
               }}
             >
@@ -171,7 +171,7 @@ export function Day1BlessingModal({
               type="button"
               disabled={Boolean(busyAction)}
               onClick={() => void handleKeepClassic()}
-              className="w-full sm:w-auto px-5 py-3 rounded-xl bg-[#FFFFFF]/5 hover:bg-[#FFFFFF]/10 border border-[#F6D365]/25 text-sm font-semibold text-[#E5DEC9] hover:text-[#FFFFFF] cursor-pointer whitespace-nowrap disabled:opacity-60 transition-colors"
+              className="w-full sm:w-auto px-5 py-3 rounded-xl bg-[#F8F7F3]/5 hover:bg-[#F8F7F3]/10 border border-[#E2B857]/25 text-sm font-semibold text-[#E5DEC9] hover:text-[#F8F7F3] cursor-pointer whitespace-nowrap disabled:opacity-60 transition-colors"
             >
               {busyAction === 'classic' ? 'Saving...' : 'Keep Classic Theme'}
             </button>

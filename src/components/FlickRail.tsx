@@ -138,15 +138,15 @@ export function FlickRail({
         <div
           className={`hidden sm:flex items-center justify-start absolute left-0 top-0 bottom-0 z-20 pointer-events-none transition-opacity duration-200 ${
             isStrip
-              ? 'w-12 bg-gradient-to-r from-[#141414] via-[#141414]/85 to-transparent'
-              : 'w-16 bg-gradient-to-r from-[#141414] via-[#141414]/70 to-transparent opacity-0 group-hover/rail:opacity-100 focus-within:opacity-100'
+              ? 'w-12 bg-gradient-to-r from-[#07080F] via-[#07080F]/85 to-transparent'
+              : 'w-16 bg-gradient-to-r from-[#07080F] via-[#07080F]/70 to-transparent opacity-0 group-hover/rail:opacity-100 focus-within:opacity-100'
           }`}
         >
           <button
             type="button"
             onClick={() => scrollByPage(-1)}
             aria-label={ariaLabel ? `Scroll ${ariaLabel} left` : 'Scroll left'}
-            className={`pointer-events-auto flex items-center justify-center rounded-full bg-[#141414]/80 hover:bg-[#141414] text-[#FFFFFF] hover:scale-110 shadow-[0_6px_18px_rgba(0,0,0,0.55)] active:scale-95 transition-all cursor-pointer ${
+            className={`pointer-events-auto flex items-center justify-center rounded-full bg-[#07080F]/80 hover:bg-[#07080F] text-[#F8F7F3] hover:scale-110 shadow-[0_6px_18px_rgba(0,0,0,0.55)] active:scale-95 transition-all cursor-pointer ${
               isStrip ? 'w-8 h-8' : 'w-12 h-12 ml-1 -mt-6'
             }`}
           >
@@ -172,15 +172,15 @@ export function FlickRail({
         <div
           className={`hidden sm:flex items-center justify-end absolute right-0 top-0 bottom-0 z-20 pointer-events-none transition-opacity duration-200 ${
             isStrip
-              ? 'w-12 bg-gradient-to-l from-[#141414] via-[#141414]/85 to-transparent'
-              : 'w-16 bg-gradient-to-l from-[#141414] via-[#141414]/70 to-transparent opacity-0 group-hover/rail:opacity-100 focus-within:opacity-100'
+              ? 'w-12 bg-gradient-to-l from-[#07080F] via-[#07080F]/85 to-transparent'
+              : 'w-16 bg-gradient-to-l from-[#07080F] via-[#07080F]/70 to-transparent opacity-0 group-hover/rail:opacity-100 focus-within:opacity-100'
           }`}
         >
           <button
             type="button"
             onClick={() => scrollByPage(1)}
             aria-label={ariaLabel ? `Scroll ${ariaLabel} right` : 'Scroll right'}
-            className={`pointer-events-auto flex items-center justify-center rounded-full bg-[#141414]/80 hover:bg-[#141414] text-[#FFFFFF] hover:scale-110 shadow-[0_6px_18px_rgba(0,0,0,0.55)] active:scale-95 transition-all cursor-pointer ${
+            className={`pointer-events-auto flex items-center justify-center rounded-full bg-[#07080F]/80 hover:bg-[#07080F] text-[#F8F7F3] hover:scale-110 shadow-[0_6px_18px_rgba(0,0,0,0.55)] active:scale-95 transition-all cursor-pointer ${
               isStrip ? 'w-8 h-8' : 'w-12 h-12 mr-1 -mt-6'
             }`}
           >

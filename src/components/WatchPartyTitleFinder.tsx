@@ -287,7 +287,7 @@ export function WatchPartyTitleFinder({
       <div className="space-y-2">
         <div className="relative flex-1 min-w-0">
           <Search
-            className="w-3.5 h-3.5 text-[#B3B3B3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-3.5 h-3.5 text-[#A9B0C4] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -302,14 +302,14 @@ export function WatchPartyTitleFinder({
                 : 'Find a movie, TV show, or body cam...'
             }
             aria-label="Search movies, TV shows, and body cams for Watch Party"
-            className="w-full pl-8 pr-8 py-2 rounded-xl glass-control focus:!border-[#E61E2A] focus:outline-none text-xs sm:text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+            className="w-full pl-8 pr-8 py-2 rounded-xl glass-control focus:!border-[#FF3B4E] focus:outline-none text-xs sm:text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
           />
           {queryText && (
             <button
               type="button"
               onClick={() => setQueryText('')}
               aria-label="Clear title search"
-              className="w-7 h-7 rounded-lg text-[#B3B3B3] hover:text-[#FFFFFF] flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer"
+              className="w-7 h-7 rounded-lg text-[#A9B0C4] hover:text-[#F8F7F3] flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -331,8 +331,8 @@ export function WatchPartyTitleFinder({
               onClick={() => setScope(tab.id)}
               className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 scope === tab.id
-                  ? 'glass-cobalt text-[#141414]'
-                  : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                  ? 'glass-cobalt text-[#07080F]'
+                  : 'text-[#A9B0C4] hover:text-[#F8F7F3]'
               }`}
             >
               {tab.label}
@@ -342,7 +342,7 @@ export function WatchPartyTitleFinder({
       </div>
 
       {/* Section Header */}
-      <div className="flex items-center justify-between text-[11px] text-[#B3B3B3] px-0.5">
+      <div className="flex items-center justify-between text-[11px] text-[#A9B0C4] px-0.5">
         <span className="truncate">
           {debouncedQuery
             ? `Results for "${debouncedQuery}"`
@@ -351,7 +351,7 @@ export function WatchPartyTitleFinder({
               : 'Popular picks & latest body cams'}
         </span>
         {isSearching && (
-          <span className="inline-flex items-center gap-1 text-[#FFFFFF] shrink-0 ml-2">
+          <span className="inline-flex items-center gap-1 text-[#F8F7F3] shrink-0 ml-2">
             <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
             <span>Loading</span>
           </span>
@@ -365,7 +365,7 @@ export function WatchPartyTitleFinder({
         }`}
       >
         {errorMsg && results.length === 0 ? (
-          <p role="alert" className="text-xs text-[#FCA5A5] py-4 text-center px-2">
+          <p role="alert" className="text-xs text-[#FF9AA6] py-4 text-center px-2">
             {errorMsg}
           </p>
         ) : isSearching && results.length === 0 ? (
@@ -373,19 +373,19 @@ export function WatchPartyTitleFinder({
             {[0, 1, 2].map((idx) => (
               <div
                 key={idx}
-                className="h-14 rounded-xl bg-[#FFFFFF]/5 animate-pulse border border-[#FFFFFF]/5"
+                className="h-14 rounded-xl bg-[#F8F7F3]/5 animate-pulse border border-[#F8F7F3]/5"
               />
             ))}
           </div>
         ) : results.length === 0 ? (
           <div className="py-6 text-center space-y-1">
-            <p className="text-xs font-medium text-[#D2D2D2]">
+            <p className="text-xs font-medium text-[#CDD2E1]">
               {debouncedQuery
                 ? 'No matching movies, TV shows, or body cams found.'
                 : 'Type a title, police force, or city above.'}
             </p>
             {debouncedQuery && (
-              <p className="text-[11px] text-[#B3B3B3]">
+              <p className="text-[11px] text-[#A9B0C4]">
                 Try a shorter keyword or switch between All, Movies, TV, and Body Cams.
               </p>
             )}
@@ -407,16 +407,16 @@ export function WatchPartyTitleFinder({
                 onClick={() => onSelectTitle(item)}
                 className={`w-full text-left flex items-center gap-3 p-2 rounded-xl border transition-colors ${
                   isAlreadyQueued
-                    ? 'bg-[#FFFFFF]/[0.02] border-[#FFFFFF]/5 opacity-60 cursor-default'
+                    ? 'bg-[#F8F7F3]/[0.02] border-[#F8F7F3]/5 opacity-60 cursor-default'
                     : isSelected
-                      ? 'glass-cobalt border-[#FFFFFF]/75 cursor-pointer'
-                      : 'bg-[#FFFFFF]/[0.03] hover:bg-[#FFFFFF]/[0.08] border-[#FFFFFF]/10 hover:border-[#FFFFFF]/25 cursor-pointer'
+                      ? 'glass-cobalt border-[#F8F7F3]/75 cursor-pointer'
+                      : 'bg-[#F8F7F3]/[0.03] hover:bg-[#F8F7F3]/[0.08] border-[#F8F7F3]/10 hover:border-[#F8F7F3]/25 cursor-pointer'
                 }`}
               >
                 <div
                   className={`${
                     item.mediaType === 'bodycam' ? 'w-14 h-9' : 'w-9 h-[52px]'
-                  } rounded-lg overflow-hidden bg-[#FFFFFF]/5 border border-[#FFFFFF]/10 shrink-0 flex items-center justify-center`}
+                  } rounded-lg overflow-hidden bg-[#F8F7F3]/5 border border-[#F8F7F3]/10 shrink-0 flex items-center justify-center`}
                 >
                   {thumbUrl ? (
                     <img
@@ -427,32 +427,32 @@ export function WatchPartyTitleFinder({
                       className="w-full h-full object-cover"
                     />
                   ) : item.mediaType === 'bodycam' ? (
-                    <ShieldAlert className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+                    <ShieldAlert className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
                   ) : item.mediaType === 'tv' ? (
-                    <Tv className="w-4 h-4 text-[#B3B3B3]" aria-hidden="true" />
+                    <Tv className="w-4 h-4 text-[#A9B0C4]" aria-hidden="true" />
                   ) : (
-                    <Film className="w-4 h-4 text-[#B3B3B3]" aria-hidden="true" />
+                    <Film className="w-4 h-4 text-[#A9B0C4]" aria-hidden="true" />
                   )}
                 </div>
 
                 <div className="min-w-0 flex-1">
                   <p
                     className={`text-xs sm:text-sm font-semibold truncate ${
-                      isSelected ? 'text-[#141414]' : 'text-[#FFFFFF]'
+                      isSelected ? 'text-[#07080F]' : 'text-[#F8F7F3]'
                     }`}
                   >
                     {item.title}
                   </p>
                   <div
                     className={`flex items-center gap-1.5 text-[11px] tabular-nums mt-0.5 truncate ${
-                      isSelected ? 'text-[#141414]/80' : 'text-[#B3B3B3]'
+                      isSelected ? 'text-[#07080F]/80' : 'text-[#A9B0C4]'
                     }`}
                   >
                     {item.mediaType === 'bodycam' ? (
                       <>
                         <span
                           className={`font-medium shrink-0 ${
-                            isSelected ? 'text-[#141414]/90' : 'text-[#FFFFFF]/90'
+                            isSelected ? 'text-[#07080F]/90' : 'text-[#F8F7F3]/90'
                           }`}
                         >
                           Body Cam
@@ -476,7 +476,7 @@ export function WatchPartyTitleFinder({
                         {item.voteAverage > 0 && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className={isSelected ? 'text-[#141414]' : 'text-[#FFFFFF]'}>
+                            <span className={isSelected ? 'text-[#07080F]' : 'text-[#F8F7F3]'}>
                               ★ {item.voteAverage.toFixed(1)}
                             </span>
                           </>
@@ -488,15 +488,15 @@ export function WatchPartyTitleFinder({
 
                 <div className="shrink-0">
                   {isAlreadyQueued ? (
-                    <span className="px-2 py-1 rounded-lg bg-[#FFFFFF]/5 text-[11px] font-medium text-[#B3B3B3] whitespace-nowrap">
+                    <span className="px-2 py-1 rounded-lg bg-[#F8F7F3]/5 text-[11px] font-medium text-[#A9B0C4] whitespace-nowrap">
                       Queued
                     </span>
                   ) : isSelected ? (
-                    <span className="w-6 h-6 rounded-full bg-[#FFFFFF] text-[#141414] flex items-center justify-center">
+                    <span className="w-6 h-6 rounded-full bg-[#F8F7F3] text-[#07080F] flex items-center justify-center">
                       <Check className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
                     </span>
                   ) : actionLabel ? (
-                    <span className="px-2.5 py-1 rounded-lg glass-control text-[11px] font-semibold text-[#FFFFFF] whitespace-nowrap">
+                    <span className="px-2.5 py-1 rounded-lg glass-control text-[11px] font-semibold text-[#F8F7F3] whitespace-nowrap">
                       {actionLabel}
                     </span>
                   ) : null}

@@ -154,20 +154,20 @@ export function AdminCommandPalette({
         aria-hidden="true"
       />
       <div className="relative w-full max-w-xl glass-elevated rounded-2xl overflow-hidden shadow-[0_32px_80px_-24px_rgba(0,0,0,0.9)] admin-rise">
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#FFFFFF]/10">
-          <Search className="w-4 h-4 text-[#B3B3B3] shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#F8F7F3]/10">
+          <Search className="w-4 h-4 text-[#A9B0C4] shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Jump to a section or run an action..."
             aria-label="Search admin commands"
-            className="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+            className="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
           />
           <button
             type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded-lg glass-control flex items-center justify-center text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer shrink-0"
+            className="w-7 h-7 rounded-lg glass-control flex items-center justify-center text-[#A9B0C4] hover:text-[#F8F7F3] cursor-pointer shrink-0"
             aria-label="Close command palette"
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -177,10 +177,10 @@ export function AdminCommandPalette({
         <div className="max-h-[52vh] overflow-y-auto admin-scroll p-2">
           {entries.length === 0 ? (
             <div className="px-4 py-10 text-center space-y-1">
-              <p className="text-sm font-semibold text-[#FFFFFF]">
+              <p className="text-sm font-semibold text-[#F8F7F3]">
                 No matches for &ldquo;{query.trim()}&rdquo;
               </p>
-              <p className="text-xs text-[#B3B3B3]">
+              <p className="text-xs text-[#A9B0C4]">
                 Try a section name like &ldquo;Reports&rdquo;, &ldquo;Users&rdquo;, or
                 &ldquo;Featured&rdquo;.
               </p>
@@ -193,7 +193,7 @@ export function AdminCommandPalette({
               return (
                 <React.Fragment key={entry.key}>
                   {showHeader && (
-                    <p className="px-3 pt-3 pb-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-[#808080]">
+                    <p className="px-3 pt-3 pb-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-[#7E8599]">
                       {entry.group}
                     </p>
                   )}
@@ -202,18 +202,18 @@ export function AdminCommandPalette({
                     onMouseEnter={() => setSelectedIndex(index)}
                     onClick={() => runEntry(entry)}
                     className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-3 text-left cursor-pointer transition-colors ${
-                      isSelected ? 'bg-[#E61E2A]' : 'hover:bg-[#FFFFFF]/8'
+                      isSelected ? 'bg-[#FF3B4E]' : 'hover:bg-[#F8F7F3]/8'
                     }`}
                   >
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
-                        isSelected ? 'text-[#141414]' : 'text-[#B3B3B3]'
+                        isSelected ? 'text-[#07080F]' : 'text-[#A9B0C4]'
                       }`}
                     />
                     <span className="min-w-0 flex-1">
                       <span
                         className={`block text-sm font-semibold truncate ${
-                          isSelected ? 'text-[#141414]' : 'text-[#FFFFFF]'
+                          isSelected ? 'text-[#07080F]' : 'text-[#F8F7F3]'
                         }`}
                       >
                         {entry.item.label}
@@ -221,7 +221,7 @@ export function AdminCommandPalette({
                       {entry.kind === 'action' && entry.item.description && (
                         <span
                           className={`block text-xs truncate ${
-                            isSelected ? 'text-[#141414]/80' : 'text-[#B3B3B3]'
+                            isSelected ? 'text-[#07080F]/80' : 'text-[#A9B0C4]'
                           }`}
                         >
                           {entry.item.description}
@@ -231,7 +231,7 @@ export function AdminCommandPalette({
                     {entry.kind === 'nav' ? (
                       <span
                         className={`text-[11px] font-mono tabular-nums shrink-0 ${
-                          isSelected ? 'text-[#141414]' : 'text-[#808080]'
+                          isSelected ? 'text-[#07080F]' : 'text-[#7E8599]'
                         }`}
                       >
                         {entry.item.id === activeNavId
@@ -242,7 +242,7 @@ export function AdminCommandPalette({
                       </span>
                     ) : isSelected ? (
                       <CornerDownLeft
-                        className="w-3.5 h-3.5 shrink-0 text-[#141414]"
+                        className="w-3.5 h-3.5 shrink-0 text-[#07080F]"
                         aria-hidden="true"
                       />
                     ) : null}
@@ -253,7 +253,7 @@ export function AdminCommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-t border-[#FFFFFF]/10 text-[11px] text-[#B3B3B3]">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-t border-[#F8F7F3]/10 text-[11px] text-[#A9B0C4]">
           <span className="inline-flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
               <span className="admin-kbd">↑</span>

@@ -428,16 +428,16 @@ export function AdminSiteControlsTab({
 
   const previewToneClasses =
     announcementTone === 'alert'
-      ? 'border-[#E61E2A]/45 bg-[#E61E2A]/15'
+      ? 'border-[#FF3B4E]/45 bg-[#FF3B4E]/15'
       : announcementTone === 'gold'
-        ? 'border-[#FFFFFF]/45 bg-[#FFFFFF]/10'
-        : 'border-[#FFD100]/40 bg-[#E61E2A]/25';
+        ? 'border-[#F8F7F3]/45 bg-[#F8F7F3]/10'
+        : 'border-[#FFC857]/40 bg-[#FF3B4E]/25';
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-8">
       {/* Announcement System for All Users */}
       <div className="glass-surface rounded-2xl p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F8F7F3]/10 pb-4">
           <AdminSectionHeader
             icon={Megaphone}
             accent="red"
@@ -451,9 +451,9 @@ export function AdminSiteControlsTab({
               type="checkbox"
               checked={announcementEnabled}
               onChange={(e) => setAnnouncementEnabled(e.target.checked)}
-              className="w-4 h-4 accent-[#FFFFFF] cursor-pointer"
+              className="w-4 h-4 accent-[#F8F7F3] cursor-pointer"
             />
-            <span className="text-xs font-bold text-[#FFFFFF]">
+            <span className="text-xs font-bold text-[#F8F7F3]">
               {announcementEnabled ? 'Announcement Active' : 'Announcement Off'}
             </span>
           </label>
@@ -461,31 +461,31 @@ export function AdminSiteControlsTab({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#D2D2D2]">Headline (optional)</span>
+            <span className="text-xs font-semibold text-[#CDD2E1]">Headline (optional)</span>
             <input
               type="text"
               maxLength={100}
               value={announcementTitle}
               onChange={(e) => setAnnouncementTitle(e.target.value)}
               placeholder="e.g. New Server Upgrade Live"
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
             />
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#D2D2D2]">Banner Tone</span>
+            <span className="text-xs font-semibold text-[#CDD2E1]">Banner Tone</span>
             <select
               value={announcementTone}
               onChange={(e) => setAnnouncementTone(e.target.value as AnnouncementTone)}
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#181818] text-sm text-[#FFFFFF]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control bg-[#111320] text-sm text-[#F8F7F3]"
             >
-              <option value="info" className="bg-[#181818] text-[#FFFFFF]">
+              <option value="info" className="bg-[#111320] text-[#F8F7F3]">
                 Info (Cobalt Glass)
               </option>
-              <option value="gold" className="bg-[#181818] text-[#FFFFFF]">
+              <option value="gold" className="bg-[#111320] text-[#F8F7F3]">
                 Spotlight (Lidl Gold)
               </option>
-              <option value="alert" className="bg-[#181818] text-[#FFFFFF]">
+              <option value="alert" className="bg-[#111320] text-[#F8F7F3]">
                 Urgent Alert (Crimson)
               </option>
             </select>
@@ -493,20 +493,20 @@ export function AdminSiteControlsTab({
         </div>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold text-[#D2D2D2]">Announcement Message</span>
+          <span className="text-xs font-semibold text-[#CDD2E1]">Announcement Message</span>
           <textarea
             rows={2}
             maxLength={500}
             value={announcementMessage}
             onChange={(e) => setAnnouncementMessage(e.target.value)}
             placeholder="Write the message shown to every visitor..."
-            className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+            className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
           />
         </label>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#D2D2D2]">
+            <span className="text-xs font-semibold text-[#CDD2E1]">
               Optional Button Label
             </span>
             <input
@@ -515,12 +515,12 @@ export function AdminSiteControlsTab({
               value={announcementCtaLabel}
               onChange={(e) => setAnnouncementCtaLabel(e.target.value)}
               placeholder="e.g. Browse Movies"
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
             />
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#D2D2D2]">
+            <span className="text-xs font-semibold text-[#CDD2E1]">
               Optional Button Link (https:// or #/...)
             </span>
             <input
@@ -529,43 +529,43 @@ export function AdminSiteControlsTab({
               value={announcementCtaUrl}
               onChange={(e) => setAnnouncementCtaUrl(e.target.value)}
               placeholder="#/movies or https://..."
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
             />
           </label>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#D2D2D2]">
+            <span className="text-xs font-semibold text-[#CDD2E1]">
               Banner Start Date &amp; Time (Optional)
             </span>
             <input
               type="datetime-local"
               value={announcementStartsAt}
               onChange={(e) => setAnnouncementStartsAt(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] bg-[#111320]"
             />
-            <span className="block text-[11px] text-[#808080]">
+            <span className="block text-[11px] text-[#7E8599]">
               Leave blank to show the banner immediately while enabled.
             </span>
           </label>
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#D2D2D2]">
+            <span className="text-xs font-semibold text-[#CDD2E1]">
               Banner End Date &amp; Time (Optional)
             </span>
             <input
               type="datetime-local"
               value={announcementEndsAt}
               onChange={(e) => setAnnouncementEndsAt(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] bg-[#111320]"
             />
-            <span className="block text-[11px] text-[#808080]">
+            <span className="block text-[11px] text-[#7E8599]">
               Once the end time passes the banner hides automatically for everyone.
             </span>
           </label>
         </div>
 
-        <label className="inline-flex items-center gap-2.5 cursor-pointer select-none text-xs text-[#D2D2D2]">
+        <label className="inline-flex items-center gap-2.5 cursor-pointer select-none text-xs text-[#CDD2E1]">
           <input
             type="checkbox"
             checked={reshowToDismissed}
@@ -578,25 +578,25 @@ export function AdminSiteControlsTab({
         {/* Live Preview */}
         {(announcementTitle.trim() || announcementMessage.trim()) && (
           <div className="space-y-2 pt-2">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-[#B3B3B3]">
+            <p className="text-[11px] font-mono uppercase tracking-wider text-[#A9B0C4]">
               Live Banner Preview
             </p>
             <div
               className={`rounded-2xl border backdrop-blur-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${previewToneClasses}`}
             >
               <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                <Sparkles className="w-4 h-4 text-[#FFFFFF] shrink-0" />
-                <p className="text-xs sm:text-sm text-[#FFFFFF]">
+                <Sparkles className="w-4 h-4 text-[#F8F7F3] shrink-0" />
+                <p className="text-xs sm:text-sm text-[#F8F7F3]">
                   {announcementTitle.trim() && (
                     <span className="font-display font-bold mr-2">
                       {announcementTitle.trim()}
                     </span>
                   )}
-                  <span className="text-[#D2D2D2]">{announcementMessage.trim()}</span>
+                  <span className="text-[#CDD2E1]">{announcementMessage.trim()}</span>
                 </p>
               </div>
               {announcementCtaLabel.trim() && (
-                <span className="px-3 py-1 rounded-lg glass-control text-xs font-bold text-[#FFFFFF] shrink-0">
+                <span className="px-3 py-1 rounded-lg glass-control text-xs font-bold text-[#F8F7F3] shrink-0">
                   {announcementCtaLabel.trim()}
                 </span>
               )}
@@ -604,7 +604,7 @@ export function AdminSiteControlsTab({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#FFFFFF]/10">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#F8F7F3]/10">
           <div className="min-h-[20px] flex items-center gap-2 text-xs">
             {savedSection === 'announcement' && (
               <span className="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
@@ -613,7 +613,7 @@ export function AdminSiteControlsTab({
               </span>
             )}
             {sectionError?.section === 'announcement' && (
-              <span role="alert" className="text-[#FCA5A5] font-medium">
+              <span role="alert" className="text-[#FF9AA6] font-medium">
                 {sectionError.message}
               </span>
             )}
@@ -638,7 +638,7 @@ export function AdminSiteControlsTab({
 
       {/* Feature Flags */}
       <div className="glass-surface rounded-2xl p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F8F7F3]/10 pb-4">
           <AdminSectionHeader
             icon={SlidersHorizontal}
             accent="emerald"
@@ -646,7 +646,7 @@ export function AdminSiteControlsTab({
             title="Feature Flags"
             description="Instantly switch major LIDLFLIX features on or off for every visitor without a redeploy."
           />
-          <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl glass-control text-xs font-mono text-[#D2D2D2] shrink-0 tabular-nums">
+          <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl glass-control text-xs font-mono text-[#CDD2E1] shrink-0 tabular-nums">
             {[commentsEnabled, watchTogetherEnabled, referralsEnabled, bodyCamsEnabled].filter(Boolean).length}/4 enabled
           </span>
         </div>
@@ -687,15 +687,15 @@ export function AdminSiteControlsTab({
               className="flex items-start justify-between gap-3 rounded-xl px-4 py-3 cursor-pointer select-none glass-control"
             >
               <span className="min-w-0 space-y-0.5">
-                <span className="block text-sm font-semibold text-[#FFFFFF]">{flag.label}</span>
-                <span className="block text-[11px] text-[#B3B3B3] leading-relaxed">
+                <span className="block text-sm font-semibold text-[#F8F7F3]">{flag.label}</span>
+                <span className="block text-[11px] text-[#A9B0C4] leading-relaxed">
                   {flag.description}
                 </span>
               </span>
               <span className="inline-flex items-center gap-2 shrink-0 pt-0.5">
                 <span
                   className={`text-[10px] font-mono uppercase tracking-wider ${
-                    flag.checked ? 'text-emerald-300' : 'text-[#808080]'
+                    flag.checked ? 'text-emerald-300' : 'text-[#7E8599]'
                   }`}
                 >
                   {flag.checked ? 'On' : 'Off'}
@@ -711,7 +711,7 @@ export function AdminSiteControlsTab({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#FFFFFF]/10">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#F8F7F3]/10">
           <div className="min-h-[20px] flex items-center gap-2 text-xs">
             {savedSection === 'features' && (
               <span className="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
@@ -720,7 +720,7 @@ export function AdminSiteControlsTab({
               </span>
             )}
             {sectionError?.section === 'features' && (
-              <span role="alert" className="text-[#FCA5A5] font-medium">
+              <span role="alert" className="text-[#FF9AA6] font-medium">
                 {sectionError.message}
               </span>
             )}
@@ -755,15 +755,15 @@ export function AdminSiteControlsTab({
           <label
             className={`inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2 rounded-xl border shrink-0 ${
               holidayThemeEnabled
-                ? 'bg-[#E61E2A]/25 border-[#FFFFFF]/45 text-[#FFFFFF]'
-                : 'glass-control text-[#D2D2D2]'
+                ? 'bg-[#FF3B4E]/25 border-[#F8F7F3]/45 text-[#F8F7F3]'
+                : 'glass-control text-[#CDD2E1]'
             }`}
           >
             <input
               type="checkbox"
               checked={holidayThemeEnabled}
               onChange={(e) => setHolidayThemeEnabled(e.target.checked)}
-              className="w-4 h-4 accent-[#FFFFFF] cursor-pointer"
+              className="w-4 h-4 accent-[#F8F7F3] cursor-pointer"
             />
             <span className="text-xs font-bold">
               {holidayThemeEnabled ? 'Holiday Theme ON' : 'Holiday Theme OFF'}
@@ -771,7 +771,7 @@ export function AdminSiteControlsTab({
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#FFFFFF]/10">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#F8F7F3]/10">
           <div className="min-h-[20px] flex items-center gap-2 text-xs">
             {savedSection === 'holiday' && (
               <span className="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
@@ -780,7 +780,7 @@ export function AdminSiteControlsTab({
               </span>
             )}
             {sectionError?.section === 'holiday' && (
-              <span role="alert" className="text-[#FCA5A5] font-medium">
+              <span role="alert" className="text-[#FF9AA6] font-medium">
                 {sectionError.message}
               </span>
             )}
@@ -805,7 +805,7 @@ export function AdminSiteControlsTab({
 
       {/* Pre-Roll MP4 Intro Video */}
       <div className="glass-surface rounded-2xl p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F8F7F3]/10 pb-4">
           <AdminSectionHeader
             icon={Film}
             accent={introEnabled ? 'red' : 'neutral'}
@@ -817,8 +817,8 @@ export function AdminSiteControlsTab({
           <label
             className={`inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2 rounded-xl border shrink-0 ${
               introEnabled
-                ? 'bg-[#E61E2A]/25 border-[#FFFFFF]/45 text-[#FFFFFF]'
-                : 'glass-control text-[#D2D2D2]'
+                ? 'bg-[#FF3B4E]/25 border-[#F8F7F3]/45 text-[#F8F7F3]'
+                : 'glass-control text-[#CDD2E1]'
             }`}
           >
             <input
@@ -828,7 +828,7 @@ export function AdminSiteControlsTab({
                 setIntroEnabled(e.target.checked);
                 if (introUrlError) setIntroUrlError('');
               }}
-              className="w-4 h-4 accent-[#FFFFFF] cursor-pointer"
+              className="w-4 h-4 accent-[#F8F7F3] cursor-pointer"
             />
             <span className="text-xs font-bold">
               {introEnabled ? 'Intro Video ON' : 'Intro Video OFF'}
@@ -856,8 +856,8 @@ export function AdminSiteControlsTab({
           }}
           className={`rounded-2xl border-2 border-dashed p-5 transition-all ${
             isDraggingIntro
-              ? 'border-[#FFFFFF] bg-[#FFFFFF]/10'
-              : 'border-[#FFFFFF]/15 bg-[#FFFFFF]/[0.02] hover:border-[#FFFFFF]/30'
+              ? 'border-[#F8F7F3] bg-[#F8F7F3]/10'
+              : 'border-[#F8F7F3]/15 bg-[#F8F7F3]/[0.02] hover:border-[#F8F7F3]/30'
           }`}
         >
           <input
@@ -878,18 +878,18 @@ export function AdminSiteControlsTab({
             <div className="flex items-start gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl glass-control flex items-center justify-center shrink-0">
                 {uploadingIntro ? (
-                  <Loader2 className="w-5 h-5 text-[#FFFFFF] animate-spin" aria-hidden="true" />
+                  <Loader2 className="w-5 h-5 text-[#F8F7F3] animate-spin" aria-hidden="true" />
                 ) : (
-                  <Upload className="w-5 h-5 text-[#FFFFFF]" aria-hidden="true" />
+                  <Upload className="w-5 h-5 text-[#F8F7F3]" aria-hidden="true" />
                 )}
               </div>
               <div className="min-w-0 space-y-1">
-                <p className="text-sm font-display font-bold text-[#FFFFFF]">
+                <p className="text-sm font-display font-bold text-[#F8F7F3]">
                   {uploadingIntro
                     ? `Uploading & saving intro... ${uploadProgressPct}%`
                     : 'Upload a New MP4 Intro (Replaces Current)'}
                 </p>
-                <p className="text-xs text-[#B3B3B3]">
+                <p className="text-xs text-[#A9B0C4]">
                   {uploadingIntro
                     ? `${uploadBytesInfo} — uploading to server and activating live.`
                     : 'Drop an .mp4 file here or choose one from your device (up to 60 MB). For hosts that wipe disk on redeploy (like Render free tier), paste a permanent direct https:// MP4 URL below or mount a persistent disk via INTRO_STORAGE_DIR.'}
@@ -910,7 +910,7 @@ export function AdminSiteControlsTab({
                 type="button"
                 disabled={uploadingIntro || restoringDefaultIntro}
                 onClick={() => introFileInputRef.current?.click()}
-                className="px-4 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#141414] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                className="px-4 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#07080F] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
@@ -928,7 +928,7 @@ export function AdminSiteControlsTab({
                   type="button"
                   disabled={uploadingIntro || restoringDefaultIntro}
                   onClick={() => void handleRestoreDefaultIntro()}
-                  className="px-3.5 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  className="px-3.5 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                 >
                   {restoringDefaultIntro ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -943,9 +943,9 @@ export function AdminSiteControlsTab({
 
           {uploadingIntro && (
             <div className="mt-4 space-y-1.5">
-              <div className="w-full h-2 rounded-full bg-[#FFFFFF]/10 overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-[#F8F7F3]/10 overflow-hidden">
                 <div
-                  className="h-full bg-[#FFFFFF] transition-all duration-150 ease-out"
+                  className="h-full bg-[#F8F7F3] transition-all duration-150 ease-out"
                   style={{ width: `${Math.max(4, uploadProgressPct)}%` }}
                 />
               </div>
@@ -956,7 +956,7 @@ export function AdminSiteControlsTab({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
           <div className="space-y-1.5 md:col-span-9">
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor="intro-video-url" className="text-xs font-semibold text-[#D2D2D2]">
+              <label htmlFor="intro-video-url" className="text-xs font-semibold text-[#CDD2E1]">
                 Active Intro Video Source (Uploaded MP4 or Direct HTTPS URL)
               </label>
               {uploadedIntroMeta?.hasCustomUpload && isUploadedIntroVideoUrl(introVideoUrl) ? (
@@ -964,7 +964,7 @@ export function AdminSiteControlsTab({
                   Using uploaded MP4
                 </span>
               ) : isDefaultIntroVideoUrl(introVideoUrl) ? (
-                <span className="text-[11px] font-mono text-[#FFFFFF]">
+                <span className="text-[11px] font-mono text-[#F8F7F3]">
                   Default LIDLFLIX intro
                 </span>
               ) : null}
@@ -980,12 +980,12 @@ export function AdminSiteControlsTab({
                 if (introUploadSuccess) setIntroUploadSuccess('');
               }}
               placeholder={DEFAULT_INTRO_VIDEO_URL}
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
             />
           </div>
 
           <label className="block space-y-1.5 md:col-span-3">
-            <span className="text-xs font-semibold text-[#D2D2D2]">
+            <span className="text-xs font-semibold text-[#CDD2E1]">
               Skip After (seconds)
             </span>
             <input
@@ -994,7 +994,7 @@ export function AdminSiteControlsTab({
               max={60}
               value={introSkipAfterSeconds}
               onChange={(e) => setIntroSkipAfterSeconds(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] tabular-nums"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] tabular-nums"
             />
           </label>
         </div>
@@ -1010,21 +1010,21 @@ export function AdminSiteControlsTab({
         )}
 
         {introUrlError && (
-          <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
+          <p role="alert" className="text-xs font-medium text-[#FF9AA6]">
             {introUrlError}
           </p>
         )}
 
-        <p className="text-[11px] text-[#B3B3B3]">
-          Upload any MP4 file above or paste a direct <span className="text-[#FFFFFF] font-mono">https://</span> MP4 link, then click <span className="text-[#FFFFFF] font-semibold">Save Pre-Roll Intro</span> to confirm. Set Skip After to <span className="text-[#FFFFFF] font-mono">0</span> for instant skipping.
+        <p className="text-[11px] text-[#A9B0C4]">
+          Upload any MP4 file above or paste a direct <span className="text-[#F8F7F3] font-mono">https://</span> MP4 link, then click <span className="text-[#F8F7F3] font-semibold">Save Pre-Roll Intro</span> to confirm. Set Skip After to <span className="text-[#F8F7F3] font-mono">0</span> for instant skipping.
         </p>
 
         {isValidIntroVideoUrl(introVideoUrl) && (
           <div className="space-y-2">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-[#B3B3B3]">
+            <p className="text-[11px] font-mono uppercase tracking-wider text-[#A9B0C4]">
               Intro Preview
             </p>
-            <div className="max-w-md aspect-video rounded-xl overflow-hidden bg-black border border-[#FFFFFF]/15">
+            <div className="max-w-md aspect-video rounded-xl overflow-hidden bg-black border border-[#F8F7F3]/15">
               <video
                 key={resolvedIntroPreviewUrl}
                 src={resolvedIntroPreviewUrl}
@@ -1038,7 +1038,7 @@ export function AdminSiteControlsTab({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#FFFFFF]/10">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#F8F7F3]/10">
           <div className="min-h-[20px] flex items-center gap-2 text-xs">
             {savedSection === 'intro' && (
               <span className="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
@@ -1067,7 +1067,7 @@ export function AdminSiteControlsTab({
 
       {/* Website Maintenance Mode */}
       <div className="glass-surface rounded-2xl p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F8F7F3]/10 pb-4">
           <AdminSectionHeader
             icon={Wrench}
             accent={maintenanceMode ? 'rose' : 'neutral'}
@@ -1079,15 +1079,15 @@ export function AdminSiteControlsTab({
           <label
             className={`inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2 rounded-xl border ${
               maintenanceMode
-                ? 'bg-[#E61E2A]/20 border-[#E61E2A]/55 text-[#FFFFFF]'
-                : 'glass-control text-[#D2D2D2]'
+                ? 'bg-[#FF3B4E]/20 border-[#FF3B4E]/55 text-[#F8F7F3]'
+                : 'glass-control text-[#CDD2E1]'
             }`}
           >
             <input
               type="checkbox"
               checked={maintenanceMode}
               onChange={(e) => setMaintenanceMode(e.target.checked)}
-              className="w-4 h-4 accent-[#E61E2A] cursor-pointer"
+              className="w-4 h-4 accent-[#FF3B4E] cursor-pointer"
             />
             <span className="text-xs font-bold">
               {maintenanceMode ? 'Maintenance Mode ON' : 'Site Online'}
@@ -1096,7 +1096,7 @@ export function AdminSiteControlsTab({
         </div>
 
         {maintenanceMode && (
-          <div className="rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-4 py-3 flex items-center gap-2.5 text-xs text-[#FCA5A5]">
+          <div className="rounded-xl bg-[#FF3B4E]/15 border border-[#FF3B4E]/40 px-4 py-3 flex items-center gap-2.5 text-xs text-[#FF9AA6]">
             <AlertOctagon className="w-4 h-4 shrink-0" />
             <span>
               Non-admin visitors will immediately see the maintenance screen below once you click Save Maintenance Settings.
@@ -1106,19 +1106,19 @@ export function AdminSiteControlsTab({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#D2D2D2]">Maintenance Headline</span>
+            <span className="text-xs font-semibold text-[#CDD2E1]">Maintenance Headline</span>
             <input
               type="text"
               maxLength={120}
               value={maintenanceTitle}
               onChange={(e) => setMaintenanceTitle(e.target.value)}
               placeholder="Scheduled Maintenance"
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
             />
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#D2D2D2]">
+            <span className="text-xs font-semibold text-[#CDD2E1]">
               Estimated Return / ETA (optional)
             </span>
             <input
@@ -1127,46 +1127,46 @@ export function AdminSiteControlsTab({
               value={maintenanceEta}
               onChange={(e) => setMaintenanceEta(e.target.value)}
               placeholder="e.g. Back online at 21:00 GMT"
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
             />
           </label>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#D2D2D2]">
+            <span className="text-xs font-semibold text-[#CDD2E1]">
               Scheduled Start Date & Time (Optional)
             </span>
             <input
               type="datetime-local"
               value={maintenanceStartsAt}
               onChange={(e) => setMaintenanceStartsAt(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] bg-[#111320]"
             />
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-[#D2D2D2]">
+            <span className="text-xs font-semibold text-[#CDD2E1]">
               Scheduled End Date & Time (Optional)
             </span>
             <input
               type="datetime-local"
               value={maintenanceEndsAt}
               onChange={(e) => setMaintenanceEndsAt(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] bg-[#181818]"
+              className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] bg-[#111320]"
             />
           </label>
         </div>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold text-[#D2D2D2]">Visitor Message</span>
+          <span className="text-xs font-semibold text-[#CDD2E1]">Visitor Message</span>
           <textarea
             rows={3}
             maxLength={600}
             value={maintenanceMessage}
             onChange={(e) => setMaintenanceMessage(e.target.value)}
             placeholder="Explain why the site is temporarily down..."
-            className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+            className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
           />
         </label>
 
@@ -1185,14 +1185,14 @@ export function AdminSiteControlsTab({
         )}
 
         {(sectionError?.section === 'maintenance' || sectionError?.section === 'all') && (
-          <p role="alert" className="text-xs font-medium text-[#FCA5A5]">
+          <p role="alert" className="text-xs font-medium text-[#FF9AA6]">
             {sectionError.message}
           </p>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#FFFFFF]/10">
-          <div className="flex items-center gap-2 text-xs text-[#B3B3B3]">
-            <ShieldAlert className="w-4 h-4 text-[#FFFFFF] shrink-0" />
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#F8F7F3]/10">
+          <div className="flex items-center gap-2 text-xs text-[#A9B0C4]">
+            <ShieldAlert className="w-4 h-4 text-[#F8F7F3] shrink-0" />
             <span>Changes sync instantaneously to all connected browsers.</span>
           </div>
 
@@ -1201,12 +1201,12 @@ export function AdminSiteControlsTab({
               type="button"
               disabled={saving || uploadingIntro}
               onClick={() => void handleSaveSection('maintenance')}
-              className="px-4 py-2.5 rounded-xl glass-control text-xs font-bold text-[#FFFFFF] hover:!border-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+              className="px-4 py-2.5 rounded-xl glass-control text-xs font-bold text-[#F8F7F3] hover:!border-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
             >
               {savingSection === 'maintenance' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
               ) : (
-                <Save className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                <Save className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
               )}
               <span>
                 {savingSection === 'maintenance' ? 'Saving...' : 'Save Maintenance'}

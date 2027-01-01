@@ -836,9 +836,9 @@ export function BodyCamWatchPage({
   if (!isValidVideoId) {
     return (
       <div className="glass-surface rounded-2xl p-10 text-center space-y-4">
-        <ShieldAlert className="w-8 h-8 text-[#FCA5A5] mx-auto" aria-hidden="true" />
-        <h1 className="font-display text-xl font-bold text-[#FFFFFF]">Invalid Video Link</h1>
-        <p className="text-sm text-[#B3B3B3]">
+        <ShieldAlert className="w-8 h-8 text-[#FF9AA6] mx-auto" aria-hidden="true" />
+        <h1 className="font-display text-xl font-bold text-[#F8F7F3]">Invalid Video Link</h1>
+        <p className="text-sm text-[#A9B0C4]">
           That body camera link doesn&apos;t look valid. Return to the library to pick a video.
         </p>
         <button
@@ -862,9 +862,9 @@ export function BodyCamWatchPage({
         <button
           type="button"
           onClick={onBack}
-          className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFFFFF] text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+          className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#F8F7F3] text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
         >
-          <ArrowLeft className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+          <ArrowLeft className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
           <span>Back to Body Cams</span>
         </button>
 
@@ -885,14 +885,14 @@ export function BodyCamWatchPage({
             }}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
               room
-                ? 'glass-cobalt text-[#141414]'
+                ? 'glass-cobalt text-[#07080F]'
                 : showPartySetup
-                  ? 'glass-gold text-[#141414] font-bold'
-                  : 'glass-control hover:!border-[#FFFFFF] text-[#FFFFFF]'
+                  ? 'glass-gold text-[#07080F] font-bold'
+                  : 'glass-control hover:!border-[#F8F7F3] text-[#F8F7F3]'
             }`}
           >
             {room && (
-              <span className="w-2 h-2 rounded-full bg-[#FFFFFF] animate-pulse shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-[#F8F7F3] animate-pulse shrink-0" />
             )}
             <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>
@@ -906,12 +906,12 @@ export function BodyCamWatchPage({
           <button
             type="button"
             onClick={handleFullscreen}
-            className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFFFFF] text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#F8F7F3] text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             {isFullscreen ? (
-              <Minimize className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+              <Minimize className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
             ) : (
-              <Maximize className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+              <Maximize className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
             )}
             <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
           </button>
@@ -921,7 +921,7 @@ export function BodyCamWatchPage({
               href={watchExternalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/40 text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#F8F7F3]/40 text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <span>Open on YouTube</span>
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -940,13 +940,13 @@ export function BodyCamWatchPage({
           {/* Theater Video Frame */}
           <div
             ref={playerContainerRef}
-            className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-[#FFFFFF]/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] ${
+            className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-[#F8F7F3]/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] ${
               isPseudoFullscreen ? 'player-pseudo-fullscreen-box' : ''
             }`}
           >
             {waitingForVideoMeta ? (
-              <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-[#B3B3B3]">
-                <div className="w-9 h-9 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin" />
+              <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-[#A9B0C4]">
+                <div className="w-9 h-9 rounded-full border-2 border-[#F8F7F3] border-t-transparent animate-spin" />
                 <p className="text-xs font-medium">Loading footage…</p>
               </div>
             ) : needsWarning && video ? (
@@ -961,7 +961,7 @@ export function BodyCamWatchPage({
                   />
                 )}
                 <div
-                  className="absolute inset-0 bg-[#0F0F0F]/82 backdrop-blur-xl"
+                  className="absolute inset-0 bg-[#04050B]/82 backdrop-blur-xl"
                   aria-hidden="true"
                 />
 
@@ -974,17 +974,17 @@ export function BodyCamWatchPage({
                     <p className="text-xs font-mono text-[#FDE68A] tracking-wide">
                       Viewer Discretion Advised
                     </p>
-                    <h2 className="font-display text-xl sm:text-2xl font-bold text-[#FFFFFF] [text-wrap:balance]">
+                    <h2 className="font-display text-xl sm:text-2xl font-bold text-[#F8F7F3] [text-wrap:balance]">
                       Sensitive Footage Notice
                     </h2>
-                    <p className="text-sm text-[#D2D2D2] leading-relaxed">
+                    <p className="text-sm text-[#CDD2E1] leading-relaxed">
                       {video.discretionReason ||
                         'This police body camera video may contain intense situations, strong language, or graphic law enforcement footage.'}
                     </p>
                   </div>
 
-                  <p className="text-xs text-[#B3B3B3] tabular-nums">
-                    <span className="font-mono text-[#D2D2D2]">{video.region || 'US'}</span>
+                  <p className="text-xs text-[#A9B0C4] tabular-nums">
+                    <span className="font-mono text-[#CDD2E1]">{video.region || 'US'}</span>
                     <span aria-hidden="true"> · </span>
                     <span>{video.agency}</span>
                     <span aria-hidden="true"> · </span>
@@ -1001,7 +1001,7 @@ export function BodyCamWatchPage({
                     <button
                       type="button"
                       onClick={onBack}
-                      className="px-4 py-2.5 rounded-xl glass-control text-xs sm:text-sm font-semibold text-[#FFFFFF] whitespace-nowrap cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl glass-control text-xs sm:text-sm font-semibold text-[#F8F7F3] whitespace-nowrap cursor-pointer"
                     >
                       Go Back
                     </button>
@@ -1032,11 +1032,11 @@ export function BodyCamWatchPage({
                   />
                 )}
                 {embedError ? (
-                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center gap-4 bg-[#141414]">
-                    <ShieldAlert className="w-9 h-9 text-[#FCA5A5]" aria-hidden="true" />
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center gap-4 bg-[#07080F]">
+                    <ShieldAlert className="w-9 h-9 text-[#FF9AA6]" aria-hidden="true" />
                     <div className="space-y-1 max-w-md">
-                      <p className="font-display text-lg font-bold text-[#FFFFFF]">Playback Unavailable Here</p>
-                      <p className="text-xs sm:text-sm text-[#B3B3B3] leading-relaxed">{embedError}</p>
+                      <p className="font-display text-lg font-bold text-[#F8F7F3]">Playback Unavailable Here</p>
+                      <p className="text-xs sm:text-sm text-[#A9B0C4] leading-relaxed">{embedError}</p>
                     </div>
                     {watchExternalUrl && (
                       <a
@@ -1070,10 +1070,10 @@ export function BodyCamWatchPage({
               <button
                 type="button"
                 onClick={exitFullscreen}
-                className="absolute top-3 right-3 player-floating-exit-fs z-50 px-3 py-1.5 rounded-xl glass-player-hud text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="absolute top-3 right-3 player-floating-exit-fs z-50 px-3 py-1.5 rounded-xl glass-player-hud text-[#F8F7F3] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 aria-label="Exit Fullscreen"
               >
-                <Minimize className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                <Minimize className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
                 <span>Exit Fullscreen</span>
               </button>
             )}
@@ -1096,7 +1096,7 @@ export function BodyCamWatchPage({
                     <span className="text-3xl drop-shadow-[0_4px_10px_rgba(0,0,0,0.85)]">
                       {rx.emoji}
                     </span>
-                    <span className="text-[10px] font-semibold text-[#FFFFFF] bg-black/60 px-1.5 py-0.5 rounded-full">
+                    <span className="text-[10px] font-semibold text-[#F8F7F3] bg-black/60 px-1.5 py-0.5 rounded-full">
                       {rx.displayName}
                     </span>
                   </motion.div>
@@ -1115,14 +1115,14 @@ export function BodyCamWatchPage({
                 }}
                 className="absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-3.5 cursor-pointer select-none"
               >
-                <div className="w-16 h-16 rounded-full glass-gold flex items-center justify-center text-[#141414] shadow-[0_0_30px_rgba(242,184,102,0.5)] transition-transform hover:scale-105 active:scale-95">
+                <div className="w-16 h-16 rounded-full glass-gold flex items-center justify-center text-[#07080F] shadow-[0_0_30px_rgba(242,184,102,0.5)] transition-transform hover:scale-105 active:scale-95">
                   <Play className="w-8 h-8 fill-current translate-x-0.5" />
                 </div>
                 <div className="space-y-1">
-                  <p className="font-display text-lg font-bold text-[#FFFFFF]">
+                  <p className="font-display text-lg font-bold text-[#F8F7F3]">
                     Tap to Play &amp; Sync
                   </p>
-                  <p className="text-xs text-[#D2D2D2] max-w-xs leading-relaxed">
+                  <p className="text-xs text-[#CDD2E1] max-w-xs leading-relaxed">
                     Your host is streaming this clip live. Tap once to start playback in sync.
                   </p>
                 </div>
@@ -1144,12 +1144,12 @@ export function BodyCamWatchPage({
                 } p-3 flex flex-wrap items-center justify-between gap-3 will-change-transform`}
               >
                 <div className="min-w-0 flex items-center gap-2.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#FFFFFF] shrink-0 animate-pulse" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#F8F7F3] shrink-0 animate-pulse" />
                   <div className="min-w-0">
-                    <p className="font-mono text-xs font-bold text-[#FFFFFF] tracking-wider truncate">
+                    <p className="font-mono text-xs font-bold text-[#F8F7F3] tracking-wider truncate">
                       ROOM {room.code}
                     </p>
-                    <p className="text-[11px] text-[#B3B3B3] truncate">
+                    <p className="text-[11px] text-[#A9B0C4] truncate">
                       {room.members.length}{' '}
                       {room.members.length === 1 ? 'viewer' : 'viewers'} ·{' '}
                       {isHost ? 'Host' : 'Guest'}
@@ -1175,7 +1175,7 @@ export function BodyCamWatchPage({
                   <button
                     type="button"
                     onClick={() => setShowMobileSheet(true)}
-                    className="px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-[#141414] whitespace-nowrap cursor-pointer tabular-nums"
+                    className="px-3 py-1.5 rounded-xl glass-cobalt text-xs font-semibold text-[#07080F] whitespace-nowrap cursor-pointer tabular-nums"
                   >
                     {room.queue.length > 0 ? `Chat & Queue (${room.queue.length})` : 'Chat & Queue'}
                   </button>
@@ -1188,18 +1188,18 @@ export function BodyCamWatchPage({
           <section className="glass-surface rounded-2xl p-5 sm:p-6 space-y-4">
             {loading && !video ? (
               <div className="space-y-2.5">
-                <div className="h-6 w-2/3 rounded bg-[#FFFFFF]/5 animate-pulse" />
-                <div className="h-4 w-1/3 rounded bg-[#FFFFFF]/5 animate-pulse" />
+                <div className="h-6 w-2/3 rounded bg-[#F8F7F3]/5 animate-pulse" />
+                <div className="h-4 w-1/3 rounded bg-[#F8F7F3]/5 animate-pulse" />
               </div>
             ) : video ? (
               <>
                 <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#B3B3B3] tabular-nums">
-                    <span className="text-[#FFFFFF] font-semibold">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#A9B0C4] tabular-nums">
+                    <span className="text-[#F8F7F3] font-semibold">
                       {video.channelName}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono text-[#D2D2D2]">
+                    <span className="font-mono text-[#CDD2E1]">
                       {video.region || 'US'}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -1226,15 +1226,15 @@ export function BodyCamWatchPage({
                       </>
                     )}
                   </div>
-                  <h1 className="font-display text-xl sm:text-2xl font-bold text-[#FFFFFF] leading-snug">
+                  <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F8F7F3] leading-snug">
                     {video.title}
                   </h1>
                 </div>
 
                 {video.description && (
-                  <div className="space-y-2 border-t border-[#FFFFFF]/10 pt-3">
+                  <div className="space-y-2 border-t border-[#F8F7F3]/10 pt-3">
                     <p
-                      className={`text-sm text-[#D2D2D2] leading-relaxed whitespace-pre-line max-w-4xl ${
+                      className={`text-sm text-[#CDD2E1] leading-relaxed whitespace-pre-line max-w-4xl ${
                         descExpanded ? '' : 'line-clamp-3'
                       }`}
                     >
@@ -1244,7 +1244,7 @@ export function BodyCamWatchPage({
                       <button
                         type="button"
                         onClick={() => setDescExpanded((prev) => !prev)}
-                        className="text-xs font-semibold text-[#FFFFFF] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-semibold text-[#F8F7F3] hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         {descExpanded ? (
                           <>
@@ -1262,13 +1262,13 @@ export function BodyCamWatchPage({
                   </div>
                 )}
 
-                <p className="text-xs text-[#B3B3B3] border-t border-[#FFFFFF]/10 pt-3">
+                <p className="text-xs text-[#A9B0C4] border-t border-[#F8F7F3]/10 pt-3">
                   Playback blocked by the video owner?{' '}
                   <a
                     href={watchExternalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[#FFFFFF] hover:underline font-medium"
+                    className="text-[#F8F7F3] hover:underline font-medium"
                   >
                     Watch directly on YouTube
                   </a>
@@ -1277,10 +1277,10 @@ export function BodyCamWatchPage({
               </>
             ) : (
               <div className="space-y-2">
-                <h1 className="font-display text-xl font-bold text-[#FFFFFF]">
+                <h1 className="font-display text-xl font-bold text-[#F8F7F3]">
                   Police Body Cam Video
                 </h1>
-                <p className="text-xs text-[#B3B3B3]">
+                <p className="text-xs text-[#A9B0C4]">
                   This video isn&apos;t in the current feed snapshot, but playback is available directly from YouTube above.
                 </p>
               </div>
@@ -1373,11 +1373,11 @@ export function BodyCamWatchPage({
       {relatedVideos.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-lg sm:text-xl font-bold text-[#FFFFFF]">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#F8F7F3]">
               Related Body Cams
             </h2>
             {room && (
-              <p className="text-xs text-[#B3B3B3]">
+              <p className="text-xs text-[#A9B0C4]">
                 Queue clips for your Watch Together room
               </p>
             )}
@@ -1415,18 +1415,18 @@ export function BodyCamWatchPage({
                       }
                       className={`w-full py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
                         isQueued
-                          ? 'glass-control text-[#B3B3B3] opacity-70 cursor-default'
-                          : 'glass-control hover:!border-[#FFFFFF] text-[#FFFFFF] cursor-pointer'
+                          ? 'glass-control text-[#A9B0C4] opacity-70 cursor-default'
+                          : 'glass-control hover:!border-[#F8F7F3] text-[#F8F7F3] cursor-pointer'
                       }`}
                     >
                       {isQueued ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                          <Check className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
                           <span>In Up Next</span>
                         </>
                       ) : (
                         <>
-                          <Plus className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                          <Plus className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
                           <span>Add to Up Next</span>
                         </>
                       )}

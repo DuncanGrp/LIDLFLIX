@@ -45,15 +45,16 @@ export function AdvisoryHomeView({
   return (
     <>
       {/* Hero — Proposition */}
-      <section className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-20 lg:py-24">
+      <section className="advisory-hero relative bg-[#FFFDF8] border-b border-[#E0D8C8] overflow-hidden">
+        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24 lg:py-28">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-5 space-y-6">
-              <p className="text-sm font-medium text-[#1E3A5F]">
+              <p className="inline-flex items-center gap-2 rounded-full border border-[#1F4D3C]/15 bg-[#1F4D3C]/[0.06] px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#1F4D3C]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C9973F]" aria-hidden="true" />
                 Chicago &middot; Oak Park &middot; Real Estate Brokerage
               </p>
 
-              <h1 className="font-display text-[clamp(2.25rem,3.7vw,3.35rem)] font-bold leading-[1.08] tracking-[-0.025em] text-slate-900 [text-wrap:balance]">
+              <h1 className="font-display text-[clamp(2.4rem,4.1vw,3.85rem)] font-extrabold leading-[1.02] tracking-[-0.04em] text-slate-900 [text-wrap:balance]">
                 A boutique Chicago brokerage built around your move.
               </h1>
 
@@ -67,7 +68,7 @@ export function AdvisoryHomeView({
                 <button
                   type="button"
                   onClick={() => onNavigate({ page: 'contact' })}
-                  className="px-5 py-3 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-6 py-3.5 rounded-full bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-sm font-semibold inline-flex items-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_12px_26px_-14px_rgba(31,77,60,0.65)] transition-all hover:-translate-y-px whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>Book a Consultation</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -76,7 +77,7 @@ export function AdvisoryHomeView({
                 <button
                   type="button"
                   onClick={() => onNavigate({ page: 'case-studies' })}
-                  className="px-2 py-2 text-sm font-semibold text-slate-700 hover:text-[#1E3A5F] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-[#1F4D3C] underline decoration-[#C9973F]/50 decoration-2 underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   See Recent Closings
                 </button>
@@ -108,7 +109,7 @@ export function AdvisoryHomeView({
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="max-w-2xl space-y-3">
-              <p className="text-sm font-medium text-[#1E3A5F]">Capabilities</p>
+              <p className="text-sm font-medium text-[#1F4D3C]">Capabilities</p>
               <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-slate-900 [text-wrap:balance]">
                 Four practices covering every side of a Chicago-area move.
               </h2>
@@ -120,7 +121,7 @@ export function AdvisoryHomeView({
             <button
               type="button"
               onClick={() => onNavigate({ page: 'services' })}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1E3A5F] hover:text-[#162C49] transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start md:self-auto"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1F4D3C] hover:text-[#163B2D] transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start md:self-auto"
             >
               <span>Explore All Services</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -145,7 +146,7 @@ export function AdvisoryHomeView({
                   <button
                     type="button"
                     onClick={() => onNavigate({ page: 'services', focusSlug: 'buyer-representation' })}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1F4D3C] hover:underline cursor-pointer"
                   >
                     <span>View practice details</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -153,7 +154,7 @@ export function AdvisoryHomeView({
                   <button
                     type="button"
                     onClick={() => onNavigate({ page: 'tools', activeTool: 'mortgage' })}
-                    className="text-xs font-semibold text-slate-600 hover:text-[#1E3A5F] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-slate-600 hover:text-[#1F4D3C] hover:underline cursor-pointer"
                   >
                     Mortgage calculator &rarr;
                   </button>
@@ -186,7 +187,7 @@ export function AdvisoryHomeView({
                 <button
                   type="button"
                   onClick={() => onNavigate({ page: 'services', focusSlug: 'seller-strategy' })}
-                  className="text-xs font-semibold text-[#1E3A5F] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                  className="text-xs font-semibold text-[#1F4D3C] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Details &rarr;
                 </button>
@@ -208,7 +209,7 @@ export function AdvisoryHomeView({
                 <button
                   type="button"
                   onClick={() => onNavigate({ page: 'tools', activeTool: 'yield' })}
-                  className="text-xs font-semibold text-slate-600 hover:text-[#1E3A5F] hover:underline whitespace-nowrap cursor-pointer"
+                  className="text-xs font-semibold text-slate-600 hover:text-[#1F4D3C] hover:underline whitespace-nowrap cursor-pointer"
                 >
                   Rental Yield Analyzer &rarr;
                 </button>
@@ -217,7 +218,7 @@ export function AdvisoryHomeView({
                   onClick={() =>
                     onNavigate({ page: 'services', focusSlug: 'investment-property' })
                   }
-                  className="text-xs font-semibold text-[#1E3A5F] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                  className="text-xs font-semibold text-[#1F4D3C] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Details &rarr;
                 </button>
@@ -242,7 +243,7 @@ export function AdvisoryHomeView({
                 <button
                   type="button"
                   onClick={() => onNavigate({ page: 'services', focusSlug: 'property-management' })}
-                  className="text-xs font-semibold text-[#1E3A5F] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                  className="text-xs font-semibold text-[#1F4D3C] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Details &rarr;
                 </button>
@@ -257,7 +258,7 @@ export function AdvisoryHomeView({
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="max-w-2xl space-y-3">
-              <p className="text-sm font-medium text-[#1E3A5F]">Recent Closings</p>
+              <p className="text-sm font-medium text-[#1F4D3C]">Recent Closings</p>
               <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-slate-900 [text-wrap:balance]">
                 Verified results across Chicago and the West Suburbs.
               </h2>
@@ -266,7 +267,7 @@ export function AdvisoryHomeView({
             <div
               role="tablist"
               aria-label="Filter case studies by sector"
-              className="flex flex-wrap items-center gap-1.5 bg-[#F1F5F9] p-1 rounded-lg border border-slate-200 self-start md:self-auto"
+              className="flex flex-wrap items-center gap-1.5 bg-[#EDEFF5] p-1 rounded-lg border border-slate-200 self-start md:self-auto"
             >
               {(
                 [
@@ -303,7 +304,7 @@ export function AdvisoryHomeView({
               return (
                 <article
                   key={study.slug}
-                  className={`rounded-xl bg-[#F7F8FA] border border-slate-200 p-6 sm:p-8 flex flex-col justify-between gap-6 ${
+                  className={`rounded-xl bg-[#F5F1E8] border border-slate-200 p-6 sm:p-8 flex flex-col justify-between gap-6 ${
                     isLead
                       ? 'lg:col-span-12 lg:grid lg:grid-cols-12 lg:items-center lg:gap-8'
                       : 'lg:col-span-6'
@@ -315,7 +316,7 @@ export function AdvisoryHomeView({
                     </p>
 
                     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                      <span className="font-mono text-3xl sm:text-4xl font-semibold text-[#1E3A5F] tabular-nums tracking-tight">
+                      <span className="font-mono text-3xl sm:text-4xl font-semibold text-[#1F4D3C] tabular-nums tracking-tight">
                         {study.metric}
                       </span>
                       <span className="text-sm font-medium text-slate-700">
@@ -337,7 +338,7 @@ export function AdvisoryHomeView({
                       <button
                         type="button"
                         onClick={() => onNavigate({ page: 'case-study-detail', slug: study.slug })}
-                        className="text-xs font-semibold text-[#1E3A5F] hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                        className="text-xs font-semibold text-[#1F4D3C] hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <span>Read full report</span>
                         <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -387,7 +388,7 @@ export function AdvisoryHomeView({
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="max-w-2xl space-y-2">
-              <p className="text-sm font-medium text-[#1E3A5F]">Market Insights</p>
+              <p className="text-sm font-medium text-[#1F4D3C]">Market Insights</p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-slate-900 [text-wrap:balance]">
                 Recent market research from our brokers.
               </h2>
@@ -395,7 +396,7 @@ export function AdvisoryHomeView({
             <button
               type="button"
               onClick={() => onNavigate({ page: 'insights' })}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1E3A5F] hover:text-[#162C49] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1F4D3C] hover:text-[#163B2D] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>All Market Insights</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -416,7 +417,7 @@ export function AdvisoryHomeView({
                     <button
                       type="button"
                       onClick={() => onNavigate({ page: 'insight-detail', slug: article.slug })}
-                      className="text-left hover:text-[#1E3A5F] transition-colors cursor-pointer"
+                      className="text-left hover:text-[#1F4D3C] transition-colors cursor-pointer"
                     >
                       {article.title}
                     </button>
@@ -429,7 +430,7 @@ export function AdvisoryHomeView({
                   <button
                     type="button"
                     onClick={() => onNavigate({ page: 'insight-detail', slug: article.slug })}
-                    className="font-semibold text-[#1E3A5F] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                    className="font-semibold text-[#1F4D3C] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Read briefing &rarr;
                   </button>
@@ -444,7 +445,7 @@ export function AdvisoryHomeView({
       <section className="bg-white border-t border-slate-200 py-16">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="max-w-2xl space-y-2.5">
-            <p className="text-sm font-medium text-[#1E3A5F]">Let&rsquo;s Talk</p>
+            <p className="text-sm font-medium text-[#1F4D3C]">Let&rsquo;s Talk</p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-slate-900 [text-wrap:balance]">
               Ready to buy, sell, or invest in Chicago real estate?
             </h2>
@@ -457,7 +458,7 @@ export function AdvisoryHomeView({
             <button
               type="button"
               onClick={() => onNavigate({ page: 'contact' })}
-              className="px-5 py-3 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-6 py-3.5 rounded-full bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-sm font-semibold inline-flex items-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_12px_26px_-14px_rgba(31,77,60,0.65)] transition-all hover:-translate-y-px whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Book a Consultation</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -521,7 +522,7 @@ export function AdvisoryServicesView({
     <>
       <section className="bg-white border-b border-slate-200 py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-6">
-          <p className="text-sm font-medium text-[#1E3A5F]">Our Services</p>
+          <p className="text-sm font-medium text-[#1F4D3C]">Our Services</p>
           <h1 className="font-display text-[clamp(2rem,3.6vw,3.15rem)] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900 max-w-3xl [text-wrap:balance]">
             Four focused practices built around your home and your return.
           </h1>
@@ -539,7 +540,7 @@ export function AdvisoryServicesView({
           <div
             role="tablist"
             aria-label="Advisory practices"
-            className="flex flex-wrap items-center gap-1.5 bg-[#E2E8F0]/60 p-1.5 rounded-xl border border-slate-200 w-fit"
+            className="flex flex-wrap items-center gap-1.5 bg-[#E1E4ED]/60 p-1.5 rounded-xl border border-slate-200 w-fit"
           >
             {ADVISORY_SERVICES.map((service) => {
               const active = service.slug === activeService.slug;
@@ -585,7 +586,7 @@ export function AdvisoryServicesView({
                     {activeService.deliverables.map((item) => (
                       <li key={item} className="flex items-start gap-2.5">
                         <CheckCircle2
-                          className="w-4 h-4 text-[#1E3A5F] mt-0.5 shrink-0"
+                          className="w-4 h-4 text-[#1F4D3C] mt-0.5 shrink-0"
                           aria-hidden="true"
                         />
                         <span>{item}</span>
@@ -611,7 +612,7 @@ export function AdvisoryServicesView({
                   </div>
                 )}
 
-                <div className="rounded-lg bg-[#F7F8FA] border border-slate-200 p-5 space-y-3">
+                <div className="rounded-lg bg-[#F5F1E8] border border-slate-200 p-5 space-y-3">
                   <p className="text-xs font-semibold text-slate-900">
                     Typical Client Outcome Ranges
                   </p>
@@ -622,7 +623,7 @@ export function AdvisoryServicesView({
                         className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4 text-xs sm:text-sm"
                       >
                         <span className="text-slate-600">{m.label}</span>
-                        <span className="font-mono font-semibold text-[#1E3A5F] tabular-nums whitespace-nowrap shrink-0">
+                        <span className="font-mono font-semibold text-[#1F4D3C] tabular-nums whitespace-nowrap shrink-0">
                           {m.range}
                         </span>
                       </div>
@@ -638,7 +639,7 @@ export function AdvisoryServicesView({
                       prefillScope: activeService.shortTitle,
                     })
                   }
-                  className="w-full px-5 py-3 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="w-full px-5 py-3 rounded-lg bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <span>Book a {activeService.shortTitle} Consultation</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -653,7 +654,7 @@ export function AdvisoryServicesView({
       <section className="bg-white border-y border-slate-200 py-16 sm:py-24">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
           <div className="max-w-2xl space-y-3">
-            <p className="text-sm font-medium text-[#1E3A5F]">Seller Planning Tool</p>
+            <p className="text-sm font-medium text-[#1F4D3C]">Seller Planning Tool</p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-slate-900 [text-wrap:balance]">
               Estimate your net proceeds and listing timeline.
             </h2>
@@ -664,13 +665,13 @@ export function AdvisoryServicesView({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-7 rounded-xl bg-[#F7F8FA] border border-slate-200 p-6 sm:p-8 space-y-6">
+            <div className="lg:col-span-7 rounded-xl bg-[#F5F1E8] border border-slate-200 p-6 sm:p-8 space-y-6">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-sm">
                   <label htmlFor="est-price" className="font-semibold text-slate-800">
                     Expected Sale Price
                   </label>
-                  <span className="font-mono font-semibold text-[#1E3A5F] tabular-nums">
+                  <span className="font-mono font-semibold text-[#1F4D3C] tabular-nums">
                     {formatUsd(salePrice)}
                   </span>
                 </div>
@@ -686,7 +687,7 @@ export function AdvisoryServicesView({
                     setSalePrice(next);
                     if (mortgagePayoff > next * 0.9) setMortgagePayoff(Math.round(next * 0.5));
                   }}
-                  className="w-full accent-[#1E3A5F] cursor-pointer"
+                  className="w-full accent-[#1F4D3C] cursor-pointer"
                 />
                 <div className="flex justify-between text-[11px] text-slate-500 font-mono tabular-nums">
                   <span>$200K</span>
@@ -700,7 +701,7 @@ export function AdvisoryServicesView({
                   <label htmlFor="est-payoff" className="font-semibold text-slate-800">
                     Remaining Mortgage Payoff
                   </label>
-                  <span className="font-mono font-semibold text-[#1E3A5F] tabular-nums">
+                  <span className="font-mono font-semibold text-[#1F4D3C] tabular-nums">
                     {formatUsd(mortgagePayoff)}
                   </span>
                 </div>
@@ -714,7 +715,7 @@ export function AdvisoryServicesView({
                   onChange={(e) =>
                     setMortgagePayoff(Math.min(Number(e.target.value), Math.round(salePrice * 0.9)))
                   }
-                  className="w-full accent-[#1E3A5F] cursor-pointer"
+                  className="w-full accent-[#1F4D3C] cursor-pointer"
                 />
                 <p className="text-xs text-slate-500">
                   Paying cash? Slide to zero. Includes any home equity line or second mortgage.
@@ -737,7 +738,7 @@ export function AdvisoryServicesView({
                       onClick={() => setPrepTier(opt.id)}
                       className={`px-3 py-2.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                         prepTier === opt.id
-                          ? 'bg-[#1E3A5F] text-white border-[#1E3A5F]'
+                          ? 'bg-[#1F4D3C] text-white border-[#1F4D3C]'
                           : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
                       }`}
                     >
@@ -751,7 +752,7 @@ export function AdvisoryServicesView({
             <div className="lg:col-span-5 rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-6">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-slate-500">Indicative Net Proceeds Range</p>
-                <p className="font-mono text-3xl sm:text-4xl font-semibold text-[#1E3A5F] tabular-nums">
+                <p className="font-mono text-3xl sm:text-4xl font-semibold text-[#1F4D3C] tabular-nums">
                   {estimate.lowNet >= 0
                     ? `${formatUsd(estimate.lowNet)} – ${formatUsd(estimate.highNet)}`
                     : `${formatUsd(estimate.highNet)} (shortfall at low end)`}
@@ -800,7 +801,7 @@ export function AdvisoryServicesView({
                     )}–${formatUsd(estimate.highNet)}.`,
                   })
                 }
-                className="w-full px-5 py-3 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full px-5 py-3 rounded-lg bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <span>Request a Listing Consultation</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -814,7 +815,7 @@ export function AdvisoryServicesView({
       <section className="py-16 sm:py-24">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
           <div className="max-w-2xl space-y-3">
-            <p className="text-sm font-medium text-[#1E3A5F]">How We Work</p>
+            <p className="text-sm font-medium text-[#1F4D3C]">How We Work</p>
             <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.02em] text-slate-900 [text-wrap:balance]">
               A clear three-step cadence from first meeting to keys.
             </h2>
@@ -867,7 +868,7 @@ export function AdvisoryCaseStudiesView({
     <>
       <section className="bg-white border-b border-slate-200 py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-6">
-          <p className="text-sm font-medium text-[#1E3A5F]">Recent Closings</p>
+          <p className="text-sm font-medium text-[#1F4D3C]">Recent Closings</p>
           <h1 className="font-display text-[clamp(2rem,3.6vw,3.15rem)] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900 max-w-3xl [text-wrap:balance]">
             Documented results across residential sales, investments, and commercial repositioning.
           </h1>
@@ -884,7 +885,7 @@ export function AdvisoryCaseStudiesView({
             <div
               role="tablist"
               aria-label="Filter case studies by sector"
-              className="flex flex-wrap items-center gap-1.5 bg-[#E2E8F0]/60 p-1 rounded-lg border border-slate-200 w-fit"
+              className="flex flex-wrap items-center gap-1.5 bg-[#E1E4ED]/60 p-1 rounded-lg border border-slate-200 w-fit"
             >
               {(
                 [
@@ -925,7 +926,7 @@ export function AdvisoryCaseStudiesView({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search by client, city, or topic..."
                 aria-label="Search case studies"
-                className="w-full pl-10 pr-3.5 py-2 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
+                className="w-full pl-10 pr-3.5 py-2 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1F4D3C]"
               />
             </div>
           </div>
@@ -967,7 +968,7 @@ export function AdvisoryCaseStudiesView({
                     </p>
 
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <span className="font-mono text-3xl font-semibold text-[#1E3A5F] tabular-nums">
+                      <span className="font-mono text-3xl font-semibold text-[#1F4D3C] tabular-nums">
                         {study.metric}
                       </span>
                       <span className="text-sm font-medium text-slate-700">
@@ -980,7 +981,7 @@ export function AdvisoryCaseStudiesView({
                         <button
                           type="button"
                           onClick={() => onNavigate({ page: 'case-study-detail', slug: study.slug })}
-                          className="text-left hover:text-[#1E3A5F] transition-colors cursor-pointer"
+                          className="text-left hover:text-[#1F4D3C] transition-colors cursor-pointer"
                         >
                           {study.client}
                         </button>
@@ -989,12 +990,12 @@ export function AdvisoryCaseStudiesView({
                     </div>
                   </div>
 
-                  <div className="px-6 sm:px-8 py-4 bg-[#F7F8FA] border-t border-slate-200 flex items-center justify-between gap-4">
+                  <div className="px-6 sm:px-8 py-4 bg-[#F5F1E8] border-t border-slate-200 flex items-center justify-between gap-4">
                     <span className="text-xs text-slate-600 truncate">{study.facilityFootprint}</span>
                     <button
                       type="button"
                       onClick={() => onNavigate({ page: 'case-study-detail', slug: study.slug })}
-                      className="text-xs font-semibold text-[#1E3A5F] hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="text-xs font-semibold text-[#1F4D3C] hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>Read Report</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1027,7 +1028,7 @@ export function AdvisoryCaseStudyDetailView({
           <button
             type="button"
             onClick={() => onNavigate({ page: 'case-studies' })}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#1E3A5F] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#1F4D3C] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Back to Case Studies</span>
@@ -1048,7 +1049,7 @@ export function AdvisoryCaseStudyDetailView({
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-200">
             <div className="space-y-1">
-              <p className="font-mono text-2xl sm:text-3xl font-semibold text-[#1E3A5F] tabular-nums">
+              <p className="font-mono text-2xl sm:text-3xl font-semibold text-[#1F4D3C] tabular-nums">
                 {study.metric}
               </p>
               <p className="text-xs text-slate-600">{study.metricLabel}</p>
@@ -1100,7 +1101,7 @@ export function AdvisoryCaseStudyDetailView({
                 <ul className="space-y-3 text-[15px] text-slate-600 leading-relaxed">
                   {study.diagnosticFindings.map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <span className="text-[#1E3A5F] font-mono text-xs mt-1.5 shrink-0">&mdash;</span>
+                      <span className="text-[#1F4D3C] font-mono text-xs mt-1.5 shrink-0">&mdash;</span>
                       <span>{item}</span>
                     </li>
                   ))}
@@ -1115,7 +1116,7 @@ export function AdvisoryCaseStudyDetailView({
                   {study.interventions.map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <CheckCircle2
-                        className="w-4 h-4 text-[#1E3A5F] mt-1 shrink-0"
+                        className="w-4 h-4 text-[#1F4D3C] mt-1 shrink-0"
                         aria-hidden="true"
                       />
                       <span>{item}</span>
@@ -1131,7 +1132,7 @@ export function AdvisoryCaseStudyDetailView({
                 <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 bg-[#F7F8FA] text-xs font-semibold text-slate-600">
+                      <tr className="border-b border-slate-200 bg-[#F5F1E8] text-xs font-semibold text-slate-600">
                         <th className="py-3 px-4">Key Metric</th>
                         <th className="py-3 px-4">Before</th>
                         <th className="py-3 px-4">After</th>
@@ -1148,7 +1149,7 @@ export function AdvisoryCaseStudyDetailView({
                           <td className="py-3 px-4 font-mono text-slate-900 tabular-nums">
                             {row.postEngagement}
                           </td>
-                          <td className="py-3 px-4 font-mono font-semibold text-[#1E3A5F] text-right tabular-nums">
+                          <td className="py-3 px-4 font-mono font-semibold text-[#1F4D3C] text-right tabular-nums">
                             {row.change}
                           </td>
                         </tr>
@@ -1173,7 +1174,7 @@ export function AdvisoryCaseStudyDetailView({
                 </div>
               </div>
 
-              <div className="rounded-xl bg-[#F1F5F9] border border-slate-200 p-6 space-y-4">
+              <div className="rounded-xl bg-[#EDEFF5] border border-slate-200 p-6 space-y-4">
                 <h3 className="font-display text-base font-bold text-slate-900">
                   Facing a similar real estate decision?
                 </h3>
@@ -1189,7 +1190,7 @@ export function AdvisoryCaseStudyDetailView({
                       prefillSummary: `Interested in a similar outcome to the ${study.client} closing.`,
                     })
                   }
-                  className="w-full px-4 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-xs font-semibold transition-colors cursor-pointer"
+                  className="w-full px-4 py-2.5 rounded-lg bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Request a Consultation
                 </button>
@@ -1215,7 +1216,7 @@ export function AdvisoryCaseStudyDetailView({
                   <button
                     type="button"
                     onClick={() => onNavigate({ page: 'case-study-detail', slug: item.slug })}
-                    className="text-xs font-semibold text-[#1E3A5F] hover:underline inline-flex items-center gap-1 self-start cursor-pointer"
+                    className="text-xs font-semibold text-[#1F4D3C] hover:underline inline-flex items-center gap-1 self-start cursor-pointer"
                   >
                     <span>Read case study</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1261,7 +1262,7 @@ export function AdvisoryInsightsView({
     <>
       <section className="bg-white border-b border-slate-200 py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-6">
-          <p className="text-sm font-medium text-[#1E3A5F]">Market Insights</p>
+          <p className="text-sm font-medium text-[#1F4D3C]">Market Insights</p>
           <h1 className="font-display text-[clamp(2rem,3.6vw,3.15rem)] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900 max-w-3xl [text-wrap:balance]">
             Practical guidance drawn from active listings, showings, and closed deals.
           </h1>
@@ -1277,7 +1278,7 @@ export function AdvisoryInsightsView({
           <div
             role="tablist"
             aria-label="Filter insights by topic"
-            className="flex flex-wrap items-center gap-1.5 bg-[#E2E8F0]/60 p-1 rounded-lg border border-slate-200 w-fit"
+            className="flex flex-wrap items-center gap-1.5 bg-[#E1E4ED]/60 p-1 rounded-lg border border-slate-200 w-fit"
           >
             {(
               [
@@ -1326,7 +1327,7 @@ export function AdvisoryInsightsView({
                     <button
                       type="button"
                       onClick={() => onNavigate({ page: 'insight-detail', slug: article.slug })}
-                      className="text-left hover:text-[#1E3A5F] transition-colors cursor-pointer"
+                      className="text-left hover:text-[#1F4D3C] transition-colors cursor-pointer"
                     >
                       {article.title}
                     </button>
@@ -1334,14 +1335,14 @@ export function AdvisoryInsightsView({
                   <p className="text-sm text-slate-600 leading-relaxed">{article.subtitle}</p>
                 </div>
 
-                <div className="px-6 sm:px-8 py-4 bg-[#F7F8FA] border-t border-slate-200 flex items-center justify-between gap-4 text-xs">
+                <div className="px-6 sm:px-8 py-4 bg-[#F5F1E8] border-t border-slate-200 flex items-center justify-between gap-4 text-xs">
                   <span className="text-slate-600">
                     {article.authorName} &middot; {article.authorRole}
                   </span>
                   <button
                     type="button"
                     onClick={() => onNavigate({ page: 'insight-detail', slug: article.slug })}
-                    className="font-semibold text-[#1E3A5F] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                    className="font-semibold text-[#1F4D3C] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Read Note &rarr;
                   </button>
@@ -1383,7 +1384,7 @@ export function AdvisoryInsightsView({
                     }}
                     placeholder="you@email.com"
                     aria-label="Email for quarterly market briefings"
-                    className="w-full sm:w-64 px-3.5 py-2.5 rounded-lg bg-[#F7F8FA] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A5F]"
+                    className="w-full sm:w-64 px-3.5 py-2.5 rounded-lg bg-[#F5F1E8] border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1F4D3C]"
                   />
                   {newsletterState === 'error' && (
                     <p role="alert" className="text-xs text-red-700">
@@ -1393,7 +1394,7 @@ export function AdvisoryInsightsView({
                 </div>
                 <button
                   type="submit"
-                  className="px-4 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer self-start"
+                  className="px-4 py-2.5 rounded-lg bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer self-start"
                 >
                   Subscribe
                 </button>
@@ -1424,7 +1425,7 @@ export function AdvisoryInsightDetailView({
           <button
             type="button"
             onClick={() => onNavigate({ page: 'insights' })}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#1E3A5F] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#1F4D3C] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Back to Market Insights</span>
@@ -1466,7 +1467,7 @@ export function AdvisoryInsightDetailView({
               {article.keyTakeaways.map((point) => (
                 <li key={point} className="flex items-start gap-2.5">
                   <CheckCircle2
-                    className="w-4 h-4 text-[#1E3A5F] mt-0.5 shrink-0"
+                    className="w-4 h-4 text-[#1F4D3C] mt-0.5 shrink-0"
                     aria-hidden="true"
                   />
                   <span>{point}</span>
@@ -1489,7 +1490,7 @@ export function AdvisoryInsightDetailView({
                 <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 bg-[#F7F8FA] text-xs font-semibold text-slate-600">
+                      <tr className="border-b border-slate-200 bg-[#F5F1E8] text-xs font-semibold text-slate-600">
                         {section.table.headers.map((header) => (
                           <th key={header} className="py-3 px-4">
                             {header}
@@ -1522,7 +1523,7 @@ export function AdvisoryInsightDetailView({
                 <ul className="space-y-2.5 text-[15px] text-slate-700 leading-relaxed pt-1">
                   {section.checklist.map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <span className="text-[#1E3A5F] font-mono text-xs mt-1.5 shrink-0">&mdash;</span>
+                      <span className="text-[#1F4D3C] font-mono text-xs mt-1.5 shrink-0">&mdash;</span>
                       <span>{item}</span>
                     </li>
                   ))}
@@ -1537,7 +1538,7 @@ export function AdvisoryInsightDetailView({
               <button
                 type="button"
                 onClick={() => onNavigate({ page: 'insight-detail', slug: nextArticle.slug })}
-                className="font-display text-base font-bold text-slate-900 hover:text-[#1E3A5F] text-left transition-colors cursor-pointer"
+                className="font-display text-base font-bold text-slate-900 hover:text-[#1F4D3C] text-left transition-colors cursor-pointer"
               >
                 {nextArticle.title} &rarr;
               </button>
@@ -1545,7 +1546,7 @@ export function AdvisoryInsightDetailView({
             <button
               type="button"
               onClick={() => onNavigate({ page: 'contact' })}
-              className="px-4 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
+              className="px-4 py-2.5 rounded-lg bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
             >
               Talk to Our Team
             </button>

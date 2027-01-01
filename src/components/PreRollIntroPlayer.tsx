@@ -477,7 +477,7 @@ export function PreRollIntroPlayer({
       {/* Quiet loading indicator before the first pre-roll frame paints */}
       {!started && phase === 'playing' && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/90 pointer-events-none">
-          <div className="w-8 h-8 rounded-full border-2 border-[#FFFFFF]/80 border-t-transparent animate-spin" />
+          <div className="w-8 h-8 rounded-full border-2 border-[#F8F7F3]/80 border-t-transparent animate-spin" />
         </div>
       )}
 
@@ -490,17 +490,17 @@ export function PreRollIntroPlayer({
         <button
           type="button"
           onClick={toggleMute}
-          className="px-3 py-2 rounded-xl glass-player-hud text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#FFFFFF]/70 transition-colors cursor-pointer"
+          className="px-3 py-2 rounded-xl glass-player-hud text-[#F8F7F3] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#F8F7F3]/70 transition-colors cursor-pointer"
           aria-label={muted ? 'Unmute intro video' : 'Mute intro video'}
         >
           {muted ? (
             <>
-              <VolumeX className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+              <VolumeX className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
               <span>Unmute</span>
             </>
           ) : (
             <>
-              <Volume2 className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+              <Volume2 className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
               <span>Sound On</span>
             </>
           )}
@@ -519,7 +519,7 @@ export function PreRollIntroPlayer({
           className={`px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
             canSkip
               ? 'glass-gold cursor-pointer active:scale-95'
-              : 'glass-player-hud text-[#D2D2D2] cursor-default'
+              : 'glass-player-hud text-[#CDD2E1] cursor-default'
           }`}
         >
           <span ref={skipLabelRef}>
@@ -531,7 +531,7 @@ export function PreRollIntroPlayer({
         <button
           type="button"
           onClick={handleToggleFullscreen}
-          className="p-2 rounded-xl glass-player-hud text-[#FFFFFF] hover:border-[#FFFFFF]/70 hover:text-[#FFFFFF] transition-colors cursor-pointer"
+          className="p-2 rounded-xl glass-player-hud text-[#F8F7F3] hover:border-[#F8F7F3]/70 hover:text-[#F8F7F3] transition-colors cursor-pointer"
           aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
           title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}
         >
@@ -545,11 +545,11 @@ export function PreRollIntroPlayer({
 
       {/* Slim bottom progress line — fades out smoothly ahead of the feature transition */}
       <div
-        className={`absolute inset-x-0 bottom-0 h-[3px] bg-[#FFFFFF]/10 pointer-events-none transition-opacity duration-500 ease-out ${
+        className={`absolute inset-x-0 bottom-0 h-[3px] bg-[#F8F7F3]/10 pointer-events-none transition-opacity duration-500 ease-out ${
           inClosingWindow ? 'opacity-0' : 'opacity-100'
         }`}
       >
-        <div ref={progressBarRef} className="h-full w-0 bg-[#FFFFFF]/90" />
+        <div ref={progressBarRef} className="h-full w-0 bg-[#F8F7F3]/90" />
       </div>
     </motion.div>
   );

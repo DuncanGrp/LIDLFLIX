@@ -73,7 +73,7 @@ export function AdminMessagesTab({
     <section className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5">
-          <p className="text-sm text-[#D2D2D2]">
+          <p className="text-sm text-[#CDD2E1]">
             Send custom or pre-written updates directly to any user&apos;s LIDLFLIX inbox.
           </p>
         </div>
@@ -81,7 +81,7 @@ export function AdminMessagesTab({
         <button
           type="button"
           onClick={onOpenComposer}
-          className="px-4 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#141414] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
+          className="px-4 py-2.5 rounded-xl glass-gold text-xs font-bold text-[#07080F] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           <span>New Direct Message</span>
@@ -147,30 +147,30 @@ export function AdminMessagesTab({
                     <AdminPill tone={getCategoryTone(msg.category)}>
                       {getCategoryLabel(msg.category)}
                     </AdminPill>
-                    <span aria-hidden="true" className="text-[#808080]">
+                    <span aria-hidden="true" className="text-[#7E8599]">
                       ·
                     </span>
-                    <span className="text-[#D2D2D2]">
-                      To <span className="font-semibold text-[#FFFFFF]">{msg.recipientDisplayName}</span>{' '}
-                      <span className="font-mono text-[#FFFFFF]">@{msg.recipientUsername}</span>
+                    <span className="text-[#CDD2E1]">
+                      To <span className="font-semibold text-[#F8F7F3]">{msg.recipientDisplayName}</span>{' '}
+                      <span className="font-mono text-[#F8F7F3]">@{msg.recipientUsername}</span>
                     </span>
                     {msg.relatedTitle && (
                       <>
-                        <span aria-hidden="true" className="text-[#808080]">
+                        <span aria-hidden="true" className="text-[#7E8599]">
                           ·
                         </span>
-                        <span className="text-[#D2D2D2] font-medium truncate max-w-[260px]">
+                        <span className="text-[#CDD2E1] font-medium truncate max-w-[260px]">
                           {msg.relatedTitle}
                         </span>
                       </>
                     )}
-                    <span className="font-mono text-[#808080]">
+                    <span className="font-mono text-[#7E8599]">
                       · {formatDate(msg.createdAtMs)}
                     </span>
                   </div>
 
-                  <p className="font-display text-sm font-bold text-[#FFFFFF]">{msg.subject}</p>
-                  <p className="text-xs text-[#D2D2D2] leading-relaxed whitespace-pre-wrap break-words">
+                  <p className="font-display text-sm font-bold text-[#F8F7F3]">{msg.subject}</p>
+                  <p className="text-xs text-[#CDD2E1] leading-relaxed whitespace-pre-wrap break-words">
                     {msg.body}
                   </p>
                 </div>
@@ -182,14 +182,14 @@ export function AdminMessagesTab({
                         type="button"
                         disabled={isDeleting}
                         onClick={() => void handleDelete(msg)}
-                        className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-lg bg-[#FF3B4E] text-[#07080F] text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         {isDeleting ? 'Deleting...' : 'Confirm Delete'}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#CDD2E1] cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -198,7 +198,7 @@ export function AdminMessagesTab({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(msg.id)}
-                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FF3B4E]/70 text-xs font-semibold text-[#FF9AA6] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Delete</span>

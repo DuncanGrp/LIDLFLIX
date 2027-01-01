@@ -165,19 +165,19 @@ function ActorCreditCard({ credit, kind, onSelect, onWatch }: CreditCardProps) {
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
             />
           ) : (
-            <div className="w-full h-full p-3.5 flex flex-col justify-between bg-gradient-to-br from-[#E61E2A]/30 via-[#181818] to-[#141414]">
-              <div className="flex items-center justify-between text-[11px] font-mono text-[#B3B3B3]">
+            <div className="w-full h-full p-3.5 flex flex-col justify-between bg-gradient-to-br from-[#FF3B4E]/30 via-[#111320] to-[#07080F]">
+              <div className="flex items-center justify-between text-[11px] font-mono text-[#A9B0C4]">
                 <span>{year || 'TBA'}</span>
                 {kind === 'tv' ? (
-                  <Tv className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                  <Tv className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
                 ) : (
-                  <Film className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                  <Film className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
                 )}
               </div>
-              <p className="font-display text-sm font-bold text-[#FFFFFF] line-clamp-3 leading-snug">
+              <p className="font-display text-sm font-bold text-[#F8F7F3] line-clamp-3 leading-snug">
                 {title}
               </p>
-              <div className="h-1 w-7 bg-[#E61E2A] rounded-full" aria-hidden="true" />
+              <div className="h-1 w-7 bg-[#FF3B4E] rounded-full" aria-hidden="true" />
             </div>
           )}
 
@@ -207,16 +207,16 @@ function ActorCreditCard({ credit, kind, onSelect, onWatch }: CreditCardProps) {
         <button
           type="button"
           onClick={onSelect}
-          className="font-display text-xs sm:text-sm font-semibold text-[#FFFFFF] group-hover:text-[#FFFFFF] transition-colors truncate block w-full text-left cursor-pointer"
+          className="font-display text-xs sm:text-sm font-semibold text-[#F8F7F3] group-hover:text-[#F8F7F3] transition-colors truncate block w-full text-left cursor-pointer"
         >
           {title}
         </button>
         {roleLabel && (
-          <p className="text-[11px] text-[#D2D2D2] truncate" title={roleLabel}>
+          <p className="text-[11px] text-[#CDD2E1] truncate" title={roleLabel}>
             as {roleLabel}
           </p>
         )}
-        <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums truncate">
+        <p className="text-[11px] font-mono text-[#A9B0C4] tabular-nums truncate">
           {year || 'TBA'} · ★ {rating} · {kind === 'tv' ? 'TV' : 'Film'}
         </p>
       </div>
@@ -341,7 +341,7 @@ export function ActorDetailsModal({
           type="button"
           onClick={onClose}
           aria-label="Close actor profile"
-          className="sticky top-0 float-right z-20 w-9 h-9 rounded-xl glass-control text-[#FFFFFF] flex items-center justify-center cursor-pointer"
+          className="sticky top-0 float-right z-20 w-9 h-9 rounded-xl glass-control text-[#F8F7F3] flex items-center justify-center cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -359,23 +359,23 @@ export function ActorDetailsModal({
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center">
-                <UserIcon className="w-12 h-12 text-[#808080]" />
+                <UserIcon className="w-12 h-12 text-[#7E8599]" />
               </div>
             )}
           </div>
 
           <div className="flex-1 min-w-0 space-y-3 pt-0.5">
             <div className="space-y-1.5">
-              <p className="text-xs font-mono uppercase tracking-wider text-[#FFFFFF]">
+              <p className="text-xs font-mono uppercase tracking-wider text-[#F8F7F3]">
                 {person?.known_for_department || 'Cast Member'}
                 {actor.character ? ` · as ${actor.character}` : ''}
               </p>
-              <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#FFFFFF] tracking-tight">
+              <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#F8F7F3] tracking-tight">
                 {displayName}
               </h2>
 
               {(birthdayStr || person?.place_of_birth) && (
-                <p className="text-xs sm:text-sm text-[#B3B3B3] flex flex-wrap items-center gap-x-2 gap-y-1">
+                <p className="text-xs sm:text-sm text-[#A9B0C4] flex flex-wrap items-center gap-x-2 gap-y-1">
                   {birthdayStr && (
                     <span>
                       Born {birthdayStr}
@@ -383,7 +383,7 @@ export function ActorDetailsModal({
                     </span>
                   )}
                   {birthdayStr && person?.place_of_birth && (
-                    <span aria-hidden="true" className="text-[#808080]">
+                    <span aria-hidden="true" className="text-[#7E8599]">
                       ·
                     </span>
                   )}
@@ -394,16 +394,16 @@ export function ActorDetailsModal({
 
             {loading ? (
               <div className="space-y-2 pt-2">
-                <div className="h-3.5 w-full rounded bg-[#FFFFFF]/10 animate-pulse" />
-                <div className="h-3.5 w-11/12 rounded bg-[#FFFFFF]/10 animate-pulse" />
-                <div className="h-3.5 w-3/4 rounded bg-[#FFFFFF]/10 animate-pulse" />
+                <div className="h-3.5 w-full rounded bg-[#F8F7F3]/10 animate-pulse" />
+                <div className="h-3.5 w-11/12 rounded bg-[#F8F7F3]/10 animate-pulse" />
+                <div className="h-3.5 w-3/4 rounded bg-[#F8F7F3]/10 animate-pulse" />
               </div>
             ) : errorMsg ? (
               <p className="text-sm text-red-200">{errorMsg}</p>
             ) : biography ? (
               <div className="space-y-1.5">
                 <p
-                  className={`text-sm text-[#D2D2D2] leading-relaxed ${
+                  className={`text-sm text-[#CDD2E1] leading-relaxed ${
                     !bioExpanded && hasLongBio ? 'line-clamp-4' : ''
                   }`}
                 >
@@ -413,14 +413,14 @@ export function ActorDetailsModal({
                   <button
                     type="button"
                     onClick={() => setBioExpanded((prev) => !prev)}
-                    className="text-xs font-semibold text-[#FFFFFF] hover:underline underline-offset-4 cursor-pointer"
+                    className="text-xs font-semibold text-[#F8F7F3] hover:underline underline-offset-4 cursor-pointer"
                   >
                     {bioExpanded ? 'Show less' : 'Read full biography'}
                   </button>
                 )}
               </div>
             ) : (
-              <p className="text-sm text-[#B3B3B3]">
+              <p className="text-sm text-[#A9B0C4]">
                 No biography is available for {displayName}.
               </p>
             )}
@@ -428,13 +428,13 @@ export function ActorDetailsModal({
         </div>
 
         {/* Best Films & TV Shows */}
-        <section className="space-y-4 border-t border-[#FFFFFF]/10 pt-6">
+        <section className="space-y-4 border-t border-[#F8F7F3]/10 pt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-display text-lg sm:text-xl font-bold text-[#FFFFFF]">
+              <h3 className="font-display text-lg sm:text-xl font-bold text-[#F8F7F3]">
                 Best Films &amp; Shows
               </h3>
-              <p className="text-xs text-[#B3B3B3]">
+              <p className="text-xs text-[#A9B0C4]">
                 Select any title to view full details or start watching.
               </p>
             </div>
@@ -454,8 +454,8 @@ export function ActorDetailsModal({
                     onClick={() => setCreditFilter(tab.id)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                       creditFilter === tab.id
-                        ? 'glass-cobalt text-[#141414]'
-                        : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
+                        ? 'glass-cobalt text-[#07080F]'
+                        : 'glass-control text-[#CDD2E1] hover:text-[#F8F7F3]'
                     }`}
                   >
                     {tab.label}
@@ -475,7 +475,7 @@ export function ActorDetailsModal({
               ))}
             </div>
           ) : visibleCredits.length === 0 ? (
-            <div className="glass-surface rounded-2xl p-6 text-center text-sm text-[#B3B3B3]">
+            <div className="glass-surface rounded-2xl p-6 text-center text-sm text-[#A9B0C4]">
               No standout film or TV credits found for {displayName}.
             </div>
           ) : (

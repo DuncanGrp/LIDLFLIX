@@ -19,14 +19,14 @@ export function PrideBadge({
     >
       <svg
         viewBox="0 0 24 24"
-        className={`${dimensions} rounded-[4px] shrink-0 ring-1 ring-[#FFFFFF]/25`}
+        className={`${dimensions} rounded-xl shrink-0 ring-1 ring-[#F8F7F3]/25`}
         aria-hidden="true"
       >
         <rect x="0" y="0" width="24" height="4" fill="#FB7185" />
         <rect x="0" y="4" width="24" height="4" fill="#FB923C" />
         <rect x="0" y="8" width="24" height="4" fill="#FACC15" />
         <rect x="0" y="12" width="24" height="4" fill="#34D399" />
-        <rect x="0" y="16" width="24" height="4" fill="#FFD100" />
+        <rect x="0" y="16" width="24" height="4" fill="#FFC857" />
         <rect x="0" y="20" width="24" height="4" fill="#C084FC" />
       </svg>
       {showLabel && (

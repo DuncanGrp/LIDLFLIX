@@ -59,10 +59,10 @@ export function GlassSelect({
   }, [open]);
 
   const toneClass = (tone?: GlassSelectOption['statusTone']) => {
-    if (tone === 'gold') return 'text-[#FFFFFF]';
+    if (tone === 'gold') return 'text-[#F8F7F3]';
     if (tone === 'green') return 'text-emerald-300';
-    if (tone === 'red') return 'text-[#FCA5A5]';
-    return 'text-[#B3B3B3]';
+    if (tone === 'red') return 'text-[#FF9AA6]';
+    return 'text-[#A9B0C4]';
   };
 
   return (
@@ -76,14 +76,14 @@ export function GlassSelect({
         aria-controls={listboxId}
         onClick={() => !disabled && setOpen((prev) => !prev)}
         className={`w-full px-3.5 py-2.5 rounded-xl glass-control text-left flex items-center justify-between gap-2.5 cursor-pointer disabled:opacity-50 transition-colors ${
-          open ? '!border-[#FFFFFF]/80' : ''
+          open ? '!border-[#F8F7F3]/80' : ''
         }`}
       >
         <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
           <span
             className={`truncate text-xs sm:text-sm ${
               mono ? 'font-mono' : 'font-medium'
-            } ${selectedOption ? 'text-[#FFFFFF]' : 'text-[#B3B3B3]'}`}
+            } ${selectedOption ? 'text-[#F8F7F3]' : 'text-[#A9B0C4]'}`}
           >
             {selectedOption ? selectedOption.label : placeholder}
           </span>
@@ -98,7 +98,7 @@ export function GlassSelect({
           )}
         </div>
         <ChevronDown
-          className={`w-4 h-4 text-[#FFFFFF] shrink-0 transition-transform duration-150 ${
+          className={`w-4 h-4 text-[#F8F7F3] shrink-0 transition-transform duration-150 ${
             open ? 'rotate-180' : ''
           }`}
           aria-hidden="true"
@@ -109,11 +109,11 @@ export function GlassSelect({
         <div
           id={listboxId}
           role="listbox"
-          className="absolute left-0 right-0 z-50 mt-2 rounded-2xl glass-elevated bg-[#181818]/95 border border-[#FFFFFF]/15 shadow-2xl overflow-hidden"
+          className="absolute left-0 right-0 z-50 mt-2 rounded-2xl glass-elevated bg-[#111320]/95 border border-[#F8F7F3]/15 shadow-2xl overflow-hidden"
         >
           <div className="max-h-64 overflow-y-auto p-1.5 space-y-0.5">
             {options.length === 0 ? (
-              <div className="px-3 py-4 text-center text-xs text-[#B3B3B3]">{emptyText}</div>
+              <div className="px-3 py-4 text-center text-xs text-[#A9B0C4]">{emptyText}</div>
             ) : (
               options.map((opt) => {
                 const isSelected = opt.value === value;
@@ -129,8 +129,8 @@ export function GlassSelect({
                     }}
                     className={`w-full px-3 py-2 rounded-xl text-left flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                       isSelected
-                        ? 'glass-cobalt text-[#141414]'
-                        : 'text-[#D2D2D2] hover:bg-[#FFFFFF]/10 hover:text-[#FFFFFF]'
+                        ? 'glass-cobalt text-[#07080F]'
+                        : 'text-[#CDD2E1] hover:bg-[#F8F7F3]/10 hover:text-[#F8F7F3]'
                     }`}
                   >
                     <div className="min-w-0 flex-1">
@@ -144,7 +144,7 @@ export function GlassSelect({
                       {opt.sublabel && (
                         <p
                           className={`truncate text-[11px] ${
-                            isSelected ? 'text-[#141414]/80' : 'text-[#B3B3B3]'
+                            isSelected ? 'text-[#07080F]/80' : 'text-[#A9B0C4]'
                           }`}
                         >
                           {opt.sublabel}
@@ -163,7 +163,7 @@ export function GlassSelect({
                         </span>
                       )}
                       {isSelected && (
-                        <Check className="w-3.5 h-3.5 text-[#141414] shrink-0" aria-hidden="true" />
+                        <Check className="w-3.5 h-3.5 text-[#07080F] shrink-0" aria-hidden="true" />
                       )}
                     </div>
                   </button>

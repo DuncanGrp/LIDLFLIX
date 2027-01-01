@@ -124,10 +124,10 @@ export function AdminLiveAnalyticsTab({
                 Real-Time Server Telemetry
               </span>
             </div>
-            <p className="text-sm text-[#D2D2D2] tabular-nums">
-              <span className="font-bold text-[#FFFFFF]">{telemetry?.activeViewersCount ?? 0}</span>{' '}
+            <p className="text-sm text-[#CDD2E1] tabular-nums">
+              <span className="font-bold text-[#F8F7F3]">{telemetry?.activeViewersCount ?? 0}</span>{' '}
               active viewers ({telemetry?.activeWatchingCount ?? 0} streaming now) ·{' '}
-              <span className="font-bold text-[#FFFFFF]">{activeRooms.length}</span> active Watch Together{' '}
+              <span className="font-bold text-[#F8F7F3]">{activeRooms.length}</span> active Watch Together{' '}
               {activeRooms.length === 1 ? 'room' : 'rooms'}
             </p>
           </div>
@@ -138,7 +138,7 @@ export function AdminLiveAnalyticsTab({
             type="button"
             onClick={onToggleAutoRefresh}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-all ${
-              autoRefresh ? 'glass-cobalt text-[#141414]' : 'glass-control text-[#D2D2D2]'
+              autoRefresh ? 'glass-cobalt text-[#07080F]' : 'glass-control text-[#CDD2E1]'
             }`}
           >
             <Radio className="w-3.5 h-3.5" aria-hidden="true" />
@@ -149,7 +149,7 @@ export function AdminLiveAnalyticsTab({
             type="button"
             onClick={onRefreshTelemetry}
             disabled={telemetryLoading}
-            className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+            className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${telemetryLoading ? 'animate-spin' : ''}`}
@@ -164,10 +164,10 @@ export function AdminLiveAnalyticsTab({
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Currently Active Viewers */}
         <div className="glass-surface rounded-2xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
+          <div className="flex items-center justify-between gap-3 border-b border-[#F8F7F3]/10 pb-3">
             <div className="flex items-center gap-2.5">
               <AdminIconTile icon={Activity} accent="emerald" size="sm" />
-              <h2 className="font-display text-base font-bold text-[#FFFFFF]">
+              <h2 className="font-display text-base font-bold text-[#F8F7F3]">
                 Currently Active Viewers
               </h2>
             </div>
@@ -177,13 +177,13 @@ export function AdminLiveAnalyticsTab({
           {activeViewers.length === 0 ? (
             <div className="py-8 flex flex-col items-center text-center gap-2">
               <AdminIconTile icon={Users} accent="emerald" size="md" />
-              <p className="text-sm font-semibold text-[#FFFFFF]">No active viewers detected</p>
-              <p className="text-xs text-[#B3B3B3] max-w-xs">
+              <p className="text-sm font-semibold text-[#F8F7F3]">No active viewers detected</p>
+              <p className="text-xs text-[#A9B0C4] max-w-xs">
                 Active browser tabs heartbeat every 25 seconds while browsing or streaming.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#FFFFFF]/10 max-h-[380px] overflow-y-auto pr-1">
+            <div className="divide-y divide-[#F8F7F3]/10 max-h-[380px] overflow-y-auto pr-1">
               {activeViewers.map((viewer) => (
                 <div
                   key={viewer.sessionId}
@@ -193,23 +193,23 @@ export function AdminLiveAnalyticsTab({
                     <div className="flex items-center gap-2 min-w-0">
                       <span
                         className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
-                          viewer.watchingTitle ? 'bg-[#FFFFFF]' : 'bg-emerald-400'
+                          viewer.watchingTitle ? 'bg-[#F8F7F3]' : 'bg-emerald-400'
                         }`}
                       />
-                      <span className="font-semibold text-[#FFFFFF] truncate">
+                      <span className="font-semibold text-[#F8F7F3] truncate">
                         {viewer.displayName}
                       </span>
-                      <span className="font-mono text-[11px] text-[#B3B3B3] shrink-0">
+                      <span className="font-mono text-[11px] text-[#A9B0C4] shrink-0">
                         {viewer.isAuthenticated ? 'Member' : 'Guest'}
                       </span>
                       {viewer.partyCode && (
-                        <span className="font-mono text-[11px] text-[#FFFFFF] shrink-0">
+                        <span className="font-mono text-[11px] text-[#F8F7F3] shrink-0">
                           Room {viewer.partyCode}
                         </span>
                       )}
                     </div>
 
-                    <p className="text-[#D2D2D2] truncate pl-3.5">
+                    <p className="text-[#CDD2E1] truncate pl-3.5">
                       {viewer.watchingTitle
                         ? `Watching: ${viewer.watchingTitle}`
                         : formatViewLabel(viewer.view)}
@@ -230,12 +230,12 @@ export function AdminLiveAnalyticsTab({
                             );
                           }
                         }}
-                        className="px-2.5 py-1 rounded-lg glass-control text-[11px] font-semibold text-[#FFFFFF] hover:border-[#FFFFFF]/60 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg glass-control text-[11px] font-semibold text-[#F8F7F3] hover:border-[#F8F7F3]/60 cursor-pointer"
                       >
                         Open
                       </button>
                     )}
-                    <span className="font-mono text-[11px] text-[#B3B3B3] tabular-nums">
+                    <span className="font-mono text-[11px] text-[#A9B0C4] tabular-nums">
                       {formatSecondsAgo(viewer.lastSeenMs, serverNow)}
                     </span>
                   </div>
@@ -247,10 +247,10 @@ export function AdminLiveAnalyticsTab({
 
         {/* Watch Together Rooms Currently Active */}
         <div className="glass-surface rounded-2xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
+          <div className="flex items-center justify-between gap-3 border-b border-[#F8F7F3]/10 pb-3">
             <div className="flex items-center gap-2.5">
               <AdminIconTile icon={Users} accent="violet" size="sm" />
-              <h2 className="font-display text-base font-bold text-[#FFFFFF]">
+              <h2 className="font-display text-base font-bold text-[#F8F7F3]">
                 Watch Together Rooms Active
               </h2>
             </div>
@@ -260,8 +260,8 @@ export function AdminLiveAnalyticsTab({
           {activeRooms.length === 0 ? (
             <div className="py-8 flex flex-col items-center text-center gap-2">
               <AdminIconTile icon={Users} accent="violet" size="md" />
-              <p className="text-sm font-semibold text-[#FFFFFF]">No Watch Together rooms active</p>
-              <p className="text-xs text-[#B3B3B3] max-w-xs">
+              <p className="text-sm font-semibold text-[#F8F7F3]">No Watch Together rooms active</p>
+              <p className="text-xs text-[#A9B0C4] max-w-xs">
                 Rooms created from the video player appear here with live member counts and host controls.
               </p>
             </div>
@@ -278,11 +278,11 @@ export function AdminLiveAnalyticsTab({
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-mono font-bold text-[#FFFFFF] tabular-nums">
+                          <span className="font-mono font-bold text-[#F8F7F3] tabular-nums">
                             {room.code}
                           </span>
-                          <span className="text-[#808080]">·</span>
-                          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#D2D2D2]">
+                          <span className="text-[#7E8599]">·</span>
+                          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#CDD2E1]">
                             {room.isPlaying ? (
                               <>
                                 <Play className="w-3 h-3 text-emerald-400 fill-current" />
@@ -290,23 +290,23 @@ export function AdminLiveAnalyticsTab({
                               </>
                             ) : (
                               <>
-                                <Pause className="w-3 h-3 text-[#B3B3B3]" />
+                                <Pause className="w-3 h-3 text-[#A9B0C4]" />
                                 <span>Paused</span>
                               </>
                             )}
                           </span>
-                          <span className="font-mono text-[11px] text-[#B3B3B3] tabular-nums">
+                          <span className="font-mono text-[11px] text-[#A9B0C4] tabular-nums">
                             {formatDurationSeconds(room.playbackSeconds)}
                           </span>
                         </div>
-                        <p className="font-display text-sm font-bold text-[#FFFFFF] truncate">
+                        <p className="font-display text-sm font-bold text-[#F8F7F3] truncate">
                           {room.title}
                           {room.mediaType === 'tv' && room.season > 0
                             ? ` (S${room.season} E${room.episode})`
                             : ''}
                         </p>
-                        <p className="text-xs text-[#B3B3B3] truncate">
-                          Host: <span className="text-[#D2D2D2]">{room.hostName}</span> ·{' '}
+                        <p className="text-xs text-[#A9B0C4] truncate">
+                          Host: <span className="text-[#CDD2E1]">{room.hostName}</span> ·{' '}
                           <span className="tabular-nums">{room.memberCount}</span>{' '}
                           {room.memberCount === 1 ? 'viewer' : 'viewers'}
                           {room.members.length > 0
@@ -325,7 +325,7 @@ export function AdminLiveAnalyticsTab({
                                 room.tmdbId
                               )
                             }
-                            className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#FFFFFF] cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#F8F7F3] cursor-pointer"
                           >
                             Watch
                           </button>
@@ -336,14 +336,14 @@ export function AdminLiveAnalyticsTab({
                               type="button"
                               disabled={closing}
                               onClick={() => void handleConfirmClose(room.code)}
-                              className="px-2.5 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer disabled:opacity-60"
+                              className="px-2.5 py-1.5 rounded-lg bg-[#FF3B4E] text-[#07080F] text-xs font-bold cursor-pointer disabled:opacity-60"
                             >
                               {closing ? 'Closing...' : 'Confirm'}
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmCloseCode(null)}
-                              className="px-2 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
+                              className="px-2 py-1.5 rounded-lg glass-control text-xs text-[#CDD2E1] cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -352,7 +352,7 @@ export function AdminLiveAnalyticsTab({
                           <button
                             type="button"
                             onClick={() => setConfirmCloseCode(room.code)}
-                            className="px-2.5 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg glass-control hover:!border-[#FF3B4E]/70 text-xs font-semibold text-[#FF9AA6] inline-flex items-center gap-1 cursor-pointer"
                           >
                             <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>End Room</span>
@@ -372,10 +372,10 @@ export function AdminLiveAnalyticsTab({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Most Watched Films */}
         <div className="glass-surface rounded-2xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
+          <div className="flex items-center justify-between gap-3 border-b border-[#F8F7F3]/10 pb-3">
             <div className="flex items-center gap-2.5">
               <AdminIconTile icon={Film} accent="gold" size="sm" />
-              <h2 className="font-display text-base font-bold text-[#FFFFFF]">Most Watched Films</h2>
+              <h2 className="font-display text-base font-bold text-[#F8F7F3]">Most Watched Films</h2>
             </div>
             <AdminPill tone="gold">Top {topMovies.length}</AdminPill>
           </div>
@@ -389,18 +389,18 @@ export function AdminLiveAnalyticsTab({
           ) : topMovies.length === 0 ? (
             <div className="py-8 flex flex-col items-center text-center gap-2">
               <AdminIconTile icon={Film} accent="gold" size="md" />
-              <p className="text-sm font-semibold text-[#FFFFFF]">No movie playback stats yet</p>
-              <p className="text-xs text-[#B3B3B3] max-w-xs">
+              <p className="text-sm font-semibold text-[#F8F7F3]">No movie playback stats yet</p>
+              <p className="text-xs text-[#A9B0C4] max-w-xs">
                 Play counts increment automatically whenever a user opens a movie player.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#FFFFFF]/10">
+            <div className="divide-y divide-[#F8F7F3]/10">
               {topMovies.map((item, idx) => {
                 const poster = getTmdbPosterUrl(item.posterPath, 'w185');
                 return (
                   <div key={item.id} className="py-2.5 flex items-center gap-3">
-                    <span className="w-6 text-xs font-mono font-bold text-[#FFFFFF] tabular-nums shrink-0">
+                    <span className="w-6 text-xs font-mono font-bold text-[#F8F7F3] tabular-nums shrink-0">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
 
@@ -413,26 +413,26 @@ export function AdminLiveAnalyticsTab({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[#808080]">
+                        <div className="w-full h-full flex items-center justify-center text-[#7E8599]">
                           <Film className="w-4 h-4" />
                         </div>
                       )}
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <p className="font-display text-sm font-semibold text-[#FFFFFF] truncate">
+                      <p className="font-display text-sm font-semibold text-[#F8F7F3] truncate">
                         {item.title}
                       </p>
-                      <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+                      <p className="text-[11px] font-mono text-[#A9B0C4] tabular-nums">
                         {item.releaseYear || 'Film'}
                         {item.voteAverage > 0 ? ` · ★ ${item.voteAverage.toFixed(1)}` : ''}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-2.5 shrink-0">
-                      <span className="font-mono text-xs font-bold text-[#FFFFFF] tabular-nums">
+                      <span className="font-mono text-xs font-bold text-[#F8F7F3] tabular-nums">
                         {formatUkNumber(item.watchCount)}{' '}
-                        <span className="text-[#B3B3B3] font-normal">plays</span>
+                        <span className="text-[#A9B0C4] font-normal">plays</span>
                       </span>
                       <button
                         type="button"
@@ -443,7 +443,7 @@ export function AdminLiveAnalyticsTab({
                             onWatchCatalog('movie', item.tmdbId);
                           }
                         }}
-                        className="px-2.5 py-1 rounded-lg glass-control text-[11px] font-semibold text-[#FFFFFF] cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg glass-control text-[11px] font-semibold text-[#F8F7F3] cursor-pointer"
                       >
                         Watch
                       </button>
@@ -457,10 +457,10 @@ export function AdminLiveAnalyticsTab({
 
         {/* Most Popular TV Shows */}
         <div className="glass-surface rounded-2xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
+          <div className="flex items-center justify-between gap-3 border-b border-[#F8F7F3]/10 pb-3">
             <div className="flex items-center gap-2.5">
               <AdminIconTile icon={Tv} accent="sky" size="sm" />
-              <h2 className="font-display text-base font-bold text-[#FFFFFF]">
+              <h2 className="font-display text-base font-bold text-[#F8F7F3]">
                 Most Popular TV Shows
               </h2>
             </div>
@@ -476,18 +476,18 @@ export function AdminLiveAnalyticsTab({
           ) : topShows.length === 0 ? (
             <div className="py-8 flex flex-col items-center text-center gap-2">
               <AdminIconTile icon={Tv} accent="sky" size="md" />
-              <p className="text-sm font-semibold text-[#FFFFFF]">No TV playback stats yet</p>
-              <p className="text-xs text-[#B3B3B3] max-w-xs">
+              <p className="text-sm font-semibold text-[#F8F7F3]">No TV playback stats yet</p>
+              <p className="text-xs text-[#A9B0C4] max-w-xs">
                 Play counts increment automatically whenever a user streams an episode.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#FFFFFF]/10">
+            <div className="divide-y divide-[#F8F7F3]/10">
               {topShows.map((item, idx) => {
                 const poster = getTmdbPosterUrl(item.posterPath, 'w185');
                 return (
                   <div key={item.id} className="py-2.5 flex items-center gap-3">
-                    <span className="w-6 text-xs font-mono font-bold text-[#FFFFFF] tabular-nums shrink-0">
+                    <span className="w-6 text-xs font-mono font-bold text-[#F8F7F3] tabular-nums shrink-0">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
 
@@ -500,26 +500,26 @@ export function AdminLiveAnalyticsTab({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[#808080]">
+                        <div className="w-full h-full flex items-center justify-center text-[#7E8599]">
                           <Tv className="w-4 h-4" />
                         </div>
                       )}
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <p className="font-display text-sm font-semibold text-[#FFFFFF] truncate">
+                      <p className="font-display text-sm font-semibold text-[#F8F7F3] truncate">
                         {item.title}
                       </p>
-                      <p className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+                      <p className="text-[11px] font-mono text-[#A9B0C4] tabular-nums">
                         {item.releaseYear || 'Series'}
                         {item.voteAverage > 0 ? ` · ★ ${item.voteAverage.toFixed(1)}` : ''}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-2.5 shrink-0">
-                      <span className="font-mono text-xs font-bold text-[#FFFFFF] tabular-nums">
+                      <span className="font-mono text-xs font-bold text-[#F8F7F3] tabular-nums">
                         {formatUkNumber(item.watchCount)}{' '}
-                        <span className="text-[#B3B3B3] font-normal">plays</span>
+                        <span className="text-[#A9B0C4] font-normal">plays</span>
                       </span>
                       <button
                         type="button"
@@ -530,7 +530,7 @@ export function AdminLiveAnalyticsTab({
                             onWatchCatalog('tv', item.tmdbId);
                           }
                         }}
-                        className="px-2.5 py-1 rounded-lg glass-control text-[11px] font-semibold text-[#FFFFFF] cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg glass-control text-[11px] font-semibold text-[#F8F7F3] cursor-pointer"
                       >
                         Watch
                       </button>

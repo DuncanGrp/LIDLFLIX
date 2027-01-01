@@ -32,7 +32,7 @@ export function ProfileAvatar({
   className = '',
 }: ProfileAvatarProps) {
   const activeIcon = icon || profile?.avatarIcon || 'smile';
-  const activeColor = color || profile?.avatarColor || '#E61E2A';
+  const activeColor = color || profile?.avatarColor || '#FF3B4E';
   const activeAvatarUrl = avatarUrl !== undefined ? avatarUrl : profile?.avatarUrl;
   const [imageError, setImageError] = React.useState(false);
 
@@ -59,7 +59,7 @@ export function ProfileAvatar({
   };
 
   const renderIcon = () => {
-    const iconClass = `${iconSizes[size]} text-[#FFFFFF] shrink-0 drop-shadow-md`;
+    const iconClass = `${iconSizes[size]} text-[#F8F7F3] shrink-0 drop-shadow-md`;
     switch (activeIcon) {
       case 'smile':
         return <Smile className={iconClass} strokeWidth={2.2} />;
@@ -88,7 +88,7 @@ export function ProfileAvatar({
 
   return (
     <div
-      className={`inline-flex items-center justify-center shrink-0 shadow-lg border border-[#FFFFFF]/20 select-none overflow-hidden transition-transform ${sizeClasses[size]} ${className}`}
+      className={`inline-flex items-center justify-center shrink-0 shadow-lg border border-[#F8F7F3]/20 select-none overflow-hidden transition-transform ${sizeClasses[size]} ${className}`}
       style={{ backgroundColor: activeColor }}
       aria-hidden="true"
     >

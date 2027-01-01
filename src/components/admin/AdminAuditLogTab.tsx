@@ -228,7 +228,7 @@ export function AdminAuditLogTab({ entries, loading, formatDate }: AdminAuditLog
           description="Key grants, user edits, site settings, catalog changes and deletions are logged here automatically."
         />
       ) : (
-        <ul className="glass-surface rounded-2xl divide-y divide-[#FFFFFF]/10 overflow-hidden">
+        <ul className="glass-surface rounded-2xl divide-y divide-[#F8F7F3]/10 overflow-hidden">
           {filteredEntries.map((entry) => {
             const Icon = auditTargetIcon(entry.targetType);
             return (
@@ -238,18 +238,18 @@ export function AdminAuditLogTab({ entries, loading, formatDate }: AdminAuditLog
                   <div className="flex flex-wrap items-center gap-2">
                     <AdminPill tone={auditActionTone(entry.action)}>{entry.action}</AdminPill>
                     {entry.targetLabel && (
-                      <span className="text-sm font-semibold text-[#FFFFFF] break-words">
+                      <span className="text-sm font-semibold text-[#F8F7F3] break-words">
                         {entry.targetLabel}
                       </span>
                     )}
                   </div>
                   {entry.detail && (
-                    <p className="text-xs text-[#B3B3B3] leading-relaxed break-words">
+                    <p className="text-xs text-[#A9B0C4] leading-relaxed break-words">
                       {entry.detail}
                     </p>
                   )}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-[#808080]">
-                    <span className="text-[#D2D2D2]">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-[#7E8599]">
+                    <span className="text-[#CDD2E1]">
                       {entry.actorName}
                       {entry.actorEmail ? ` · ${entry.actorEmail}` : ''}
                     </span>

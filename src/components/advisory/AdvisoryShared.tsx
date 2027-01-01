@@ -35,7 +35,7 @@ export function ResilientPhoto({
 
   return (
     <div
-      className={`relative w-full ${aspectClass} overflow-hidden rounded-xl border border-slate-200 bg-slate-100`}
+      className={`relative w-full ${aspectClass} overflow-hidden rounded-2xl border border-[#E0D8C8] bg-slate-100 shadow-[0_24px_60px_-36px_rgba(23,35,29,0.4)] ring-1 ring-[#17231D]/[0.04]`}
     >
       {failed ? (
         <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-100 via-slate-50 to-slate-200/70">
@@ -93,7 +93,7 @@ export function AdvisoryHeader({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-200">
+    <header className="sticky top-0 z-40 bg-[#FFFDF8]/92 backdrop-blur-md border-b border-[#E0D8C8] before:absolute before:inset-x-0 before:top-0 before:h-[2px] before:bg-gradient-to-r before:from-[#1F4D3C] before:via-[#C9973F] before:to-[#1F4D3C]/40">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 h-[68px] flex items-center justify-between gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
@@ -102,15 +102,23 @@ export function AdvisoryHeader({
             setMobileMenuOpen(false);
             onBrandClick();
           }}
-          className="font-display text-lg font-bold tracking-[-0.02em] text-slate-900 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A5F] rounded"
+          className="group inline-flex items-center gap-2.5 font-display text-[19px] font-bold tracking-[-0.025em] text-slate-900 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1F4D3C] rounded-lg"
         >
-          Alder &amp; Finch
+          <span
+            className="w-8 h-8 rounded-[10px] bg-[#1F4D3C] text-[#FFFDF8] inline-flex items-center justify-center font-display text-[15px] font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_6px_14px_-8px_rgba(31,77,60,0.8)] transition-transform group-hover:-translate-y-px"
+            aria-hidden="true"
+          >
+            A
+          </span>
+          <span className="inline-flex items-baseline gap-1">
+            Alder <span className="text-[#C9973F] font-medium">&amp;</span> Finch
+          </span>
         </button>
 
         {/* Zone 2: 5 Clean Single-Line Navigation Links */}
         <nav
           aria-label="Primary"
-          className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600"
+          className="hidden md:flex items-center gap-1 text-sm font-medium text-slate-600"
         >
           {PRIMARY_NAV_ITEMS.map((item) => {
             const isActive = item.matchPages.includes(currentRoute.page);
@@ -120,10 +128,10 @@ export function AdvisoryHeader({
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => handleNav(item.route)}
-                className={`py-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
+                className={`px-3.5 py-2 rounded-full text-[13.5px] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive
-                    ? 'text-slate-900 font-semibold border-[#1E3A5F]'
-                    : 'border-transparent hover:text-slate-900 hover:border-slate-300'
+                    ? 'bg-[#1F4D3C]/[0.09] text-[#17231D] font-semibold'
+                    : 'text-slate-600 hover:text-[#17231D] hover:bg-[#1F4D3C]/[0.06]'
                 }`}
               >
                 {item.label}
@@ -137,7 +145,7 @@ export function AdvisoryHeader({
           <button
             type="button"
             onClick={() => handleNav({ page: 'contact' })}
-            className="hidden sm:inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="hidden sm:inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-[13px] font-semibold tracking-[-0.005em] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_20px_-10px_rgba(31,77,60,0.6)] transition-all hover:-translate-y-px whitespace-nowrap shrink-0 cursor-pointer"
           >
             Book a Consultation
           </button>
@@ -146,7 +154,7 @@ export function AdvisoryHeader({
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileMenuOpen}
-            className="md:hidden w-10 h-10 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+            className="md:hidden w-10 h-10 rounded-full border border-[#E0D8C8] text-slate-700 hover:bg-[#1F4D3C]/[0.06] flex items-center justify-center cursor-pointer"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
@@ -160,7 +168,7 @@ export function AdvisoryHeader({
             type="button"
             onClick={() => handleNav({ page: 'home' })}
             className={`block w-full text-left py-2.5 text-sm font-medium cursor-pointer ${
-              currentRoute.page === 'home' ? 'text-[#1E3A5F] font-semibold' : 'text-slate-700 hover:text-slate-900'
+              currentRoute.page === 'home' ? 'text-[#1F4D3C] font-semibold' : 'text-slate-700 hover:text-slate-900'
             }`}
           >
             Home
@@ -173,7 +181,7 @@ export function AdvisoryHeader({
                 type="button"
                 onClick={() => handleNav(item.route)}
                 className={`block w-full text-left py-2.5 text-sm font-medium cursor-pointer ${
-                  isActive ? 'text-[#1E3A5F] font-semibold' : 'text-slate-700 hover:text-slate-900'
+                  isActive ? 'text-[#1F4D3C] font-semibold' : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
                 {item.label}
@@ -184,7 +192,7 @@ export function AdvisoryHeader({
             type="button"
             onClick={() => handleNav({ page: 'careers' })}
             className={`block w-full text-left py-2.5 text-sm font-medium cursor-pointer ${
-              currentRoute.page === 'careers' ? 'text-[#1E3A5F] font-semibold' : 'text-slate-700 hover:text-slate-900'
+              currentRoute.page === 'careers' ? 'text-[#1F4D3C] font-semibold' : 'text-slate-700 hover:text-slate-900'
             }`}
           >
             Careers
@@ -193,7 +201,7 @@ export function AdvisoryHeader({
             type="button"
             onClick={() => handleNav({ page: 'portal' })}
             className={`block w-full text-left py-2.5 text-sm font-medium cursor-pointer ${
-              currentRoute.page === 'portal' ? 'text-[#1E3A5F] font-semibold' : 'text-slate-700 hover:text-slate-900'
+              currentRoute.page === 'portal' ? 'text-[#1F4D3C] font-semibold' : 'text-slate-700 hover:text-slate-900'
             }`}
           >
             Client Portal
@@ -202,7 +210,7 @@ export function AdvisoryHeader({
             <button
               type="button"
               onClick={() => handleNav({ page: 'contact' })}
-              className="w-full px-4 py-2.5 rounded-lg bg-[#1E3A5F] text-white text-sm font-medium cursor-pointer"
+              className="w-full px-4 py-2.5 rounded-full bg-[#1F4D3C] text-white text-sm font-semibold cursor-pointer"
             >
               Book a Consultation
             </button>
@@ -219,7 +227,7 @@ export function AdvisoryFooter({
   onNavigate: (next: AdvisoryRoute) => void;
 }) {
   return (
-    <footer className="bg-[#F7F8FA] border-t border-slate-200">
+    <footer className="advisory-footer relative bg-[#17231D] border-t border-[#F8F7F3]/10">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-slate-200">
           <div className="md:col-span-5 space-y-3">

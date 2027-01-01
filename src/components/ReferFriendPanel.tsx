@@ -173,12 +173,12 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
       {/* Header */}
       {showHeader && (
         <div className="flex items-start gap-3">
-          <span className="w-9 h-9 rounded-xl glass-gold text-[#141414] flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl glass-gold text-[#07080F] flex items-center justify-center shrink-0">
             <Gift className="w-4 h-4" aria-hidden="true" />
           </span>
           <div className="space-y-0.5 min-w-0">
-            <h3 className="font-display text-sm font-bold text-[#FFFFFF]">Refer a Friend</h3>
-            <p className="text-xs text-[#B3B3B3] leading-relaxed">
+            <h3 className="font-display text-sm font-bold text-[#F8F7F3]">Refer a Friend</h3>
+            <p className="text-xs text-[#A9B0C4] leading-relaxed">
               Generate access keys to share with friends. Every {REFERRAL_WINDOW_DAYS} days your
               allowance resets — and the more hours you watch, the more keys and the longer they last.
             </p>
@@ -188,12 +188,12 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
 
       {/* Eligibility / sync notice */}
       {!canEarn && (
-        <div className="rounded-2xl glass-control !border-[#FFFFFF]/40 p-4 space-y-1.5">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-[#FFFFFF]">
+        <div className="rounded-2xl glass-control !border-[#F8F7F3]/40 p-4 space-y-1.5">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-[#F8F7F3]">
             <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Verify your email to unlock referrals</span>
           </p>
-          <p className="text-xs text-[#B3B3B3] leading-relaxed">
+          <p className="text-xs text-[#A9B0C4] leading-relaxed">
             Confirm your email address from the Profile tab and you&apos;ll be able to generate
             referral keys and earn watch-time rewards.
           </p>
@@ -209,28 +209,28 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
       {/* Stats */}
       <div className="grid grid-cols-3 gap-2">
         <div className="rounded-2xl glass-control p-3 space-y-1">
-          <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-mono text-[#B3B3B3]">
+          <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-mono text-[#A9B0C4]">
             <Clock className="w-3 h-3" aria-hidden="true" />
             <span>Watched</span>
           </span>
-          <p className="text-sm font-bold text-[#FFFFFF] tabular-nums">
+          <p className="text-sm font-bold text-[#F8F7F3] tabular-nums">
             {formatWatchTime(totalWatchSeconds)}
           </p>
         </div>
         <div className="rounded-2xl glass-control p-3 space-y-1">
-          <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-mono text-[#B3B3B3]">
+          <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-mono text-[#A9B0C4]">
             <Crown className="w-3 h-3" aria-hidden="true" />
             <span>Tier</span>
           </span>
-          <p className="text-sm font-bold text-[#FFFFFF] truncate">{tier.name}</p>
+          <p className="text-sm font-bold text-[#F8F7F3] truncate">{tier.name}</p>
         </div>
         <div className="rounded-2xl glass-control p-3 space-y-1">
-          <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-mono text-[#B3B3B3]">
+          <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-mono text-[#A9B0C4]">
             <KeyRound className="w-3 h-3" aria-hidden="true" />
             <span>Keys left</span>
           </span>
-          <p className="text-sm font-bold text-[#FFFFFF] tabular-nums">
-            {remainingInWindow} <span className="text-[#B3B3B3] font-medium">/ {tier.keysPerWindow}</span>
+          <p className="text-sm font-bold text-[#F8F7F3] tabular-nums">
+            {remainingInWindow} <span className="text-[#A9B0C4] font-medium">/ {tier.keysPerWindow}</span>
           </p>
         </div>
       </div>
@@ -239,32 +239,32 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
       {nextTier ? (
         <div className="rounded-2xl glass-control p-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#FFFFFF]">
-              <TrendingUp className="w-3.5 h-3.5 shrink-0 text-[#FFFFFF]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#F8F7F3]">
+              <TrendingUp className="w-3.5 h-3.5 shrink-0 text-[#F8F7F3]" aria-hidden="true" />
               <span>Next: {nextTier.name}</span>
             </span>
-            <span className="font-mono text-[11px] text-[#B3B3B3] tabular-nums">
+            <span className="font-mono text-[11px] text-[#A9B0C4] tabular-nums">
               {formatWatchTime(secondsToNextTier)} to go
             </span>
           </div>
-          <div className="h-2 rounded-full bg-[#FFFFFF]/10 overflow-hidden">
+          <div className="h-2 rounded-full bg-[#F8F7F3]/10 overflow-hidden">
             <div
               className="h-full rounded-full glass-gold transition-[width] duration-500"
               style={{ width: `${tierProgressPct}%` }}
             />
           </div>
-          <p className="text-[11px] text-[#B3B3B3] leading-relaxed">
+          <p className="text-[11px] text-[#A9B0C4] leading-relaxed">
             At {nextTier.minWatchHours} hrs watched you unlock {nextTier.keysPerWindow} keys every{' '}
             {REFERRAL_WINDOW_DAYS} days and {keyDurationLabel(nextTier)} access keys.
           </p>
         </div>
       ) : (
         <div className="rounded-2xl glass-cobalt p-4 space-y-1">
-          <p className="flex items-center gap-1.5 text-xs font-bold text-[#141414]">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-[#07080F]">
             <Crown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Legend tier — Lifetime keys unlocked</span>
           </p>
-          <p className="text-[11px] text-[#141414]/80 leading-relaxed">
+          <p className="text-[11px] text-[#07080F]/80 leading-relaxed">
             You&apos;ve reached the top tier. Your referral keys now grant lifetime access.
           </p>
         </div>
@@ -273,10 +273,10 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
       {/* Allowance + generate */}
       <div className="rounded-2xl glass-control p-4 space-y-3">
         <div className="space-y-0.5">
-          <p className="text-xs font-bold text-[#FFFFFF] uppercase tracking-wider font-mono">
+          <p className="text-xs font-bold text-[#F8F7F3] uppercase tracking-wider font-mono">
             {keyDurationLabel(tier)} referral keys
           </p>
-          <p className="text-[11px] text-[#B3B3B3] leading-relaxed">
+          <p className="text-[11px] text-[#A9B0C4] leading-relaxed">
             {windowActive && referralState
               ? remainingInWindow > 0
                 ? `${remainingInWindow} of ${tier.keysPerWindow} keys left this window · resets in ${resetLabel}${
@@ -293,7 +293,7 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
           type="button"
           onClick={() => void handleGenerate()}
           disabled={!canGenerate}
-          className="w-full px-4 py-3 rounded-xl glass-cobalt text-sm font-bold text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          className="w-full px-4 py-3 rounded-xl glass-cobalt text-sm font-bold text-[#07080F] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all"
         >
           {generating ? (
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -325,15 +325,15 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
         )}
 
         {lastGenerated && (
-          <div className="rounded-xl bg-[#141414] border border-[#FFFFFF]/20 p-3 space-y-2">
+          <div className="rounded-xl bg-[#07080F] border border-[#F8F7F3]/20 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] uppercase tracking-wider font-mono text-[#B3B3B3]">
+              <span className="text-[10px] uppercase tracking-wider font-mono text-[#A9B0C4]">
                 Your new key · {keyDurationLabel(lastGenerated.tier)}
               </span>
               <button
                 type="button"
                 onClick={() => void handleCopy(lastGenerated.key.id)}
-                className="px-2.5 py-1 rounded-lg glass-gold text-[10px] font-bold text-[#141414] inline-flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg glass-gold text-[10px] font-bold text-[#07080F] inline-flex items-center gap-1 cursor-pointer"
               >
                 {copiedKeyId === lastGenerated.key.id ? (
                   <>
@@ -348,10 +348,10 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
                 )}
               </button>
             </div>
-            <p className="font-mono text-sm tracking-wider text-[#FFFFFF] break-all select-all">
+            <p className="font-mono text-sm tracking-wider text-[#F8F7F3] break-all select-all">
               {lastGenerated.key.id}
             </p>
-            <p className="text-[11px] text-[#B3B3B3]">
+            <p className="text-[11px] text-[#A9B0C4]">
               Send this to a friend — they redeem it in Profile → Redeem Key.
             </p>
           </div>
@@ -360,7 +360,7 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
 
       {/* Tier ladder */}
       <div className="space-y-2">
-        <h4 className="text-xs font-bold text-[#FFFFFF] uppercase tracking-wider font-mono">
+        <h4 className="text-xs font-bold text-[#F8F7F3] uppercase tracking-wider font-mono">
           Watch-time rewards
         </h4>
         <div className="space-y-1.5">
@@ -372,10 +372,10 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
                 key={t.id}
                 className={`rounded-xl p-2.5 flex items-center justify-between gap-2 border transition-colors ${
                   isCurrent
-                    ? 'glass-gold text-[#141414] border-transparent'
+                    ? 'glass-gold text-[#07080F] border-transparent'
                     : unlocked
-                      ? 'glass-control text-[#FFFFFF]'
-                      : 'glass-control text-[#B3B3B3] opacity-70'
+                      ? 'glass-control text-[#F8F7F3]'
+                      : 'glass-control text-[#A9B0C4] opacity-70'
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
@@ -391,7 +391,7 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
                     </p>
                     <p
                       className={`text-[10px] font-mono ${
-                        isCurrent ? 'text-[#141414]/80' : 'text-[#B3B3B3]'
+                        isCurrent ? 'text-[#07080F]/80' : 'text-[#A9B0C4]'
                       }`}
                     >
                       {t.minWatchHours === 0 ? 'Any hours watched' : `${t.minWatchHours}+ hrs watched`}
@@ -404,7 +404,7 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
                   </p>
                   <p
                     className={`text-[10px] font-mono ${
-                      isCurrent ? 'text-[#141414]/80' : t.keyIsLifetime ? 'text-[#FFFFFF]' : 'text-[#B3B3B3]'
+                      isCurrent ? 'text-[#07080F]/80' : t.keyIsLifetime ? 'text-[#F8F7F3]' : 'text-[#A9B0C4]'
                     }`}
                   >
                     {keyDurationLabel(t)}
@@ -418,11 +418,11 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
 
       {/* My referral keys */}
       <div className="space-y-2">
-        <h4 className="text-xs font-bold text-[#FFFFFF] uppercase tracking-wider font-mono flex items-center gap-1.5">
+        <h4 className="text-xs font-bold text-[#F8F7F3] uppercase tracking-wider font-mono flex items-center gap-1.5">
           <Tv className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Your referral keys</span>
           {myKeys.length > 0 && (
-            <span className="text-[10px] text-[#B3B3B3] font-mono normal-case">
+            <span className="text-[10px] text-[#A9B0C4] font-mono normal-case">
               ({myKeys.length})
             </span>
           )}
@@ -431,9 +431,9 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
           <div className="h-16 rounded-2xl glass-control animate-pulse" />
         ) : myKeys.length === 0 ? (
           <div className="rounded-2xl glass-control p-5 text-center space-y-1">
-            <KeyRound className="w-5 h-5 text-[#FFFFFF] mx-auto" aria-hidden="true" />
-            <p className="text-xs font-semibold text-[#FFFFFF]">No referral keys yet</p>
-            <p className="text-[11px] text-[#B3B3B3]">
+            <KeyRound className="w-5 h-5 text-[#F8F7F3] mx-auto" aria-hidden="true" />
+            <p className="text-xs font-semibold text-[#F8F7F3]">No referral keys yet</p>
+            <p className="text-[11px] text-[#A9B0C4]">
               Generate your first key above and share it with a friend.
             </p>
           </div>
@@ -445,8 +445,8 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
                 className="rounded-xl glass-control p-3 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <p className="font-mono text-xs tracking-wider text-[#FFFFFF] break-all">{k.id}</p>
-                  <p className="text-[10px] text-[#B3B3B3] font-mono">
+                  <p className="font-mono text-xs tracking-wider text-[#F8F7F3] break-all">{k.id}</p>
+                  <p className="text-[10px] text-[#A9B0C4] font-mono">
                     {formatAccessDuration(k.durationHours, k.isLifetime)}
                     {k.createdAtMs > 0
                       ? ` · ${formatUkDateTime(k.createdAtMs, { fallback: '' })}`
@@ -467,7 +467,7 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
                       <button
                         type="button"
                         onClick={() => void handleCopy(k.id)}
-                        className="w-7 h-7 rounded-lg glass-control text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer transition-colors"
+                        className="w-7 h-7 rounded-lg glass-control text-[#CDD2E1] hover:text-[#F8F7F3] inline-flex items-center justify-center cursor-pointer transition-colors"
                         aria-label={`Copy referral key ${k.id}`}
                       >
                         {copiedKeyId === k.id ? (
@@ -479,7 +479,7 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
                     </>
                   )}
                   {k.status === 'redeemed' && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase tracking-wider text-[#B3B3B3] glass-control">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase tracking-wider text-[#A9B0C4] glass-control">
                       Used
                     </span>
                   )}
@@ -497,10 +497,10 @@ export function ReferFriendPanel({ showHeader = true }: ReferFriendPanelProps) {
 
       {/* How it works */}
       <div className="rounded-2xl glass-control p-4 space-y-2">
-        <h4 className="text-xs font-bold text-[#FFFFFF] uppercase tracking-wider font-mono">
+        <h4 className="text-xs font-bold text-[#F8F7F3] uppercase tracking-wider font-mono">
           How it works
         </h4>
-        <ol className="space-y-1.5 text-[11px] text-[#B3B3B3] leading-relaxed list-decimal pl-4">
+        <ol className="space-y-1.5 text-[11px] text-[#A9B0C4] leading-relaxed list-decimal pl-4">
           <li>Generate a key whenever you like — you get a set allowance every {REFERRAL_WINDOW_DAYS} days.</li>
           <li>Share the code with a friend. They redeem it in Profile → Redeem Key to activate access.</li>
           <li>Keep watching. Hours watched raise your tier for more keys per window and longer access.</li>

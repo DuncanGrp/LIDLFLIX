@@ -1116,7 +1116,7 @@ export function AdminPage({
             <button
               type="button"
               onClick={onNavigate}
-              className="w-9 h-9 rounded-xl glass-control flex items-center justify-center text-[#D2D2D2] hover:text-[#FFFFFF] cursor-pointer shrink-0"
+              className="w-9 h-9 rounded-xl glass-control flex items-center justify-center text-[#CDD2E1] hover:text-[#F8F7F3] cursor-pointer shrink-0"
               aria-label="Close navigation"
             >
               <X className="w-4 h-4" aria-hidden="true" />
@@ -1128,14 +1128,14 @@ export function AdminPage({
         <div className="glass-control rounded-2xl p-3.5 space-y-3">
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className="w-10 h-10 rounded-full glass-cobalt flex items-center justify-center font-display text-sm font-extrabold text-[#141414] shrink-0"
+              className="w-10 h-10 rounded-full glass-cobalt flex items-center justify-center font-display text-sm font-extrabold text-[#07080F] shrink-0"
               aria-hidden="true"
             >
               {adminInitial}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-[#FFFFFF] truncate">{adminDisplayName}</p>
-              <p className="text-[11px] font-mono text-[#B3B3B3] truncate">{adminEmail}</p>
+              <p className="text-sm font-bold text-[#F8F7F3] truncate">{adminDisplayName}</p>
+              <p className="text-[11px] font-mono text-[#A9B0C4] truncate">{adminEmail}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -1151,34 +1151,34 @@ export function AdminPage({
         {/* Live telemetry widget */}
         <div className="glass-surface rounded-2xl p-3.5 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#B3B3B3]">
+            <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#A9B0C4]">
               Live right now
             </span>
             <span
               className={`w-2 h-2 rounded-full ${
-                autoRefreshTelemetry ? 'bg-emerald-400 animate-pulse' : 'bg-[#808080]'
+                autoRefreshTelemetry ? 'bg-emerald-400 animate-pulse' : 'bg-[#7E8599]'
               }`}
               aria-hidden="true"
             />
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div>
-              <p className="font-display text-lg font-extrabold text-[#FFFFFF] tabular-nums leading-none">
+              <p className="font-display text-lg font-extrabold text-[#F8F7F3] tabular-nums leading-none">
                 {liveViewers}
               </p>
-              <p className="text-[10px] text-[#B3B3B3] mt-1">Viewers</p>
+              <p className="text-[10px] text-[#A9B0C4] mt-1">Viewers</p>
             </div>
             <div>
-              <p className="font-display text-lg font-extrabold text-[#FFFFFF] tabular-nums leading-none">
+              <p className="font-display text-lg font-extrabold text-[#F8F7F3] tabular-nums leading-none">
                 {liveStreaming}
               </p>
-              <p className="text-[10px] text-[#B3B3B3] mt-1">Streaming</p>
+              <p className="text-[10px] text-[#A9B0C4] mt-1">Streaming</p>
             </div>
             <div>
-              <p className="font-display text-lg font-extrabold text-[#FFFFFF] tabular-nums leading-none">
+              <p className="font-display text-lg font-extrabold text-[#F8F7F3] tabular-nums leading-none">
                 {liveRooms}
               </p>
-              <p className="text-[10px] text-[#B3B3B3] mt-1">Rooms</p>
+              <p className="text-[10px] text-[#A9B0C4] mt-1">Rooms</p>
             </div>
           </div>
           <AdminSparkline values={viewerHistory} height={30} stroke="#34D399" />
@@ -1188,7 +1188,7 @@ export function AdminPage({
         <nav className="space-y-4" aria-label="Dashboard sections">
           {navGroups.map((group) => (
             <div key={group.title} className="space-y-1">
-              <p className="px-2 text-[10px] font-mono uppercase tracking-[0.18em] text-[#808080]">
+              <p className="px-2 text-[10px] font-mono uppercase tracking-[0.18em] text-[#7E8599]">
                 {group.title}
               </p>
               {group.items.map((item) => {
@@ -1205,14 +1205,14 @@ export function AdminPage({
                     aria-current={isActive ? 'page' : undefined}
                     className={`w-full px-3 py-2 rounded-xl text-[13px] font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer whitespace-nowrap ${
                       isActive
-                        ? 'glass-cobalt text-[#141414]'
-                        : 'text-[#D2D2D2] hover:bg-[#FFFFFF]/10 hover:text-[#FFFFFF]'
+                        ? 'glass-cobalt text-[#07080F]'
+                        : 'text-[#CDD2E1] hover:bg-[#F8F7F3]/10 hover:text-[#F8F7F3]'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2.5 min-w-0">
                       <Icon
                         className={`w-4 h-4 shrink-0 ${
-                          isActive ? 'text-[#141414]' : 'text-[#B3B3B3]'
+                          isActive ? 'text-[#07080F]' : 'text-[#A9B0C4]'
                         }`}
                       />
                       <span className="truncate">{item.label}</span>
@@ -1221,10 +1221,10 @@ export function AdminPage({
                       <span
                         className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums leading-none ${
                           isActive
-                            ? 'bg-[#141414]/15 text-[#141414]'
+                            ? 'bg-[#07080F]/15 text-[#07080F]'
                             : item.id === 'reports' && item.count > 0
-                              ? 'bg-[#E61E2A]/20 text-[#FCA5A5]'
-                              : 'bg-[#FFFFFF]/10 text-[#D2D2D2]'
+                              ? 'bg-[#FF3B4E]/20 text-[#FF9AA6]'
+                              : 'bg-[#F8F7F3]/10 text-[#CDD2E1]'
                         }`}
                       >
                         {item.count}
@@ -1239,14 +1239,14 @@ export function AdminPage({
       </div>
 
       {/* Footer actions */}
-      <div className="shrink-0 space-y-2 border-t border-[#FFFFFF]/10 p-4">
+      <div className="shrink-0 space-y-2 border-t border-[#F8F7F3]/10 p-4">
         <button
           type="button"
           onClick={toggleAdminDay1Preview}
           className={`w-full px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition-colors ${
             adminDay1Preview
-              ? 'glass-gold text-[#141414]'
-              : 'glass-control text-[#F6D365] hover:!border-[#F6D365]/60'
+              ? 'glass-gold text-[#07080F]'
+              : 'glass-control text-[#E2B857] hover:!border-[#E2B857]/60'
           }`}
         >
           {adminDay1Preview ? (
@@ -1261,7 +1261,7 @@ export function AdminPage({
         <button
           type="button"
           onClick={() => onOpenKeysConsole()}
-          className="w-full px-3.5 py-2 rounded-xl glass-gold text-xs font-bold text-[#141414] inline-flex items-center gap-2 cursor-pointer"
+          className="w-full px-3.5 py-2 rounded-xl glass-gold text-xs font-bold text-[#07080F] inline-flex items-center gap-2 cursor-pointer"
         >
           <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Access Keys (#/keys)</span>
@@ -1269,7 +1269,7 @@ export function AdminPage({
         <button
           type="button"
           onClick={onBackToSite}
-          className="w-full px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] inline-flex items-center gap-2 cursor-pointer"
+          className="w-full px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] inline-flex items-center gap-2 cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Back to LIDLFLIX</span>
@@ -1277,7 +1277,7 @@ export function AdminPage({
         <button
           type="button"
           onClick={() => void clearAdminSession()}
-          className="w-full px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] hover:text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer"
+          className="w-full px-3.5 py-2 rounded-xl glass-control hover:!border-[#FF3B4E]/70 text-xs font-semibold text-[#FF9AA6] hover:text-[#F8F7F3] inline-flex items-center gap-2 cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Lock Admin</span>
@@ -1287,9 +1287,9 @@ export function AdminPage({
   );
 
   return (
-    <div className="admin-shell min-h-screen text-[#FFFFFF] flex flex-col lg:flex-row">
+    <div className="admin-shell min-h-screen text-[#F8F7F3] flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-[272px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-[#FFFFFF]/10 admin-sidebar">
+      <aside className="hidden lg:flex lg:flex-col lg:w-[272px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-[#F8F7F3]/10 admin-sidebar">
         {renderSidebarBody()}
       </aside>
 
@@ -1306,7 +1306,7 @@ export function AdminPage({
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
-          <div className="admin-drawer absolute inset-y-0 left-0 w-[300px] max-w-[86vw] flex flex-col admin-sidebar border-r border-[#FFFFFF]/12">
+          <div className="admin-drawer absolute inset-y-0 left-0 w-[300px] max-w-[86vw] flex flex-col admin-sidebar border-r border-[#F8F7F3]/12">
             {renderSidebarBody(() => setMobileNavOpen(false))}
           </div>
         </div>
@@ -1315,35 +1315,35 @@ export function AdminPage({
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 glass-bar border-b border-[#FFFFFF]/12">
+        <header className="sticky top-0 z-30 glass-bar border-b border-[#F8F7F3]/12">
           <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
-                className="lg:hidden w-10 h-10 rounded-xl glass-control flex items-center justify-center text-[#FFFFFF] cursor-pointer shrink-0"
+                className="lg:hidden w-10 h-10 rounded-xl glass-control flex items-center justify-center text-[#F8F7F3] cursor-pointer shrink-0"
                 aria-label="Open dashboard navigation"
               >
                 <Menu className="w-5 h-5" aria-hidden="true" />
               </button>
 
               <div className="min-w-0">
-                <p className="text-[11px] font-mono text-[#B3B3B3] truncate">
+                <p className="text-[11px] font-mono text-[#A9B0C4] truncate">
                   LIDLFLIX <span aria-hidden="true">/</span> Admin Dashboard{' '}
                   <span aria-hidden="true">/</span>{' '}
-                  <span className="text-[#FFFFFF]">{activeMeta.label}</span>
+                  <span className="text-[#F8F7F3]">{activeMeta.label}</span>
                 </p>
                 <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                  <h1 className="font-display text-xl sm:text-2xl font-bold text-[#FFFFFF] leading-tight">
+                  <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F8F7F3] leading-tight">
                     {activeMeta.label}
                   </h1>
                   {lastRefreshedLabel && (
-                    <span className="hidden xl:inline text-[11px] font-mono text-[#808080] tabular-nums">
+                    <span className="hidden xl:inline text-[11px] font-mono text-[#7E8599] tabular-nums">
                       Synced {lastRefreshedLabel}
                     </span>
                   )}
                 </div>
-                <p className="hidden sm:block text-xs text-[#B3B3B3] mt-0.5 truncate">
+                <p className="hidden sm:block text-xs text-[#A9B0C4] mt-0.5 truncate">
                   {activeMeta.description}
                 </p>
               </div>
@@ -1351,12 +1351,12 @@ export function AdminPage({
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <span
-                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl glass-control text-[11px] font-mono text-[#D2D2D2] tabular-nums"
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl glass-control text-[11px] font-mono text-[#CDD2E1] tabular-nums"
                 title="Active viewers right now"
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    autoRefreshTelemetry ? 'bg-emerald-400 animate-pulse' : 'bg-[#808080]'
+                    autoRefreshTelemetry ? 'bg-emerald-400 animate-pulse' : 'bg-[#7E8599]'
                   }`}
                   aria-hidden="true"
                 />
@@ -1366,7 +1366,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={() => setAlertSoundEnabled((prev) => !prev)}
-                className="min-h-[40px] w-10 rounded-xl glass-control text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center justify-center cursor-pointer"
+                className="min-h-[40px] w-10 rounded-xl glass-control text-[#CDD2E1] hover:text-[#F8F7F3] inline-flex items-center justify-center cursor-pointer"
                 title={alertSoundEnabled ? 'Live alert sound: On' : 'Live alert sound: Off'}
                 aria-label={
                   alertSoundEnabled ? 'Turn live alert sound off' : 'Turn live alert sound on'
@@ -1382,7 +1382,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={() => setCommandOpen(true)}
-                className="min-h-[40px] px-3 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[40px] px-3 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] inline-flex items-center gap-2 cursor-pointer"
                 aria-label="Open command palette (Ctrl K)"
               >
                 <Search className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1396,7 +1396,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={() => void handleCopyHiddenLink()}
-                className="min-h-[40px] w-10 sm:w-auto sm:px-3.5 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] w-10 sm:w-auto sm:px-3.5 rounded-xl glass-control text-xs font-semibold text-[#F8F7F3] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 title="Copy private dashboard link (#/admin)"
               >
                 {copiedLink ? (
@@ -1406,7 +1406,7 @@ export function AdminPage({
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                    <Copy className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
                     <span className="hidden sm:inline">Copy Admin Link</span>
                   </>
                 )}
@@ -1416,7 +1416,7 @@ export function AdminPage({
                 type="button"
                 onClick={() => void loadDashboardData()}
                 disabled={dashboardLoading}
-                className="min-h-[40px] w-10 sm:w-auto sm:px-3.5 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="min-h-[40px] w-10 sm:w-auto sm:px-3.5 rounded-xl glass-control text-xs font-semibold text-[#F8F7F3] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 title={
                   lastRefreshedLabel
                     ? `Last synced ${lastRefreshedLabel}`
@@ -1446,7 +1446,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={() => setActionBanner('')}
-                className="text-xs text-emerald-200/80 hover:text-[#FFFFFF] cursor-pointer shrink-0"
+                className="text-xs text-emerald-200/80 hover:text-[#F8F7F3] cursor-pointer shrink-0"
               >
                 Dismiss
               </button>
@@ -1456,7 +1456,7 @@ export function AdminPage({
           {actionError && (
             <div
               role="alert"
-              className="px-4 py-3 rounded-2xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 text-sm text-[#FCA5A5] flex items-center justify-between gap-3"
+              className="px-4 py-3 rounded-2xl bg-[#FF3B4E]/15 border border-[#FF3B4E]/45 text-sm text-[#FF9AA6] flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -1465,7 +1465,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={() => setActionError('')}
-                className="text-xs text-[#FFFFFF] hover:underline cursor-pointer shrink-0"
+                className="text-xs text-[#F8F7F3] hover:underline cursor-pointer shrink-0"
               >
                 Dismiss
               </button>
@@ -1479,15 +1479,15 @@ export function AdminPage({
                 {/* Hero welcome + live pulse */}
                 <div className="glass-surface rounded-3xl p-5 sm:p-6 relative overflow-hidden">
                   <div
-                    className="absolute inset-0 pointer-events-none bg-[radial-gradient(620px_220px_at_0%_0%,rgba(230,30,42,0.2),transparent_65%)]"
+                    className="absolute inset-0 pointer-events-none bg-[radial-gradient(620px_220px_at_0%_0%,rgba(255, 59, 78,0.2),transparent_65%)]"
                     aria-hidden="true"
                   />
                   <div className="relative flex flex-col xl:flex-row xl:items-start justify-between gap-5">
                     <div className="space-y-2.5 min-w-0">
-                      <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+                      <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
                         {greeting} · {formatUkDateTime(Date.now(), { fallback: '' })}
                       </p>
-                      <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#FFFFFF] leading-tight">
+                      <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#F8F7F3] leading-tight">
                         {adminDisplayName}
                       </h2>
                       <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -1526,7 +1526,7 @@ export function AdminPage({
                       <button
                         type="button"
                         onClick={() => goToTab('site')}
-                        className="min-h-[40px] px-4 py-2 rounded-xl glass-control text-xs font-bold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-[40px] px-4 py-2 rounded-xl glass-control text-xs font-bold text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Site &amp; Alerts</span>
@@ -1542,21 +1542,21 @@ export function AdminPage({
                     </div>
                   </div>
 
-                  <div className="relative mt-5 pt-5 border-t border-[#FFFFFF]/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="relative mt-5 pt-5 border-t border-[#F8F7F3]/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="relative flex w-2.5 h-2.5 shrink-0" aria-hidden="true">
                         <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 animate-ping" />
                         <span className="relative inline-flex rounded-full w-2.5 h-2.5 bg-emerald-400" />
                       </span>
                       <div className="min-w-0">
-                        <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#B3B3B3]">
+                        <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#A9B0C4]">
                           Live right now
                         </p>
-                        <p className="text-sm sm:text-base font-bold text-[#FFFFFF] tabular-nums">
+                        <p className="text-sm sm:text-base font-bold text-[#F8F7F3] tabular-nums">
                           {liveViewers} viewers · {liveStreaming} streaming · {liveRooms}{' '}
                           {liveRooms === 1 ? 'room' : 'rooms'}
                         </p>
-                        <p className="text-[11px] text-[#808080]">
+                        <p className="text-[11px] text-[#7E8599]">
                           {autoRefreshTelemetry
                             ? 'Telemetry auto-refreshes every 15 seconds.'
                             : 'Auto-refresh paused — use Refresh to pull the latest snapshot.'}
@@ -1565,7 +1565,7 @@ export function AdminPage({
                     </div>
 
                     <div className="w-full lg:w-[280px] shrink-0">
-                      <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.14em] text-[#808080] mb-1">
+                      <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.14em] text-[#7E8599] mb-1">
                         <span>Viewers trend</span>
                         <span className="tabular-nums">
                           {telemetryHistory.length > 0
@@ -1650,24 +1650,24 @@ export function AdminPage({
                 <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
                   {/* Top Watched */}
                   <div className="glass-surface rounded-2xl p-5 space-y-4 flex flex-col">
-                    <div className="flex items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
+                    <div className="flex items-center justify-between gap-3 border-b border-[#F8F7F3]/10 pb-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <AdminIconTile icon={Trophy} accent="gold" size="sm" />
-                        <h2 className="font-display text-base font-bold text-[#FFFFFF] truncate">
+                        <h2 className="font-display text-base font-bold text-[#F8F7F3] truncate">
                           Top Watched
                         </h2>
                       </div>
                       <button
                         type="button"
                         onClick={() => goToTab('analytics')}
-                        className="text-xs font-semibold text-[#FFFFFF] hover:underline cursor-pointer shrink-0"
+                        className="text-xs font-semibold text-[#F8F7F3] hover:underline cursor-pointer shrink-0"
                       >
                         Live &amp; Popular
                       </button>
                     </div>
 
                     {topMovies.length === 0 && topShows.length === 0 ? (
-                      <p className="text-xs text-[#B3B3B3] py-2 leading-relaxed">
+                      <p className="text-xs text-[#A9B0C4] py-2 leading-relaxed">
                         Playback rankings populate automatically as viewers watch films and TV
                         episodes.
                       </p>
@@ -1675,12 +1675,12 @@ export function AdminPage({
                       <div className="space-y-4">
                         {topMovies.length > 0 && (
                           <div className="space-y-2">
-                            <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#808080]">
+                            <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#7E8599]">
                               Films
                             </p>
                             {topMovies.slice(0, 3).map((m, idx) => (
                               <div key={m.id} className="flex items-center gap-3 min-w-0">
-                                <span className="w-6 text-center font-display text-lg font-extrabold text-[#FFFFFF] tabular-nums shrink-0">
+                                <span className="w-6 text-center font-display text-lg font-extrabold text-[#F8F7F3] tabular-nums shrink-0">
                                   {idx + 1}
                                 </span>
                                 <div className="w-9 h-12 rounded-md overflow-hidden bg-black/40 shrink-0">
@@ -1692,15 +1692,15 @@ export function AdminPage({
                                       className="w-full h-full object-cover"
                                     />
                                   ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-[#808080]">
+                                    <div className="w-full h-full flex items-center justify-center text-[#7E8599]">
                                       <Film className="w-4 h-4" aria-hidden="true" />
                                     </div>
                                   )}
                                 </div>
-                                <p className="text-xs font-semibold text-[#FFFFFF] truncate flex-1 min-w-0">
+                                <p className="text-xs font-semibold text-[#F8F7F3] truncate flex-1 min-w-0">
                                   {m.title}
                                 </p>
-                                <span className="font-mono text-[11px] text-[#D2D2D2] tabular-nums shrink-0">
+                                <span className="font-mono text-[11px] text-[#CDD2E1] tabular-nums shrink-0">
                                   {m.watchCount} plays
                                 </span>
                               </div>
@@ -1709,12 +1709,12 @@ export function AdminPage({
                         )}
                         {topShows.length > 0 && (
                           <div className="space-y-2">
-                            <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#808080]">
+                            <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#7E8599]">
                               TV Shows
                             </p>
                             {topShows.slice(0, 3).map((s, idx) => (
                               <div key={s.id} className="flex items-center gap-3 min-w-0">
-                                <span className="w-6 text-center font-display text-lg font-extrabold text-[#FFFFFF] tabular-nums shrink-0">
+                                <span className="w-6 text-center font-display text-lg font-extrabold text-[#F8F7F3] tabular-nums shrink-0">
                                   {idx + 1}
                                 </span>
                                 <div className="w-9 h-12 rounded-md overflow-hidden bg-black/40 shrink-0">
@@ -1726,15 +1726,15 @@ export function AdminPage({
                                       className="w-full h-full object-cover"
                                     />
                                   ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-[#808080]">
+                                    <div className="w-full h-full flex items-center justify-center text-[#7E8599]">
                                       <Tv className="w-4 h-4" aria-hidden="true" />
                                     </div>
                                   )}
                                 </div>
-                                <p className="text-xs font-semibold text-[#FFFFFF] truncate flex-1 min-w-0">
+                                <p className="text-xs font-semibold text-[#F8F7F3] truncate flex-1 min-w-0">
                                   {s.title}
                                 </p>
-                                <span className="font-mono text-[11px] text-[#D2D2D2] tabular-nums shrink-0">
+                                <span className="font-mono text-[11px] text-[#CDD2E1] tabular-nums shrink-0">
                                   {s.watchCount} plays
                                 </span>
                               </div>
@@ -1747,29 +1747,29 @@ export function AdminPage({
 
                   {/* Recent Stream Reports */}
                   <div className="glass-surface rounded-2xl p-5 space-y-4 flex flex-col">
-                    <div className="flex items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
+                    <div className="flex items-center justify-between gap-3 border-b border-[#F8F7F3]/10 pb-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <AdminIconTile icon={AlertTriangle} accent="rose" size="sm" />
-                        <h2 className="font-display text-base font-bold text-[#FFFFFF] truncate">
+                        <h2 className="font-display text-base font-bold text-[#F8F7F3] truncate">
                           Recent Stream Reports
                         </h2>
                       </div>
                       <button
                         type="button"
                         onClick={() => goToTab('reports')}
-                        className="text-xs font-semibold text-[#FFFFFF] hover:underline cursor-pointer shrink-0"
+                        className="text-xs font-semibold text-[#F8F7F3] hover:underline cursor-pointer shrink-0"
                       >
                         View All
                       </button>
                     </div>
 
                     {streamReports.length === 0 ? (
-                      <p className="text-xs text-[#B3B3B3] py-2 leading-relaxed">
+                      <p className="text-xs text-[#A9B0C4] py-2 leading-relaxed">
                         No broken stream reports submitted yet. When viewers report an issue it
                         will show up here for triage.
                       </p>
                     ) : (
-                      <div className="divide-y divide-[#FFFFFF]/10 -my-1">
+                      <div className="divide-y divide-[#F8F7F3]/10 -my-1">
                         {streamReports.slice(0, 4).map((r) => (
                           <button
                             key={r.id}
@@ -1778,13 +1778,13 @@ export function AdminPage({
                             className="w-full text-left py-2.5 flex items-start justify-between gap-3 cursor-pointer group"
                           >
                             <div className="min-w-0">
-                              <p className="text-xs font-semibold text-[#FFFFFF] truncate group-hover:underline">
+                              <p className="text-xs font-semibold text-[#F8F7F3] truncate group-hover:underline">
                                 {r.title} · Server {r.serverId}
                               </p>
-                              <p className="text-[11px] text-[#FCA5A5] truncate mt-0.5">
+                              <p className="text-[11px] text-[#FF9AA6] truncate mt-0.5">
                                 {r.errorSummary}
                               </p>
-                              <p className="text-[10px] font-mono text-[#808080] mt-1 truncate">
+                              <p className="text-[10px] font-mono text-[#7E8599] mt-1 truncate">
                                 {r.reporterName} · {formatDate(r.createdAtMs)}
                               </p>
                             </div>
@@ -1803,10 +1803,10 @@ export function AdminPage({
 
                   {/* Action Centre */}
                   <div className="glass-surface rounded-2xl p-5 space-y-4 flex flex-col">
-                    <div className="flex items-center justify-between gap-3 border-b border-[#FFFFFF]/10 pb-3">
+                    <div className="flex items-center justify-between gap-3 border-b border-[#F8F7F3]/10 pb-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <AdminIconTile icon={Sparkles} accent="sky" size="sm" />
-                        <h2 className="font-display text-base font-bold text-[#FFFFFF] truncate">
+                        <h2 className="font-display text-base font-bold text-[#F8F7F3] truncate">
                           Action Centre
                         </h2>
                       </div>
@@ -1862,11 +1862,11 @@ export function AdminPage({
                           >
                             <span className="inline-flex items-center gap-2.5 min-w-0">
                               <AdminIconTile icon={RowIcon} accent={row.accent} size="sm" />
-                              <span className="text-xs font-semibold text-[#D2D2D2] truncate">
+                              <span className="text-xs font-semibold text-[#CDD2E1] truncate">
                                 {row.label}
                               </span>
                             </span>
-                            <span className="text-[11px] font-mono font-bold text-[#FFFFFF] tabular-nums shrink-0">
+                            <span className="text-[11px] font-mono font-bold text-[#F8F7F3] tabular-nums shrink-0">
                               {row.value}
                             </span>
                           </button>
@@ -1874,8 +1874,8 @@ export function AdminPage({
                       })}
                     </div>
 
-                    <div className="mt-auto pt-3 border-t border-[#FFFFFF]/10 space-y-2">
-                      <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#808080]">
+                    <div className="mt-auto pt-3 border-t border-[#F8F7F3]/10 space-y-2">
+                      <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#7E8599]">
                         Quick actions
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -1884,7 +1884,7 @@ export function AdminPage({
                           onClick={() =>
                             openDmComposer({ defaultTemplateId: 'stream_sorted' })
                           }
-                          className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFFFFF] text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#F8F7F3] text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>New DM</span>
@@ -1892,7 +1892,7 @@ export function AdminPage({
                         <button
                           type="button"
                           onClick={() => goToTab('featured')}
-                          className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFFFFF] text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#F8F7F3] text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Feature a film</span>
@@ -1900,7 +1900,7 @@ export function AdminPage({
                         <button
                           type="button"
                           onClick={() => goToTab('catalog')}
-                          className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FFFFFF] text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#F8F7F3] text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Add title</span>
@@ -2165,11 +2165,11 @@ export function AdminPage({
                 }}
                 className="min-w-0 flex-1 text-left cursor-pointer"
               >
-                <span className="block text-xs font-bold text-[#FFFFFF]">{alert.title}</span>
-                <span className="block text-[11px] text-[#D2D2D2] leading-relaxed break-words">
+                <span className="block text-xs font-bold text-[#F8F7F3]">{alert.title}</span>
+                <span className="block text-[11px] text-[#CDD2E1] leading-relaxed break-words">
                   {alert.message}
                 </span>
-                <span className="block text-[10px] font-mono uppercase tracking-wider text-[#808080] mt-1">
+                <span className="block text-[10px] font-mono uppercase tracking-wider text-[#7E8599] mt-1">
                   Open {SECTION_META[alert.tab].label}
                 </span>
               </button>
@@ -2179,7 +2179,7 @@ export function AdminPage({
                   setLiveAlerts((prev) => prev.filter((a) => a.id !== alert.id))
                 }
                 aria-label="Dismiss alert"
-                className="w-6 h-6 rounded-md glass-control flex items-center justify-center text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer shrink-0"
+                className="w-6 h-6 rounded-md glass-control flex items-center justify-center text-[#A9B0C4] hover:text-[#F8F7F3] cursor-pointer shrink-0"
               >
                 <X className="w-3 h-3" aria-hidden="true" />
               </button>

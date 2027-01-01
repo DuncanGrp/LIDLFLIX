@@ -338,7 +338,7 @@ function TrailerViewport({
   }, [isPaused, playerReady]);
 
   return (
-    <div className="relative w-full aspect-video bg-[#141414] overflow-hidden select-none">
+    <div className="relative w-full aspect-video bg-[#07080F] overflow-hidden select-none">
       {/* YouTube iframe underneath; stays hidden until video frames are genuinely playing */}
       <div
         ref={mountRef}
@@ -361,13 +361,13 @@ function TrailerViewport({
             className="w-full h-full object-cover scale-[1.02]"
           />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-[#E61E2A]/35 via-[#090F1E] to-[#0F0F0F]" />
+          <div className="w-full h-full bg-gradient-to-br from-[#FF3B4E]/35 via-[#090F1E] to-[#04050B]" />
         )}
 
         {/* Whisper-quiet hairline loading shimmer along the bottom edge while trailer buffers */}
-        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#FFFFFF]/10 overflow-hidden">
+        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#F8F7F3]/10 overflow-hidden">
           <motion.div
-            className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#FFFFFF] to-transparent"
+            className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#F8F7F3] to-transparent"
             initial={{ x: '-100%' }}
             animate={{ x: '400%' }}
             transition={{ duration: 1.25, repeat: Infinity, ease: 'easeInOut' }}
@@ -547,7 +547,7 @@ function ActiveSwipeCard({
 
         {/* Measured scrim for crisp top & bottom overlays */}
         <div
-          className="absolute inset-0 bg-gradient-to-t from-[#101010] via-transparent to-[#0F0F0F]/65 pointer-events-none"
+          className="absolute inset-0 bg-gradient-to-t from-[#0A0C16] via-transparent to-[#04050B]/65 pointer-events-none"
           aria-hidden="true"
         />
 
@@ -562,15 +562,15 @@ function ActiveSwipeCard({
 
         {/* Top Bar: Quiet Trailer Metadata + Audio / Playback HUD */}
         <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-20 flex items-center justify-between gap-3 pointer-events-none">
-          <div className="min-w-0 px-3 py-1.5 rounded-xl bg-[#0F0F0F]/70 backdrop-blur-md border border-[#FFFFFF]/15">
-            <p className="text-[11px] font-mono text-[#D2D2D2] truncate">
-              <span className="text-[#FFFFFF] font-semibold">Trailer</span>
+          <div className="min-w-0 px-3 py-1.5 rounded-xl bg-[#04050B]/70 backdrop-blur-md border border-[#F8F7F3]/15">
+            <p className="text-[11px] font-mono text-[#CDD2E1] truncate">
+              <span className="text-[#F8F7F3] font-semibold">Trailer</span>
               <span aria-hidden="true"> · </span>
               <span>{card.mediaType === 'tv' ? 'TV Series' : 'Movie'}</span>
               {isPaused && (
                 <>
                   <span aria-hidden="true"> · </span>
-                  <span className="text-[#FFFFFF]">Paused</span>
+                  <span className="text-[#F8F7F3]">Paused</span>
                 </>
               )}
             </p>
@@ -588,7 +588,7 @@ function ActiveSwipeCard({
               className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                 isMuted
                   ? 'glass-gold font-bold'
-                  : 'bg-[#0F0F0F]/75 backdrop-blur-md border border-[#FFFFFF]/20 text-[#FFFFFF] hover:border-[#FFFFFF]/70'
+                  : 'bg-[#04050B]/75 backdrop-blur-md border border-[#F8F7F3]/20 text-[#F8F7F3] hover:border-[#F8F7F3]/70'
               }`}
             >
               {isMuted ? (
@@ -598,7 +598,7 @@ function ActiveSwipeCard({
                 </>
               ) : (
                 <>
-                  <Volume2 className="w-4 h-4 shrink-0 text-[#FFFFFF]" aria-hidden="true" />
+                  <Volume2 className="w-4 h-4 shrink-0 text-[#F8F7F3]" aria-hidden="true" />
                   <span>Sound On</span>
                 </>
               )}
@@ -609,7 +609,7 @@ function ActiveSwipeCard({
               onClick={onTogglePause}
               aria-label={isPaused ? 'Resume trailer (Space)' : 'Pause trailer (Space)'}
               title={isPaused ? 'Resume trailer (Space)' : 'Pause trailer (Space)'}
-              className="min-w-[44px] min-h-[44px] rounded-xl bg-[#0F0F0F]/75 backdrop-blur-md border border-[#FFFFFF]/20 text-[#FFFFFF] hover:border-[#FFFFFF]/40 flex items-center justify-center cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-[#04050B]/75 backdrop-blur-md border border-[#F8F7F3]/20 text-[#F8F7F3] hover:border-[#F8F7F3]/40 flex items-center justify-center cursor-pointer"
             >
               {isPaused ? (
                 <Play className="w-4 h-4 fill-current" aria-hidden="true" />
@@ -623,7 +623,7 @@ function ActiveSwipeCard({
               onClick={onOpenDetails}
               aria-label={`View full details for ${title}`}
               title="View full details"
-              className="min-w-[44px] min-h-[44px] rounded-xl bg-[#0F0F0F]/75 backdrop-blur-md border border-[#FFFFFF]/20 text-[#FFFFFF] hover:border-[#FFFFFF]/40 flex items-center justify-center cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-[#04050B]/75 backdrop-blur-md border border-[#F8F7F3]/20 text-[#F8F7F3] hover:border-[#F8F7F3]/40 flex items-center justify-center cursor-pointer"
             >
               <Info className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -633,10 +633,10 @@ function ActiveSwipeCard({
         {/* Live Swipe Direction Stamps (both drag-driven and button-triggered) */}
         <motion.div
           style={{ opacity: exitDirection === 'left' ? 1 : nopeOpacity }}
-          className="absolute top-16 left-5 z-20 pointer-events-none -rotate-12 border-2 border-[#E61E2A] bg-[#E61E2A]/20 backdrop-blur-sm px-4 py-1.5 rounded-xl"
+          className="absolute top-16 left-5 z-20 pointer-events-none -rotate-12 border-2 border-[#FF3B4E] bg-[#FF3B4E]/20 backdrop-blur-sm px-4 py-1.5 rounded-xl"
           aria-hidden="true"
         >
-          <span className="font-display text-xl sm:text-2xl font-extrabold tracking-widest text-[#FCA5A5]">
+          <span className="font-display text-xl sm:text-2xl font-extrabold tracking-widest text-[#FF9AA6]">
             NOPE
           </span>
         </motion.div>
@@ -653,19 +653,19 @@ function ActiveSwipeCard({
 
         <motion.div
           style={{ opacity: exitDirection === 'up' ? 1 : superOpacity }}
-          className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none border-2 border-[#FFFFFF] bg-[#0F0F0F]/80 backdrop-blur-md px-5 py-2 rounded-xl"
+          className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none border-2 border-[#F8F7F3] bg-[#04050B]/80 backdrop-blur-md px-5 py-2 rounded-xl"
           aria-hidden="true"
         >
-          <span className="font-display text-lg sm:text-xl font-extrabold tracking-widest text-[#FFFFFF] whitespace-nowrap">
+          <span className="font-display text-lg sm:text-xl font-extrabold tracking-widest text-[#F8F7F3] whitespace-nowrap">
             WATCH NOW
           </span>
         </motion.div>
       </div>
 
       {/* Movie / TV Show Lockup Below Trailer */}
-      <div className="p-5 sm:p-6 bg-gradient-to-b from-[#101010] to-[#090E1C] space-y-3.5">
+      <div className="p-5 sm:p-6 bg-gradient-to-b from-[#0A0C16] to-[#090E1C] space-y-3.5">
         <div className="flex items-start gap-4">
-          <div className="w-14 sm:w-16 aspect-[2/3] rounded-xl overflow-hidden bg-[#FFFFFF]/5 border border-[#FFFFFF]/15 shrink-0">
+          <div className="w-14 sm:w-16 aspect-[2/3] rounded-xl overflow-hidden bg-[#F8F7F3]/5 border border-[#F8F7F3]/15 shrink-0">
             {posterUrl ? (
               <img
                 src={posterUrl}
@@ -675,15 +675,15 @@ function ActiveSwipeCard({
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center p-1.5 text-center text-[10px] font-semibold text-[#B3B3B3]">
+              <div className="w-full h-full flex items-center justify-center p-1.5 text-center text-[10px] font-semibold text-[#A9B0C4]">
                 {title}
               </div>
             )}
           </div>
 
           <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono text-[#D2D2D2] tabular-nums">
-              <span className="text-[#FFFFFF] font-semibold">★ {rating}</span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono text-[#CDD2E1] tabular-nums">
+              <span className="text-[#F8F7F3] font-semibold">★ {rating}</span>
               {year && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -710,17 +710,17 @@ function ActiveSwipeCard({
               )}
             </div>
 
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#FFFFFF] tracking-tight leading-tight [text-wrap:balance] line-clamp-2">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F8F7F3] tracking-tight leading-tight [text-wrap:balance] line-clamp-2">
               {title}
             </h2>
 
             {genreLine && (
-              <p className="text-xs font-mono text-[#B3B3B3] truncate">{genreLine}</p>
+              <p className="text-xs font-mono text-[#A9B0C4] truncate">{genreLine}</p>
             )}
           </div>
         </div>
 
-        <p className="text-xs sm:text-sm text-[#D2D2D2] leading-relaxed line-clamp-2">
+        <p className="text-xs sm:text-sm text-[#CDD2E1] leading-relaxed line-clamp-2">
           {card.details.overview || card.summary.overview || 'Swipe right to save to My List, or Super Like to stream immediately.'}
         </p>
       </div>
@@ -1133,10 +1133,10 @@ export function MovieTinderDeck({
       <div className="lg:col-span-8 space-y-5">
         {loadingInitial ? (
           <div className="rounded-3xl overflow-hidden glass-surface">
-            <div className="relative aspect-video bg-gradient-to-br from-[#1F1F1F] via-[#181818] to-[#0F0F0F] overflow-hidden">
-              <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#FFFFFF]/10 overflow-hidden">
+            <div className="relative aspect-video bg-gradient-to-br from-[#1B1F30] via-[#111320] to-[#04050B] overflow-hidden">
+              <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#F8F7F3]/10 overflow-hidden">
                 <motion.div
-                  className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#FFFFFF] to-transparent"
+                  className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#F8F7F3] to-transparent"
                   initial={{ x: '-100%' }}
                   animate={{ x: '400%' }}
                   transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
@@ -1144,25 +1144,25 @@ export function MovieTinderDeck({
               </div>
             </div>
             <div className="p-5 sm:p-6 flex items-start gap-4">
-              <div className="w-14 sm:w-16 aspect-[2/3] rounded-xl bg-[#FFFFFF]/[0.06] animate-pulse shrink-0" />
+              <div className="w-14 sm:w-16 aspect-[2/3] rounded-xl bg-[#F8F7F3]/[0.06] animate-pulse shrink-0" />
               <div className="flex-1 space-y-2.5 pt-1">
-                <div className="h-3 w-40 rounded bg-[#FFFFFF]/[0.07] animate-pulse" />
-                <div className="h-7 w-2/3 rounded bg-[#FFFFFF]/[0.08] animate-pulse" />
-                <div className="h-4 w-full rounded bg-[#FFFFFF]/[0.05] animate-pulse" />
+                <div className="h-3 w-40 rounded bg-[#F8F7F3]/[0.07] animate-pulse" />
+                <div className="h-7 w-2/3 rounded bg-[#F8F7F3]/[0.08] animate-pulse" />
+                <div className="h-4 w-full rounded bg-[#F8F7F3]/[0.05] animate-pulse" />
               </div>
             </div>
           </div>
         ) : deckError && !activeCard ? (
           <div
             role="alert"
-            className="glass-surface !border-[#E61E2A]/45 rounded-3xl p-8 text-center space-y-5"
+            className="glass-surface !border-[#FF3B4E]/45 rounded-3xl p-8 text-center space-y-5"
           >
-            <div className="w-12 h-12 rounded-2xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 text-[#FCA5A5] mx-auto flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#FF3B4E]/15 border border-[#FF3B4E]/40 text-[#FF9AA6] mx-auto flex items-center justify-center">
               <Flame className="w-6 h-6" aria-hidden="true" />
             </div>
             <div className="space-y-2 max-w-md mx-auto">
-              <h2 className="font-display text-xl font-bold text-[#FFFFFF]">No Trailer Matches Found</h2>
-              <p className="text-sm text-[#D2D2D2] leading-relaxed">{deckError}</p>
+              <h2 className="font-display text-xl font-bold text-[#F8F7F3]">No Trailer Matches Found</h2>
+              <p className="text-sm text-[#CDD2E1] leading-relaxed">{deckError}</p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
               {activeFilterCount > 0 && (
@@ -1178,7 +1178,7 @@ export function MovieTinderDeck({
               <button
                 type="button"
                 onClick={handleShuffleFresh}
-                className="px-5 py-2.5 rounded-xl glass-cobalt text-[#141414] text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+                className="px-5 py-2.5 rounded-xl glass-cobalt text-[#07080F] text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Reload Deck</span>
@@ -1191,11 +1191,11 @@ export function MovieTinderDeck({
             <div className="relative pt-1 pb-4 overflow-x-clip">
               <div
                 aria-hidden="true"
-                className="absolute inset-x-7 sm:inset-x-10 top-5 bottom-0 rounded-3xl bg-[#FFFFFF]/[0.03] border border-[#FFFFFF]/[0.07] pointer-events-none"
+                className="absolute inset-x-7 sm:inset-x-10 top-5 bottom-0 rounded-3xl bg-[#F8F7F3]/[0.03] border border-[#F8F7F3]/[0.07] pointer-events-none"
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-x-3.5 sm:inset-x-5 top-3 bottom-1.5 rounded-3xl bg-[#FFFFFF]/[0.045] border border-[#FFFFFF]/[0.11] backdrop-blur-md pointer-events-none"
+                className="absolute inset-x-3.5 sm:inset-x-5 top-3 bottom-1.5 rounded-3xl bg-[#F8F7F3]/[0.045] border border-[#F8F7F3]/[0.11] backdrop-blur-md pointer-events-none"
               />
 
               <ActiveSwipeCard
@@ -1224,7 +1224,7 @@ export function MovieTinderDeck({
                 onClick={handleSwipeLeft}
                 disabled={Boolean(exitDirection)}
                 aria-label="Swipe left to pass (Left Arrow)"
-                className="min-h-[52px] min-w-[110px] sm:min-w-[132px] px-5 py-3 rounded-2xl glass-control hover:!border-[#E61E2A]/75 hover:bg-[#E61E2A]/15 text-[#FCA5A5] hover:text-[#FFFFFF] font-semibold text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50 active:scale-[0.97] transition-all"
+                className="min-h-[52px] min-w-[110px] sm:min-w-[132px] px-5 py-3 rounded-2xl glass-control hover:!border-[#FF3B4E]/75 hover:bg-[#FF3B4E]/15 text-[#FF9AA6] hover:text-[#F8F7F3] font-semibold text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50 active:scale-[0.97] transition-all"
               >
                 <X className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Pass</span>
@@ -1249,7 +1249,7 @@ export function MovieTinderDeck({
                 className={`min-h-[52px] min-w-[122px] sm:min-w-[144px] px-5 py-3 rounded-2xl font-semibold text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50 active:scale-[0.97] transition-all ${
                   activeSaved
                     ? 'glass-cobalt !border-emerald-400/70 text-emerald-300'
-                    : 'glass-control hover:!border-emerald-400/75 hover:bg-emerald-500/15 text-emerald-300 hover:text-[#FFFFFF]'
+                    : 'glass-control hover:!border-emerald-400/75 hover:bg-emerald-500/15 text-emerald-300 hover:text-[#F8F7F3]'
                 }`}
               >
                 {activeSaved ? (
@@ -1263,17 +1263,17 @@ export function MovieTinderDeck({
           </>
         ) : (
           <div className="rounded-3xl overflow-hidden glass-surface">
-            <div className="relative aspect-video bg-gradient-to-br from-[#1F1F1F] via-[#181818] to-[#0F0F0F]">
-              <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#FFFFFF]/10 overflow-hidden">
+            <div className="relative aspect-video bg-gradient-to-br from-[#1B1F30] via-[#111320] to-[#04050B]">
+              <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#F8F7F3]/10 overflow-hidden">
                 <motion.div
-                  className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#FFFFFF] to-transparent"
+                  className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#F8F7F3] to-transparent"
                   initial={{ x: '-100%' }}
                   animate={{ x: '400%' }}
                   transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
                 />
               </div>
             </div>
-            <div className="p-6 text-center text-xs text-[#B3B3B3]">
+            <div className="p-6 text-center text-xs text-[#A9B0C4]">
               Shuffling fresh trailer picks...
             </div>
           </div>
@@ -1286,8 +1286,8 @@ export function MovieTinderDeck({
         <section className="glass-surface rounded-3xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h3 className="font-display text-base font-bold text-[#FFFFFF]">Deck Controls</h3>
-              <p className="text-xs text-[#B3B3B3] mt-0.5 tabular-nums">
+              <h3 className="font-display text-base font-bold text-[#F8F7F3]">Deck Controls</h3>
+              <p className="text-xs text-[#A9B0C4] mt-0.5 tabular-nums">
                 {swipedCount} swiped · {savedCount} saved this session
               </p>
             </div>
@@ -1296,10 +1296,10 @@ export function MovieTinderDeck({
               onClick={handleShuffleFresh}
               disabled={loadingInitial}
               aria-label="Shuffle a fresh trailer deck"
-              className="min-h-[40px] min-w-[40px] px-3 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
+              className="min-h-[40px] min-w-[40px] px-3 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 text-[#FFFFFF] shrink-0 ${refilling ? 'animate-spin' : ''}`}
+                className={`w-3.5 h-3.5 text-[#F8F7F3] shrink-0 ${refilling ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
               <span>Shuffle</span>
@@ -1314,8 +1314,8 @@ export function MovieTinderDeck({
                 onClick={() => onMediaChoiceChange(choice)}
                 className={`min-h-[40px] py-2 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                   mediaChoice === choice
-                    ? 'glass-cobalt text-[#141414]'
-                    : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                    ? 'glass-cobalt text-[#07080F]'
+                    : 'text-[#A9B0C4] hover:text-[#F8F7F3]'
                 }`}
               >
                 {choice === 'movie' && <Film className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
@@ -1327,13 +1327,13 @@ export function MovieTinderDeck({
             ))}
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#FFFFFF]/10">
+          <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#F8F7F3]/10">
             <button
               type="button"
               onClick={onOpenFilters}
-              className="text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer py-1"
+              className="text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer py-1"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
               <span>
                 {activeFilterCount > 0
                   ? `Refine Filters (${activeFilterCount} active)`
@@ -1345,7 +1345,7 @@ export function MovieTinderDeck({
               <button
                 type="button"
                 onClick={onResetFilters}
-                className="text-xs font-semibold text-[#FFFFFF] hover:underline cursor-pointer whitespace-nowrap"
+                className="text-xs font-semibold text-[#F8F7F3] hover:underline cursor-pointer whitespace-nowrap"
               >
                 Reset
               </button>
@@ -1355,41 +1355,41 @@ export function MovieTinderDeck({
 
         {/* Desktop Keyboard Shortcuts Reference */}
         <section className="hidden md:block glass-surface rounded-3xl p-5 space-y-3">
-          <h3 className="font-display text-base font-bold text-[#FFFFFF]">Keyboard Shortcuts</h3>
+          <h3 className="font-display text-base font-bold text-[#F8F7F3]">Keyboard Shortcuts</h3>
           <dl className="space-y-2 text-xs">
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-[#D2D2D2]">Pass / Next trailer</dt>
-              <dd className="font-mono text-[#FFFFFF] px-2 py-0.5 rounded-lg bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/15">
+              <dt className="text-[#CDD2E1]">Pass / Next trailer</dt>
+              <dd className="font-mono text-[#F8F7F3] px-2 py-0.5 rounded-lg bg-[#F8F7F3]/[0.06] border border-[#F8F7F3]/15">
                 ←
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-[#D2D2D2] inline-flex items-center gap-1.5">
+              <dt className="text-[#CDD2E1] inline-flex items-center gap-1.5">
                 <Bookmark className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
                 <span>Save to My List</span>
               </dt>
-              <dd className="font-mono text-emerald-300 px-2 py-0.5 rounded-lg bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/15">
+              <dd className="font-mono text-emerald-300 px-2 py-0.5 rounded-lg bg-[#F8F7F3]/[0.06] border border-[#F8F7F3]/15">
                 →
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-[#D2D2D2] inline-flex items-center gap-1.5">
-                <Star className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+              <dt className="text-[#CDD2E1] inline-flex items-center gap-1.5">
+                <Star className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
                 <span>Super Like · Watch Now</span>
               </dt>
-              <dd className="font-mono text-[#FFFFFF] px-2 py-0.5 rounded-lg bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/15">
+              <dd className="font-mono text-[#F8F7F3] px-2 py-0.5 rounded-lg bg-[#F8F7F3]/[0.06] border border-[#F8F7F3]/15">
                 ↑ / Enter
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-[#D2D2D2]">Mute / Unmute audio</dt>
-              <dd className="font-mono text-[#FFFFFF] px-2 py-0.5 rounded-lg bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/15">
+              <dt className="text-[#CDD2E1]">Mute / Unmute audio</dt>
+              <dd className="font-mono text-[#F8F7F3] px-2 py-0.5 rounded-lg bg-[#F8F7F3]/[0.06] border border-[#F8F7F3]/15">
                 M
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-[#D2D2D2]">Pause / Play trailer</dt>
-              <dd className="font-mono text-[#FFFFFF] px-2 py-0.5 rounded-lg bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/15">
+              <dt className="text-[#CDD2E1]">Pause / Play trailer</dt>
+              <dd className="font-mono text-[#F8F7F3] px-2 py-0.5 rounded-lg bg-[#F8F7F3]/[0.06] border border-[#F8F7F3]/15">
                 Space
               </dd>
             </div>

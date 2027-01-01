@@ -340,10 +340,10 @@ export function AdminBodyCamsTab() {
             type="button"
             onClick={() => void refreshFeed(true)}
             disabled={loading || refreshing}
-            className="px-4 py-2 rounded-xl glass-control hover:!border-[#FFFFFF] text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-xl glass-control hover:!border-[#F8F7F3] text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 text-[#FFFFFF] ${refreshing ? 'animate-spin' : ''}`}
+              className={`w-3.5 h-3.5 text-[#F8F7F3] ${refreshing ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
             <span>{refreshing ? 'Refreshing...' : 'Refresh Feeds Now'}</span>
@@ -359,7 +359,7 @@ export function AdminBodyCamsTab() {
       {(actionError || error) && (
         <div
           role="alert"
-          className="glass-control !border-[#E61E2A]/40 rounded-xl px-4 py-2.5 text-xs text-[#FCA5A5]"
+          className="glass-control !border-[#FF3B4E]/40 rounded-xl px-4 py-2.5 text-xs text-[#FF9AA6]"
         >
           {actionError || error}
         </div>
@@ -369,8 +369,8 @@ export function AdminBodyCamsTab() {
       <div className="glass-surface rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-bold text-[#FFFFFF]">YouTube Feed Channels</h3>
-            <p className="text-xs text-[#B3B3B3]">
+            <h3 className="font-display text-base font-bold text-[#F8F7F3]">YouTube Feed Channels</h3>
+            <p className="text-xs text-[#A9B0C4]">
               {hasSavedChannels
                 ? 'Custom channel list stored in Firestore.'
                 : `Currently using the ${DEFAULT_BODYCAM_CHANNELS.length} built-in US & UK public channels. Save or add one to customize.`}
@@ -394,7 +394,7 @@ export function AdminBodyCamsTab() {
                 type="button"
                 disabled={busyId === 'seed'}
                 onClick={() => void handleSeedDefaults()}
-                className="px-3 py-1.5 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] cursor-pointer disabled:opacity-50"
+                className="px-3 py-1.5 rounded-xl glass-control text-xs font-semibold text-[#F8F7F3] cursor-pointer disabled:opacity-50"
               >
                 Save Defaults to Edit
               </button>
@@ -415,17 +415,17 @@ export function AdminBodyCamsTab() {
           {channels.map((ch) => (
             <div
               key={ch.id}
-              className="rounded-xl border border-[#FFFFFF]/10 bg-[#FFFFFF]/[0.03] p-3.5 flex flex-col gap-3"
+              className="rounded-xl border border-[#F8F7F3]/10 bg-[#F8F7F3]/[0.03] p-3.5 flex flex-col gap-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-[#FFFFFF] truncate">
+                  <p className="text-sm font-bold text-[#F8F7F3] truncate">
                     {ch.name}{' '}
-                    <span className="font-mono text-[11px] font-medium text-[#B3B3B3]">
+                    <span className="font-mono text-[11px] font-medium text-[#A9B0C4]">
                       · {resolveBodyCamChannelRegion(ch)}
                     </span>
                   </p>
-                  <p className="text-[11px] font-mono text-[#B3B3B3] truncate">
+                  <p className="text-[11px] font-mono text-[#A9B0C4] truncate">
                     {ch.handle || ch.id}
                   </p>
                 </div>
@@ -435,7 +435,7 @@ export function AdminBodyCamsTab() {
                     disabled={busyId === ch.id}
                     onClick={() => void handleDeleteChannel(ch)}
                     aria-label={`Remove ${ch.name}`}
-                    className="w-8 h-8 rounded-lg glass-control text-[#FCA5A5] hover:text-[#FFFFFF] hover:!border-[#E61E2A] flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50"
+                    className="w-8 h-8 rounded-lg glass-control text-[#FF9AA6] hover:text-[#F8F7F3] hover:!border-[#FF3B4E] flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -449,8 +449,8 @@ export function AdminBodyCamsTab() {
                   onClick={() => void handleToggleChannel(ch, 'enabled')}
                   className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
                     ch.enabled
-                      ? 'glass-cobalt text-[#141414]'
-                      : 'glass-control text-[#B3B3B3] hover:text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#07080F]'
+                      : 'glass-control text-[#A9B0C4] hover:text-[#F8F7F3]'
                   }`}
                 >
                   {ch.enabled ? 'Feed Active' : 'Feed Paused'}
@@ -462,7 +462,7 @@ export function AdminBodyCamsTab() {
                   className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
                     ch.defaultDiscretion
                       ? 'bg-[#F59E0B]/20 border border-[#F59E0B]/50 text-[#FDE68A]'
-                      : 'glass-control text-[#B3B3B3] hover:text-[#FFFFFF]'
+                      : 'glass-control text-[#A9B0C4] hover:text-[#F8F7F3]'
                   }`}
                 >
                   <AlertTriangle className="w-3 h-3" aria-hidden="true" />
@@ -478,39 +478,39 @@ export function AdminBodyCamsTab() {
         {/* Add Channel Form */}
         <form
           onSubmit={(e) => void handleAddChannel(e)}
-          className="border-t border-[#FFFFFF]/10 pt-4 space-y-3"
+          className="border-t border-[#F8F7F3]/10 pt-4 space-y-3"
         >
-          <p className="text-xs font-semibold text-[#FFFFFF]">Add Another Public YouTube Channel</p>
+          <p className="text-xs font-semibold text-[#F8F7F3]">Add Another Public YouTube Channel</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <input
               type="text"
               value={newChannelId}
               onChange={(e) => setNewChannelId(e.target.value)}
               placeholder="Channel ID (UC...)"
-              className="px-3 py-2 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-xs font-mono text-[#FFFFFF] placeholder:text-[#808080]"
+              className="px-3 py-2 rounded-xl glass-control focus:!border-[#F8F7F3] focus:outline-none text-xs font-mono text-[#F8F7F3] placeholder:text-[#7E8599]"
             />
             <input
               type="text"
               value={newChannelName}
               onChange={(e) => setNewChannelName(e.target.value)}
               placeholder="Display Name"
-              className="px-3 py-2 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-xs text-[#FFFFFF] placeholder:text-[#808080]"
+              className="px-3 py-2 rounded-xl glass-control focus:!border-[#F8F7F3] focus:outline-none text-xs text-[#F8F7F3] placeholder:text-[#7E8599]"
             />
             <input
               type="text"
               value={newChannelHandle}
               onChange={(e) => setNewChannelHandle(e.target.value)}
               placeholder="@handle (optional)"
-              className="px-3 py-2 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-xs text-[#FFFFFF] placeholder:text-[#808080]"
+              className="px-3 py-2 rounded-xl glass-control focus:!border-[#F8F7F3] focus:outline-none text-xs text-[#F8F7F3] placeholder:text-[#7E8599]"
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex items-center gap-2 text-xs text-[#D2D2D2] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs text-[#CDD2E1] cursor-pointer">
               <input
                 type="checkbox"
                 checked={newChannelDiscretion}
                 onChange={(e) => setNewChannelDiscretion(e.target.checked)}
-                className="rounded accent-[#FFFFFF]"
+                className="rounded accent-[#F8F7F3]"
               />
               <span>Warn before all videos from this channel</span>
             </label>
@@ -530,10 +530,10 @@ export function AdminBodyCamsTab() {
       <div className="glass-surface rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-base font-bold text-[#FFFFFF]">
+            <h3 className="font-display text-base font-bold text-[#F8F7F3]">
               Per-Video Warnings &amp; Tags
             </h3>
-            <p className="text-xs text-[#B3B3B3]">
+            <p className="text-xs text-[#A9B0C4]">
               Toggle viewer discretion warnings or fix auto-detected agency, city, and incident type for individual clips.
             </p>
           </div>
@@ -543,12 +543,12 @@ export function AdminBodyCamsTab() {
             onChange={(e) => setVideoSearch(e.target.value)}
             placeholder="Filter fetched clips..."
             aria-label="Filter body cam videos in admin"
-            className="w-full sm:w-64 px-3 py-2 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-xs text-[#FFFFFF] placeholder:text-[#808080]"
+            className="w-full sm:w-64 px-3 py-2 rounded-xl glass-control focus:!border-[#F8F7F3] focus:outline-none text-xs text-[#F8F7F3] placeholder:text-[#7E8599]"
           />
         </div>
 
         {filteredVideos.length === 0 ? (
-          <p className="text-xs text-[#B3B3B3] py-4 text-center">
+          <p className="text-xs text-[#A9B0C4] py-4 text-center">
             No body cam clips loaded yet.
           </p>
         ) : (
@@ -560,8 +560,8 @@ export function AdminBodyCamsTab() {
                   key={video.videoId}
                   className={`rounded-xl border p-3 space-y-3 ${
                     video.hidden
-                      ? 'border-[#E61E2A]/35 bg-[#E61E2A]/[0.05]'
-                      : 'border-[#FFFFFF]/10 bg-[#FFFFFF]/[0.03]'
+                      ? 'border-[#FF3B4E]/35 bg-[#FF3B4E]/[0.05]'
+                      : 'border-[#F8F7F3]/10 bg-[#F8F7F3]/[0.03]'
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -573,10 +573,10 @@ export function AdminBodyCamsTab() {
                         className="w-20 aspect-video rounded-lg object-cover shrink-0 bg-black/40"
                       />
                       <div className="min-w-0 space-y-0.5">
-                        <p className="text-xs sm:text-sm font-semibold text-[#FFFFFF] line-clamp-1">
+                        <p className="text-xs sm:text-sm font-semibold text-[#F8F7F3] line-clamp-1">
                           {video.title}
                         </p>
-                        <p className="text-[11px] text-[#B3B3B3] tabular-nums truncate">
+                        <p className="text-[11px] text-[#A9B0C4] tabular-nums truncate">
                           {video.region || 'US'} · {video.channelName} · {video.agency} · {video.city} · {video.incidentType}
                           {video.hidden ? ' · Hidden' : ''}
                           {video.hasOverride ? ' · Custom' : ''}
@@ -592,7 +592,7 @@ export function AdminBodyCamsTab() {
                         className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                           video.discretionRequired
                             ? 'bg-[#F59E0B]/20 border border-[#F59E0B]/50 text-[#FDE68A]'
-                            : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
+                            : 'glass-control text-[#CDD2E1] hover:text-[#F8F7F3]'
                         }`}
                       >
                         <AlertTriangle className="w-3 h-3" aria-hidden="true" />
@@ -604,7 +604,7 @@ export function AdminBodyCamsTab() {
                         onClick={() =>
                           isEditing ? setEditingVideoId(null) : openVideoEditor(video)
                         }
-                        className="px-2.5 py-1.5 rounded-lg glass-control hover:!border-[#FFFFFF] text-[11px] font-semibold text-[#FFFFFF] cursor-pointer whitespace-nowrap"
+                        className="px-2.5 py-1.5 rounded-lg glass-control hover:!border-[#F8F7F3] text-[11px] font-semibold text-[#F8F7F3] cursor-pointer whitespace-nowrap"
                       >
                         {isEditing ? 'Close' : 'Edit Tags'}
                       </button>
@@ -612,28 +612,28 @@ export function AdminBodyCamsTab() {
                   </div>
 
                   {isEditing && (
-                    <div className="border-t border-[#FFFFFF]/10 pt-3 space-y-3">
+                    <div className="border-t border-[#F8F7F3]/10 pt-3 space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         <input
                           type="text"
                           value={editAgency}
                           onChange={(e) => setEditAgency(e.target.value)}
                           placeholder="Agency / Department"
-                          className="px-3 py-2 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-xs text-[#FFFFFF] placeholder:text-[#808080]"
+                          className="px-3 py-2 rounded-xl glass-control focus:!border-[#F8F7F3] focus:outline-none text-xs text-[#F8F7F3] placeholder:text-[#7E8599]"
                         />
                         <input
                           type="text"
                           value={editCity}
                           onChange={(e) => setEditCity(e.target.value)}
                           placeholder="City, ST"
-                          className="px-3 py-2 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-xs text-[#FFFFFF] placeholder:text-[#808080]"
+                          className="px-3 py-2 rounded-xl glass-control focus:!border-[#F8F7F3] focus:outline-none text-xs text-[#F8F7F3] placeholder:text-[#7E8599]"
                         />
                         <select
                           value={editIncidentType}
                           onChange={(e) =>
                             setEditIncidentType(e.target.value as BodyCamIncidentType | '')
                           }
-                          className="px-3 py-2 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-xs text-[#FFFFFF] cursor-pointer"
+                          className="px-3 py-2 rounded-xl glass-control focus:!border-[#F8F7F3] focus:outline-none text-xs text-[#F8F7F3] cursor-pointer"
                         >
                           <option value="">Auto Incident Type</option>
                           {BODYCAM_INCIDENT_TYPES.map((t) => (
@@ -650,17 +650,17 @@ export function AdminBodyCamsTab() {
                         value={editReason}
                         onChange={(e) => setEditReason(e.target.value)}
                         placeholder="Custom viewer discretion notice (optional)"
-                        className="w-full px-3 py-2 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-xs text-[#FFFFFF] placeholder:text-[#808080]"
+                        className="w-full px-3 py-2 rounded-xl glass-control focus:!border-[#F8F7F3] focus:outline-none text-xs text-[#F8F7F3] placeholder:text-[#7E8599]"
                       />
 
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-4 text-xs text-[#D2D2D2]">
+                        <div className="flex flex-wrap items-center gap-4 text-xs text-[#CDD2E1]">
                           <label className="inline-flex items-center gap-2 cursor-pointer">
                             <input
                               type="checkbox"
                               checked={editDiscretion}
                               onChange={(e) => setEditDiscretion(e.target.checked)}
-                              className="rounded accent-[#FFFFFF]"
+                              className="rounded accent-[#F8F7F3]"
                             />
                             <span>Require Discretion Warning</span>
                           </label>
@@ -669,13 +669,13 @@ export function AdminBodyCamsTab() {
                               type="checkbox"
                               checked={editHidden}
                               onChange={(e) => setEditHidden(e.target.checked)}
-                              className="rounded accent-[#E61E2A]"
+                              className="rounded accent-[#FF3B4E]"
                             />
                             <span className="inline-flex items-center gap-1">
                               {editHidden ? (
-                                <EyeOff className="w-3.5 h-3.5 text-[#FCA5A5]" />
+                                <EyeOff className="w-3.5 h-3.5 text-[#FF9AA6]" />
                               ) : (
-                                <Eye className="w-3.5 h-3.5 text-[#B3B3B3]" />
+                                <Eye className="w-3.5 h-3.5 text-[#A9B0C4]" />
                               )}
                               <span>Hide from Site</span>
                             </span>
@@ -688,7 +688,7 @@ export function AdminBodyCamsTab() {
                               type="button"
                               disabled={busyId === video.videoId}
                               onClick={() => void handleResetOverride(video.videoId)}
-                              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg glass-control text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] inline-flex items-center gap-1 cursor-pointer"
                             >
                               <RotateCcw className="w-3 h-3" aria-hidden="true" />
                               <span>Reset</span>

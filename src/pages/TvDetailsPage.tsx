@@ -120,7 +120,7 @@ export function TvDetailsPage({
           <button
             type="button"
             onClick={onBack}
-            className="px-4 py-2 rounded-xl glass-cobalt text-[#141414] text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl glass-cobalt text-[#07080F] text-xs font-semibold cursor-pointer"
           >
             Go Back
           </button>
@@ -146,7 +146,7 @@ export function TvDetailsPage({
   return (
     <div className="pb-20">
       {/* Show Backdrop Header */}
-      <div className="relative overflow-hidden border-b border-[#FFFFFF]/10">
+      <div className="relative overflow-hidden border-b border-[#F8F7F3]/10">
         {backdropUrl && (
           <img
             src={backdropUrl}
@@ -156,7 +156,7 @@ export function TvDetailsPage({
           />
         )}
         <div
-          className="absolute inset-0 bg-gradient-to-t from-[#0F0F0F] via-[#0F0F0F]/75 to-[#0F0F0F]/50"
+          className="absolute inset-0 bg-gradient-to-t from-[#04050B] via-[#04050B]/75 to-[#04050B]/50"
           aria-hidden="true"
         />
 
@@ -164,9 +164,9 @@ export function TvDetailsPage({
           <button
             type="button"
             onClick={onBack}
-            className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4 text-[#FFFFFF]" />
+            <ArrowLeft className="w-4 h-4 text-[#F8F7F3]" />
             <span>Back</span>
           </button>
 
@@ -187,7 +187,7 @@ export function TvDetailsPage({
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center p-6 text-center">
-                    <span className="font-display text-xl font-bold text-[#FFFFFF]">{title}</span>
+                    <span className="font-display text-xl font-bold text-[#F8F7F3]">{title}</span>
                   </div>
                 )}
               </div>
@@ -195,16 +195,16 @@ export function TvDetailsPage({
 
             <div className="md:col-span-8 lg:col-span-9 space-y-5">
               <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#D2D2D2] tabular-nums">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#CDD2E1] tabular-nums">
                   <span>{year || 'TBA'}</span>
                   <span aria-hidden="true">·</span>
-                  <span className="text-[#FFFFFF] font-semibold">
+                  <span className="text-[#F8F7F3] font-semibold">
                     ★ {tv.vote_average > 0 ? tv.vote_average.toFixed(1) : 'NR'}
                   </span>
                   {ageRating && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="text-[#FFFFFF]">{ageRating}</span>
+                      <span className="text-[#F8F7F3]">{ageRating}</span>
                     </>
                   )}
                   <span aria-hidden="true">·</span>
@@ -221,20 +221,20 @@ export function TvDetailsPage({
                   )}
                 </div>
 
-                <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#FFFFFF] tracking-tight [text-wrap:balance]">
+                <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#F8F7F3] tracking-tight [text-wrap:balance]">
                   {title}
                 </h1>
               </div>
 
               {tv.genres?.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#D2D2D2]">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#CDD2E1]">
                   {tv.genres.map((g, i) => (
                     <span key={g.id} className="inline-flex items-center gap-2">
-                      {i > 0 && <span aria-hidden="true" className="text-[#808080]">·</span>}
+                      {i > 0 && <span aria-hidden="true" className="text-[#7E8599]">·</span>}
                       <button
                         type="button"
                         onClick={() => onBrowseGenre('tv', g.id)}
-                        className="hover:text-[#FFFFFF] underline-offset-4 hover:underline cursor-pointer"
+                        className="hover:text-[#F8F7F3] underline-offset-4 hover:underline cursor-pointer"
                       >
                         {g.name}
                       </button>
@@ -243,7 +243,7 @@ export function TvDetailsPage({
                 </div>
               )}
 
-              <p className="text-[15px] sm:text-base text-[#D2D2D2] leading-relaxed max-w-3xl">
+              <p className="text-[15px] sm:text-base text-[#CDD2E1] leading-relaxed max-w-3xl">
                 {tv.overview || 'No description available.'}
               </p>
 
@@ -285,8 +285,8 @@ export function TvDetailsPage({
                   }
                   className={`px-5 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-all ${
                     saved
-                      ? 'glass-cobalt text-[#141414]'
-                      : 'glass-control text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#07080F]'
+                      : 'glass-control text-[#F8F7F3]'
                   }`}
                 >
                   {saved ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
@@ -303,8 +303,8 @@ export function TvDetailsPage({
         <StreamingAvailabilityBadges mediaType="tv" tmdbId={tv.id} variant="card" />
 
         <section className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-4">
-            <h2 className="font-display text-2xl font-bold text-[#FFFFFF]">Episodes</h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F8F7F3]/10 pb-4">
+            <h2 className="font-display text-2xl font-bold text-[#F8F7F3]">Episodes</h2>
 
             <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
               {seasons.map((s) => (
@@ -314,8 +314,8 @@ export function TvDetailsPage({
                   onClick={() => setSelectedSeason(s.season_number)}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                     selectedSeason === s.season_number
-                      ? 'glass-cobalt text-[#141414]'
-                      : 'glass-control text-[#D2D2D2] hover:text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#07080F]'
+                      : 'glass-control text-[#CDD2E1] hover:text-[#F8F7F3]'
                   }`}
                 >
                   {s.season_number === 0 ? 'Specials' : `Season ${s.season_number}`}
@@ -331,7 +331,7 @@ export function TvDetailsPage({
               ))}
             </div>
           ) : episodes.length === 0 ? (
-            <p className="text-sm text-[#B3B3B3]">No episode details found for this season.</p>
+            <p className="text-sm text-[#A9B0C4]">No episode details found for this season.</p>
           ) : (
             <div className="space-y-3">
               {episodes.map((ep) => {
@@ -347,7 +347,7 @@ export function TvDetailsPage({
                     onClick={() => onWatchEpisode(tv.id, ep.season_number, ep.episode_number)}
                     className={`w-full text-left rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center cursor-pointer group ${
                       isLastWatched
-                        ? 'glass-cobalt/80 glass-surface-interactive !border-[#FFD100]/50'
+                        ? 'glass-cobalt/80 glass-surface-interactive !border-[#FFC857]/50'
                         : 'glass-surface-interactive'
                     }`}
                   >
@@ -362,19 +362,19 @@ export function TvDetailsPage({
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <Tv className="w-6 h-6 text-[#808080]" />
+                          <Tv className="w-6 h-6 text-[#7E8599]" />
                         </div>
                       )}
                       <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <span className="w-10 h-10 rounded-full bg-[#FFFFFF] text-[#141414] flex items-center justify-center">
+                        <span className="w-10 h-10 rounded-full bg-[#F8F7F3] text-[#07080F] flex items-center justify-center">
                           <Play className="w-4 h-4 fill-current" />
                         </span>
                       </div>
                     </div>
 
                     <div className="flex-1 min-w-0 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#B3B3B3] tabular-nums">
-                        <span className="text-[#FFFFFF] font-semibold">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#A9B0C4] tabular-nums">
+                        <span className="text-[#F8F7F3] font-semibold">
                           E{String(ep.episode_number).padStart(2, '0')}
                         </span>
                         {ep.runtime && (
@@ -392,16 +392,16 @@ export function TvDetailsPage({
                         {isLastWatched && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="text-[#FFFFFF]">Last Watched</span>
+                            <span className="text-[#F8F7F3]">Last Watched</span>
                           </>
                         )}
                       </div>
 
-                      <h3 className="font-display text-base sm:text-lg font-semibold text-[#FFFFFF] group-hover:text-[#FFFFFF] transition-colors">
+                      <h3 className="font-display text-base sm:text-lg font-semibold text-[#F8F7F3] group-hover:text-[#F8F7F3] transition-colors">
                         {ep.name}
                       </h3>
 
-                      <p className="text-sm text-[#D2D2D2] leading-relaxed line-clamp-2">
+                      <p className="text-sm text-[#CDD2E1] leading-relaxed line-clamp-2">
                         {ep.overview || 'No episode description available.'}
                       </p>
                     </div>
@@ -414,9 +414,9 @@ export function TvDetailsPage({
 
         {cast.length > 0 && (
           <section className="space-y-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#FFFFFF]/10 pb-3">
-              <h2 className="font-display text-xl font-bold text-[#FFFFFF]">Series Cast</h2>
-              <span className="text-xs text-[#B3B3B3]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#F8F7F3]/10 pb-3">
+              <h2 className="font-display text-xl font-bold text-[#F8F7F3]">Series Cast</h2>
+              <span className="text-xs text-[#A9B0C4]">
                 Click an actor to see their bio &amp; best films or shows
               </span>
             </div>
@@ -428,7 +428,7 @@ export function TvDetailsPage({
                     key={member.id}
                     type="button"
                     onClick={() => setSelectedActor(member)}
-                    className="w-32 shrink-0 glass-surface-interactive rounded-xl overflow-hidden text-left cursor-pointer group hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFFFFF]"
+                    className="w-32 shrink-0 glass-surface-interactive rounded-xl overflow-hidden text-left cursor-pointer group hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8F7F3]"
                     aria-label={`View ${member.name}'s profile and best films and shows`}
                   >
                     <div className="aspect-[3/4] bg-black/30 overflow-hidden">
@@ -441,15 +441,15 @@ export function TvDetailsPage({
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <UserIcon className="w-8 h-8 text-[#808080]" />
+                          <UserIcon className="w-8 h-8 text-[#7E8599]" />
                         </div>
                       )}
                     </div>
                     <div className="p-2.5 space-y-0.5">
-                      <p className="text-xs font-semibold text-[#FFFFFF] group-hover:text-[#FFFFFF] transition-colors truncate">
+                      <p className="text-xs font-semibold text-[#F8F7F3] group-hover:text-[#F8F7F3] transition-colors truncate">
                         {member.name}
                       </p>
-                      <p className="text-[11px] text-[#B3B3B3] truncate">{member.character}</p>
+                      <p className="text-[11px] text-[#A9B0C4] truncate">{member.character}</p>
                     </div>
                   </button>
                 );

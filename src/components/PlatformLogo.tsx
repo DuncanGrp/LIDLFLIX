@@ -13,10 +13,10 @@ function PlatformSvgMark({ platformId }: { platformId: string }) {
     case 'netflix':
       return (
         <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
-          <rect width="64" height="64" rx="14" fill="#181818" />
-          <path d="M18 12h9v40l-9-2.5V12z" fill="#B20710" />
-          <path d="M37 12h9v37.5l-9 2.5V12z" fill="#B20710" />
-          <path d="M18 12h9l19 40h-9L18 12z" fill="#E50914" />
+          <rect width="64" height="64" rx="14" fill="#111320" />
+          <path d="M18 12h9v40l-9-2.5V12z" fill="#A32432" />
+          <path d="M37 12h9v37.5l-9 2.5V12z" fill="#A32432" />
+          <path d="M18 12h9l19 40h-9L18 12z" fill="#FF3B4E" />
         </svg>
       );
     case 'disney-plus':
@@ -38,13 +38,13 @@ function PlatformSvgMark({ platformId }: { platformId: string }) {
           />
           <path
             d="M50 22l1.2 2.8 2.8 1.2-2.8 1.2L50 30l-1.2-2.8L46 26l2.8-1.2L50 22z"
-            fill="#FFFFFF"
+            fill="#F8F7F3"
           />
           <text
             x="29"
             y="45"
             textAnchor="middle"
-            fill="#FFFFFF"
+            fill="#F8F7F3"
             fontSize="15"
             fontWeight="800"
             fontFamily="Georgia, serif"
@@ -63,7 +63,7 @@ function PlatformSvgMark({ platformId }: { platformId: string }) {
             x="32"
             y="33"
             textAnchor="middle"
-            fill="#FFFFFF"
+            fill="#F8F7F3"
             fontSize="16"
             fontWeight="800"
             fontFamily="system-ui, sans-serif"
@@ -91,20 +91,20 @@ function PlatformSvgMark({ platformId }: { platformId: string }) {
     case 'apple-tv':
       return (
         <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
-          <rect width="64" height="64" rx="14" fill="#1A1A1A" />
+          <rect width="64" height="64" rx="14" fill="#141726" />
           <path
             d="M24.2 21.8c.8-1 1.3-2.3 1.2-3.6-1.2.1-2.6.8-3.4 1.8-.7.8-1.4 2.2-1.2 3.5 1.3.1 2.6-.7 3.4-1.7z"
-            fill="#FFFFFF"
+            fill="#F8F7F3"
           />
           <path
             d="M27.6 31.1c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.2 1-4.1 2.5-1.8 3-.5 7.5 1.2 9.9.9 1.2 1.9 2.5 3.2 2.5 1.3-.1 1.8-.8 3.3-.8 1.5 0 2 .8 3.3.8 1.4 0 2.3-1.2 3.1-2.4 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.8-1.1-2.8-3.8z"
-            fill="#FFFFFF"
+            fill="#F8F7F3"
           />
           <text
             x="43"
             y="38"
             textAnchor="middle"
-            fill="#FFFFFF"
+            fill="#F8F7F3"
             fontSize="14"
             fontWeight="700"
             fontFamily="system-ui, sans-serif"
@@ -127,7 +127,7 @@ function PlatformSvgMark({ platformId }: { platformId: string }) {
             x="32"
             y="38"
             textAnchor="middle"
-            fill="#FFFFFF"
+            fill="#F8F7F3"
             fontSize="20"
             fontWeight="900"
             fontFamily="system-ui, sans-serif"
@@ -148,16 +148,16 @@ function PlatformSvgMark({ platformId }: { platformId: string }) {
             </linearGradient>
           </defs>
           <rect width="64" height="64" rx="14" fill="url(#paraGrad)" />
-          <path d="M16 44L32 20l16 24H16z" fill="#FFFFFF" opacity="0.95" />
+          <path d="M16 44L32 20l16 24H16z" fill="#F8F7F3" opacity="0.95" />
           <path d="M24 44l8-13 8 13H24z" fill="#0038A8" opacity="0.45" />
-          <circle cx="32" cy="12" r="1.6" fill="#FFFFFF" />
-          <circle cx="23" cy="14" r="1.5" fill="#FFFFFF" />
-          <circle cx="41" cy="14" r="1.5" fill="#FFFFFF" />
-          <circle cx="16" cy="20" r="1.4" fill="#FFFFFF" />
-          <circle cx="48" cy="20" r="1.4" fill="#FFFFFF" />
-          <circle cx="12" cy="28" r="1.3" fill="#FFFFFF" />
-          <circle cx="52" cy="28" r="1.3" fill="#FFFFFF" />
-          <path d="M47 41v8M43 45h8" stroke="#FFFFFF" strokeWidth="2.8" strokeLinecap="round" />
+          <circle cx="32" cy="12" r="1.6" fill="#F8F7F3" />
+          <circle cx="23" cy="14" r="1.5" fill="#F8F7F3" />
+          <circle cx="41" cy="14" r="1.5" fill="#F8F7F3" />
+          <circle cx="16" cy="20" r="1.4" fill="#F8F7F3" />
+          <circle cx="48" cy="20" r="1.4" fill="#F8F7F3" />
+          <circle cx="12" cy="28" r="1.3" fill="#F8F7F3" />
+          <circle cx="52" cy="28" r="1.3" fill="#F8F7F3" />
+          <path d="M47 41v8M43 45h8" stroke="#F8F7F3" strokeWidth="2.8" strokeLinecap="round" />
         </svg>
       );
     case 'hulu':
@@ -202,7 +202,7 @@ export function PlatformLogo({ platform, logoPath, size = 'md' }: PlatformLogoPr
   if (logoUrl && !imgError) {
     return (
       <div
-        className={`${sizeClass} overflow-hidden shrink-0 bg-[#141414] border border-[#FFFFFF]/15 shadow-md`}
+        className={`${sizeClass} overflow-hidden shrink-0 bg-[#07080F] border border-[#F8F7F3]/15 shadow-md`}
       >
         <img
           src={logoUrl}
@@ -217,7 +217,7 @@ export function PlatformLogo({ platform, logoPath, size = 'md' }: PlatformLogoPr
 
   return (
     <div
-      className={`${sizeClass} overflow-hidden shrink-0 border border-[#FFFFFF]/15 shadow-md`}
+      className={`${sizeClass} overflow-hidden shrink-0 border border-[#F8F7F3]/15 shadow-md`}
     >
       <PlatformSvgMark platformId={platform.id} />
     </div>

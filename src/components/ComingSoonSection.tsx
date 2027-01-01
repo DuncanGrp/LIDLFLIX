@@ -303,22 +303,22 @@ export function ComingSoonSection({
       {/* Loading Skeleton */}
       {loading && (
         <div aria-busy="true" aria-label="Loading upcoming releases">
-          <div className="relative min-h-[440px] sm:min-h-[520px] lg:min-h-[600px] w-full overflow-hidden bg-[#181818]">
-            <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-[#1f1f1f] via-[#181818] to-[#141414]" />
-            <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#141414] to-transparent" />
+          <div className="relative min-h-[440px] sm:min-h-[520px] lg:min-h-[600px] w-full overflow-hidden bg-[#111320]">
+            <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-[#1B1F30] via-[#111320] to-[#07080F]" />
+            <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#07080F] to-transparent" />
             <div className="relative z-10 max-w-[1440px] mx-auto w-full px-4 sm:px-8 lg:px-12 h-full min-h-[440px] sm:min-h-[520px] lg:min-h-[600px] flex flex-col justify-end pb-20 gap-4">
               <div className="h-6 w-36 rounded bg-white/10 animate-pulse" />
               <div className="h-12 sm:h-16 w-2/3 max-w-xl rounded bg-white/10 animate-pulse" />
               <div className="h-4 w-64 rounded bg-white/10 animate-pulse" />
               <div className="h-4 w-80 max-w-full rounded bg-white/10 animate-pulse" />
               <div className="flex gap-2.5 pt-2">
-                <div className="h-11 w-36 rounded-[4px] bg-white/15 animate-pulse" />
-                <div className="h-11 w-32 rounded-[4px] bg-white/10 animate-pulse" />
+                <div className="h-11 w-36 rounded-xl bg-white/15 animate-pulse" />
+                <div className="h-11 w-32 rounded-xl bg-white/10 animate-pulse" />
               </div>
             </div>
           </div>
           <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 -mt-8 relative z-20">
-            <div className="rounded-[8px] bg-[#181818] border border-white/10 p-3 flex gap-2 overflow-hidden">
+            <div className="rounded-[8px] bg-[#111320] border border-white/10 p-3 flex gap-2 overflow-hidden">
               {Array.from({ length: 7 }).map((_, i) => (
                 <div key={i} className="h-[74px] w-24 rounded-[6px] bg-white/[0.06] animate-pulse shrink-0" />
               ))}
@@ -342,20 +342,20 @@ export function ComingSoonSection({
       {/* Error State */}
       {!loading && errorMsg && (
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-10">
-          <div className="rounded-[8px] bg-[#181818] border border-white/10 p-10 text-center space-y-4 max-w-xl mx-auto">
+          <div className="rounded-[8px] bg-[#111320] border border-white/10 p-10 text-center space-y-4 max-w-xl mx-auto">
             <div className="w-12 h-12 rounded-full bg-white/[0.06] flex items-center justify-center mx-auto">
-              <Calendar className="w-6 h-6 text-[#B3B3B3]" aria-hidden="true" />
+              <Calendar className="w-6 h-6 text-[#A9B0C4]" aria-hidden="true" />
             </div>
             <div className="space-y-1.5">
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#FFFFFF]">
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#F8F7F3]">
                 Schedule unavailable
               </h1>
-              <p className="text-sm text-[#B3B3B3]">{errorMsg}</p>
+              <p className="text-sm text-[#A9B0C4]">{errorMsg}</p>
             </div>
             <button
               type="button"
               onClick={() => void loadSchedule()}
-              className="px-5 py-2.5 rounded-[4px] bg-[#FFFFFF] hover:bg-[#FFFFFF]/80 text-[#141414] text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+              className="px-5 py-2.5 rounded-xl bg-[#F8F7F3] hover:bg-[#F8F7F3]/80 text-[#07080F] text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
             >
               <RotateCcw className="w-4 h-4" aria-hidden="true" />
               <span>Retry Schedule</span>
@@ -372,7 +372,7 @@ export function ComingSoonSection({
               aria-label="Featured upcoming release"
               onTouchStart={handleHeroTouchStart}
               onTouchEnd={handleHeroTouchEnd}
-              className="relative w-full overflow-hidden bg-[#141414]"
+              className="relative w-full overflow-hidden bg-[#07080F]"
             >
               <div className="relative min-h-[520px] sm:min-h-[580px] lg:min-h-[640px] w-full flex items-end">
                 <AnimatePresence mode="sync">
@@ -396,14 +396,14 @@ export function ComingSoonSection({
 
                 {!heroBackdropUrl && (
                   <div
-                    className="absolute inset-0 bg-gradient-to-br from-[#2a1215] via-[#181818] to-[#141414]"
+                    className="absolute inset-0 bg-gradient-to-br from-[#2a1215] via-[#111320] to-[#07080F]"
                     aria-hidden="true"
                   />
                 )}
 
                 {/* Cinema Scrims */}
                 <div
-                  className="absolute inset-0 bg-gradient-to-r from-[#141414] via-[#141414]/75 sm:via-[#141414]/40 to-transparent pointer-events-none"
+                  className="absolute inset-0 bg-gradient-to-r from-[#07080F] via-[#07080F]/75 sm:via-[#07080F]/40 to-transparent pointer-events-none"
                   aria-hidden="true"
                 />
                 <div
@@ -411,7 +411,7 @@ export function ComingSoonSection({
                   aria-hidden="true"
                 />
                 <div
-                  className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#141414] via-[#141414]/75 to-transparent pointer-events-none"
+                  className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#07080F] via-[#07080F]/75 to-transparent pointer-events-none"
                   aria-hidden="true"
                 />
 
@@ -428,43 +428,43 @@ export function ComingSoonSection({
                       {/* Brand Glyph Badge */}
                       <div className="inline-flex items-end gap-2.5">
                         <span
-                          className="font-display text-[34px] sm:text-[42px] font-extrabold leading-[0.8] tracking-[-0.05em] text-[#E61E2A] drop-shadow-[0_2px_12px_rgba(230,30,42,0.55)]"
+                          className="font-display text-[34px] sm:text-[42px] font-extrabold leading-[0.8] tracking-[-0.05em] text-[#FF3B4E] drop-shadow-[0_2px_12px_rgba(255, 59, 78,0.55)]"
                           aria-hidden="true"
                         >
                           L
                         </span>
-                        <span className="pb-0.5 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.45em] text-[#D2D2D2]">
+                        <span className="pb-0.5 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.45em] text-[#CDD2E1]">
                           Coming Soon
                         </span>
                       </div>
 
-                      <HeadingTag className="font-display text-[2rem] leading-[1.03] sm:text-5xl lg:text-6xl xl:text-[68px] font-extrabold tracking-[-0.03em] text-[#FFFFFF] [text-wrap:balance] drop-shadow-[0_6px_28px_rgba(0,0,0,0.75)]">
+                      <HeadingTag className="font-display text-[2rem] leading-[1.03] sm:text-5xl lg:text-6xl xl:text-[68px] font-extrabold tracking-[-0.03em] text-[#F8F7F3] [text-wrap:balance] drop-shadow-[0_6px_28px_rgba(0,0,0,0.75)]">
                         {heroItem.title}
                       </HeadingTag>
 
                       {/* Metadata Row */}
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs sm:text-sm text-[#D2D2D2] tabular-nums">
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-[#E61E2A] text-[#141414] text-[11px] font-bold uppercase tracking-wider">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs sm:text-sm text-[#CDD2E1] tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-[#FF3B4E] text-[#07080F] text-[11px] font-bold uppercase tracking-wider">
                           <Calendar className="w-3 h-3" aria-hidden="true" />
                           <span>{getCountdownLabel(heroItem.releaseDate)}</span>
                         </span>
                         {heroReleaseDate && (
-                          <span className="font-medium text-[#FFFFFF]">
+                          <span className="font-medium text-[#F8F7F3]">
                             {SHORT_DATE_FMT.format(heroReleaseDate)}
                           </span>
                         )}
-                        <span className="px-1.5 py-px border border-[#FFFFFF]/40 rounded-[2px] text-[10px] font-semibold uppercase tracking-wider text-[#D2D2D2]">
+                        <span className="px-1.5 py-px border border-[#F8F7F3]/40 rounded-[2px] text-[10px] font-semibold uppercase tracking-wider text-[#CDD2E1]">
                           {getTypeLabel(heroItem)}
                         </span>
                         {heroEpisodeCode && (
-                          <span className="px-1.5 py-px border border-[#FFFFFF]/40 rounded-[2px] text-[10px] font-mono font-semibold uppercase tracking-wider text-[#D2D2D2]">
+                          <span className="px-1.5 py-px border border-[#F8F7F3]/40 rounded-[2px] text-[10px] font-mono font-semibold uppercase tracking-wider text-[#CDD2E1]">
                             {heroEpisodeCode}
                           </span>
                         )}
                         {heroItem.voteAverage > 0 && (
-                          <span className="inline-flex items-center gap-1 text-[#FFFFFF] font-semibold">
+                          <span className="inline-flex items-center gap-1 text-[#F8F7F3] font-semibold">
                             <Star
-                              className="w-3.5 h-3.5 fill-[#FFD100] text-[#FFD100]"
+                              className="w-3.5 h-3.5 fill-[#FFC857] text-[#FFC857]"
                               aria-hidden="true"
                             />
                             <span>{heroItem.voteAverage.toFixed(1)}</span>
@@ -473,12 +473,12 @@ export function ComingSoonSection({
                       </div>
 
                       {heroEpisodeName && (
-                        <p className="text-sm sm:text-base font-medium text-[#FFFFFF]/90">
+                        <p className="text-sm sm:text-base font-medium text-[#F8F7F3]/90">
                           {heroEpisodeName}
                         </p>
                       )}
 
-                      <p className="text-sm sm:text-base lg:text-[17px] text-[#D2D2D2] leading-relaxed line-clamp-3 max-w-xl [text-shadow:0_2px_10px_rgba(0,0,0,0.6)]">
+                      <p className="text-sm sm:text-base lg:text-[17px] text-[#CDD2E1] leading-relaxed line-clamp-3 max-w-xl [text-shadow:0_2px_10px_rgba(0,0,0,0.6)]">
                         {heroItem.overview ||
                           'Release details, cast info and trailers are available on the title page.'}
                       </p>
@@ -489,7 +489,7 @@ export function ComingSoonSection({
                           whileTap={{ scale: 0.96 }}
                           type="button"
                           onClick={() => void handleOpenTrailer(heroItem)}
-                          className="px-6 sm:px-7 py-2.5 sm:py-3 rounded-[4px] bg-[#FFFFFF] hover:bg-[#FFFFFF]/80 text-[#141414] font-bold text-sm sm:text-base inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                          className="px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-[#F8F7F3] hover:bg-[#F8F7F3]/80 text-[#07080F] font-bold text-sm sm:text-base inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                         >
                           <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" aria-hidden="true" />
                           <span>Play Trailer</span>
@@ -499,7 +499,7 @@ export function ComingSoonSection({
                           whileTap={{ scale: 0.96 }}
                           type="button"
                           onClick={() => handleToggleMyList(heroItem)}
-                          className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-[4px] bg-[#6D6D6E]/70 hover:bg-[#6D6D6E]/45 backdrop-blur-sm text-[#FFFFFF] font-semibold text-sm sm:text-base inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                          className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-[#6F768A]/70 hover:bg-[#6F768A]/45 backdrop-blur-sm text-[#F8F7F3] font-semibold text-sm sm:text-base inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                         >
                           {heroSaved ? (
                             <Check className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
@@ -513,7 +513,7 @@ export function ComingSoonSection({
                           whileTap={{ scale: 0.96 }}
                           type="button"
                           onClick={() => onSelectDetails(heroItem.mediaType, heroItem.tmdbId)}
-                          className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-[4px] bg-[#2A2A2A]/80 hover:bg-[#424242]/90 border border-[#FFFFFF]/15 backdrop-blur-sm text-[#D2D2D2] hover:text-[#FFFFFF] font-semibold text-sm sm:text-base inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                          className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-[#232739]/80 hover:bg-[#424242]/90 border border-[#F8F7F3]/15 backdrop-blur-sm text-[#CDD2E1] hover:text-[#F8F7F3] font-semibold text-sm sm:text-base inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                         >
                           <Info className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
                           <span>More Info</span>
@@ -535,8 +535,8 @@ export function ComingSoonSection({
                               onClick={() => setHeroIndex(idx)}
                               className={`relative h-1.5 rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${
                                 isCurrent
-                                  ? 'w-9 bg-[#FFFFFF]/25'
-                                  : 'w-2.5 bg-[#FFFFFF]/25 hover:bg-[#FFFFFF]/60'
+                                  ? 'w-9 bg-[#F8F7F3]/25'
+                                  : 'w-2.5 bg-[#F8F7F3]/25 hover:bg-[#F8F7F3]/60'
                               }`}
                               aria-label={`Show featured upcoming title ${idx + 1}: ${slide.title}`}
                             >
@@ -546,7 +546,7 @@ export function ComingSoonSection({
                                   initial={{ scaleX: 0 }}
                                   animate={{ scaleX: 1 }}
                                   transition={{ duration: HERO_SLIDE_MS / 1000, ease: 'linear' }}
-                                  className="absolute inset-0 bg-[#E61E2A] origin-left rounded-full"
+                                  className="absolute inset-0 bg-[#FF3B4E] origin-left rounded-full"
                                 />
                               )}
                             </button>
@@ -559,7 +559,7 @@ export function ComingSoonSection({
                           type="button"
                           onClick={() => goHeroStep(-1)}
                           aria-label="Previous featured title"
-                          className="w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-[#FFFFFF] flex items-center justify-center active:scale-95 transition-colors cursor-pointer"
+                          className="w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-[#F8F7F3] flex items-center justify-center active:scale-95 transition-colors cursor-pointer"
                         >
                           <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -567,7 +567,7 @@ export function ComingSoonSection({
                           type="button"
                           onClick={() => goHeroStep(1)}
                           aria-label="Next featured title"
-                          className="w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-[#FFFFFF] flex items-center justify-center active:scale-95 transition-colors cursor-pointer"
+                          className="w-9 h-9 rounded-full bg-black/45 hover:bg-black/75 text-[#F8F7F3] flex items-center justify-center active:scale-95 transition-colors cursor-pointer"
                         >
                           <ChevronRight className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -585,7 +585,7 @@ export function ComingSoonSection({
               heroItem ? '-mt-8 sm:-mt-12' : 'pt-6'
             }`}
           >
-            <div className="rounded-[8px] bg-[#181818]/95 backdrop-blur-md border border-[#FFFFFF]/10 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.95)] p-2.5 sm:p-3 space-y-3">
+            <div className="rounded-[8px] bg-[#111320]/95 backdrop-blur-md border border-[#F8F7F3]/10 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.95)] p-2.5 sm:p-3 space-y-3">
               <div
                 className="flex items-stretch gap-2 overflow-x-auto no-scrollbar"
                 role="tablist"
@@ -598,15 +598,15 @@ export function ComingSoonSection({
                   onClick={() => setSelectedDay('all')}
                   className={`group shrink-0 min-w-[92px] px-3.5 py-2.5 rounded-[6px] border text-left transition-colors cursor-pointer ${
                     selectedDay === 'all'
-                      ? 'bg-[#FFFFFF] border-[#FFFFFF] text-[#141414]'
-                      : 'bg-[#FFFFFF]/[0.04] border-[#FFFFFF]/10 text-[#FFFFFF] hover:bg-[#FFFFFF]/[0.1] hover:border-[#FFFFFF]/25'
+                      ? 'bg-[#F8F7F3] border-[#F8F7F3] text-[#07080F]'
+                      : 'bg-[#F8F7F3]/[0.04] border-[#F8F7F3]/10 text-[#F8F7F3] hover:bg-[#F8F7F3]/[0.1] hover:border-[#F8F7F3]/25'
                   }`}
                 >
                   <span
                     className={`flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider leading-none ${
                       selectedDay === 'all'
-                        ? 'text-[#E61E2A]'
-                        : 'text-[#A3A3A3] group-hover:text-[#FFFFFF]'
+                        ? 'text-[#FF3B4E]'
+                        : 'text-[#9BA2B6] group-hover:text-[#F8F7F3]'
                     }`}
                   >
                     <Calendar className="w-3 h-3" aria-hidden="true" />
@@ -617,7 +617,7 @@ export function ComingSoonSection({
                   </span>
                   <span
                     className={`mt-1.5 block text-[10px] font-medium leading-none tabular-nums ${
-                      selectedDay === 'all' ? 'text-[#141414]/70' : 'text-[#D2D2D2]'
+                      selectedDay === 'all' ? 'text-[#07080F]/70' : 'text-[#CDD2E1]'
                     }`}
                   >
                     {totalMatchingCount} {totalMatchingCount === 1 ? 'release' : 'releases'}
@@ -644,19 +644,19 @@ export function ComingSoonSection({
                       onClick={() => setSelectedDay(day.date)}
                       className={`group shrink-0 min-w-[92px] px-3.5 py-2.5 rounded-[6px] border text-left transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-[#FFFFFF] border-[#FFFFFF] text-[#141414]'
+                          ? 'bg-[#F8F7F3] border-[#F8F7F3] text-[#07080F]'
                           : count === 0
-                            ? 'bg-[#FFFFFF]/[0.02] border-[#FFFFFF]/5 text-[#FFFFFF]/50 hover:bg-[#FFFFFF]/[0.06]'
-                            : 'bg-[#FFFFFF]/[0.04] border-[#FFFFFF]/10 text-[#FFFFFF] hover:bg-[#FFFFFF]/[0.1] hover:border-[#FFFFFF]/25'
+                            ? 'bg-[#F8F7F3]/[0.02] border-[#F8F7F3]/5 text-[#F8F7F3]/50 hover:bg-[#F8F7F3]/[0.06]'
+                            : 'bg-[#F8F7F3]/[0.04] border-[#F8F7F3]/10 text-[#F8F7F3] hover:bg-[#F8F7F3]/[0.1] hover:border-[#F8F7F3]/25'
                       }`}
                     >
                       <span
                         className={`block text-[10px] font-bold uppercase tracking-wider leading-none ${
                           isSelected
-                            ? 'text-[#E61E2A]'
+                            ? 'text-[#FF3B4E]'
                             : isSpecialDay
-                              ? 'text-[#FFFFFF]'
-                              : 'text-[#A3A3A3] group-hover:text-[#FFFFFF]'
+                              ? 'text-[#F8F7F3]'
+                              : 'text-[#9BA2B6] group-hover:text-[#F8F7F3]'
                         }`}
                       >
                         {isSpecialDay ? day.dayLabel : weekdayLabel}
@@ -667,7 +667,7 @@ export function ComingSoonSection({
                         </span>
                         <span
                           className={`text-[10px] font-semibold uppercase leading-none ${
-                            isSelected ? 'text-[#141414]/70' : 'text-[#A3A3A3]'
+                            isSelected ? 'text-[#07080F]/70' : 'text-[#9BA2B6]'
                           }`}
                         >
                           {monthLabel}
@@ -676,10 +676,10 @@ export function ComingSoonSection({
                       <span
                         className={`mt-1.5 block text-[10px] font-medium leading-none tabular-nums ${
                           isSelected
-                            ? 'text-[#141414]/70'
+                            ? 'text-[#07080F]/70'
                             : count === 0
-                              ? 'text-[#808080]'
-                              : 'text-[#D2D2D2]'
+                              ? 'text-[#7E8599]'
+                              : 'text-[#CDD2E1]'
                         }`}
                       >
                         {count} {count === 1 ? 'release' : 'releases'}
@@ -690,11 +690,11 @@ export function ComingSoonSection({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-0.5">
-                <p className="text-xs text-[#A3A3A3]">
-                  <span className="font-semibold text-[#FFFFFF]">{totalMatchingCount}</span>{' '}
+                <p className="text-xs text-[#9BA2B6]">
+                  <span className="font-semibold text-[#F8F7F3]">{totalMatchingCount}</span>{' '}
                   {totalMatchingCount === 1 ? 'release' : 'releases'} scheduled over the next 7 days
                 </p>
-                <div className="flex items-center gap-0.5 rounded-[4px] bg-[#FFFFFF]/[0.06] p-0.5">
+                <div className="flex items-center gap-0.5 rounded-xl bg-[#F8F7F3]/[0.06] p-0.5">
                   {(['all', 'movie', 'tv'] as const).map((tab) => (
                     <button
                       key={tab}
@@ -702,8 +702,8 @@ export function ComingSoonSection({
                       onClick={() => setMediaFilter(tab)}
                       className={`px-3 py-1.5 rounded-[3px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                         mediaFilter === tab
-                          ? 'bg-[#FFFFFF] text-[#141414]'
-                          : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                          ? 'bg-[#F8F7F3] text-[#07080F]'
+                          : 'text-[#A9B0C4] hover:text-[#F8F7F3]'
                       }`}
                     >
                       {tab === 'all' ? 'All' : tab === 'movie' ? 'Movies' : 'TV Shows'}
@@ -717,15 +717,15 @@ export function ComingSoonSection({
           {/* Schedule Results */}
           <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-8 sm:pt-10">
             {visibleDays.length === 0 || (selectedDay === 'all' && totalMatchingCount === 0) ? (
-              <div className="rounded-[8px] bg-[#181818] border border-[#FFFFFF]/10 p-10 text-center space-y-4">
-                <div className="w-12 h-12 rounded-full bg-[#FFFFFF]/[0.06] flex items-center justify-center mx-auto">
-                  <Calendar className="w-6 h-6 text-[#B3B3B3]" aria-hidden="true" />
+              <div className="rounded-[8px] bg-[#111320] border border-[#F8F7F3]/10 p-10 text-center space-y-4">
+                <div className="w-12 h-12 rounded-full bg-[#F8F7F3]/[0.06] flex items-center justify-center mx-auto">
+                  <Calendar className="w-6 h-6 text-[#A9B0C4]" aria-hidden="true" />
                 </div>
                 <div className="space-y-1.5">
-                  <p className="font-display text-lg font-bold text-[#FFFFFF]">
+                  <p className="font-display text-lg font-bold text-[#F8F7F3]">
                     No matching releases found
                   </p>
-                  <p className="text-sm text-[#B3B3B3] max-w-md mx-auto">
+                  <p className="text-sm text-[#A9B0C4] max-w-md mx-auto">
                     Switch back to All 7 Days or show both Movies and TV Shows to see the full
                     upcoming schedule.
                   </p>
@@ -733,7 +733,7 @@ export function ComingSoonSection({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="px-5 py-2.5 rounded-[4px] bg-[#FFFFFF] hover:bg-[#FFFFFF]/80 text-[#141414] text-sm font-bold whitespace-nowrap cursor-pointer transition-colors"
+                  className="px-5 py-2.5 rounded-xl bg-[#F8F7F3] hover:bg-[#F8F7F3]/80 text-[#07080F] text-sm font-bold whitespace-nowrap cursor-pointer transition-colors"
                 >
                   Show Full Week
                 </button>
@@ -753,37 +753,37 @@ export function ComingSoonSection({
                   return (
                     <section key={day.date} aria-label={`Releases on ${fullDateLabel}`}>
                       {/* Day Group Header */}
-                      <div className="flex items-center justify-between gap-4 border-b border-[#FFFFFF]/10 pb-3 mb-5">
+                      <div className="flex items-center justify-between gap-4 border-b border-[#F8F7F3]/10 pb-3 mb-5">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="flex flex-col items-center justify-center w-12 h-12 rounded-[6px] bg-[#181818] border border-[#FFFFFF]/10 shrink-0">
-                            <span className="text-[9px] font-bold uppercase tracking-wider text-[#E61E2A] leading-none">
+                          <div className="flex flex-col items-center justify-center w-12 h-12 rounded-[6px] bg-[#111320] border border-[#F8F7F3]/10 shrink-0">
+                            <span className="text-[9px] font-bold uppercase tracking-wider text-[#FF3B4E] leading-none">
                               {weekdayShort}
                             </span>
-                            <span className="font-display text-xl font-extrabold text-[#FFFFFF] leading-tight tabular-nums">
+                            <span className="font-display text-xl font-extrabold text-[#F8F7F3] leading-tight tabular-nums">
                               {dayNumber ?? '—'}
                             </span>
                           </div>
                           <div className="min-w-0">
-                            <h2 className="font-display text-lg sm:text-2xl font-bold text-[#FFFFFF] tracking-tight truncate">
+                            <h2 className="font-display text-lg sm:text-2xl font-bold text-[#F8F7F3] tracking-tight truncate">
                               {day.dayLabel}
                             </h2>
-                            <p className="text-xs sm:text-sm text-[#A3A3A3] truncate">
+                            <p className="text-xs sm:text-sm text-[#9BA2B6] truncate">
                               {fullDateLabel}
                             </p>
                           </div>
                         </div>
-                        <span className="text-xs font-medium text-[#A3A3A3] tabular-nums shrink-0">
+                        <span className="text-xs font-medium text-[#9BA2B6] tabular-nums shrink-0">
                           {day.items.length} {day.items.length === 1 ? 'release' : 'releases'}
                         </span>
                       </div>
 
                       {day.items.length === 0 ? (
-                        <div className="rounded-[8px] bg-[#181818] border border-[#FFFFFF]/10 p-8 text-center space-y-3">
+                        <div className="rounded-[8px] bg-[#111320] border border-[#F8F7F3]/10 p-8 text-center space-y-3">
                           <Calendar
-                            className="w-6 h-6 text-[#808080] mx-auto"
+                            className="w-6 h-6 text-[#7E8599] mx-auto"
                             aria-hidden="true"
                           />
-                          <p className="text-sm text-[#D2D2D2]">
+                          <p className="text-sm text-[#CDD2E1]">
                             No major{' '}
                             {mediaFilter === 'movie'
                               ? 'movie'
@@ -795,7 +795,7 @@ export function ComingSoonSection({
                           <button
                             type="button"
                             onClick={() => setSelectedDay('all')}
-                            className="px-4 py-2 rounded-[4px] bg-[#FFFFFF] hover:bg-[#FFFFFF]/80 text-[#141414] text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
+                            className="px-4 py-2 rounded-xl bg-[#F8F7F3] hover:bg-[#F8F7F3]/80 text-[#07080F] text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
                           >
                             View All 7 Days
                           </button>
@@ -826,14 +826,14 @@ export function ComingSoonSection({
 
                             return (
                               <article key={cardKey} className="group relative min-w-0">
-                                <div className="relative aspect-[2/3] rounded-[6px] overflow-hidden bg-[#1c1c1c] ring-1 ring-[#FFFFFF]/[0.06] shadow-[0_12px_30px_-18px_rgba(0,0,0,0.95)] transition-transform duration-200 ease-out group-hover:scale-[1.04] group-hover:z-10 will-change-transform">
+                                <div className="relative aspect-[2/3] rounded-[6px] overflow-hidden bg-[#191D2E] ring-1 ring-[#F8F7F3]/[0.06] shadow-[0_12px_30px_-18px_rgba(0,0,0,0.95)] transition-transform duration-200 ease-out group-hover:scale-[1.04] group-hover:z-10 will-change-transform">
                                   <button
                                     type="button"
                                     onClick={() =>
                                       onSelectDetails(item.mediaType, item.tmdbId)
                                     }
                                     aria-label={`View details for ${item.title}`}
-                                    className="w-full h-full block text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFFFFF]"
+                                    className="w-full h-full block text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8F7F3]"
                                   >
                                     {posterUrl ? (
                                       <img
@@ -848,23 +848,23 @@ export function ComingSoonSection({
                                         className="w-full h-full object-cover"
                                       />
                                     ) : (
-                                      <div className="w-full h-full p-3.5 flex flex-col justify-between bg-gradient-to-br from-[#2a1416] via-[#181818] to-[#141414]">
-                                        <div className="flex items-center justify-between text-[11px] font-mono text-[#A3A3A3]">
+                                      <div className="w-full h-full p-3.5 flex flex-col justify-between bg-gradient-to-br from-[#2a1416] via-[#111320] to-[#07080F]">
+                                        <div className="flex items-center justify-between text-[11px] font-mono text-[#9BA2B6]">
                                           <span>
                                             {item.releaseDate
                                               ? item.releaseDate.slice(0, 4)
                                               : 'TBA'}
                                           </span>
                                           {item.mediaType === 'tv' ? (
-                                            <Tv className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+                                            <Tv className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
                                           ) : (
-                                            <Film className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+                                            <Film className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
                                           )}
                                         </div>
-                                        <h4 className="font-display text-sm font-bold text-[#FFFFFF] line-clamp-3 leading-snug">
+                                        <h4 className="font-display text-sm font-bold text-[#F8F7F3] line-clamp-3 leading-snug">
                                           {item.title}
                                         </h4>
-                                        <div className="h-0.5 w-7 bg-[#E61E2A] rounded-full" aria-hidden="true" />
+                                        <div className="h-0.5 w-7 bg-[#FF3B4E] rounded-full" aria-hidden="true" />
                                       </div>
                                     )}
 
@@ -875,7 +875,7 @@ export function ComingSoonSection({
                                   </button>
 
                                   {/* Type / Episode Badge */}
-                                  <span className="absolute top-2 left-2 z-10 pointer-events-none inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] bg-black/75 backdrop-blur-sm text-[#FFFFFF] text-[10px] font-bold uppercase tracking-wider leading-tight">
+                                  <span className="absolute top-2 left-2 z-10 pointer-events-none inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] bg-black/75 backdrop-blur-sm text-[#F8F7F3] text-[10px] font-bold uppercase tracking-wider leading-tight">
                                     {item.mediaType === 'tv' ? (
                                       <Tv className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
                                     ) : (
@@ -889,8 +889,8 @@ export function ComingSoonSection({
                                     <span
                                       className={`absolute top-2 right-2 z-10 pointer-events-none px-1.5 py-0.5 rounded-[3px] text-[10px] font-bold uppercase tracking-wider leading-tight backdrop-blur-sm ${
                                         isReleaseToday
-                                          ? 'bg-[#E61E2A] text-[#141414]'
-                                          : 'bg-black/75 text-[#FFFFFF]'
+                                          ? 'bg-[#FF3B4E] text-[#07080F]'
+                                          : 'bg-black/75 text-[#F8F7F3]'
                                       }`}
                                     >
                                       {countdownLabel}
@@ -902,7 +902,7 @@ export function ComingSoonSection({
                                     <button
                                       type="button"
                                       onClick={() => void handleOpenTrailer(item)}
-                                      className="w-9 h-9 rounded-full bg-[#FFFFFF] hover:bg-[#FFFFFF]/80 text-[#141414] flex items-center justify-center cursor-pointer active:scale-95 transition-colors"
+                                      className="w-9 h-9 rounded-full bg-[#F8F7F3] hover:bg-[#F8F7F3]/80 text-[#07080F] flex items-center justify-center cursor-pointer active:scale-95 transition-colors"
                                       aria-label={`Play trailer for ${item.title}`}
                                       title={`Play trailer for ${item.title}`}
                                     >
@@ -917,8 +917,8 @@ export function ComingSoonSection({
                                       onClick={() => handleToggleMyList(item)}
                                       className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer active:scale-95 transition-colors backdrop-blur-sm ${
                                         saved
-                                          ? 'bg-[#FFFFFF] text-[#141414] border-[#FFFFFF]'
-                                          : 'bg-[#141414]/80 text-[#FFFFFF] border-[#FFFFFF]/50 hover:border-[#FFFFFF]'
+                                          ? 'bg-[#F8F7F3] text-[#07080F] border-[#F8F7F3]'
+                                          : 'bg-[#07080F]/80 text-[#F8F7F3] border-[#F8F7F3]/50 hover:border-[#F8F7F3]'
                                       }`}
                                       aria-label={
                                         saved
@@ -941,15 +941,15 @@ export function ComingSoonSection({
                                   <button
                                     type="button"
                                     onClick={() => onSelectDetails(item.mediaType, item.tmdbId)}
-                                    className="font-sans text-[13px] sm:text-sm font-medium text-[#FFFFFF] hover:text-[#D2D2D2] truncate block w-full text-left cursor-pointer transition-colors"
+                                    className="font-sans text-[13px] sm:text-sm font-medium text-[#F8F7F3] hover:text-[#CDD2E1] truncate block w-full text-left cursor-pointer transition-colors"
                                   >
                                     {item.title}
                                   </button>
-                                  <p className="text-[11px] sm:text-xs font-sans text-[#A3A3A3] tabular-nums truncate">
+                                  <p className="text-[11px] sm:text-xs font-sans text-[#9BA2B6] tabular-nums truncate">
                                     {metaParts.join(' · ')}
                                   </p>
                                   {epName && (
-                                    <p className="text-[11px] font-sans text-[#808080] truncate">
+                                    <p className="text-[11px] font-sans text-[#7E8599] truncate">
                                       {epName}
                                     </p>
                                   )}
@@ -985,7 +985,7 @@ export function ComingSoonSection({
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.98, y: 6 }}
                   transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                  className="relative w-full max-w-5xl max-h-[92vh] flex flex-col bg-[#181818] rounded-[8px] overflow-hidden border border-[#FFFFFF]/10 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.98)]"
+                  className="relative w-full max-w-5xl max-h-[92vh] flex flex-col bg-[#111320] rounded-[8px] overflow-hidden border border-[#F8F7F3]/10 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.98)]"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {/* Player Area */}
@@ -993,15 +993,15 @@ export function ComingSoonSection({
                     <button
                       type="button"
                       onClick={() => setTrailerModal(null)}
-                      className="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-black/70 hover:bg-black text-[#FFFFFF] flex items-center justify-center cursor-pointer transition-colors"
+                      className="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-black/70 hover:bg-black text-[#F8F7F3] flex items-center justify-center cursor-pointer transition-colors"
                       aria-label="Close trailer"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>
 
                     {trailerModal.loading ? (
-                      <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-[#D2D2D2]">
-                        <Loader2 className="w-8 h-8 animate-spin text-[#FFFFFF]" aria-hidden="true" />
+                      <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-[#CDD2E1]">
+                        <Loader2 className="w-8 h-8 animate-spin text-[#F8F7F3]" aria-hidden="true" />
                         <p className="text-xs sm:text-sm font-medium">Loading official trailer...</p>
                       </div>
                     ) : trailerModal.video ? (
@@ -1023,13 +1023,13 @@ export function ComingSoonSection({
                           />
                         )}
                         <div className="relative z-10 max-w-md space-y-3">
-                          <div className="w-12 h-12 rounded-full bg-[#FFFFFF]/10 flex items-center justify-center mx-auto">
-                            <Calendar className="w-6 h-6 text-[#FFFFFF]" aria-hidden="true" />
+                          <div className="w-12 h-12 rounded-full bg-[#F8F7F3]/10 flex items-center justify-center mx-auto">
+                            <Calendar className="w-6 h-6 text-[#F8F7F3]" aria-hidden="true" />
                           </div>
-                          <p className="font-display text-lg font-bold text-[#FFFFFF]">
+                          <p className="font-display text-lg font-bold text-[#F8F7F3]">
                             Trailer Coming Soon
                           </p>
-                          <p className="text-xs sm:text-sm text-[#D2D2D2]">
+                          <p className="text-xs sm:text-sm text-[#CDD2E1]">
                             {trailerModal.error}
                           </p>
                           <button
@@ -1039,7 +1039,7 @@ export function ComingSoonSection({
                               setTrailerModal(null);
                               onSelectDetails(mediaType, tmdbId);
                             }}
-                            className="px-5 py-2.5 rounded-[4px] bg-[#FFFFFF] hover:bg-[#FFFFFF]/80 text-[#141414] text-sm font-bold cursor-pointer transition-colors"
+                            className="px-5 py-2.5 rounded-xl bg-[#F8F7F3] hover:bg-[#F8F7F3]/80 text-[#07080F] text-sm font-bold cursor-pointer transition-colors"
                           >
                             Open Title Details
                           </button>
@@ -1049,20 +1049,20 @@ export function ComingSoonSection({
                   </div>
 
                   {/* Info + Actions */}
-                  <div className="p-4 sm:p-6 space-y-4 overflow-y-auto border-t border-[#FFFFFF]/[0.06]">
+                  <div className="p-4 sm:p-6 space-y-4 overflow-y-auto border-t border-[#F8F7F3]/[0.06]">
                     <div className="space-y-1.5 min-w-0">
-                      <h3 className="font-display text-xl sm:text-2xl font-bold text-[#FFFFFF] leading-tight">
+                      <h3 className="font-display text-xl sm:text-2xl font-bold text-[#F8F7F3] leading-tight">
                         {trailerModal.item.title}
                       </h3>
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs sm:text-sm text-[#B3B3B3] tabular-nums">
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-[#E61E2A] text-[#141414] text-[11px] font-bold uppercase tracking-wider">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs sm:text-sm text-[#A9B0C4] tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-[#FF3B4E] text-[#07080F] text-[11px] font-bold uppercase tracking-wider">
                           <Calendar className="w-3 h-3" aria-hidden="true" />
                           <span>{getCountdownLabel(trailerModal.item.releaseDate)}</span>
                         </span>
                         {(() => {
                           const parsed = parseIsoDate(trailerModal.item.releaseDate);
                           return parsed ? (
-                            <span className="font-medium text-[#FFFFFF]">
+                            <span className="font-medium text-[#F8F7F3]">
                               {SHORT_DATE_FMT.format(parsed)}
                             </span>
                           ) : null;
@@ -1076,19 +1076,19 @@ export function ComingSoonSection({
                           <span>{getTypeLabel(trailerModal.item)}</span>
                         </span>
                         {trailerModal.item.episodeInfo && (
-                          <span className="font-mono text-[#D2D2D2]">
+                          <span className="font-mono text-[#CDD2E1]">
                             {getEpisodeCode(trailerModal.item.episodeInfo)}
                           </span>
                         )}
                         {trailerModal.item.episodeInfo?.episodeName ? (
-                          <span className="text-[#D2D2D2] truncate max-w-[240px]">
+                          <span className="text-[#CDD2E1] truncate max-w-[240px]">
                             {trailerModal.item.episodeInfo.episodeName}
                           </span>
                         ) : null}
                         {trailerModal.item.voteAverage > 0 && (
-                          <span className="inline-flex items-center gap-1 text-[#FFFFFF] font-semibold">
+                          <span className="inline-flex items-center gap-1 text-[#F8F7F3] font-semibold">
                             <Star
-                              className="w-3.5 h-3.5 fill-[#FFD100] text-[#FFD100]"
+                              className="w-3.5 h-3.5 fill-[#FFC857] text-[#FFC857]"
                               aria-hidden="true"
                             />
                             <span>{trailerModal.item.voteAverage.toFixed(1)}</span>
@@ -1098,7 +1098,7 @@ export function ComingSoonSection({
                     </div>
 
                     {trailerModal.item.overview && (
-                      <p className="text-sm text-[#D2D2D2] leading-relaxed line-clamp-3 max-w-3xl">
+                      <p className="text-sm text-[#CDD2E1] leading-relaxed line-clamp-3 max-w-3xl">
                         {trailerModal.item.overview}
                       </p>
                     )}
@@ -1111,7 +1111,7 @@ export function ComingSoonSection({
                           setTrailerModal(null);
                           onSelectDetails(mediaType, tmdbId);
                         }}
-                        className="px-5 py-2.5 rounded-[4px] bg-[#FFFFFF] hover:bg-[#FFFFFF]/80 text-[#141414] text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                        className="px-5 py-2.5 rounded-xl bg-[#F8F7F3] hover:bg-[#F8F7F3]/80 text-[#07080F] text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                       >
                         <Info className="w-4 h-4" aria-hidden="true" />
                         <span>View Details</span>
@@ -1119,13 +1119,13 @@ export function ComingSoonSection({
                       <button
                         type="button"
                         onClick={() => handleToggleMyList(trailerModal.item)}
-                        className={`px-5 py-2.5 rounded-[4px] text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                        className={`px-5 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                           isInWatchlist(
                             trailerModal.item.mediaType,
                             trailerModal.item.tmdbId
                           )
-                            ? 'bg-[#FFFFFF]/20 border border-[#FFFFFF]/40 text-[#FFFFFF]'
-                            : 'bg-[#6D6D6E]/70 hover:bg-[#6D6D6E]/45 text-[#FFFFFF]'
+                            ? 'bg-[#F8F7F3]/20 border border-[#F8F7F3]/40 text-[#F8F7F3]'
+                            : 'bg-[#6F768A]/70 hover:bg-[#6F768A]/45 text-[#F8F7F3]'
                         }`}
                       >
                         {isInWatchlist(

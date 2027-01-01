@@ -95,7 +95,7 @@ export function MovieDetailsPage({
           <button
             type="button"
             onClick={onBack}
-            className="px-4 py-2 rounded-xl glass-cobalt text-[#141414] text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl glass-cobalt text-[#07080F] text-xs font-semibold cursor-pointer"
           >
             Go Back
           </button>
@@ -121,7 +121,7 @@ export function MovieDetailsPage({
   return (
     <div className="pb-20">
       {/* Large Backdrop Header */}
-      <div className="relative overflow-hidden border-b border-[#FFFFFF]/10">
+      <div className="relative overflow-hidden border-b border-[#F8F7F3]/10">
         {backdropUrl && (
           <img
             src={backdropUrl}
@@ -131,7 +131,7 @@ export function MovieDetailsPage({
           />
         )}
         <div
-          className="absolute inset-0 bg-gradient-to-t from-[#0F0F0F] via-[#0F0F0F]/75 to-[#0F0F0F]/50"
+          className="absolute inset-0 bg-gradient-to-t from-[#04050B] via-[#04050B]/75 to-[#04050B]/50"
           aria-hidden="true"
         />
 
@@ -139,9 +139,9 @@ export function MovieDetailsPage({
           <button
             type="button"
             onClick={onBack}
-            className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4 text-[#FFFFFF]" />
+            <ArrowLeft className="w-4 h-4 text-[#F8F7F3]" />
             <span>Back</span>
           </button>
 
@@ -163,7 +163,7 @@ export function MovieDetailsPage({
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center p-6 text-center">
-                    <span className="font-display text-xl font-bold text-[#FFFFFF]">{title}</span>
+                    <span className="font-display text-xl font-bold text-[#F8F7F3]">{title}</span>
                   </div>
                 )}
               </div>
@@ -172,16 +172,16 @@ export function MovieDetailsPage({
             {/* Metadata & Actions */}
             <div className="md:col-span-8 lg:col-span-9 space-y-5">
               <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#D2D2D2] tabular-nums">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#CDD2E1] tabular-nums">
                   <span>{year || 'TBA'}</span>
                   <span aria-hidden="true">·</span>
-                  <span className="text-[#FFFFFF] font-semibold">
+                  <span className="text-[#F8F7F3] font-semibold">
                     ★ {movie.vote_average > 0 ? movie.vote_average.toFixed(1) : 'NR'}
                   </span>
                   {ageRating && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="text-[#FFFFFF]">{ageRating}</span>
+                      <span className="text-[#F8F7F3]">{ageRating}</span>
                     </>
                   )}
                   {runtimeStr && (
@@ -198,25 +198,25 @@ export function MovieDetailsPage({
                   )}
                 </div>
 
-                <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#FFFFFF] tracking-tight [text-wrap:balance]">
+                <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#F8F7F3] tracking-tight [text-wrap:balance]">
                   {title}
                 </h1>
 
                 {movie.tagline && (
-                  <p className="text-sm italic text-[#B3B3B3]">{movie.tagline}</p>
+                  <p className="text-sm italic text-[#A9B0C4]">{movie.tagline}</p>
                 )}
               </div>
 
               {/* Genres as interactive unboxed links */}
               {movie.genres?.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#D2D2D2]">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#CDD2E1]">
                   {movie.genres.map((g, i) => (
                     <span key={g.id} className="inline-flex items-center gap-2">
-                      {i > 0 && <span aria-hidden="true" className="text-[#808080]">·</span>}
+                      {i > 0 && <span aria-hidden="true" className="text-[#7E8599]">·</span>}
                       <button
                         type="button"
                         onClick={() => onBrowseGenre('movie', g.id)}
-                        className="hover:text-[#FFFFFF] underline-offset-4 hover:underline cursor-pointer"
+                        className="hover:text-[#F8F7F3] underline-offset-4 hover:underline cursor-pointer"
                       >
                         {g.name}
                       </button>
@@ -225,13 +225,13 @@ export function MovieDetailsPage({
                 </div>
               )}
 
-              <p className="text-[15px] sm:text-base text-[#D2D2D2] leading-relaxed max-w-3xl">
+              <p className="text-[15px] sm:text-base text-[#CDD2E1] leading-relaxed max-w-3xl">
                 {movie.overview || 'No description available.'}
               </p>
 
               {director && (
-                <p className="text-sm text-[#B3B3B3]">
-                  Director: <span className="text-[#FFFFFF] font-medium">{director}</span>
+                <p className="text-sm text-[#A9B0C4]">
+                  Director: <span className="text-[#F8F7F3] font-medium">{director}</span>
                 </p>
               )}
 
@@ -274,8 +274,8 @@ export function MovieDetailsPage({
                   }
                   className={`px-5 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-all ${
                     saved
-                      ? 'glass-cobalt text-[#141414]'
-                      : 'glass-control text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#07080F]'
+                      : 'glass-control text-[#F8F7F3]'
                   }`}
                 >
                   {saved ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
@@ -286,9 +286,9 @@ export function MovieDetailsPage({
                   <button
                     type="button"
                     onClick={() => setTrailerOpen(true)}
-                    className="px-5 py-3 rounded-xl glass-control text-[#FFFFFF] text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
+                    className="px-5 py-3 rounded-xl glass-control text-[#F8F7F3] text-sm font-medium inline-flex items-center gap-2 cursor-pointer"
                   >
-                    <Film className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+                    <Film className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
                     <span>Watch Trailer</span>
                   </button>
                 )}
@@ -304,9 +304,9 @@ export function MovieDetailsPage({
 
         {cast.length > 0 && (
           <section className="space-y-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#FFFFFF]/10 pb-3">
-              <h2 className="font-display text-xl font-bold text-[#FFFFFF]">Top Cast</h2>
-              <span className="text-xs text-[#B3B3B3]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#F8F7F3]/10 pb-3">
+              <h2 className="font-display text-xl font-bold text-[#F8F7F3]">Top Cast</h2>
+              <span className="text-xs text-[#A9B0C4]">
                 Click an actor to see their bio &amp; best films or shows
               </span>
             </div>
@@ -318,7 +318,7 @@ export function MovieDetailsPage({
                     key={member.id}
                     type="button"
                     onClick={() => setSelectedActor(member)}
-                    className="w-32 shrink-0 glass-surface-interactive rounded-xl overflow-hidden text-left cursor-pointer group hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFFFFF]"
+                    className="w-32 shrink-0 glass-surface-interactive rounded-xl overflow-hidden text-left cursor-pointer group hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8F7F3]"
                     aria-label={`View ${member.name}'s profile and best films and shows`}
                   >
                     <div className="aspect-[3/4] bg-black/30 overflow-hidden">
@@ -331,15 +331,15 @@ export function MovieDetailsPage({
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <UserIcon className="w-8 h-8 text-[#808080]" />
+                          <UserIcon className="w-8 h-8 text-[#7E8599]" />
                         </div>
                       )}
                     </div>
                     <div className="p-2.5 space-y-0.5">
-                      <p className="text-xs font-semibold text-[#FFFFFF] group-hover:text-[#FFFFFF] transition-colors truncate">
+                      <p className="text-xs font-semibold text-[#F8F7F3] group-hover:text-[#F8F7F3] transition-colors truncate">
                         {member.name}
                       </p>
-                      <p className="text-[11px] text-[#B3B3B3] truncate">{member.character}</p>
+                      <p className="text-[11px] text-[#A9B0C4] truncate">{member.character}</p>
                     </div>
                   </button>
                 );
@@ -378,12 +378,12 @@ export function MovieDetailsPage({
             className="w-full max-w-4xl glass-elevated rounded-3xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 border-b border-[#FFFFFF]/10 flex items-center justify-between">
-              <p className="font-display text-sm font-semibold text-[#FFFFFF]">{trailer.name}</p>
+            <div className="px-5 py-3.5 border-b border-[#F8F7F3]/10 flex items-center justify-between">
+              <p className="font-display text-sm font-semibold text-[#F8F7F3]">{trailer.name}</p>
               <button
                 type="button"
                 onClick={() => setTrailerOpen(false)}
-                className="w-8 h-8 rounded-xl glass-control text-[#FFFFFF] flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-xl glass-control text-[#F8F7F3] flex items-center justify-center cursor-pointer"
                 aria-label="Close trailer"
               >
                 <X className="w-4 h-4" />

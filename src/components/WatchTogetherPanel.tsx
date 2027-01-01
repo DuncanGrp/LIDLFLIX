@@ -350,12 +350,12 @@ export function WatchTogetherPanel({
     return (
       <aside className={containerClasses}>
         {isMobileSheet && (
-          <div className="w-12 h-1 bg-[#FFFFFF]/30 rounded-full mx-auto -mt-1 mb-1 shrink-0" />
+          <div className="w-12 h-1 bg-[#F8F7F3]/30 rounded-full mx-auto -mt-1 mb-1 shrink-0" />
         )}
         <div className="flex items-start justify-between gap-3 shrink-0">
           <div>
-            <p className="text-xs font-medium text-[#FFFFFF]">Watch Together</p>
-            <h2 className="font-display text-lg font-bold text-[#FFFFFF] mt-0.5">
+            <p className="text-xs font-medium text-[#F8F7F3]">Watch Together</p>
+            <h2 className="font-display text-lg font-bold text-[#F8F7F3] mt-0.5">
               Stream With Friends
             </h2>
           </div>
@@ -363,7 +363,7 @@ export function WatchTogetherPanel({
             <button
               type="button"
               onClick={onCloseMobileSheet || onCloseSetup}
-              className="w-8 h-8 rounded-xl glass-control text-[#B3B3B3] hover:text-[#FFFFFF] flex items-center justify-center cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-xl glass-control text-[#A9B0C4] hover:text-[#F8F7F3] flex items-center justify-center cursor-pointer shrink-0"
               aria-label="Close setup panel"
             >
               <X className="w-4 h-4" />
@@ -373,9 +373,9 @@ export function WatchTogetherPanel({
 
         {!isSignedIn ? (
           <div className="flex-1 flex flex-col justify-center gap-4">
-            <div className="rounded-2xl border border-[#FFFFFF]/10 bg-[#FFFFFF]/[0.03] p-4 space-y-2">
-              <p className="text-sm font-bold text-[#FFFFFF]">Sign in to Watch Together</p>
-              <p className="text-xs text-[#D2D2D2] leading-relaxed">
+            <div className="rounded-2xl border border-[#F8F7F3]/10 bg-[#F8F7F3]/[0.03] p-4 space-y-2">
+              <p className="text-sm font-bold text-[#F8F7F3]">Sign in to Watch Together</p>
+              <p className="text-xs text-[#CDD2E1] leading-relaxed">
                 Watch Party uses your account name automatically instead of custom nicknames. Sign in to start or join a synced room.
               </p>
             </div>
@@ -391,7 +391,7 @@ export function WatchTogetherPanel({
               <button
                 type="button"
                 onClick={() => openAuthModal('register')}
-                className="w-full py-2.5 px-4 rounded-xl glass-cobalt text-xs font-semibold text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl glass-cobalt text-xs font-semibold text-[#07080F] inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Create Account</span>
@@ -401,27 +401,27 @@ export function WatchTogetherPanel({
         ) : (
           <>
             {/* Signed-in Account Identity */}
-            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[#FFFFFF]/10 bg-[#FFFFFF]/[0.03] shrink-0">
+            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[#F8F7F3]/10 bg-[#F8F7F3]/[0.03] shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 {user?.photoUrl ? (
                   <img
                     src={user.photoUrl}
                     alt={accountDisplayName}
                     referrerPolicy="no-referrer"
-                    className="w-6 h-6 rounded-full object-cover border border-[#FFFFFF]/20 shrink-0"
+                    className="w-6 h-6 rounded-full object-cover border border-[#F8F7F3]/20 shrink-0"
                   />
                 ) : (
-                  <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#E61E2A] to-[#003377] flex items-center justify-center text-[10px] font-bold text-[#FFFFFF] shrink-0">
+                  <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#FF3B4E] to-[#003377] flex items-center justify-center text-[10px] font-bold text-[#F8F7F3] shrink-0">
                     {getAvatarInitial(accountDisplayName)}
                   </div>
                 )}
-                <span className="text-xs font-semibold text-[#FFFFFF] truncate">
+                <span className="text-xs font-semibold text-[#F8F7F3] truncate">
                   {accountDisplayName}
                 </span>
                 {user?.verified && <VerifiedBadge size="sm" />}
                 {user?.day1Blessed && <Day1Badge size="sm" />}
               </div>
-              <span className="text-[11px] text-[#B3B3B3] shrink-0">Account</span>
+              <span className="text-[11px] text-[#A9B0C4] shrink-0">Account</span>
             </div>
 
             <div className="grid grid-cols-2 gap-1 p-1 glass-control rounded-xl shrink-0">
@@ -433,8 +433,8 @@ export function WatchTogetherPanel({
                 }}
                 className={`py-2 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                   setupMode === 'create'
-                    ? 'glass-cobalt text-[#141414]'
-                    : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                    ? 'glass-cobalt text-[#07080F]'
+                    : 'text-[#A9B0C4] hover:text-[#F8F7F3]'
                 }`}
               >
                 Host a Room
@@ -447,8 +447,8 @@ export function WatchTogetherPanel({
                 }}
                 className={`py-2 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                   setupMode === 'join'
-                    ? 'glass-cobalt text-[#141414]'
-                    : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                    ? 'glass-cobalt text-[#07080F]'
+                    : 'text-[#A9B0C4] hover:text-[#F8F7F3]'
                 }`}
               >
                 Join with Code
@@ -460,11 +460,11 @@ export function WatchTogetherPanel({
                 onSubmit={handleCreateSubmit}
                 className="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto pr-0.5"
               >
-                <div className="flex items-center gap-3 p-2.5 rounded-xl border border-[#FFFFFF]/10 bg-[#FFFFFF]/[0.03] shrink-0">
+                <div className="flex items-center gap-3 p-2.5 rounded-xl border border-[#F8F7F3]/10 bg-[#F8F7F3]/[0.03] shrink-0">
                   <div
                     className={`${
                       previewMediaType === 'bodycam' ? 'w-16 h-10' : 'w-10 h-14'
-                    } rounded-lg overflow-hidden bg-[#FFFFFF]/5 border border-[#FFFFFF]/10 shrink-0 flex items-center justify-center`}
+                    } rounded-lg overflow-hidden bg-[#F8F7F3]/5 border border-[#F8F7F3]/10 shrink-0 flex items-center justify-center`}
                   >
                     {previewPoster ? (
                       <img
@@ -474,21 +474,21 @@ export function WatchTogetherPanel({
                         className="w-full h-full object-cover"
                       />
                     ) : previewMediaType === 'bodycam' ? (
-                      <ShieldAlert className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+                      <ShieldAlert className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
                     ) : previewMediaType === 'tv' ? (
-                      <Tv className="w-4 h-4 text-[#B3B3B3]" aria-hidden="true" />
+                      <Tv className="w-4 h-4 text-[#A9B0C4]" aria-hidden="true" />
                     ) : (
-                      <Film className="w-4 h-4 text-[#B3B3B3]" aria-hidden="true" />
+                      <Film className="w-4 h-4 text-[#A9B0C4]" aria-hidden="true" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] text-[#B3B3B3]">
+                    <p className="text-[11px] text-[#A9B0C4]">
                       {customStartTitle ? 'Selected for party' : 'Ready to host'}
                     </p>
-                    <p className="text-xs sm:text-sm font-bold text-[#FFFFFF] truncate">
+                    <p className="text-xs sm:text-sm font-bold text-[#F8F7F3] truncate">
                       {previewTitle}
                     </p>
-                    <p className="text-[11px] text-[#D2D2D2] tabular-nums">
+                    <p className="text-[11px] text-[#CDD2E1] tabular-nums">
                       {previewMediaType === 'bodycam'
                         ? 'Body Cam · Live Sync'
                         : previewMediaType === 'tv'
@@ -503,10 +503,10 @@ export function WatchTogetherPanel({
                 <button
                   type="button"
                   onClick={() => setShowSetupTitlePicker((prev) => !prev)}
-                  className="w-full px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] flex items-center justify-between gap-2 cursor-pointer shrink-0"
+                  className="w-full px-3 py-2 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] flex items-center justify-between gap-2 cursor-pointer shrink-0"
                 >
                   <span className="inline-flex items-center gap-1.5 truncate">
-                    <Search className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" aria-hidden="true" />
+                    <Search className="w-3.5 h-3.5 text-[#F8F7F3] shrink-0" aria-hidden="true" />
                     <span className="truncate">Find another movie, show, or body cam</span>
                   </span>
                   <ChevronDown
@@ -529,7 +529,7 @@ export function WatchTogetherPanel({
                 )}
 
                 {(setupError || partyError) && (
-                  <p role="alert" className="text-xs text-[#FCA5A5]">
+                  <p role="alert" className="text-xs text-[#FF9AA6]">
                     {setupError || partyError}
                   </p>
                 )}
@@ -544,13 +544,13 @@ export function WatchTogetherPanel({
               </form>
             ) : (
               <form onSubmit={handleJoinSubmit} className="space-y-4">
-                <p className="text-xs text-[#B3B3B3] leading-relaxed">
+                <p className="text-xs text-[#A9B0C4] leading-relaxed">
                   Enter your friend&apos;s room code to sync up immediately as{' '}
-                  <span className="text-[#FFFFFF] font-semibold">{accountDisplayName}</span>.
+                  <span className="text-[#F8F7F3] font-semibold">{accountDisplayName}</span>.
                 </p>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-[#D2D2D2]">Room Code</span>
+                  <span className="text-xs font-semibold text-[#CDD2E1]">Room Code</span>
                   <input
                     type="text"
                     maxLength={10}
@@ -559,12 +559,12 @@ export function WatchTogetherPanel({
                       setJoinCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
                     }
                     placeholder="e.g. K7M9P2"
-                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#E61E2A] focus:outline-none font-mono text-base tracking-[0.2em] uppercase text-[#FFFFFF] placeholder:text-[#808080] placeholder:tracking-normal placeholder:text-sm tabular-nums"
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FF3B4E] focus:outline-none font-mono text-base tracking-[0.2em] uppercase text-[#F8F7F3] placeholder:text-[#7E8599] placeholder:tracking-normal placeholder:text-sm tabular-nums"
                   />
                 </label>
 
                 {(setupError || partyError) && (
-                  <p role="alert" className="text-xs text-[#FCA5A5]">
+                  <p role="alert" className="text-xs text-[#FF9AA6]">
                     {setupError || partyError}
                   </p>
                 )}
@@ -590,19 +590,19 @@ export function WatchTogetherPanel({
   return (
     <aside className={containerClasses}>
       {isMobileSheet && (
-        <div className="w-12 h-1 bg-[#FFFFFF]/30 rounded-full mx-auto -mt-1 mb-1 shrink-0" />
+        <div className="w-12 h-1 bg-[#F8F7F3]/30 rounded-full mx-auto -mt-1 mb-1 shrink-0" />
       )}
 
       {/* Compact Room Header & Shareable Code */}
-      <div className="space-y-2 border-b border-[#FFFFFF]/10 pb-2.5 shrink-0">
+      <div className="space-y-2 border-b border-[#F8F7F3]/10 pb-2.5 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex items-baseline gap-2.5">
-            <p className="font-mono text-lg font-bold tracking-[0.16em] text-[#FFFFFF] tabular-nums">
+            <p className="font-mono text-lg font-bold tracking-[0.16em] text-[#F8F7F3] tabular-nums">
               {room.code}
             </p>
             <span
               className={`text-[11px] font-mono uppercase tracking-wider truncate ${
-                connectionStatus === 'connected' ? 'text-[#FFFFFF]' : 'text-[#FCA5A5]'
+                connectionStatus === 'connected' ? 'text-[#F8F7F3]' : 'text-[#FF9AA6]'
               }`}
             >
               {connectionStatus === 'connected'
@@ -619,12 +619,12 @@ export function WatchTogetherPanel({
               type="button"
               onClick={() => void handleCopyCode()}
               title="Copy Room Code"
-              className="min-h-[36px] px-2.5 py-1.5 rounded-xl glass-control hover:!border-[#FFFFFF]/80 text-[11px] font-semibold text-[#FFFFFF] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+              className="min-h-[36px] px-2.5 py-1.5 rounded-xl glass-control hover:!border-[#F8F7F3]/80 text-[11px] font-semibold text-[#F8F7F3] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
             >
               {copiedType === 'code' ? (
-                <Check className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                <Check className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
               ) : (
-                <Copy className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                <Copy className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
               )}
               <span className="hidden sm:inline">{copiedType === 'code' ? 'Copied' : 'Code'}</span>
             </button>
@@ -633,7 +633,7 @@ export function WatchTogetherPanel({
               type="button"
               onClick={() => void handleCopyInviteLink()}
               title="Copy Invite Link"
-              className="min-h-[36px] px-2.5 py-1.5 rounded-xl glass-cobalt text-[11px] font-semibold text-[#141414] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-transform active:scale-95"
+              className="min-h-[36px] px-2.5 py-1.5 rounded-xl glass-cobalt text-[11px] font-semibold text-[#07080F] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-transform active:scale-95"
             >
               {copiedType === 'link' ? (
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
@@ -648,7 +648,7 @@ export function WatchTogetherPanel({
               onClick={leaveRoom}
               title="Leave Watch Party"
               aria-label="Leave Watch Party"
-              className="min-h-[36px] px-2.5 py-1.5 rounded-xl glass-control hover:!border-[#E61E2A] text-[11px] font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+              className="min-h-[36px] px-2.5 py-1.5 rounded-xl glass-control hover:!border-[#FF3B4E] text-[11px] font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Leave</span>
@@ -658,7 +658,7 @@ export function WatchTogetherPanel({
               <button
                 type="button"
                 onClick={onCloseMobileSheet}
-                className="w-9 h-9 rounded-xl glass-control text-[#B3B3B3] hover:text-[#FFFFFF] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-xl glass-control text-[#A9B0C4] hover:text-[#F8F7F3] flex items-center justify-center cursor-pointer"
                 aria-label="Minimize sheet"
               >
                 <X className="w-4 h-4" />
@@ -668,12 +668,12 @@ export function WatchTogetherPanel({
         </div>
 
         {/* Now Watching Mini Strip + Host Title Switcher Trigger */}
-        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-[#FFFFFF]/10 bg-[#FFFFFF]/[0.03]">
+        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-[#F8F7F3]/10 bg-[#F8F7F3]/[0.03]">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <div
               className={`${
                 room.mediaType === 'bodycam' ? 'w-11 h-7' : 'w-6 h-9'
-              } rounded-md overflow-hidden bg-[#FFFFFF]/5 border border-[#FFFFFF]/10 shrink-0 flex items-center justify-center`}
+              } rounded-md overflow-hidden bg-[#F8F7F3]/5 border border-[#F8F7F3]/10 shrink-0 flex items-center justify-center`}
             >
               {activePosterUrl ? (
                 <img
@@ -683,16 +683,16 @@ export function WatchTogetherPanel({
                   className="w-full h-full object-cover"
                 />
               ) : room.mediaType === 'bodycam' ? (
-                <ShieldAlert className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                <ShieldAlert className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
               ) : room.mediaType === 'tv' ? (
-                <Tv className="w-3.5 h-3.5 text-[#B3B3B3]" aria-hidden="true" />
+                <Tv className="w-3.5 h-3.5 text-[#A9B0C4]" aria-hidden="true" />
               ) : (
-                <Film className="w-3.5 h-3.5 text-[#B3B3B3]" aria-hidden="true" />
+                <Film className="w-3.5 h-3.5 text-[#A9B0C4]" aria-hidden="true" />
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#FFFFFF] truncate">{room.title}</p>
-              <p className="text-[11px] text-[#B3B3B3] tabular-nums">
+              <p className="text-xs font-semibold text-[#F8F7F3] truncate">{room.title}</p>
+              <p className="text-[11px] text-[#A9B0C4] tabular-nums">
                 {room.mediaType === 'bodycam'
                   ? 'Body Cam'
                   : room.mediaType === 'tv'
@@ -709,7 +709,7 @@ export function WatchTogetherPanel({
                   type="button"
                   onClick={() => playQueueItem()}
                   title={`Play next: ${queueItems[0].title}`}
-                  className="px-2.5 py-1.5 rounded-lg glass-gold text-[#141414] text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-transform active:scale-95"
+                  className="px-2.5 py-1.5 rounded-lg glass-gold text-[#07080F] text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-transform active:scale-95"
                 >
                   <SkipForward className="w-3 h-3 shrink-0" aria-hidden="true" />
                   <span>Next</span>
@@ -721,8 +721,8 @@ export function WatchTogetherPanel({
                   onClick={() => setShowHostTitleSwitcher((prev) => !prev)}
                   className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                     showHostTitleSwitcher
-                      ? 'glass-gold text-[#141414] font-bold'
-                      : 'glass-control text-[#FFFFFF] hover:!border-[#FFFFFF]/80'
+                      ? 'glass-gold text-[#07080F] font-bold'
+                      : 'glass-control text-[#F8F7F3] hover:!border-[#F8F7F3]/80'
                   }`}
                 >
                   <Search className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -744,15 +744,15 @@ export function WatchTogetherPanel({
         </div>
 
         {showManualInviteLink && inviteUrl && (
-          <div className="rounded-xl border border-[#FFFFFF]/35 bg-[#141414]/80 p-2 space-y-1.5">
+          <div className="rounded-xl border border-[#F8F7F3]/35 bg-[#07080F]/80 p-2 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium text-[#FFFFFF]">
+              <span className="text-[11px] font-medium text-[#F8F7F3]">
                 Copy and share this invite link
               </span>
               <button
                 type="button"
                 onClick={() => setShowManualInviteLink(false)}
-                className="text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer"
+                className="text-[#A9B0C4] hover:text-[#F8F7F3] cursor-pointer"
                 aria-label="Hide invite link box"
               >
                 <X className="w-3.5 h-3.5" />
@@ -766,7 +766,7 @@ export function WatchTogetherPanel({
               onFocus={(e) => e.currentTarget.select()}
               onClick={(e) => e.currentTarget.select()}
               aria-label="Watch Together invite link"
-              className="w-full px-2.5 py-1.5 rounded-lg bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/15 text-[11px] font-mono text-[#FFFFFF] focus:outline-none focus:border-[#FFFFFF]"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-[#F8F7F3]/[0.06] border border-[#F8F7F3]/15 text-[11px] font-mono text-[#F8F7F3] focus:outline-none focus:border-[#F8F7F3]"
             />
           </div>
         )}
@@ -775,7 +775,7 @@ export function WatchTogetherPanel({
       {/* Host Live Title Switcher Drawer (Movies, TV, Body Cams) */}
       {isHost && showHostTitleSwitcher && onSwitchMedia ? (
         <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-0.5">
-          <p className="text-[11px] text-[#D2D2D2]">
+          <p className="text-[11px] text-[#CDD2E1]">
             Pick any movie, TV show, or US/UK body cam to switch everyone in the room immediately.
           </p>
           <WatchPartyTitleFinder
@@ -821,7 +821,7 @@ export function WatchTogetherPanel({
               type="button"
               onClick={() => setActiveTab('chat')}
               className={`min-h-[38px] sm:min-h-0 py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
-                activeTab === 'chat' ? 'glass-cobalt text-[#141414]' : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                activeTab === 'chat' ? 'glass-cobalt text-[#07080F]' : 'text-[#A9B0C4] hover:text-[#F8F7F3]'
               }`}
             >
               <MessageSquare className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -832,7 +832,7 @@ export function WatchTogetherPanel({
               type="button"
               onClick={() => setActiveTab('queue')}
               className={`min-h-[38px] sm:min-h-0 py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
-                activeTab === 'queue' ? 'glass-cobalt text-[#141414]' : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                activeTab === 'queue' ? 'glass-cobalt text-[#07080F]' : 'text-[#A9B0C4] hover:text-[#F8F7F3]'
               }`}
             >
               <ListVideo className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -843,7 +843,7 @@ export function WatchTogetherPanel({
               type="button"
               onClick={() => setActiveTab('viewers')}
               className={`min-h-[38px] sm:min-h-0 py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
-                activeTab === 'viewers' ? 'glass-cobalt text-[#141414]' : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                activeTab === 'viewers' ? 'glass-cobalt text-[#07080F]' : 'text-[#A9B0C4] hover:text-[#F8F7F3]'
               }`}
             >
               <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -852,7 +852,7 @@ export function WatchTogetherPanel({
           </div>
 
           {partyError && (
-            <p role="alert" className="text-xs text-[#FCA5A5] shrink-0">
+            <p role="alert" className="text-xs text-[#FF9AA6] shrink-0">
               {partyError}
             </p>
           )}
@@ -866,7 +866,7 @@ export function WatchTogetherPanel({
                     return (
                       <p
                         key={msg.id}
-                        className="text-[11px] font-mono text-[#B3B3B3] text-center py-1 border-y border-[#FFFFFF]/5"
+                        className="text-[11px] font-mono text-[#A9B0C4] text-center py-1 border-y border-[#F8F7F3]/5"
                       >
                         {msg.text}
                       </p>
@@ -893,35 +893,35 @@ export function WatchTogetherPanel({
                                 src={msg.avatarUrl}
                                 alt={msg.displayName}
                                 referrerPolicy="no-referrer"
-                                className="w-5 h-5 rounded-full object-cover shrink-0 border border-[#FFFFFF]/20"
+                                className="w-5 h-5 rounded-full object-cover shrink-0 border border-[#F8F7F3]/20"
                               />
                             ) : (
                               <div
                                 className={`w-5 h-5 rounded-full bg-gradient-to-br ${getAvatarGradient(
                                   msg.displayName
-                                )} flex items-center justify-center text-[10px] font-bold text-[#FFFFFF] shrink-0`}
+                                )} flex items-center justify-center text-[10px] font-bold text-[#F8F7F3] shrink-0`}
                               >
                                 {getAvatarInitial(msg.displayName)}
                               </div>
                             )}
-                            <span className="font-semibold text-[#FFFFFF] truncate">
+                            <span className="font-semibold text-[#F8F7F3] truncate">
                               {msg.displayName}
                             </span>
                             {msg.verified && <VerifiedBadge size="sm" />}
                             {msg.day1Blessed && <Day1Badge size="sm" />}
                             {msg.isHost && (
-                              <span className="inline-flex items-center gap-0.5 text-[#FFFFFF] text-[10px] font-mono font-bold">
+                              <span className="inline-flex items-center gap-0.5 text-[#F8F7F3] text-[10px] font-mono font-bold">
                                 <Crown className="w-2.5 h-2.5" />
                                 <span>HOST</span>
                               </span>
                             )}
                           </div>
-                          <span className="font-mono text-[#808080] tabular-nums shrink-0">
+                          <span className="font-mono text-[#7E8599] tabular-nums shrink-0">
                             {formatMessageTime(msg.sentAtMs)}
                           </span>
                         </div>
                       )}
-                      <div className="glass-control rounded-xl px-3 py-1.5 text-xs text-[#D2D2D2] leading-relaxed break-words">
+                      <div className="glass-control rounded-xl px-3 py-1.5 text-xs text-[#CDD2E1] leading-relaxed break-words">
                         {msg.text}
                       </div>
                     </div>
@@ -932,15 +932,15 @@ export function WatchTogetherPanel({
 
               {/* Typing Indicator */}
               {typingDisplayNames.length > 0 && (
-                <div className="flex items-center gap-1.5 px-2 text-[11px] text-[#D2D2D2] shrink-0">
+                <div className="flex items-center gap-1.5 px-2 text-[11px] text-[#CDD2E1] shrink-0">
                   <span className="inline-flex gap-1 items-center">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#FFFFFF] animate-bounce" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#F8F7F3] animate-bounce" />
                     <span
-                      className="w-1.5 h-1.5 rounded-full bg-[#FFFFFF] animate-bounce"
+                      className="w-1.5 h-1.5 rounded-full bg-[#F8F7F3] animate-bounce"
                       style={{ animationDelay: '150ms' }}
                     />
                     <span
-                      className="w-1.5 h-1.5 rounded-full bg-[#FFFFFF] animate-bounce"
+                      className="w-1.5 h-1.5 rounded-full bg-[#F8F7F3] animate-bounce"
                       style={{ animationDelay: '300ms' }}
                     />
                   </span>
@@ -960,7 +960,7 @@ export function WatchTogetherPanel({
                       key={emoji}
                       type="button"
                       onClick={() => sendReaction(emoji)}
-                      className="flex-1 min-w-[40px] min-h-[40px] sm:min-h-[34px] py-1 rounded-xl glass-control hover:!border-[#FFFFFF]/80 flex items-center justify-center text-base sm:text-sm cursor-pointer transition-transform active:scale-95"
+                      className="flex-1 min-w-[40px] min-h-[40px] sm:min-h-[34px] py-1 rounded-xl glass-control hover:!border-[#F8F7F3]/80 flex items-center justify-center text-base sm:text-sm cursor-pointer transition-transform active:scale-95"
                       aria-label={`React ${emoji}`}
                     >
                       {emoji}
@@ -976,7 +976,7 @@ export function WatchTogetherPanel({
                     onChange={(e) => handleDraftChange(e.target.value)}
                     placeholder="Message room..."
                     aria-label="Send chat message"
-                    className="min-h-[42px] sm:min-h-0 flex-1 min-w-0 px-3.5 py-2 rounded-xl glass-control focus:!border-[#E61E2A] focus:outline-none text-xs text-[#FFFFFF] placeholder:text-[#808080]"
+                    className="min-h-[42px] sm:min-h-0 flex-1 min-w-0 px-3.5 py-2 rounded-xl glass-control focus:!border-[#FF3B4E] focus:outline-none text-xs text-[#F8F7F3] placeholder:text-[#7E8599]"
                   />
                   <button
                     type="submit"
@@ -998,8 +998,8 @@ export function WatchTogetherPanel({
                   onClick={() => setShowQueueAdder((prev) => !prev)}
                   className={`flex-1 px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                     showQueueAdder
-                      ? 'glass-cobalt text-[#141414]'
-                      : 'glass-control hover:!border-[#FFFFFF]/80 text-[#FFFFFF]'
+                      ? 'glass-cobalt text-[#07080F]'
+                      : 'glass-control hover:!border-[#F8F7F3]/80 text-[#F8F7F3]'
                   }`}
                 >
                   {showQueueAdder ? (
@@ -1009,7 +1009,7 @@ export function WatchTogetherPanel({
                     </>
                   ) : (
                     <>
-                      <Plus className="w-3.5 h-3.5 text-[#FFFFFF] shrink-0" aria-hidden="true" />
+                      <Plus className="w-3.5 h-3.5 text-[#F8F7F3] shrink-0" aria-hidden="true" />
                       <span>Add to Up Next</span>
                     </>
                   )}
@@ -1029,7 +1029,7 @@ export function WatchTogetherPanel({
 
               {showQueueAdder ? (
                 <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 space-y-2">
-                  <p className="text-[11px] text-[#B3B3B3]">
+                  <p className="text-[11px] text-[#A9B0C4]">
                     Anyone in the room can add movies, TV shows, or US &amp; UK body cams.
                   </p>
                   <WatchPartyTitleFinder
@@ -1055,12 +1055,12 @@ export function WatchTogetherPanel({
                 </div>
               ) : queueItems.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center text-center px-4 gap-2.5">
-                  <div className="w-11 h-11 rounded-2xl glass-control flex items-center justify-center text-[#FFFFFF]">
+                  <div className="w-11 h-11 rounded-2xl glass-control flex items-center justify-center text-[#F8F7F3]">
                     <ListVideo className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="space-y-1 max-w-[240px]">
-                    <p className="text-sm font-semibold text-[#FFFFFF]">Up Next is empty</p>
-                    <p className="text-xs text-[#B3B3B3] leading-relaxed">
+                    <p className="text-sm font-semibold text-[#F8F7F3]">Up Next is empty</p>
+                    <p className="text-xs text-[#A9B0C4] leading-relaxed">
                       Queue up movies, TV shows, or body cam clips together—the room advances automatically when the current video ends.
                     </p>
                   </div>
@@ -1074,16 +1074,16 @@ export function WatchTogetherPanel({
                     return (
                       <div
                         key={item.id}
-                        className="flex items-center gap-2.5 p-2 rounded-xl border border-[#FFFFFF]/10 bg-[#FFFFFF]/[0.03] hover:bg-[#FFFFFF]/[0.06] transition-colors"
+                        className="flex items-center gap-2.5 p-2 rounded-xl border border-[#F8F7F3]/10 bg-[#F8F7F3]/[0.03] hover:bg-[#F8F7F3]/[0.06] transition-colors"
                       >
-                        <span className="w-4 text-center font-mono text-[11px] font-semibold text-[#B3B3B3] tabular-nums shrink-0">
+                        <span className="w-4 text-center font-mono text-[11px] font-semibold text-[#A9B0C4] tabular-nums shrink-0">
                           {idx + 1}
                         </span>
 
                         <div
                           className={`${
                             item.mediaType === 'bodycam' ? 'w-12 h-8' : 'w-8 h-11'
-                          } rounded-md overflow-hidden bg-[#FFFFFF]/5 border border-[#FFFFFF]/10 shrink-0 flex items-center justify-center`}
+                          } rounded-md overflow-hidden bg-[#F8F7F3]/5 border border-[#F8F7F3]/10 shrink-0 flex items-center justify-center`}
                         >
                           {thumbUrl ? (
                             <img
@@ -1094,19 +1094,19 @@ export function WatchTogetherPanel({
                               className="w-full h-full object-cover"
                             />
                           ) : item.mediaType === 'bodycam' ? (
-                            <ShieldAlert className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                            <ShieldAlert className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
                           ) : item.mediaType === 'tv' ? (
-                            <Tv className="w-3.5 h-3.5 text-[#B3B3B3]" aria-hidden="true" />
+                            <Tv className="w-3.5 h-3.5 text-[#A9B0C4]" aria-hidden="true" />
                           ) : (
-                            <Film className="w-3.5 h-3.5 text-[#B3B3B3]" aria-hidden="true" />
+                            <Film className="w-3.5 h-3.5 text-[#A9B0C4]" aria-hidden="true" />
                           )}
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold text-[#FFFFFF] truncate">
+                          <p className="text-xs font-semibold text-[#F8F7F3] truncate">
                             {item.title}
                           </p>
-                          <p className="text-[11px] text-[#B3B3B3] truncate tabular-nums">
+                          <p className="text-[11px] text-[#A9B0C4] truncate tabular-nums">
                             {item.mediaType === 'bodycam'
                               ? 'Body Cam'
                               : item.mediaType === 'tv'
@@ -1125,7 +1125,7 @@ export function WatchTogetherPanel({
                                 onClick={() => playQueueItem(item.id)}
                                 title="Play now"
                                 aria-label={`Play ${item.title} now`}
-                                className="w-7 h-7 rounded-lg glass-gold text-[#141414] flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+                                className="w-7 h-7 rounded-lg glass-gold text-[#07080F] flex items-center justify-center cursor-pointer transition-transform active:scale-95"
                               >
                                 <Play className="w-3 h-3 fill-current translate-x-[0.5px]" />
                               </button>
@@ -1137,7 +1137,7 @@ export function WatchTogetherPanel({
                                     onClick={() => reorderQueueItem(item.id, 'up')}
                                     title="Move up"
                                     aria-label={`Move ${item.title} up`}
-                                    className="w-7 h-7 rounded-lg glass-control text-[#D2D2D2] hover:text-[#FFFFFF] flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default"
+                                    className="w-7 h-7 rounded-lg glass-control text-[#CDD2E1] hover:text-[#F8F7F3] flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default"
                                   >
                                     <ArrowUp className="w-3 h-3" />
                                   </button>
@@ -1147,7 +1147,7 @@ export function WatchTogetherPanel({
                                     onClick={() => reorderQueueItem(item.id, 'down')}
                                     title="Move down"
                                     aria-label={`Move ${item.title} down`}
-                                    className="w-7 h-7 rounded-lg glass-control text-[#D2D2D2] hover:text-[#FFFFFF] flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default"
+                                    className="w-7 h-7 rounded-lg glass-control text-[#CDD2E1] hover:text-[#F8F7F3] flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default"
                                   >
                                     <ArrowDown className="w-3 h-3" />
                                   </button>
@@ -1161,7 +1161,7 @@ export function WatchTogetherPanel({
                               onClick={() => removeFromQueue(item.id)}
                               title="Remove from queue"
                               aria-label={`Remove ${item.title} from queue`}
-                              className="w-7 h-7 rounded-lg glass-control text-[#B3B3B3] hover:text-[#FCA5A5] hover:!border-[#E61E2A]/60 flex items-center justify-center cursor-pointer transition-colors"
+                              className="w-7 h-7 rounded-lg glass-control text-[#A9B0C4] hover:text-[#FF9AA6] hover:!border-[#FF3B4E]/60 flex items-center justify-center cursor-pointer transition-colors"
                             >
                               <X className="w-3 h-3" />
                             </button>
@@ -1192,22 +1192,22 @@ export function WatchTogetherPanel({
                           alt={member.displayName}
                           referrerPolicy="no-referrer"
                           className={`w-7 h-7 rounded-full object-cover shrink-0 ${
-                            member.isHost ? 'ring-2 ring-[#FFFFFF]' : 'border border-[#FFFFFF]/20'
+                            member.isHost ? 'ring-2 ring-[#F8F7F3]' : 'border border-[#F8F7F3]/20'
                           }`}
                         />
                       ) : (
                         <div
                           className={`w-7 h-7 rounded-full bg-gradient-to-br ${getAvatarGradient(
                             member.displayName
-                          )} flex items-center justify-center text-xs font-bold text-[#FFFFFF] shrink-0 ${
-                            member.isHost ? 'ring-2 ring-[#FFFFFF]' : ''
+                          )} flex items-center justify-center text-xs font-bold text-[#F8F7F3] shrink-0 ${
+                            member.isHost ? 'ring-2 ring-[#F8F7F3]' : ''
                           }`}
                         >
                           {getAvatarInitial(member.displayName)}
                         </div>
                       )}
                       <div className="min-w-0 flex items-center gap-1.5">
-                        <p className="text-sm font-medium text-[#FFFFFF] truncate">
+                        <p className="text-sm font-medium text-[#F8F7F3] truncate">
                           {member.displayName}
                           {isSelf ? ' (You)' : ''}
                         </p>
@@ -1231,7 +1231,7 @@ export function WatchTogetherPanel({
                         <button
                           type="button"
                           onClick={() => setConfirmHostTargetId(null)}
-                          className="px-2.5 py-1 rounded-lg glass-control text-[#D2D2D2] text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg glass-control text-[#CDD2E1] text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -1240,7 +1240,7 @@ export function WatchTogetherPanel({
                       <div className="flex items-center gap-2 shrink-0">
                         <span
                           className={`text-[11px] font-mono uppercase whitespace-nowrap inline-flex items-center gap-1 ${
-                            member.isHost ? 'text-[#FFFFFF] font-bold' : 'text-[#B3B3B3]'
+                            member.isHost ? 'text-[#F8F7F3] font-bold' : 'text-[#A9B0C4]'
                           }`}
                         >
                           {member.isHost && <Crown className="w-3 h-3" />}
@@ -1251,7 +1251,7 @@ export function WatchTogetherPanel({
                           <button
                             type="button"
                             onClick={() => setConfirmHostTargetId(member.id)}
-                            className="px-2.5 py-1 rounded-lg glass-control hover:!border-[#FFFFFF]/80 text-[#FFFFFF] text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                            className="px-2.5 py-1 rounded-lg glass-control hover:!border-[#F8F7F3]/80 text-[#F8F7F3] text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                           >
                             Make Host
                           </button>
@@ -1263,7 +1263,7 @@ export function WatchTogetherPanel({
               })}
 
               {isHost && room.members.length === 1 && (
-                <p className="text-xs text-[#B3B3B3] leading-relaxed pt-2 px-1">
+                <p className="text-xs text-[#A9B0C4] leading-relaxed pt-2 px-1">
                   Invite friends with your room code. As soon as another viewer joins, you can pass host
                   controls to them here anytime.
                 </p>

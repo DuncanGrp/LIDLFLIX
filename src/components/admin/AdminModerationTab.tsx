@@ -169,13 +169,13 @@ export function AdminModerationTab({
       {localError && (
         <div
           role="alert"
-          className="px-4 py-3 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/40 text-sm text-[#FCA5A5] flex items-center justify-between gap-3"
+          className="px-4 py-3 rounded-xl bg-[#FF3B4E]/15 border border-[#FF3B4E]/40 text-sm text-[#FF9AA6] flex items-center justify-between gap-3"
         >
           <span>{localError}</span>
           <button
             type="button"
             onClick={() => setLocalError('')}
-            className="text-xs text-[#FFFFFF] hover:underline cursor-pointer shrink-0"
+            className="text-xs text-[#F8F7F3] hover:underline cursor-pointer shrink-0"
           >
             Dismiss
           </button>
@@ -196,7 +196,7 @@ export function AdminModerationTab({
           description="Comments posted on movie, TV and custom watch pages appear here for moderation."
         />
       ) : (
-        <ul className="glass-surface rounded-2xl divide-y divide-[#FFFFFF]/10 overflow-hidden">
+        <ul className="glass-surface rounded-2xl divide-y divide-[#F8F7F3]/10 overflow-hidden">
           {filteredComments.map((comment) => {
             const confirming = confirmingId === comment.id;
             const deleting = deletingId === comment.id;
@@ -207,19 +207,19 @@ export function AdminModerationTab({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className="w-8 h-8 rounded-full glass-control flex items-center justify-center font-display text-xs font-bold text-[#FFFFFF] shrink-0"
+                      className="w-8 h-8 rounded-full glass-control flex items-center justify-center font-display text-xs font-bold text-[#F8F7F3] shrink-0"
                       aria-hidden="true"
                     >
                       {(comment.displayName || comment.username || '?').slice(0, 1).toUpperCase()}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#FFFFFF] truncate">
+                      <p className="text-sm font-semibold text-[#F8F7F3] truncate">
                         {comment.displayName}{' '}
-                        <span className="font-mono text-xs text-[#B3B3B3]">
+                        <span className="font-mono text-xs text-[#A9B0C4]">
                           @{comment.username}
                         </span>
                       </p>
-                      <p className="text-[11px] font-mono text-[#808080] truncate">
+                      <p className="text-[11px] font-mono text-[#7E8599] truncate">
                         {resolvedTitle || comment.targetKey}
                         {epTag ? ` · ${epTag}` : ''} · {formatDate(comment.createdAtMs)}
                       </p>
@@ -232,7 +232,7 @@ export function AdminModerationTab({
                         type="button"
                         onClick={() => void handleDelete(comment)}
                         disabled={deleting}
-                        className="px-3 py-1.5 rounded-lg bg-[#E61E2A] text-[#141414] text-xs font-bold cursor-pointer disabled:opacity-60"
+                        className="px-3 py-1.5 rounded-lg bg-[#FF3B4E] text-[#07080F] text-xs font-bold cursor-pointer disabled:opacity-60"
                       >
                         {deleting ? 'Deleting...' : 'Confirm Delete'}
                       </button>
@@ -240,7 +240,7 @@ export function AdminModerationTab({
                         type="button"
                         onClick={() => setConfirmingId(null)}
                         disabled={deleting}
-                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#D2D2D2] cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg glass-control text-xs text-[#CDD2E1] cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -249,7 +249,7 @@ export function AdminModerationTab({
                     <button
                       type="button"
                       onClick={() => setConfirmingId(comment.id)}
-                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#E61E2A]/70 text-xs font-semibold text-[#FCA5A5] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3 py-1.5 rounded-lg glass-control hover:!border-[#FF3B4E]/70 text-xs font-semibold text-[#FF9AA6] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                       aria-label={`Delete comment by @${comment.username}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -257,7 +257,7 @@ export function AdminModerationTab({
                     </button>
                   )}
                 </div>
-                <p className="text-sm text-[#E5E5E5] leading-relaxed whitespace-pre-wrap break-words pl-[42px]">
+                <p className="text-sm text-[#E2E5EF] leading-relaxed whitespace-pre-wrap break-words pl-[42px]">
                   {comment.text}
                 </p>
               </li>

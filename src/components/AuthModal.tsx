@@ -307,7 +307,7 @@ export function AuthModal() {
       type="button"
       disabled={submitting}
       onClick={() => void handleGoogleSignIn()}
-      className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F2F2F2] disabled:opacity-60 text-[#0F172A] font-display font-bold text-sm inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer transition-colors"
+      className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F0F1F6] disabled:opacity-60 text-[#17231D] font-display font-bold text-sm inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer transition-colors"
     >
       <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
         <path
@@ -334,7 +334,7 @@ export function AuthModal() {
   const errorAlert = errorMsg ? (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-lg bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-3 py-2.5 text-xs text-red-200"
+      className="flex items-start gap-2 rounded-lg bg-[#FF3B4E]/15 border border-[#FF3B4E]/40 px-3 py-2.5 text-xs text-red-200"
     >
       <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
       <span>{errorMsg}</span>
@@ -355,10 +355,10 @@ export function AuthModal() {
       >
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#FFFFFF]">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#F8F7F3]">
               LIDLFLIX Account
             </p>
-            <h2 id="auth-modal-title" className="font-display text-2xl font-bold text-[#FFFFFF]">
+            <h2 id="auth-modal-title" className="font-display text-2xl font-bold text-[#F8F7F3]">
               {showVerificationScreen
                 ? 'Verify Your Email'
                 : emailLinkMode
@@ -371,7 +371,7 @@ export function AuthModal() {
                         ? 'Create Your Account'
                         : 'Welcome Back'}
             </h2>
-            <p className="text-xs text-[#B3B3B3]">
+            <p className="text-xs text-[#A9B0C4]">
               {showVerificationScreen
                 ? 'One quick step so your list and comments sync across devices.'
                 : emailLinkMode
@@ -390,7 +390,7 @@ export function AuthModal() {
             type="button"
             disabled={submitting || checkingVerify}
             onClick={closeAuthModal}
-            className="w-8 h-8 rounded-xl glass-control text-[#B3B3B3] hover:text-[#FFFFFF] flex items-center justify-center cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-xl glass-control text-[#A9B0C4] hover:text-[#F8F7F3] flex items-center justify-center cursor-pointer shrink-0"
             aria-label="Close sign in dialog"
           >
             <X className="w-4 h-4" aria-hidden="true" />
@@ -399,12 +399,12 @@ export function AuthModal() {
 
         {showVerificationScreen ? (
           <div className="space-y-4">
-            <div className="rounded-2xl glass-control !border-[#E61E2A]/70 p-4 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#FFFFFF]">
+            <div className="rounded-2xl glass-control !border-[#FF3B4E]/70 p-4 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#F8F7F3]">
                 <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Verification sent to {verifyTargetEmail}</span>
               </div>
-              <p className="text-xs text-[#D2D2D2] leading-relaxed">
+              <p className="text-xs text-[#CDD2E1] leading-relaxed">
                 {verifyNotice || 'Open the link in your inbox, then tap "I\'ve Verified".'}
               </p>
             </div>
@@ -435,7 +435,7 @@ export function AuthModal() {
                 type="button"
                 disabled={resendingVerify}
                 onClick={() => void handleResendVerification()}
-                className="text-[#FFFFFF] hover:underline font-semibold cursor-pointer disabled:opacity-60"
+                className="text-[#F8F7F3] hover:underline font-semibold cursor-pointer disabled:opacity-60"
               >
                 {resendingVerify ? 'Sending...' : 'Resend Email'}
               </button>
@@ -443,7 +443,7 @@ export function AuthModal() {
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer"
+                className="text-[#A9B0C4] hover:text-[#F8F7F3] cursor-pointer"
               >
                 Use Different Account
               </button>
@@ -454,7 +454,7 @@ export function AuthModal() {
             <div className="space-y-1.5">
               <label
                 htmlFor="lidlflix-email-link-input"
-                className="block text-xs font-semibold text-[#D2D2D2]"
+                className="block text-xs font-semibold text-[#CDD2E1]"
               >
                 Email Address
               </label>
@@ -471,7 +471,7 @@ export function AuthModal() {
                   setErrorMsg('');
                 }}
                 placeholder="you@example.com"
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#F8F7F3]/80 focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
               />
             </div>
 
@@ -481,14 +481,14 @@ export function AuthModal() {
                   <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
                     Link sent to{' '}
-                    <strong className="text-[#FFFFFF]">
+                    <strong className="text-[#F8F7F3]">
                       {pendingEmailLink?.email || email.trim()}
                     </strong>
                     . Open it on this device — you&apos;ll be signed in automatically.
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-[11px] font-mono text-[#FFFFFF] pl-6">
-                  <span className="w-2 h-2 rounded-full bg-[#FFFFFF] animate-pulse shrink-0" />
+                <div className="flex items-center gap-2 text-[11px] font-mono text-[#F8F7F3] pl-6">
+                  <span className="w-2 h-2 rounded-full bg-[#F8F7F3] animate-pulse shrink-0" />
                   <span>Waiting for approval...</span>
                 </div>
               </div>
@@ -499,7 +499,7 @@ export function AuthModal() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#07080F] inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               {submitting ? (
                 <>
@@ -521,7 +521,7 @@ export function AuthModal() {
                 setEmailLinkSent(false);
                 setErrorMsg('');
               }}
-              className="w-full text-center text-xs text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer"
+              className="w-full text-center text-xs text-[#A9B0C4] hover:text-[#F8F7F3] cursor-pointer"
             >
               Back to Sign In
             </button>
@@ -531,7 +531,7 @@ export function AuthModal() {
             <div className="space-y-1.5">
               <label
                 htmlFor="lidlflix-reset-email"
-                className="block text-xs font-semibold text-[#D2D2D2]"
+                className="block text-xs font-semibold text-[#CDD2E1]"
               >
                 Email Address
               </label>
@@ -547,7 +547,7 @@ export function AuthModal() {
                   setErrorMsg('');
                 }}
                 placeholder="you@example.com"
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#F8F7F3]/80 focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
               />
             </div>
 
@@ -585,7 +585,7 @@ export function AuthModal() {
                 setResetSent(false);
                 setErrorMsg('');
               }}
-              className="w-full text-center text-xs text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer"
+              className="w-full text-center text-xs text-[#A9B0C4] hover:text-[#F8F7F3] cursor-pointer"
             >
               Back to Sign In
             </button>
@@ -595,7 +595,7 @@ export function AuthModal() {
             <button
               type="button"
               onClick={() => openAuthModal('login')}
-              className="inline-flex items-center gap-1.5 text-xs text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs text-[#A9B0C4] hover:text-[#F8F7F3] cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Back to Sign In</span>
@@ -611,8 +611,8 @@ export function AuthModal() {
                 onClick={() => openAuthModal('login')}
                 className={`py-2 px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   !isRegister
-                    ? 'glass-cobalt text-[#141414]'
-                    : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                    ? 'glass-cobalt text-[#07080F]'
+                    : 'text-[#A9B0C4] hover:text-[#F8F7F3]'
                 }`}
               >
                 Sign In
@@ -623,8 +623,8 @@ export function AuthModal() {
                 onClick={() => openAuthModal('register')}
                 className={`py-2 px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   isRegister
-                    ? 'glass-cobalt text-[#141414]'
-                    : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                    ? 'glass-cobalt text-[#07080F]'
+                    : 'text-[#A9B0C4] hover:text-[#F8F7F3]'
                 }`}
               >
                 Sign Up
@@ -633,17 +633,17 @@ export function AuthModal() {
 
             {googleButton}
 
-            <div className="flex items-center gap-3 text-[11px] font-mono uppercase text-[#808080]">
-              <span className="flex-1 h-px bg-[#FFFFFF]/10" aria-hidden="true" />
+            <div className="flex items-center gap-3 text-[11px] font-mono uppercase text-[#7E8599]">
+              <span className="flex-1 h-px bg-[#F8F7F3]/10" aria-hidden="true" />
               <span>{isRegister ? 'or sign up with email' : 'or sign in with email'}</span>
-              <span className="flex-1 h-px bg-[#FFFFFF]/10" aria-hidden="true" />
+              <span className="flex-1 h-px bg-[#F8F7F3]/10" aria-hidden="true" />
             </div>
 
             <form key={isRegister ? 'register' : 'login'} onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div className="space-y-1.5">
                 <label
                   htmlFor="lidlflix-auth-email"
-                  className="block text-xs font-semibold text-[#D2D2D2]"
+                  className="block text-xs font-semibold text-[#CDD2E1]"
                 >
                   {isRegister ? 'Email Address' : 'Email, Username, or Access Key'}
                 </label>
@@ -664,7 +664,7 @@ export function AuthModal() {
                     }
                     className={`w-full pl-3.5 ${
                       !isRegister && !isTypingKey && !email.trim() ? 'pr-20' : 'pr-3.5'
-                    } py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] ${
+                    } py-2.5 rounded-xl glass-control focus:!border-[#F8F7F3]/80 focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599] ${
                       isTypingKey ? 'font-mono tracking-wider uppercase' : ''
                     }`}
                   />
@@ -676,7 +676,7 @@ export function AuthModal() {
                         setErrorMsg('');
                         identifierRef.current?.focus();
                       }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-md text-[11px] font-mono font-semibold text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-md text-[11px] font-mono font-semibold text-[#A9B0C4] hover:text-[#F8F7F3] cursor-pointer"
                     >
                       Use key
                     </button>
@@ -689,12 +689,12 @@ export function AuthModal() {
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="lidlflix-auth-username"
-                      className="block text-xs font-semibold text-[#D2D2D2]"
+                      className="block text-xs font-semibold text-[#CDD2E1]"
                     >
                       Username
                     </label>
                     {suggestedUsername && !usernameEdited && username && (
-                      <span className="text-[11px] font-mono text-[#B3B3B3]">
+                      <span className="text-[11px] font-mono text-[#A9B0C4]">
                         suggested from email
                       </span>
                     )}
@@ -714,9 +714,9 @@ export function AuthModal() {
                       setErrorMsg('');
                     }}
                     placeholder="e.g. alex.stream"
-                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#F8F7F3]/80 focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
                   />
-                  <p className="text-[11px] text-[#B3B3B3]">
+                  <p className="text-[11px] text-[#A9B0C4]">
                     3–24 letters, numbers, dots or underscores.
                   </p>
                 </div>
@@ -726,7 +726,7 @@ export function AuthModal() {
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="lidlflix-auth-password"
-                    className="block text-xs font-semibold text-[#D2D2D2]"
+                    className="block text-xs font-semibold text-[#CDD2E1]"
                   >
                     Password{isRegister ? '' : ' or PIN'}
                   </label>
@@ -737,7 +737,7 @@ export function AuthModal() {
                         setResetMode(true);
                         setErrorMsg('');
                       }}
-                      className="text-[11px] text-[#FFFFFF] hover:underline cursor-pointer"
+                      className="text-[11px] text-[#F8F7F3] hover:underline cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -756,12 +756,12 @@ export function AuthModal() {
                       setErrorMsg('');
                     }}
                     placeholder={isRegister ? 'At least 6 characters' : 'Your password or PIN'}
-                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#F8F7F3]/80 focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#B3B3B3] hover:text-[#FFFFFF] p-1 cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#A9B0C4] hover:text-[#F8F7F3] p-1 cursor-pointer"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? (
@@ -810,7 +810,7 @@ export function AuthModal() {
                       setEmail(readLastLoginIdentifier().includes('@') ? readLastLoginIdentifier() : '');
                     }
                   }}
-                  className="w-full py-2 px-3 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className="w-full py-2 px-3 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>Email me a sign-in link instead</span>
@@ -818,11 +818,11 @@ export function AuthModal() {
               )}
             </form>
 
-            <div className="pt-1 border-t border-[#FFFFFF]/10 text-center">
+            <div className="pt-1 border-t border-[#F8F7F3]/10 text-center">
               <button
                 type="button"
                 onClick={() => openAuthModal('key')}
-                className="text-xs text-[#B3B3B3] hover:text-[#FFFFFF] hover:underline cursor-pointer"
+                className="text-xs text-[#A9B0C4] hover:text-[#F8F7F3] hover:underline cursor-pointer"
               >
                 Have an access key? Activate it here
               </button>

@@ -694,13 +694,13 @@ function LidlflixRouterShell() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 max-w-sm glass-elevated text-[#FFFFFF] px-4 py-3 rounded-2xl flex items-center justify-between gap-3 text-xs font-medium"
+      className="fixed bottom-5 right-5 z-50 max-w-sm glass-elevated text-[#F8F7F3] px-4 py-3 rounded-2xl flex items-center justify-between gap-3 text-xs font-medium"
     >
       <span>{toastMessage}</span>
       <button
         type="button"
         onClick={dismissToast}
-        className="text-[#D2D2D2] hover:text-[#FFFFFF] cursor-pointer"
+        className="text-[#CDD2E1] hover:text-[#F8F7F3] cursor-pointer"
         aria-label="Dismiss notification"
       >
         Dismiss
@@ -929,19 +929,19 @@ function LidlflixRouterShell() {
         aria-label="Site announcement"
         className={`rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
           siteConfig.announcementTone === 'alert'
-            ? 'glass-elevated !border-[#E61E2A]/60'
+            ? 'glass-elevated !border-[#FF3B4E]/60'
             : siteConfig.announcementTone === 'gold'
-              ? 'glass-elevated !border-[#FFFFFF]/60'
+              ? 'glass-elevated !border-[#F8F7F3]/60'
               : 'glass-cobalt'
         }`}
       >
         <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
           <div className="w-8 h-8 rounded-xl glass-control flex items-center justify-center shrink-0">
             {siteConfig.announcementTone === 'alert' ? (
-              <AlertTriangle className="w-4 h-4 text-[#FCA5A5]" aria-hidden="true" />
+              <AlertTriangle className="w-4 h-4 text-[#FF9AA6]" aria-hidden="true" />
             ) : (
               <Megaphone
-                className={`w-4 h-4 ${announcementIsRed ? 'text-[#141414]' : 'text-[#FFFFFF]'}`}
+                className={`w-4 h-4 ${announcementIsRed ? 'text-[#07080F]' : 'text-[#F8F7F3]'}`}
                 aria-hidden="true"
               />
             )}
@@ -950,7 +950,7 @@ function LidlflixRouterShell() {
             {siteConfig.announcementTitle && (
               <p
                 className={`font-display text-sm font-bold truncate ${
-                  announcementIsRed ? 'text-[#141414]' : 'text-[#FFFFFF]'
+                  announcementIsRed ? 'text-[#07080F]' : 'text-[#F8F7F3]'
                 }`}
               >
                 {siteConfig.announcementTitle}
@@ -959,7 +959,7 @@ function LidlflixRouterShell() {
             {siteConfig.announcementMessage && (
               <p
                 className={`text-xs sm:text-sm leading-snug ${
-                  announcementIsRed ? 'text-[#141414]/80' : 'text-[#D2D2D2]'
+                  announcementIsRed ? 'text-[#07080F]/80' : 'text-[#CDD2E1]'
                 }`}
               >
                 {siteConfig.announcementMessage}
@@ -995,8 +995,8 @@ function LidlflixRouterShell() {
             aria-label="Dismiss announcement"
             className={`w-8 h-8 rounded-xl glass-control flex items-center justify-center cursor-pointer ${
               announcementIsRed
-                ? 'text-[#141414] hover:text-[#141414]'
-                : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
+                ? 'text-[#07080F] hover:text-[#07080F]'
+                : 'text-[#CDD2E1] hover:text-[#F8F7F3]'
             }`}
           >
             <X className="w-3.5 h-3.5" />
@@ -1025,61 +1025,61 @@ function LidlflixRouterShell() {
   // Website Maintenance Mode Gate (always allow #/admin and verified admins)
   if (isMaintenanceBlocked) {
     return (
-      <div className="min-h-screen relative text-[#FFFFFF] flex flex-col items-center justify-center px-5 py-12 selection:bg-[#FFFFFF] selection:text-[#141414]">
+      <div className="min-h-screen relative text-[#F8F7F3] flex flex-col items-center justify-center px-5 py-12 selection:bg-[#F8F7F3] selection:text-[#07080F]">
         <div className="apple-glass-backdrop" aria-hidden="true" />
         <div className="relative z-10 w-full max-w-xl flex flex-col items-center text-center space-y-8">
           <BrandMark size="lg" />
 
-          <p className="text-xs font-mono tracking-[0.2em] uppercase text-[#E61E2A]">
+          <p className="text-xs font-mono tracking-[0.2em] uppercase text-[#FF3B4E]">
             Service Temporarily Offline
           </p>
 
           <div className="space-y-3 max-w-lg">
-            <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#FFFFFF] tracking-[-0.02em]">
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#F8F7F3] tracking-[-0.02em]">
               We&apos;ll Be Right Back
             </h1>
-            <p className="text-sm sm:text-base text-[#D2D2D2] leading-relaxed [text-wrap:balance]">
+            <p className="text-sm sm:text-base text-[#CDD2E1] leading-relaxed [text-wrap:balance]">
               {siteConfig.maintenanceMessage || 'LIDLFLIX is currently down for scheduled maintenance and platform upgrades. Your screening room will be back online shortly.'}
             </p>
           </div>
 
-          <div className="w-full glass-elevated rounded-3xl p-6 sm:p-8 space-y-6 text-left border border-[#FFFFFF]/10 shadow-2xl">
+          <div className="w-full glass-elevated rounded-3xl p-6 sm:p-8 space-y-6 text-left border border-[#F8F7F3]/10 shadow-2xl">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="rounded-2xl glass-control p-4 space-y-1.5">
-                <p className="text-[10px] font-mono uppercase tracking-widest text-[#A3A3A3]">
+                <p className="text-[10px] font-mono uppercase tracking-widest text-[#9BA2B6]">
                   Current Status
                 </p>
-                <p className="text-sm font-semibold text-[#FFFFFF]">Offline / Maintenance</p>
+                <p className="text-sm font-semibold text-[#F8F7F3]">Offline / Maintenance</p>
               </div>
 
               <div className="rounded-2xl glass-control p-4 space-y-1.5 flex flex-col justify-between">
                 <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-mono uppercase tracking-widest text-[#A3A3A3]">
+                  <p className="text-[10px] font-mono uppercase tracking-widest text-[#9BA2B6]">
                     Estimated Return
                   </p>
                   <button
                     type="button"
                     onClick={() => window.location.reload()}
-                    className="text-[11px] font-bold text-[#FFFFFF] hover:underline cursor-pointer"
+                    className="text-[11px] font-bold text-[#F8F7F3] hover:underline cursor-pointer"
                   >
                     Refresh
                   </button>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-[#FFFFFF]">
+                  <p className="text-sm font-semibold text-[#F8F7F3]">
                     {siteConfig.maintenanceEta || 'Updating Soon'}
                   </p>
-                  <p className="text-[10px] text-[#A3A3A3] font-mono mt-0.5">Checked just now</p>
+                  <p className="text-[10px] text-[#9BA2B6] font-mono mt-0.5">Checked just now</p>
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[#FFFFFF]/10 space-y-4">
+            <div className="pt-4 border-t border-[#F8F7F3]/10 space-y-4">
               <div className="space-y-1">
-                <p className="text-xs sm:text-sm font-bold text-[#FFFFFF]">
+                <p className="text-xs sm:text-sm font-bold text-[#F8F7F3]">
                   Want to know the second we&apos;re back?
                 </p>
-                <p className="text-xs text-[#A3A3A3]">
+                <p className="text-xs text-[#9BA2B6]">
                   Drop your email to get notified when streams resume.
                 </p>
               </div>
@@ -1123,7 +1123,7 @@ function LidlflixRouterShell() {
                         if (notifyError) setNotifyError('');
                       }}
                       placeholder="Enter your email address..."
-                      className="flex-1 px-4 py-3 rounded-xl glass-control focus:!border-[#FFFFFF] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414] disabled:opacity-60"
+                      className="flex-1 px-4 py-3 rounded-xl glass-control focus:!border-[#F8F7F3] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599] bg-[#07080F] disabled:opacity-60"
                     />
                     <button
                       type="submit"
@@ -1134,7 +1134,7 @@ function LidlflixRouterShell() {
                     </button>
                   </form>
                   {notifyError && (
-                    <p className="text-xs text-[#FCA5A5] text-center sm:text-left">
+                    <p className="text-xs text-[#FF9AA6] text-center sm:text-left">
                       {notifyError}
                     </p>
                   )}
@@ -1148,7 +1148,7 @@ function LidlflixRouterShell() {
               <button
                 type="button"
                 onClick={() => openAuthModal('login')}
-                className="text-xs font-semibold text-[#A3A3A3] hover:text-[#FFFFFF] inline-flex items-center gap-1.5 cursor-pointer"
+                className="text-xs font-semibold text-[#9BA2B6] hover:text-[#F8F7F3] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Sign In</span>
@@ -1164,15 +1164,15 @@ function LidlflixRouterShell() {
   // Suspended Account Gate
   if (isSuspendedBlocked && user) {
     return (
-      <div className="min-h-screen relative text-[#FFFFFF] flex flex-col items-center justify-center px-5 py-12">
+      <div className="min-h-screen relative text-[#F8F7F3] flex flex-col items-center justify-center px-5 py-12">
         <div className="apple-glass-backdrop" aria-hidden="true" />
-        <div className="relative z-10 w-full max-w-md glass-elevated !border-[#E61E2A]/50 rounded-3xl p-8 text-center space-y-5">
-          <div className="w-12 h-12 rounded-2xl bg-[#E61E2A]/20 border border-[#E61E2A]/45 mx-auto flex items-center justify-center">
-            <Ban className="w-6 h-6 text-[#FCA5A5]" aria-hidden="true" />
+        <div className="relative z-10 w-full max-w-md glass-elevated !border-[#FF3B4E]/50 rounded-3xl p-8 text-center space-y-5">
+          <div className="w-12 h-12 rounded-2xl bg-[#FF3B4E]/20 border border-[#FF3B4E]/45 mx-auto flex items-center justify-center">
+            <Ban className="w-6 h-6 text-[#FF9AA6]" aria-hidden="true" />
           </div>
           <div className="space-y-2">
-            <h1 className="font-display text-2xl font-bold text-[#FFFFFF]">Account Suspended</h1>
-            <p className="text-sm text-[#D2D2D2] leading-relaxed">
+            <h1 className="font-display text-2xl font-bold text-[#F8F7F3]">Account Suspended</h1>
+            <p className="text-sm text-[#CDD2E1] leading-relaxed">
               Your account (@{user.username}) is currently suspended by an administrator. Contact support if you believe this is a mistake.
             </p>
           </div>
@@ -1193,12 +1193,12 @@ function LidlflixRouterShell() {
       return (
         <div className="min-h-screen relative flex items-center justify-center">
           <div className="apple-glass-backdrop" aria-hidden="true" />
-          <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin" />
+          <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#F8F7F3] border-t-transparent animate-spin" />
         </div>
       );
     }
     return (
-      <div className="min-h-screen relative text-[#FFFFFF] flex flex-col">
+      <div className="min-h-screen relative text-[#F8F7F3] flex flex-col">
         <div className="apple-glass-backdrop" aria-hidden="true" />
         <div className="relative z-10 flex-1 flex flex-col">
           <AdminPage
@@ -1221,12 +1221,12 @@ function LidlflixRouterShell() {
       return (
         <div className="min-h-screen relative flex items-center justify-center">
           <div className="apple-glass-backdrop" aria-hidden="true" />
-          <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin" />
+          <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#F8F7F3] border-t-transparent animate-spin" />
         </div>
       );
     }
     return (
-      <div className="min-h-screen relative text-[#FFFFFF] flex flex-col">
+      <div className="min-h-screen relative text-[#F8F7F3] flex flex-col">
         <div className="apple-glass-backdrop" aria-hidden="true" />
         <div className="relative z-10 flex-1 flex flex-col">
           <AdminKeysPage
@@ -1245,7 +1245,7 @@ function LidlflixRouterShell() {
     return (
       <div className="min-h-screen relative flex items-center justify-center">
         <div className="apple-glass-backdrop" aria-hidden="true" />
-        <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin" />
+        <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#F8F7F3] border-t-transparent animate-spin" />
         {globalModals}
       </div>
     );
@@ -1265,26 +1265,26 @@ function LidlflixRouterShell() {
     const inviteCode = pendingInviteCode || route.partyCode;
     const waitingForJoin = authChecking || accessChecking || isAutoJoiningInvite;
     return (
-      <div className="min-h-screen relative text-[#FFFFFF] flex flex-col items-center justify-center px-5 py-12">
+      <div className="min-h-screen relative text-[#F8F7F3] flex flex-col items-center justify-center px-5 py-12">
         <div className="apple-glass-backdrop" aria-hidden="true" />
         <div className="relative z-10 w-full max-w-md glass-elevated rounded-3xl p-7 text-center space-y-5 shadow-2xl">
           <div className="w-12 h-12 rounded-2xl glass-cobalt mx-auto flex items-center justify-center">
-            <Users className="w-6 h-6 text-[#FFD100]" aria-hidden="true" />
+            <Users className="w-6 h-6 text-[#FFC857]" aria-hidden="true" />
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-[#FFFFFF]">Watch Together Invite</p>
-            <h1 className="font-display text-2xl font-bold text-[#FFFFFF]">
+            <p className="text-xs font-medium text-[#F8F7F3]">Watch Together Invite</p>
+            <h1 className="font-display text-2xl font-bold text-[#F8F7F3]">
               {waitingForJoin ? 'Joining Watch Party...' : 'Ready to Join Watch Party'}
             </h1>
-            <p className="font-mono text-lg font-bold tracking-[0.22em] text-[#FFFFFF] tabular-nums pt-1">
+            <p className="font-mono text-lg font-bold tracking-[0.22em] text-[#F8F7F3] tabular-nums pt-1">
               {inviteCode}
             </p>
           </div>
 
           {waitingForJoin ? (
             <div className="py-2 flex flex-col items-center gap-3">
-              <div className="w-8 h-8 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin" />
-              <p className="text-xs text-[#D2D2D2]">
+              <div className="w-8 h-8 rounded-full border-2 border-[#F8F7F3] border-t-transparent animate-spin" />
+              <p className="text-xs text-[#CDD2E1]">
                 Connecting you to your friend&apos;s live stream...
               </p>
             </div>
@@ -1303,7 +1303,7 @@ function LidlflixRouterShell() {
                   clearPendingInvite();
                   navigate({ view: 'browse' }, true);
                 }}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] cursor-pointer whitespace-nowrap"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl glass-control text-xs font-semibold text-[#CDD2E1] hover:text-[#F8F7F3] cursor-pointer whitespace-nowrap"
               >
                 Browse Home
               </button>
@@ -1320,7 +1320,7 @@ function LidlflixRouterShell() {
       return (
         <div className="min-h-screen relative flex items-center justify-center">
           <div className="apple-glass-backdrop" aria-hidden="true" />
-          <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin" />
+          <div className="relative z-10 w-10 h-10 rounded-full border-2 border-[#F8F7F3] border-t-transparent animate-spin" />
         </div>
       );
     }
@@ -1366,7 +1366,7 @@ function LidlflixRouterShell() {
                       : 'home';
 
   return (
-    <div className="min-h-screen relative text-[#FFFFFF] flex flex-col">
+    <div className="min-h-screen relative text-[#F8F7F3] flex flex-col">
       <div className="apple-glass-backdrop" aria-hidden="true" />
       {isWinterThemeActive &&
         route.view !== 'watch' &&
@@ -1392,15 +1392,15 @@ function LidlflixRouterShell() {
 
       {siteConfig.maintenanceMode && isAdminAuthenticated && (
         <div className={`relative z-20 max-w-[1440px] w-full mx-auto px-5 sm:px-6 lg:px-10 pt-3 ${overlayNav ? 'mt-[60px] lg:mt-[68px]' : ''}`}>
-          <div className="rounded-2xl glass-elevated !border-[#FFFFFF]/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <span className="inline-flex items-center gap-2 text-[#FFFFFF] font-semibold">
+          <div className="rounded-2xl glass-elevated !border-[#F8F7F3]/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="inline-flex items-center gap-2 text-[#F8F7F3] font-semibold">
               <Wrench className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Maintenance Mode is currently ON (visible only to you as Admin).</span>
             </span>
             <button
               type="button"
               onClick={() => navigate({ view: 'admin' })}
-              className="px-3 py-1 rounded-lg glass-cobalt text-[#141414] font-semibold cursor-pointer whitespace-nowrap"
+              className="px-3 py-1 rounded-lg glass-cobalt text-[#07080F] font-semibold cursor-pointer whitespace-nowrap"
             >
               Manage in Admin
             </button>
@@ -1410,8 +1410,8 @@ function LidlflixRouterShell() {
 
       {isAdminAuthenticated && adminDay1Preview && (
         <div className={`relative z-20 max-w-[1440px] w-full mx-auto px-5 sm:px-6 lg:px-10 pt-3 ${overlayNav ? 'mt-[60px] lg:mt-[68px]' : ''}`}>
-          <div className="rounded-2xl glass-elevated !border-[#F6D365]/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <span className="inline-flex items-center gap-2 text-[#F6D365] font-semibold">
+          <div className="rounded-2xl glass-elevated !border-[#E2B857]/60 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="inline-flex items-center gap-2 text-[#E2B857] font-semibold">
               <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Admin Preview (this browser only). To sync Day 1 across devices, bless your account in Admin Users and enable it in Account → Style.</span>
             </span>
@@ -1419,7 +1419,7 @@ function LidlflixRouterShell() {
               <button
                 type="button"
                 onClick={() => navigate({ view: 'admin' })}
-                className="px-3 py-1 rounded-lg glass-control text-[#FFFFFF] font-semibold cursor-pointer whitespace-nowrap"
+                className="px-3 py-1 rounded-lg glass-control text-[#F8F7F3] font-semibold cursor-pointer whitespace-nowrap"
               >
                 Admin Users
               </button>
@@ -1614,7 +1614,7 @@ function LidlflixRouterShell() {
         </motion.div>
       </main>
 
-      <footer className="relative z-10 border-t border-[#FFFFFF]/10 bg-[#141414] pt-8 pb-24 lg:pb-10 px-4 sm:px-8 lg:px-12 text-[#808080]">
+      <footer className="relative z-10 border-t border-[#F8F7F3]/10 bg-[#07080F] pt-8 pb-24 lg:pb-10 px-4 sm:px-8 lg:px-12 text-[#7E8599]">
         <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-[13px]">
           <button
             type="button"
@@ -1628,49 +1628,49 @@ function LidlflixRouterShell() {
             <button
               type="button"
               onClick={() => navigate({ view: 'browse' })}
-              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+              className="hover:text-[#F8F7F3] cursor-pointer transition-colors"
             >
               Home
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'platforms' })}
-              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+              className="hover:text-[#F8F7F3] cursor-pointer transition-colors"
             >
               Platforms
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'movies', genreId: 0 })}
-              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+              className="hover:text-[#F8F7F3] cursor-pointer transition-colors"
             >
               Movies
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'tv', genreId: 0 })}
-              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+              className="hover:text-[#F8F7F3] cursor-pointer transition-colors"
             >
               TV Shows
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'coming-soon' })}
-              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+              className="hover:text-[#F8F7F3] cursor-pointer transition-colors"
             >
               Coming Soon
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'live' })}
-              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+              className="hover:text-[#F8F7F3] cursor-pointer transition-colors"
             >
               Live Room
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'marathons' })}
-              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+              className="hover:text-[#F8F7F3] cursor-pointer transition-colors"
             >
               Movie Marathon
             </button>
@@ -1678,7 +1678,7 @@ function LidlflixRouterShell() {
               <button
                 type="button"
                 onClick={() => navigate({ view: 'bodycams' })}
-                className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+                className="hover:text-[#F8F7F3] cursor-pointer transition-colors"
               >
                 Body Cams
               </button>
@@ -1686,14 +1686,14 @@ function LidlflixRouterShell() {
             <button
               type="button"
               onClick={() => navigate({ view: 'surprise' })}
-              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+              className="hover:text-[#F8F7F3] cursor-pointer transition-colors"
             >
               Surprise Me
             </button>
             <button
               type="button"
               onClick={() => navigate({ view: 'mylist' })}
-              className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+              className="hover:text-[#F8F7F3] cursor-pointer transition-colors"
             >
               My List
             </button>
@@ -1701,7 +1701,7 @@ function LidlflixRouterShell() {
               <button
                 type="button"
                 onClick={() => navigate({ view: 'refer' })}
-                className="hover:text-[#FFFFFF] cursor-pointer transition-colors"
+                className="hover:text-[#F8F7F3] cursor-pointer transition-colors"
               >
                 Refer a Friend
               </button>
@@ -1709,14 +1709,14 @@ function LidlflixRouterShell() {
             <button
               type="button"
               onClick={() => setIsDonateOpen(true)}
-              className="inline-flex items-center gap-1.5 hover:text-[#FFFFFF] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 hover:text-[#F8F7F3] cursor-pointer transition-colors"
             >
               <Coffee className="w-3.5 h-3.5 shrink-0" />
               <span>Support LIDLFLIX</span>
             </button>
           </div>
         </div>
-        <p className="max-w-[1440px] mx-auto mt-6 text-center text-[11px] tracking-wide text-[#808080]">
+        <p className="max-w-[1440px] mx-auto mt-6 text-center text-[11px] tracking-wide text-[#7E8599]">
           LIDLFLIX · Streaming, together. · United Kingdom
         </p>
       </footer>

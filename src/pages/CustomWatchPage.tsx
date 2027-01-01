@@ -470,10 +470,10 @@ export function CustomWatchPage({ customId, onBack, livePlayback }: CustomWatchP
   if (!item || !safeStreamUrl) {
     return (
       <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
-        <div className="glass-elevated !border-[#E61E2A]/45 rounded-3xl p-8 space-y-4">
-          <AlertTriangle className="w-10 h-10 text-[#E61E2A] mx-auto" />
-          <h1 className="font-display text-2xl font-bold text-[#FFFFFF]">Stream Unavailable</h1>
-          <p className="text-sm text-[#D2D2D2]">
+        <div className="glass-elevated !border-[#FF3B4E]/45 rounded-3xl p-8 space-y-4">
+          <AlertTriangle className="w-10 h-10 text-[#FF3B4E] mx-auto" />
+          <h1 className="font-display text-2xl font-bold text-[#F8F7F3]">Stream Unavailable</h1>
+          <p className="text-sm text-[#CDD2E1]">
             This custom title could not be found or its stream link is unavailable.
           </p>
           <button
@@ -497,9 +497,9 @@ export function CustomWatchPage({ customId, onBack, livePlayback }: CustomWatchP
         <button
           type="button"
           onClick={onBack}
-          className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer transition-colors"
+          className="px-4 py-2 rounded-xl glass-control text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-2 cursor-pointer transition-colors"
         >
-          <ArrowLeft className="w-4 h-4 text-[#FFFFFF]" />
+          <ArrowLeft className="w-4 h-4 text-[#F8F7F3]" />
           <span>Back to Browse</span>
         </button>
 
@@ -508,12 +508,12 @@ export function CustomWatchPage({ customId, onBack, livePlayback }: CustomWatchP
             <button
               type="button"
               onClick={handleFullscreen}
-              className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/80 text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#F8F7F3]/80 text-[#F8F7F3] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               {isFullscreen ? (
-                <Minimize className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                <Minimize className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
               ) : (
-                <Maximize className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                <Maximize className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
               )}
               <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
             </button>
@@ -521,7 +521,7 @@ export function CustomWatchPage({ customId, onBack, livePlayback }: CustomWatchP
           <button
             type="button"
             onClick={() => setShowReportModal(true)}
-            className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] hover:text-[#FFFFFF] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="px-3.5 py-2 rounded-xl glass-control hover:!border-[#FF3B4E]/70 text-[#FF9AA6] hover:text-[#F8F7F3] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <Flag className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Report Issue</span>
@@ -531,7 +531,7 @@ export function CustomWatchPage({ customId, onBack, livePlayback }: CustomWatchP
 
       <div
         ref={playerContainerRef}
-        className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-[#FFFFFF]/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] ${
+        className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black/95 border border-[#F8F7F3]/20 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85)] ${
           isPseudoFullscreen ? 'player-pseudo-fullscreen-box' : ''
         }`}
       >
@@ -608,15 +608,15 @@ export function CustomWatchPage({ customId, onBack, livePlayback }: CustomWatchP
             </video>
 
             {videoError ? (
-              <div className="absolute inset-0 z-20 bg-[#0F0F0F]/88 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center gap-3">
-                <AlertTriangle className="w-10 h-10 text-[#E61E2A]" />
-                <p className="text-sm text-[#D2D2D2]">
+              <div className="absolute inset-0 z-20 bg-[#04050B]/88 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center gap-3">
+                <AlertTriangle className="w-10 h-10 text-[#FF3B4E]" />
+                <p className="text-sm text-[#CDD2E1]">
                   Unable to load this video stream. Check the stream URL in the admin dashboard.
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowReportModal(true)}
-                  className="px-4 py-2 rounded-xl glass-control hover:!border-[#E61E2A]/70 text-[#FCA5A5] hover:text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-xl glass-control hover:!border-[#FF3B4E]/70 text-[#FF9AA6] hover:text-[#F8F7F3] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Flag className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Report Stream</span>
@@ -677,12 +677,12 @@ export function CustomWatchPage({ customId, onBack, livePlayback }: CustomWatchP
                 className="absolute inset-0 z-30 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center gap-3.5 cursor-pointer select-none"
                 onClick={handleLiveTapToJoin}
               >
-                <div className="w-16 h-16 rounded-full glass-gold flex items-center justify-center text-[#141414] shadow-[0_0_30px_rgba(242,184,102,0.5)] transition-transform hover:scale-105 active:scale-95">
+                <div className="w-16 h-16 rounded-full glass-gold flex items-center justify-center text-[#07080F] shadow-[0_0_30px_rgba(242,184,102,0.5)] transition-transform hover:scale-105 active:scale-95">
                   <Play className="w-8 h-8 fill-current translate-x-0.5" />
                 </div>
                 <div className="space-y-1">
-                  <p className="font-display text-lg font-bold text-[#FFFFFF]">Tap to Join Live Screening</p>
-                  <p className="text-xs text-[#D2D2D2] max-w-xs leading-relaxed">
+                  <p className="font-display text-lg font-bold text-[#F8F7F3]">Tap to Join Live Screening</p>
+                  <p className="text-xs text-[#CDD2E1] max-w-xs leading-relaxed">
                     The public screening is live. Tap once to jump in at the live moment in sync.
                   </p>
                 </div>
@@ -703,10 +703,10 @@ export function CustomWatchPage({ customId, onBack, livePlayback }: CustomWatchP
               <button
                 type="button"
                 onClick={exitFullscreen}
-                className="absolute top-3 right-3 player-floating-exit-fs z-30 px-3 py-1.5 rounded-xl glass-player-hud text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="absolute top-3 right-3 player-floating-exit-fs z-30 px-3 py-1.5 rounded-xl glass-player-hud text-[#F8F7F3] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 aria-label="Exit Fullscreen"
               >
-                <Minimize className="w-3.5 h-3.5 text-[#FFFFFF]" aria-hidden="true" />
+                <Minimize className="w-3.5 h-3.5 text-[#F8F7F3]" aria-hidden="true" />
                 <span>Exit Fullscreen</span>
               </button>
             )}
@@ -715,15 +715,15 @@ export function CustomWatchPage({ customId, onBack, livePlayback }: CustomWatchP
       </div>
 
       {isLiveRoom && !isDirectVideo && (
-        <p className="text-xs text-[#B3B3B3] leading-relaxed">
+        <p className="text-xs text-[#A9B0C4] leading-relaxed">
           This live title uses an embedded player: press play inside the frame to watch the public
           screening in sync with everyone else.
         </p>
       )}
 
       <section className="glass-surface rounded-2xl p-6 space-y-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#B3B3B3] tabular-nums">
-          <span className="inline-flex items-center gap-1 text-[#FFFFFF] font-semibold">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#A9B0C4] tabular-nums">
+          <span className="inline-flex items-center gap-1 text-[#F8F7F3] font-semibold">
             {item.mediaType === 'tv' ? (
               <Tv className="w-3.5 h-3.5" />
             ) : (
@@ -751,10 +751,10 @@ export function CustomWatchPage({ customId, onBack, livePlayback }: CustomWatchP
           )}
         </div>
 
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FFFFFF]">{item.title}</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F8F7F3]">{item.title}</h1>
 
         {item.overview && (
-          <p className="text-sm sm:text-[15px] text-[#D2D2D2] leading-relaxed max-w-4xl">
+          <p className="text-sm sm:text-[15px] text-[#CDD2E1] leading-relaxed max-w-4xl">
             {item.overview}
           </p>
         )}

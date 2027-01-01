@@ -5,13 +5,13 @@ export type AdminAccent = 'red' | 'gold' | 'emerald' | 'sky' | 'violet' | 'rose'
 export type AdminIconComponent = React.ComponentType<{ className?: string }>;
 
 const ACCENT_TILE: Record<AdminAccent, string> = {
-  red: 'bg-[#E61E2A]/18 border border-[#E61E2A]/40 text-[#FCA5A5]',
-  gold: 'bg-[#F6D365]/14 border border-[#F6D365]/32 text-[#F6D365]',
+  red: 'bg-[#FF3B4E]/18 border border-[#FF3B4E]/40 text-[#FF9AA6]',
+  gold: 'bg-[#E2B857]/14 border border-[#E2B857]/32 text-[#E2B857]',
   emerald: 'bg-emerald-500/14 border border-emerald-400/32 text-emerald-300',
   sky: 'bg-sky-500/14 border border-sky-400/32 text-sky-300',
   violet: 'bg-violet-500/16 border border-violet-400/34 text-violet-300',
   rose: 'bg-rose-500/14 border border-rose-400/32 text-rose-300',
-  neutral: 'glass-control text-[#D2D2D2]',
+  neutral: 'glass-control text-[#CDD2E1]',
 };
 
 export function AdminIconTile({
@@ -52,25 +52,25 @@ export type AdminPillTone =
   | 'solid';
 
 const PILL_TONES: Record<AdminPillTone, string> = {
-  neutral: 'bg-[#FFFFFF]/8 border-[#FFFFFF]/16 text-[#D2D2D2]',
+  neutral: 'bg-[#F8F7F3]/8 border-[#F8F7F3]/16 text-[#CDD2E1]',
   success: 'bg-emerald-500/12 border-emerald-400/32 text-emerald-300',
-  danger: 'bg-[#E61E2A]/16 border-[#E61E2A]/45 text-[#FCA5A5]',
+  danger: 'bg-[#FF3B4E]/16 border-[#FF3B4E]/45 text-[#FF9AA6]',
   warning: 'bg-amber-500/12 border-amber-400/32 text-amber-300',
   info: 'bg-sky-500/12 border-sky-400/32 text-sky-300',
-  gold: 'bg-[#F6D365]/12 border-[#F6D365]/32 text-[#F6D365]',
+  gold: 'bg-[#E2B857]/12 border-[#E2B857]/32 text-[#E2B857]',
   violet: 'bg-violet-500/14 border-violet-400/34 text-violet-300',
-  solid: 'glass-cobalt border-transparent text-[#141414]',
+  solid: 'glass-cobalt border-transparent text-[#07080F]',
 };
 
 const PILL_DOTS: Record<AdminPillTone, string> = {
-  neutral: 'bg-[#B3B3B3]',
+  neutral: 'bg-[#A9B0C4]',
   success: 'bg-emerald-400',
   danger: 'bg-[#F87171]',
   warning: 'bg-amber-400',
   info: 'bg-sky-400',
-  gold: 'bg-[#F6D365]',
+  gold: 'bg-[#E2B857]',
   violet: 'bg-violet-400',
-  solid: 'bg-[#141414]',
+  solid: 'bg-[#07080F]',
 };
 
 export function AdminPill({
@@ -126,15 +126,15 @@ export function AdminSectionHeader({
         {icon && <AdminIconTile icon={icon} accent={accent} size="lg" />}
         <div className="min-w-0 space-y-1">
           {eyebrow && (
-            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
               {eyebrow}
             </p>
           )}
-          <h2 className="font-display text-xl sm:text-2xl font-bold text-[#FFFFFF] leading-tight">
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-[#F8F7F3] leading-tight">
             {title}
           </h2>
           {description && (
-            <p className="text-xs sm:text-sm text-[#B3B3B3] leading-relaxed">{description}</p>
+            <p className="text-xs sm:text-sm text-[#A9B0C4] leading-relaxed">{description}</p>
           )}
         </div>
       </div>
@@ -170,18 +170,18 @@ export function AdminStatCard({
           {badge}
           {onClick && (
             <ArrowUpRight
-              className="w-4 h-4 text-[#808080] transition-all duration-200 group-hover:text-[#FFFFFF] group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              className="w-4 h-4 text-[#7E8599] transition-all duration-200 group-hover:text-[#F8F7F3] group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
               aria-hidden="true"
             />
           )}
         </div>
       </div>
       <div className="space-y-1.5">
-        <p className="text-xs font-medium text-[#B3B3B3]">{label}</p>
-        <p className="font-display text-3xl font-extrabold text-[#FFFFFF] tabular-nums leading-none">
+        <p className="text-xs font-medium text-[#A9B0C4]">{label}</p>
+        <p className="font-display text-3xl font-extrabold text-[#F8F7F3] tabular-nums leading-none">
           {value}
         </p>
-        {hint && <p className="text-xs text-[#B3B3B3] tabular-nums pt-0.5">{hint}</p>}
+        {hint && <p className="text-xs text-[#A9B0C4] tabular-nums pt-0.5">{hint}</p>}
       </div>
     </>
   );
@@ -235,8 +235,8 @@ export function AdminSegmented<T extends string>({
             onClick={() => onChange(opt.id)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap transition-all tabular-nums ${
               active
-                ? 'glass-cobalt text-[#141414] font-bold'
-                : 'text-[#D2D2D2] hover:text-[#FFFFFF]'
+                ? 'glass-cobalt text-[#07080F] font-bold'
+                : 'text-[#CDD2E1] hover:text-[#F8F7F3]'
             }`}
           >
             {opt.label}
@@ -263,7 +263,7 @@ export function AdminSearchField({
   return (
     <div className={`relative ${className}`}>
       <Search
-        className="w-4 h-4 text-[#B3B3B3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+        className="w-4 h-4 text-[#A9B0C4] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
         aria-hidden="true"
       />
       <input
@@ -272,7 +272,7 @@ export function AdminSearchField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel || placeholder}
-        className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#E61E2A] focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+        className="w-full pl-10 pr-4 py-2.5 rounded-xl glass-control focus:border-[#FF3B4E] focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599]"
       />
     </div>
   );
@@ -299,9 +299,9 @@ export function AdminEmptyState({
     >
       {icon && <AdminIconTile icon={icon} accent={accent} size="lg" />}
       <div className="space-y-1 max-w-md">
-        <p className="font-display text-lg font-semibold text-[#FFFFFF]">{title}</p>
+        <p className="font-display text-lg font-semibold text-[#F8F7F3]">{title}</p>
         {description && (
-          <p className="text-sm text-[#B3B3B3] leading-relaxed">{description}</p>
+          <p className="text-sm text-[#A9B0C4] leading-relaxed">{description}</p>
         )}
       </div>
       {action}

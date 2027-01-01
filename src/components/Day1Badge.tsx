@@ -15,7 +15,7 @@ export function Day1Badge({
     <span
       title={label}
       aria-label={label}
-      className="inline-flex items-center gap-1 shrink-0 align-middle text-[#F6D365]"
+      className="inline-flex items-center gap-1 shrink-0 align-middle text-[#E2B857]"
     >
       <svg
         viewBox="0 0 24 24"
@@ -37,7 +37,7 @@ export function Day1Badge({
         />
       </svg>
       {showLabel && (
-        <span className="text-[11px] font-mono font-bold tracking-wide uppercase text-[#F6D365] whitespace-nowrap">
+        <span className="text-[11px] font-mono font-bold tracking-wide uppercase text-[#E2B857] whitespace-nowrap">
           Day 1
         </span>
       )}

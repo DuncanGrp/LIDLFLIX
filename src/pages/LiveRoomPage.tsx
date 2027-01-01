@@ -62,12 +62,12 @@ function LivePlaylistStrip({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+        <p className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
           <ListVideo className="w-3.5 h-3.5" aria-hidden="true" />
           Playlist · {channel.items.length} title{channel.items.length === 1 ? '' : 's'} ·{' '}
           {formatRuntimeMinutes(getLiveChannelTotalDurationMinutes(channel))} loop
         </p>
-        <p className="text-[11px] font-mono text-[#808080]">
+        <p className="text-[11px] font-mono text-[#7E8599]">
           {channel.kind === 'alwaysOn'
             ? 'Plays back-to-back 24/7'
             : 'Plays back-to-back in sync for everyone'}
@@ -86,8 +86,8 @@ function LivePlaylistStrip({
               key={item.id}
               className={`relative shrink-0 w-[210px] rounded-xl border p-2.5 flex items-center gap-2.5 transition-colors ${
                 active
-                  ? 'border-[#E61E2A]/60 bg-[#E61E2A]/[0.08]'
-                  : 'border-[#FFFFFF]/10 glass-control'
+                  ? 'border-[#FF3B4E]/60 bg-[#FF3B4E]/[0.08]'
+                  : 'border-[#F8F7F3]/10 glass-control'
               }`}
             >
               {poster ? (
@@ -95,40 +95,40 @@ function LivePlaylistStrip({
                   src={poster}
                   alt=""
                   loading="lazy"
-                  className="w-11 h-16 object-cover rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-black/40"
+                  className="w-11 h-16 object-cover rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-black/40"
                 />
               ) : (
-                <span className="w-11 h-16 rounded-lg border border-[#FFFFFF]/10 shrink-0 bg-[#FFFFFF]/[0.05] flex items-center justify-center">
+                <span className="w-11 h-16 rounded-lg border border-[#F8F7F3]/10 shrink-0 bg-[#F8F7F3]/[0.05] flex items-center justify-center">
                   {item.mediaType === 'tv' ? (
-                    <Tv className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                    <Tv className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                   ) : (
-                    <Film className="w-4 h-4 text-[#808080]" aria-hidden="true" />
+                    <Film className="w-4 h-4 text-[#7E8599]" aria-hidden="true" />
                   )}
                 </span>
               )}
               <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#808080] flex items-center gap-1.5">
+                <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#7E8599] flex items-center gap-1.5">
                   {active ? (
-                    <span className="inline-flex items-center gap-1.5 text-[#FCA5A5] font-bold">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#E61E2A] animate-pulse" />
+                    <span className="inline-flex items-center gap-1.5 text-[#FF9AA6] font-bold">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF3B4E] animate-pulse" />
                       On Now
                     </span>
                   ) : (
                     <span>Up Next #{index + 1}</span>
                   )}
                 </p>
-                <p className="text-xs font-semibold text-[#FFFFFF] truncate">{item.title}</p>
-                <p className="text-[10px] font-mono text-[#B3B3B3] tabular-nums truncate">
+                <p className="text-xs font-semibold text-[#F8F7F3] truncate">{item.title}</p>
+                <p className="text-[10px] font-mono text-[#A9B0C4] tabular-nums truncate">
                   {itemMetaLabel(item)}
                 </p>
               </div>
               {active && (
                 <span
-                  className="absolute left-2 right-2 bottom-1 h-0.5 rounded-full bg-[#FFFFFF]/15 overflow-hidden"
+                  className="absolute left-2 right-2 bottom-1 h-0.5 rounded-full bg-[#F8F7F3]/15 overflow-hidden"
                   aria-hidden="true"
                 >
                   <span
-                    className="block h-full bg-[#E61E2A] rounded-full transition-[width] duration-1000"
+                    className="block h-full bg-[#FF3B4E] rounded-full transition-[width] duration-1000"
                     style={{ width: `${progressPct}%` }}
                   />
                 </span>
@@ -186,14 +186,14 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="space-y-1 min-w-0">
-        <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#F6D365]">
+        <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#E2B857]">
           <Radio className="w-3.5 h-3.5" aria-hidden="true" />
           LIDLFLIX Live
         </p>
-        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#FFFFFF] tracking-tight">
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#F8F7F3] tracking-tight">
           Live Channels
         </h1>
-        <p className="text-xs sm:text-sm text-[#B3B3B3] leading-relaxed max-w-2xl">
+        <p className="text-xs sm:text-sm text-[#A9B0C4] leading-relaxed max-w-2xl">
           Tune into always-on 24/7 rooms or join scheduled movie nights where every title plays
           back-to-back in sync for everyone.
         </p>
@@ -201,9 +201,9 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
       <button
         type="button"
         onClick={onBack}
-        className="px-4 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+        className="px-4 py-2 rounded-xl glass-control hover:!border-[#F8F7F3]/70 text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
       >
-        <ArrowLeft className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+        <ArrowLeft className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
         <span>Back to Home</span>
       </button>
     </div>
@@ -223,15 +223,15 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
       <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-6 pb-20 space-y-6">
         {header}
         {guide}
-        <div className="max-w-xl mx-auto glass-elevated rounded-3xl p-8 sm:p-10 text-center space-y-5 border border-[#FFFFFF]/12 mt-6">
+        <div className="max-w-xl mx-auto glass-elevated rounded-3xl p-8 sm:p-10 text-center space-y-5 border border-[#F8F7F3]/12 mt-6">
           <div className="w-14 h-14 rounded-2xl glass-control mx-auto flex items-center justify-center">
-            <Tv className="w-7 h-7 text-[#D2D2D2]" aria-hidden="true" />
+            <Tv className="w-7 h-7 text-[#CDD2E1]" aria-hidden="true" />
           </div>
           <div className="space-y-2">
-            <h2 className="font-display text-2xl font-bold text-[#FFFFFF]">
+            <h2 className="font-display text-2xl font-bold text-[#F8F7F3]">
               No live channels on air right now
             </h2>
-            <p className="text-sm text-[#D2D2D2] leading-relaxed">
+            <p className="text-sm text-[#CDD2E1] leading-relaxed">
               An admin has not switched a live channel on yet. Check back soon.
             </p>
           </div>
@@ -249,15 +249,15 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 space-y-1">
-              <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#FCA5A5]">
+              <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#FF9AA6]">
                 <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
                 24/7 Police Channel
               </p>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#FFFFFF] tracking-tight truncate">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#F8F7F3] tracking-tight truncate">
                 {selectedChannel.name}
               </h2>
               {selectedChannel.tagline && (
-                <p className="text-xs sm:text-sm text-[#B3B3B3] leading-relaxed max-w-2xl">
+                <p className="text-xs sm:text-sm text-[#A9B0C4] leading-relaxed max-w-2xl">
                   {selectedChannel.tagline}
                 </p>
               )}
@@ -266,19 +266,19 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
 
           {policeVideos.length === 0 && bodyCamLoading ? (
             <div className="aspect-video w-full rounded-2xl glass-surface flex flex-col items-center justify-center gap-3">
-              <span className="w-10 h-10 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin" />
-              <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#D2D2D2]">
+              <span className="w-10 h-10 rounded-full border-2 border-[#F8F7F3] border-t-transparent animate-spin" />
+              <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#CDD2E1]">
                 Loading police channels…
               </p>
             </div>
           ) : policeVideos.length === 0 ? (
-            <div className="glass-elevated rounded-3xl p-8 sm:p-10 text-center space-y-4 border border-[#FFFFFF]/12">
-              <ShieldAlert className="w-8 h-8 text-[#F6D365] mx-auto" aria-hidden="true" />
+            <div className="glass-elevated rounded-3xl p-8 sm:p-10 text-center space-y-4 border border-[#F8F7F3]/12">
+              <ShieldAlert className="w-8 h-8 text-[#E2B857] mx-auto" aria-hidden="true" />
               <div className="space-y-1.5">
-                <h3 className="font-display text-xl font-bold text-[#FFFFFF]">
+                <h3 className="font-display text-xl font-bold text-[#F8F7F3]">
                   Police feed unavailable right now
                 </h3>
-                <p className="text-sm text-[#D2D2D2] max-w-md mx-auto leading-relaxed">
+                <p className="text-sm text-[#CDD2E1] max-w-md mx-auto leading-relaxed">
                   {bodyCamError ||
                     'The public police body cam feed could not be loaded. Try refreshing in a moment.'}
                 </p>
@@ -334,17 +334,17 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
           {guide}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex flex-wrap items-center gap-2.5 min-w-0">
-              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E61E2A]/15 border border-[#E61E2A]/55 text-[#FFFFFF] text-[11px] font-mono font-bold uppercase tracking-[0.16em]">
+              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FF3B4E]/15 border border-[#FF3B4E]/55 text-[#F8F7F3] text-[11px] font-mono font-bold uppercase tracking-[0.16em]">
                 <span className="relative flex w-2 h-2" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#E61E2A] opacity-70 animate-ping" />
-                  <span className="relative inline-flex rounded-full w-2 h-2 bg-[#E61E2A]" />
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#FF3B4E] opacity-70 animate-ping" />
+                  <span className="relative inline-flex rounded-full w-2 h-2 bg-[#FF3B4E]" />
                 </span>
                 {isAlwaysOn ? '24/7 Live' : 'Live Now'}
               </span>
-              <span className="font-display text-base sm:text-lg font-bold text-[#FFFFFF] truncate max-w-[50vw]">
+              <span className="font-display text-base sm:text-lg font-bold text-[#F8F7F3] truncate max-w-[50vw]">
                 {selectedChannel.name}
               </span>
-              <span className="text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+              <span className="text-[11px] font-mono text-[#A9B0C4] tabular-nums">
                 {activeItem.title} · {formatElapsedSeconds(elapsedSeconds)} in · started{' '}
                 {formatGmtTime(playback.itemStartsAtMs, true)}
               </span>
@@ -352,9 +352,9 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
             <button
               type="button"
               onClick={onBack}
-              className="px-4 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-4 py-2 rounded-xl glass-control hover:!border-[#F8F7F3]/70 text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
-              <ArrowLeft className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+              <ArrowLeft className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
               <span>Leave Live Room</span>
             </button>
           </div>
@@ -383,7 +383,7 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
 
         <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 space-y-3">
           {selectedChannel.tagline && (
-            <p className="text-xs sm:text-sm text-[#B3B3B3] leading-relaxed max-w-3xl">
+            <p className="text-xs sm:text-sm text-[#A9B0C4] leading-relaxed max-w-3xl">
               {selectedChannel.tagline}
             </p>
           )}
@@ -393,7 +393,7 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
             elapsedInActiveSeconds={playback.elapsedInItemSeconds}
           />
           {selectedChannel.endsAtMs && selectedChannel.kind === 'scheduled' && (
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#B3B3B3] tabular-nums">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#A9B0C4] tabular-nums">
               <Clock className="w-3.5 h-3.5" aria-hidden="true" />
               Channel closes {formatGmtTime(selectedChannel.endsAtMs, true)} ·{' '}
               {formatCountdownClock(Math.max(0, selectedChannel.endsAtMs - now))} remaining
@@ -426,24 +426,24 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
           <button
             type="button"
             onClick={onBack}
-            className="px-4 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+            className="px-4 py-2 rounded-xl glass-control hover:!border-[#F8F7F3]/70 text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
           >
-            <ArrowLeft className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+            <ArrowLeft className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
             <span>Back to Home</span>
           </button>
           {canOpenFirstDetails && (
             <button
               type="button"
               onClick={() => onOpenDetails(firstItem.mediaType, firstItem.tmdbId)}
-              className="px-4 py-2 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-xs font-semibold text-[#FFFFFF] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-4 py-2 rounded-xl glass-control hover:!border-[#F8F7F3]/70 text-xs font-semibold text-[#F8F7F3] inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
-              <Info className="w-4 h-4 text-[#FFFFFF]" aria-hidden="true" />
+              <Info className="w-4 h-4 text-[#F8F7F3]" aria-hidden="true" />
               <span>Movie Details</span>
             </button>
           )}
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border border-[#FFFFFF]/12 glass-surface shadow-[0_24px_80px_-24px_rgba(0,0,0,0.9)]">
+        <div className="relative overflow-hidden rounded-3xl border border-[#F8F7F3]/12 glass-surface shadow-[0_24px_80px_-24px_rgba(0,0,0,0.9)]">
           {firstBackdrop && (
             <img
               src={firstBackdrop}
@@ -453,11 +453,11 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
             />
           )}
           <div
-            className="absolute inset-0 bg-gradient-to-r from-[#0B0B0F] via-[#0B0B0F]/85 to-[#0B0B0F]/35"
+            className="absolute inset-0 bg-gradient-to-r from-[#03040A] via-[#03040A]/85 to-[#03040A]/35"
             aria-hidden="true"
           />
           <div
-            className="absolute inset-0 bg-gradient-to-t from-[#0B0B0F] via-transparent to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-[#03040A] via-transparent to-transparent"
             aria-hidden="true"
           />
 
@@ -466,36 +466,36 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
               <img
                 src={firstPoster}
                 alt={firstItem.title}
-                className="hidden lg:block w-full rounded-2xl border border-[#FFFFFF]/15 shadow-2xl"
+                className="hidden lg:block w-full rounded-2xl border border-[#F8F7F3]/15 shadow-2xl"
               />
             )}
 
             <div className="space-y-5 min-w-0">
               <div className="space-y-2.5">
-                <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#F6D365]">
+                <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#E2B857]">
                   <Radio className="w-3.5 h-3.5" aria-hidden="true" />
                   LIDLFLIX Live · Scheduled Movie Night
                 </p>
-                <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#FFFFFF] leading-tight tracking-[-0.02em]">
+                <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#F8F7F3] leading-tight tracking-[-0.02em]">
                   {selectedChannel.name}
                 </h2>
-                <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#D2D2D2] tabular-nums">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#CDD2E1] tabular-nums">
                   <span>
                     Starts with {firstItem.title}
                     {firstItem.year ? ` (${firstItem.year})` : ''}
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1.5 text-[#FFFFFF]">
+                  <span className="inline-flex items-center gap-1.5 text-[#F8F7F3]">
                     <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
                     Starts {formatGmtDateTime(selectedChannel.startsAtMs)}
                   </span>
                 </div>
                 {firstItem.overview && (
-                  <p className="text-sm sm:text-[15px] text-[#D2D2D2] leading-relaxed max-w-3xl">
+                  <p className="text-sm sm:text-[15px] text-[#CDD2E1] leading-relaxed max-w-3xl">
                     {firstItem.overview}
                   </p>
                 )}
-                <p className="text-xs text-[#B3B3B3] leading-relaxed">
+                <p className="text-xs text-[#A9B0C4] leading-relaxed">
                   {selectedChannel.tagline ? `${selectedChannel.tagline} · ` : ''}
                   {selectedChannel.items.length} title
                   {selectedChannel.items.length === 1 ? '' : 's'} playing back-to-back (
@@ -504,37 +504,37 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
               </div>
 
               <div className="space-y-3">
-                <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+                <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
                   Showtime countdown
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl">
                   {units.map((unit) => (
                     <div
                       key={unit.label}
-                      className="glass-elevated rounded-2xl px-4 py-4 text-center border border-[#FFFFFF]/12"
+                      className="glass-elevated rounded-2xl px-4 py-4 text-center border border-[#F8F7F3]/12"
                     >
-                      <p className="font-display text-3xl sm:text-4xl font-extrabold text-[#FFFFFF] tabular-nums leading-none">
+                      <p className="font-display text-3xl sm:text-4xl font-extrabold text-[#F8F7F3] tabular-nums leading-none">
                         {String(unit.value).padStart(2, '0')}
                       </p>
-                      <p className="mt-2 text-[10px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+                      <p className="mt-2 text-[10px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
                         {unit.label}
                       </p>
                     </div>
                   ))}
                 </div>
-                <p className="text-xs text-[#B3B3B3] leading-relaxed max-w-xl">
+                <p className="text-xs text-[#A9B0C4] leading-relaxed max-w-xl">
                   Everyone joins the same channel at the same moment. When the countdown hits zero,
                   the playlist starts automatically in sync — no need to refresh.
                 </p>
               </div>
 
-              <div className="inline-flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono text-[#B3B3B3] tabular-nums">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/12 text-[#FFFFFF] font-semibold">
+              <div className="inline-flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono text-[#A9B0C4] tabular-nums">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F8F7F3]/[0.06] border border-[#F8F7F3]/12 text-[#F8F7F3] font-semibold">
                   <Play className="w-3 h-3 fill-current" aria-hidden="true" />
                   {formatCountdownClock(remainingMs)} to showtime
                 </span>
                 {selectedChannel.endsAtMs && selectedChannel.endsAtMs > selectedChannel.startsAtMs && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFFFFF]/[0.06] border border-[#FFFFFF]/12">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F8F7F3]/[0.06] border border-[#F8F7F3]/12">
                     Ends {formatGmtTime(selectedChannel.endsAtMs, true)}
                   </span>
                 )}
@@ -542,22 +542,22 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
 
               {selectedChannel.items.length > 1 && (
                 <div className="space-y-2 pt-1">
-                  <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+                  <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
                     Tonight&apos;s lineup
                   </p>
                   <ol className="space-y-1.5 max-w-2xl">
                     {selectedChannel.items.map((item, index) => (
                       <li
                         key={item.id}
-                        className="flex items-center gap-3 rounded-xl glass-control border border-[#FFFFFF]/10 px-3 py-2"
+                        className="flex items-center gap-3 rounded-xl glass-control border border-[#F8F7F3]/10 px-3 py-2"
                       >
-                        <span className="w-6 h-6 rounded-lg bg-[#FFFFFF]/[0.07] text-[#D2D2D2] text-[11px] font-mono font-bold inline-flex items-center justify-center shrink-0 tabular-nums">
+                        <span className="w-6 h-6 rounded-lg bg-[#F8F7F3]/[0.07] text-[#CDD2E1] text-[11px] font-mono font-bold inline-flex items-center justify-center shrink-0 tabular-nums">
                           {index + 1}
                         </span>
-                        <span className="text-xs sm:text-sm font-semibold text-[#FFFFFF] truncate flex-1">
+                        <span className="text-xs sm:text-sm font-semibold text-[#F8F7F3] truncate flex-1">
                           {item.title}
                         </span>
-                        <span className="text-[10px] sm:text-[11px] font-mono text-[#B3B3B3] tabular-nums whitespace-nowrap">
+                        <span className="text-[10px] sm:text-[11px] font-mono text-[#A9B0C4] tabular-nums whitespace-nowrap">
                           {itemMetaLabel(item)}
                         </span>
                       </li>
@@ -578,22 +578,22 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
     <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-10 py-6 pb-20 space-y-6">
       {header}
       {guide}
-      <div className="max-w-xl mx-auto glass-elevated rounded-3xl p-8 sm:p-10 text-center space-y-5 border border-[#FFFFFF]/12 mt-2">
+      <div className="max-w-xl mx-auto glass-elevated rounded-3xl p-8 sm:p-10 text-center space-y-5 border border-[#F8F7F3]/12 mt-2">
         <div className="w-14 h-14 rounded-2xl glass-control mx-auto flex items-center justify-center">
           {isEnded ? (
-            <Film className="w-7 h-7 text-[#F6D365]" aria-hidden="true" />
+            <Film className="w-7 h-7 text-[#E2B857]" aria-hidden="true" />
           ) : (
-            <Tv className="w-7 h-7 text-[#D2D2D2]" aria-hidden="true" />
+            <Tv className="w-7 h-7 text-[#CDD2E1]" aria-hidden="true" />
           )}
         </div>
         <div className="space-y-2">
-          <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#B3B3B3]">
+          <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#A9B0C4]">
             {selectedChannel.name}
           </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#FFFFFF]">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F8F7F3]">
             {isEnded ? "That's a wrap" : 'This channel is off air'}
           </h2>
-          <p className="text-sm text-[#D2D2D2] leading-relaxed">
+          <p className="text-sm text-[#CDD2E1] leading-relaxed">
             {isEnded
               ? `${selectedChannel.name} has finished for now. Check back soon or tune into one of the 24/7 channels above.`
               : 'This live channel is not on air right now. Pick another channel above or check back soon.'}
@@ -611,7 +611,7 @@ export function LiveRoomPage({ onBack, onOpenDetails }: LiveRoomPageProps) {
             <button
               type="button"
               onClick={() => onOpenDetails(firstItem.mediaType, firstItem.tmdbId)}
-              className="px-5 py-2.5 rounded-xl glass-control hover:!border-[#FFFFFF]/70 text-sm font-semibold text-[#FFFFFF] cursor-pointer transition-colors"
+              className="px-5 py-2.5 rounded-xl glass-control hover:!border-[#F8F7F3]/70 text-sm font-semibold text-[#F8F7F3] cursor-pointer transition-colors"
             >
               View Movie Details
             </button>

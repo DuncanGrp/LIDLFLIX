@@ -98,13 +98,13 @@ export function EmailLinkCompletionOverlay() {
       aria-modal="true"
       aria-labelledby="email-link-dialog-title"
     >
-      <div className="w-full max-w-md glass-elevated rounded-3xl p-6 sm:p-7 border border-[#FFFFFF]/15 shadow-2xl space-y-5">
+      <div className="w-full max-w-md glass-elevated rounded-3xl p-6 sm:p-7 border border-[#F8F7F3]/15 shadow-2xl space-y-5">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <BrandMark size="sm" />
             <h2
               id="email-link-dialog-title"
-              className="font-display text-xl font-bold text-[#FFFFFF] pt-1"
+              className="font-display text-xl font-bold text-[#F8F7F3] pt-1"
             >
               {emailLinkState === 'completing'
                 ? 'Signing You In...'
@@ -123,7 +123,7 @@ export function EmailLinkCompletionOverlay() {
               type="button"
               onClick={dismissEmailLinkPrompt}
               aria-label="Close email sign-in dialog"
-              className="w-8 h-8 rounded-xl glass-control text-[#B3B3B3] hover:text-[#FFFFFF] flex items-center justify-center cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-xl glass-control text-[#A9B0C4] hover:text-[#F8F7F3] flex items-center justify-center cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -132,8 +132,8 @@ export function EmailLinkCompletionOverlay() {
 
         {emailLinkState === 'completing' ? (
           <div className="py-6 flex flex-col items-center justify-center gap-3 text-center">
-            <Loader2 className="w-8 h-8 text-[#FFFFFF] animate-spin" aria-hidden="true" />
-            <p className="text-xs text-[#D2D2D2]">
+            <Loader2 className="w-8 h-8 text-[#F8F7F3] animate-spin" aria-hidden="true" />
+            <p className="text-xs text-[#CDD2E1]">
               Verifying your no-password sign-in link and loading your LIDLFLIX account...
             </p>
           </div>
@@ -143,17 +143,17 @@ export function EmailLinkCompletionOverlay() {
               <CheckCircle2 className="w-7 h-7 text-emerald-300" aria-hidden="true" />
             </div>
             <div className="space-y-1.5">
-              <p className="text-sm font-display font-bold text-[#FFFFFF]">
+              <p className="text-sm font-display font-bold text-[#F8F7F3]">
                 {targetDevice} is signing in automatically!
               </p>
-              <p className="text-xs text-[#D2D2D2] leading-relaxed">
-                Look back at <span className="text-[#FFFFFF] font-semibold">{targetDevice}</span> — it should log straight into your LIDLFLIX account within a second with no password needed.
+              <p className="text-xs text-[#CDD2E1] leading-relaxed">
+                Look back at <span className="text-[#F8F7F3] font-semibold">{targetDevice}</span> — it should log straight into your LIDLFLIX account within a second with no password needed.
               </p>
             </div>
             <button
               type="button"
               onClick={dismissEmailLinkPrompt}
-              className="w-full py-2.5 px-4 rounded-xl glass-gold font-display font-bold text-sm text-[#141414] cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl glass-gold font-display font-bold text-sm text-[#07080F] cursor-pointer"
             >
               Done
             </button>
@@ -161,42 +161,42 @@ export function EmailLinkCompletionOverlay() {
         ) : emailLinkState === 'cross_device_approve' ? (
           authChecking ? (
             <div className="py-6 flex flex-col items-center justify-center gap-3 text-center">
-              <Loader2 className="w-7 h-7 text-[#FFFFFF] animate-spin" aria-hidden="true" />
-              <p className="text-xs text-[#D2D2D2]">Checking your account on this device...</p>
+              <Loader2 className="w-7 h-7 text-[#F8F7F3] animate-spin" aria-hidden="true" />
+              <p className="text-xs text-[#CDD2E1]">Checking your account on this device...</p>
             </div>
           ) : canApproveOnPhone && user ? (
             <div className="space-y-4">
-              <div className="rounded-2xl glass-control p-4 border border-[#FFFFFF]/10 space-y-3">
+              <div className="rounded-2xl glass-control p-4 border border-[#F8F7F3]/10 space-y-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl glass-cobalt flex items-center justify-center shrink-0">
-                    <MonitorSmartphone className="w-5 h-5 text-[#141414]" aria-hidden="true" />
+                    <MonitorSmartphone className="w-5 h-5 text-[#07080F]" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[10px] font-mono uppercase tracking-wider text-[#B3B3B3]">
+                    <p className="text-[10px] font-mono uppercase tracking-wider text-[#A9B0C4]">
                       Requested On
                     </p>
-                    <p className="text-sm font-display font-bold text-[#FFFFFF] truncate">
+                    <p className="text-sm font-display font-bold text-[#F8F7F3] truncate">
                       {targetDevice}
                     </p>
                   </div>
                 </div>
 
-                <div className="pt-2.5 border-t border-[#FFFFFF]/10 flex items-center justify-between gap-2 text-xs">
-                  <span className="text-[#B3B3B3]">Signed in here as</span>
-                  <span className="font-mono font-semibold text-[#FFFFFF] truncate">
+                <div className="pt-2.5 border-t border-[#F8F7F3]/10 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-[#A9B0C4]">Signed in here as</span>
+                  <span className="font-mono font-semibold text-[#F8F7F3] truncate">
                     @{user.username}
                   </span>
                 </div>
               </div>
 
-              <p className="text-xs text-[#D2D2D2] leading-relaxed text-center">
-                Tap below to automatically log <span className="text-[#FFFFFF] font-semibold">{targetDevice}</span> into your LIDLFLIX account — no password needed.
+              <p className="text-xs text-[#CDD2E1] leading-relaxed text-center">
+                Tap below to automatically log <span className="text-[#F8F7F3] font-semibold">{targetDevice}</span> into your LIDLFLIX account — no password needed.
               </p>
 
               {errorMessage && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-red-200"
+                  className="flex items-start gap-2 rounded-xl bg-[#FF3B4E]/15 border border-[#FF3B4E]/45 px-3.5 py-2.5 text-xs text-red-200"
                 >
                   <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{errorMessage}</span>
@@ -207,7 +207,7 @@ export function EmailLinkCompletionOverlay() {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleApproveOtherDevice()}
-                className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#07080F] inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 {submitting ? (
                   <>
@@ -226,21 +226,21 @@ export function EmailLinkCompletionOverlay() {
                 type="button"
                 disabled={submitting}
                 onClick={switchEmailLinkToThisDevice}
-                className="w-full text-center text-xs text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer"
+                className="w-full text-center text-xs text-[#A9B0C4] hover:text-[#F8F7F3] cursor-pointer"
               >
                 Sign in this device instead
               </button>
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="rounded-2xl glass-control p-4 border border-[#FFFFFF]/10 space-y-2">
+              <div className="rounded-2xl glass-control p-4 border border-[#F8F7F3]/10 space-y-2">
                 <div className="flex items-center gap-2.5">
-                  <MonitorSmartphone className="w-5 h-5 text-[#FFFFFF] shrink-0" aria-hidden="true" />
-                  <p className="text-sm font-display font-bold text-[#FFFFFF]">
+                  <MonitorSmartphone className="w-5 h-5 text-[#F8F7F3] shrink-0" aria-hidden="true" />
+                  <p className="text-sm font-display font-bold text-[#F8F7F3]">
                     {targetDevice} is waiting to sign in
                   </p>
                 </div>
-                <p className="text-xs text-[#D2D2D2] leading-relaxed">
+                <p className="text-xs text-[#CDD2E1] leading-relaxed">
                   {user?.isKeyAccount
                     ? 'Email sign-in links can only approve standard Email or Google accounts. Sign in with your email/Google account here to approve, or use your Key Account on the other device.'
                     : 'Your email app opened this link in a signed-out browser tab. Sign in on this phone once so you can approve the other device.'}
@@ -250,7 +250,7 @@ export function EmailLinkCompletionOverlay() {
               {errorMessage && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-red-200"
+                  className="flex items-start gap-2 rounded-xl bg-[#FF3B4E]/15 border border-[#FF3B4E]/45 px-3.5 py-2.5 text-xs text-red-200"
                 >
                   <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{errorMessage}</span>
@@ -261,7 +261,7 @@ export function EmailLinkCompletionOverlay() {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleQuickGoogleSignIn()}
-                className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F2F2F2] disabled:opacity-60 text-[#0F172A] font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F0F1F6] disabled:opacity-60 text-[#17231D] font-display font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 {submitting ? (
                   <>
@@ -280,7 +280,7 @@ export function EmailLinkCompletionOverlay() {
                 type="button"
                 disabled={submitting}
                 onClick={() => openAuthModal('login')}
-                className="w-full py-2.5 px-4 rounded-xl glass-control text-xs font-semibold text-[#FFFFFF] hover:border-[#FFFFFF]/60 cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl glass-control text-xs font-semibold text-[#F8F7F3] hover:border-[#F8F7F3]/60 cursor-pointer"
               >
                 Sign In with Email on This Phone
               </button>
@@ -289,7 +289,7 @@ export function EmailLinkCompletionOverlay() {
                 type="button"
                 disabled={submitting}
                 onClick={switchEmailLinkToThisDevice}
-                className="w-full text-center text-xs text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer"
+                className="w-full text-center text-xs text-[#A9B0C4] hover:text-[#F8F7F3] cursor-pointer"
               >
                 Sign in this phone instead (without approving {targetDevice})
               </button>
@@ -299,7 +299,7 @@ export function EmailLinkCompletionOverlay() {
           <div className="space-y-4">
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-3 text-xs text-red-200 leading-relaxed"
+              className="flex items-start gap-2.5 rounded-xl bg-[#FF3B4E]/15 border border-[#FF3B4E]/45 px-3.5 py-3 text-xs text-red-200 leading-relaxed"
             >
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
               <span>
@@ -311,15 +311,15 @@ export function EmailLinkCompletionOverlay() {
             <button
               type="button"
               onClick={dismissEmailLinkPrompt}
-              className="w-full py-2.5 px-4 rounded-xl glass-gold font-display font-bold text-sm text-[#141414] cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl glass-gold font-display font-bold text-sm text-[#07080F] cursor-pointer"
             >
               Back to Sign In
             </button>
           </div>
         ) : (
           <form onSubmit={(e) => void handleSubmitEmail(e)} className="space-y-4" noValidate>
-            <div className="rounded-2xl glass-control p-3.5 border border-[#FFFFFF]/10 text-xs text-[#D2D2D2] leading-relaxed flex items-start gap-2.5">
-              <Sparkles className="w-4 h-4 text-[#FFFFFF] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="rounded-2xl glass-control p-3.5 border border-[#F8F7F3]/10 text-xs text-[#CDD2E1] leading-relaxed flex items-start gap-2.5">
+              <Sparkles className="w-4 h-4 text-[#F8F7F3] shrink-0 mt-0.5" aria-hidden="true" />
               <span>
                 Enter your email address once to finish signing into this device with no password needed.
               </span>
@@ -328,7 +328,7 @@ export function EmailLinkCompletionOverlay() {
             <div className="space-y-1.5">
               <label
                 htmlFor="email-link-confirm-input"
-                className="block text-xs font-semibold text-[#D2D2D2]"
+                className="block text-xs font-semibold text-[#CDD2E1]"
               >
                 Account Email Address
               </label>
@@ -344,14 +344,14 @@ export function EmailLinkCompletionOverlay() {
                   setLocalError('');
                 }}
                 placeholder="you@example.com"
-                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] bg-[#141414]"
+                className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#F8F7F3]/80 focus:outline-none text-sm text-[#F8F7F3] placeholder:text-[#7E8599] bg-[#07080F]"
               />
             </div>
 
             {errorMessage && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-xl bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-red-200"
+                className="flex items-start gap-2 rounded-xl bg-[#FF3B4E]/15 border border-[#FF3B4E]/45 px-3.5 py-2.5 text-xs text-red-200"
               >
                 <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{errorMessage}</span>
@@ -361,7 +361,7 @@ export function EmailLinkCompletionOverlay() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 px-4 rounded-xl glass-gold disabled:opacity-60 font-display font-bold text-sm text-[#07080F] inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               {submitting ? (
                 <>

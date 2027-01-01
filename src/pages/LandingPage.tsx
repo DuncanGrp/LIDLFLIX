@@ -63,7 +63,7 @@ export function LandingPage({ route, onNavigate, onEnterSite }: LandingPageProps
   };
 
   return (
-    <div className="advisory-site min-h-screen flex flex-col bg-[#F7F8FA] text-[#0F172A] antialiased selection:bg-[#1E3A5F] selection:text-white">
+    <div className="advisory-site min-h-screen flex flex-col bg-[#F5F1E8] text-[#17231D] antialiased selection:bg-[#1F4D3C] selection:text-white">
       <AdvisoryHeader
         currentRoute={route}
         onNavigate={onNavigate}

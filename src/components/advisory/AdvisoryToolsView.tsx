@@ -134,7 +134,7 @@ export function AdvisoryToolsView({
       <section className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 sm:py-16 space-y-6">
           <div className="max-w-3xl space-y-3">
-            <p className="text-sm font-medium text-[#1E3A5F]">
+            <p className="text-sm font-medium text-[#1F4D3C]">
               Calculators &amp; Planning Tools
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.025em] text-slate-900 leading-[1.08] [text-wrap:balance]">
@@ -152,7 +152,7 @@ export function AdvisoryToolsView({
             <div
               role="tablist"
               aria-label="Real estate planning tools"
-              className="inline-flex flex-wrap items-center gap-1.5 bg-[#F1F5F9] p-1 rounded-lg border border-slate-200"
+              className="inline-flex flex-wrap items-center gap-1.5 bg-[#EDEFF5] p-1 rounded-lg border border-slate-200"
             >
               <button
                 type="button"
@@ -202,7 +202,7 @@ export function AdvisoryToolsView({
               {/* Inputs Column */}
               <div className="lg:col-span-5 rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-6">
                 <div className="space-y-1 border-b border-slate-200 pb-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1F4D3C]">
                     Purchase Profile
                   </p>
                   <h2 className="font-display text-xl font-bold text-slate-900">
@@ -228,7 +228,7 @@ export function AdvisoryToolsView({
                     step={5_000}
                     value={homePrice}
                     onChange={(e) => setHomePrice(Number(e.target.value))}
-                    className="w-full accent-[#1E3A5F] cursor-pointer"
+                    className="w-full accent-[#1F4D3C] cursor-pointer"
                   />
                   <div className="flex justify-between text-[11px] font-mono text-slate-500 tabular-nums">
                     <span>$150K</span>
@@ -255,7 +255,7 @@ export function AdvisoryToolsView({
                     step={0.5}
                     value={downPct}
                     onChange={(e) => setDownPct(Number(e.target.value))}
-                    className="w-full accent-[#1E3A5F] cursor-pointer"
+                    className="w-full accent-[#1F4D3C] cursor-pointer"
                   />
                   <p className="text-xs text-slate-500">
                     Under 20% down adds estimated private mortgage insurance (PMI) until you reach
@@ -281,7 +281,7 @@ export function AdvisoryToolsView({
                     step={0.125}
                     value={interestRate}
                     onChange={(e) => setInterestRate(Number(e.target.value))}
-                    className="w-full accent-[#1E3A5F] cursor-pointer"
+                    className="w-full accent-[#1F4D3C] cursor-pointer"
                   />
                 </div>
 
@@ -301,7 +301,7 @@ export function AdvisoryToolsView({
                         onClick={() => setTermYears(opt.id)}
                         className={`min-h-[40px] px-2.5 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                           termYears === opt.id
-                            ? 'bg-[#1E3A5F] border-[#1E3A5F] text-white'
+                            ? 'bg-[#1F4D3C] border-[#1F4D3C] text-white'
                             : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
                         }`}
                       >
@@ -329,7 +329,7 @@ export function AdvisoryToolsView({
                     step={0.05}
                     value={taxRatePct}
                     onChange={(e) => setTaxRatePct(Number(e.target.value))}
-                    className="w-full accent-[#1E3A5F] cursor-pointer"
+                    className="w-full accent-[#1F4D3C] cursor-pointer"
                   />
                   <p className="text-xs text-slate-500">
                     Chicago’s effective residential rate typically ranges from 1.8% to 2.3%.
@@ -342,7 +342,7 @@ export function AdvisoryToolsView({
                 <div className="rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-6">
                     <div className="space-y-1.5">
-                      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
+                      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1F4D3C]">
                         Estimated Monthly Payment
                       </p>
                       <p className="font-display text-3xl sm:text-4xl font-bold text-slate-900 tabular-nums tracking-[-0.02em]">
@@ -471,7 +471,7 @@ export function AdvisoryToolsView({
                           prefillSummary: `Mortgage estimate: ${formatCurrency(homePrice)} purchase with ${downPct.toFixed(1)}% down (${formatCurrency(homePrice * (downPct / 100))}), ${interestRate.toFixed(3)}% ${termYears}-yr fixed. Estimated monthly payment ${formatCurrency(mortgageModel.totalMonthly)}/mo on a ${formatCurrency(mortgageModel.loanAmount)} loan.`,
                         })
                       }
-                      className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>Request Pre-Approval Help</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -485,7 +485,7 @@ export function AdvisoryToolsView({
               {/* Inputs Column */}
               <div className="lg:col-span-5 rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-6">
                 <div className="space-y-1 border-b border-slate-200 pb-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1F4D3C]">
                     Investment Profile
                   </p>
                   <h2 className="font-display text-xl font-bold text-slate-900">
@@ -511,7 +511,7 @@ export function AdvisoryToolsView({
                     step={5_000}
                     value={purchasePrice}
                     onChange={(e) => setPurchasePrice(Number(e.target.value))}
-                    className="w-full accent-[#1E3A5F] cursor-pointer"
+                    className="w-full accent-[#1F4D3C] cursor-pointer"
                   />
                 </div>
 
@@ -533,7 +533,7 @@ export function AdvisoryToolsView({
                     step={50}
                     value={monthlyRent}
                     onChange={(e) => setMonthlyRent(Number(e.target.value))}
-                    className="w-full accent-[#1E3A5F] cursor-pointer"
+                    className="w-full accent-[#1F4D3C] cursor-pointer"
                   />
                 </div>
 
@@ -555,7 +555,7 @@ export function AdvisoryToolsView({
                     step={1}
                     value={investDownPct}
                     onChange={(e) => setInvestDownPct(Number(e.target.value))}
-                    className="w-full accent-[#1E3A5F] cursor-pointer"
+                    className="w-full accent-[#1F4D3C] cursor-pointer"
                   />
                 </div>
 
@@ -577,7 +577,7 @@ export function AdvisoryToolsView({
                     step={0.125}
                     value={investRate}
                     onChange={(e) => setInvestRate(Number(e.target.value))}
-                    className="w-full accent-[#1E3A5F] cursor-pointer"
+                    className="w-full accent-[#1F4D3C] cursor-pointer"
                   />
                 </div>
 
@@ -599,7 +599,7 @@ export function AdvisoryToolsView({
                     step={0.5}
                     value={vacancyPct}
                     onChange={(e) => setVacancyPct(Number(e.target.value))}
-                    className="w-full accent-[#1E3A5F] cursor-pointer"
+                    className="w-full accent-[#1F4D3C] cursor-pointer"
                   />
                 </div>
 
@@ -621,7 +621,7 @@ export function AdvisoryToolsView({
                     step={1}
                     value={expensePct}
                     onChange={(e) => setExpensePct(Number(e.target.value))}
-                    className="w-full accent-[#1E3A5F] cursor-pointer"
+                    className="w-full accent-[#1F4D3C] cursor-pointer"
                   />
                   <p className="text-xs text-slate-500">
                     Includes taxes, insurance, management, maintenance, and capital reserves.
@@ -634,7 +634,7 @@ export function AdvisoryToolsView({
                 <div className="rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-6">
                     <div className="space-y-1.5">
-                      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
+                      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1F4D3C]">
                         Projected Annual Pre-Tax Cash Flow
                       </p>
                       <p className="font-display text-3xl sm:text-4xl font-bold text-slate-900 tabular-nums tracking-[-0.02em]">
@@ -766,7 +766,7 @@ export function AdvisoryToolsView({
                             <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums">
                               {formatCurrency(yieldModel.conservative.cashFlow)}
                             </td>
-                            <td className="py-3 pl-4 text-right font-mono font-semibold text-[#1E3A5F] tabular-nums">
+                            <td className="py-3 pl-4 text-right font-mono font-semibold text-[#1F4D3C] tabular-nums">
                               {formatCurrency(yieldModel.target.cashFlow)}
                             </td>
                           </tr>
@@ -789,7 +789,7 @@ export function AdvisoryToolsView({
                           prefillSummary: `Rental yield model: ${formatCurrency(purchasePrice)} purchase, ${formatCurrency(monthlyRent)}/mo rent, ${investDownPct}% down at ${investRate.toFixed(3)}%, ${vacancyPct.toFixed(1)}% vacancy, ${expensePct}% operating expenses. Target cash flow ${formatCurrency(yieldModel.target.cashFlow)}/yr (${yieldModel.capRate.toFixed(1)}% cap rate, ${yieldModel.cashOnCash.toFixed(1)}% cash-on-cash).`,
                         })
                       }
-                      className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#1E3A5F] hover:bg-[#162C49] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#1F4D3C] hover:bg-[#163B2D] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>Request Investment Review</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -803,7 +803,7 @@ export function AdvisoryToolsView({
           {/* Methodology & Related Resources */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-slate-200">
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1F4D3C]">
                 01. Local Assumptions
               </p>
               <p className="text-sm text-slate-600 leading-relaxed">
@@ -812,7 +812,7 @@ export function AdvisoryToolsView({
               </p>
             </div>
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1F4D3C]">
                 02. Estimates, Not Guarantees
               </p>
               <p className="text-sm text-slate-600 leading-relaxed">
@@ -821,7 +821,7 @@ export function AdvisoryToolsView({
               </p>
             </div>
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1E3A5F]">
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1F4D3C]">
                 03. Verify Against Real Closings
               </p>
               <p className="text-sm text-slate-600 leading-relaxed">
@@ -830,7 +830,7 @@ export function AdvisoryToolsView({
               <button
                 type="button"
                 onClick={() => onNavigate({ page: 'case-studies' })}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3A5F] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1F4D3C] hover:underline cursor-pointer"
               >
                 <span>Inspect Recent Closings</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
