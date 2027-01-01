@@ -43,25 +43,6 @@
     outline-offset: 2px;
   }
 
-  .advisory-site {
-    color-scheme: light;
-  }
-
-  .advisory-site select,
-  .advisory-site select option,
-  .advisory-site select optgroup {
-    background-color: #FFFDF8;
-    color: #17231D;
-  }
-
-  .advisory-site button:focus-visible,
-  .advisory-site a:focus-visible,
-  .advisory-site input:focus-visible,
-  .advisory-site select:focus-visible,
-  .advisory-site textarea:focus-visible {
-    outline: 2px solid #1F4D3C;
-    outline-offset: 2px;
-  }
 }
 
 /* ============================================================================
@@ -1583,54 +1564,28 @@ html.theme-lgbtq .admin-sidebar {
   color: transparent;
 }
 
-/* Advisory site: warm paper & deep forest editorial skin */
-.advisory-site {
-  --advisory-paper: #F5F1E8;
-  --advisory-surface: #FFFDF8;
-  --advisory-ink: #17231D;
-  --advisory-emerald: #1F4D3C;
-  --advisory-brass: #C9973F;
+/* Casino micro-motion */
+@keyframes casino-pop {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
-.advisory-site .text-slate-900 { color: #17231D; }
-.advisory-site .text-slate-800 { color: #25342C; }
-.advisory-site .text-slate-700 { color: #39493F; }
-.advisory-site .text-slate-600 { color: #52645A; }
-.advisory-site .text-slate-500 { color: #6E7F75; }
-.advisory-site .text-slate-400 { color: #94A39A; }
-.advisory-site .text-slate-300 { color: #B9C5BD; }
-.advisory-site .hover\:text-slate-900:hover { color: #17231D; }
-.advisory-site .border-slate-100 { border-color: #EDE6D9; }
-.advisory-site .border-slate-200 { border-color: #E0D8C8; }
-.advisory-site .border-slate-300 { border-color: #CFC5B2; }
-.advisory-site .border-slate-400 { border-color: #B4A992; }
-.advisory-site .hover\:border-slate-300:hover { border-color: #CFC5B2; }
-.advisory-site .bg-slate-50 { background-color: #FAF7F0; }
-.advisory-site .bg-slate-100 { background-color: #F1ECE1; }
-.advisory-site .hover\:bg-slate-100:hover { background-color: #F1ECE1; }
-.advisory-site .bg-white { background-color: #FFFDF8; }
-.advisory-site .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #E0D8C8; }
-.advisory-site .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #EDE6D9; }
-.advisory-site .from-slate-100 { --tw-gradient-from: #F1ECE1; }
-.advisory-site .via-slate-50 { --tw-gradient-via: #FAF7F0; }
-.advisory-site .to-slate-200\/70 { --tw-gradient-to: rgba(224, 216, 200, 0.7); }
-
-.advisory-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(42% 62% at 94% 14%, rgba(201, 151, 63, 0.16) 0%, transparent 70%),
-    radial-gradient(48% 66% at 4% 92%, rgba(31, 77, 60, 0.1) 0%, transparent 72%);
+.casino-pop {
+  animation: casino-pop 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.advisory-site .advisory-footer .text-slate-900 { color: #F8F7F3; }
-.advisory-site .advisory-footer .text-slate-800 { color: #E7EBE4; }
-.advisory-site .advisory-footer .text-slate-700 { color: #D6DDD5; }
-.advisory-site .advisory-footer .text-slate-600 { color: #B7C2B9; }
-.advisory-site .advisory-footer .text-slate-500 { color: #96A49A; }
-.advisory-site .advisory-footer .text-slate-400 { color: #7E8D83; }
-.advisory-site .advisory-footer .hover\:text-slate-900:hover { color: #FFFFFF; }
-.advisory-site .advisory-footer .border-slate-200 { border-color: rgba(248, 247, 243, 0.12); }
-.advisory-site .advisory-footer .text-\[\#1F4D3C\] { color: #C9973F; }
+@media (prefers-reduced-motion: reduce) {
+  .casino-pop {
+    animation: none;
+  }
+}

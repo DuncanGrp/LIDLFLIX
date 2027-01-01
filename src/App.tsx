@@ -42,7 +42,7 @@ import { ComingSoonPage } from './pages/ComingSoonPage';
 import { CustomWatchPage } from './pages/CustomWatchPage';
 import { ExplorePage } from './pages/ExplorePage';
 import { HomePage } from './pages/HomePage';
-import { LandingPage } from './pages/LandingPage';
+import { CasinoPage } from './pages/CasinoPage';
 import { LiveRoomPage } from './pages/LiveRoomPage';
 import { MovieDetailsPage } from './pages/MovieDetailsPage';
 import { MovieMarathonPage } from './pages/MovieMarathonPage';
@@ -56,14 +56,10 @@ import { submitMaintenanceSignupToFirestore } from './services/firebaseAdmin';
 import { MediaKind } from './types/tmdb';
 import type { WatchPartyRoomState } from './types/watchParty';
 import { WATCH_REGIONS, WatchRegionCode } from './utils/streamingPlatforms';
-import {
-  advisoryRouteToHash,
-  parsePathnameToAdvisoryRoute,
-  type AdvisoryRoute,
-} from './components/advisory/advisoryData';
+import type { CasinoGameId } from './types/casino';
 
 type AppRoute =
-  | { view: 'landing'; advisoryRoute: AdvisoryRoute }
+  | { view: 'landing'; game?: CasinoGameId }
   | { view: 'profiles' }
   | { view: 'browse' }
   | {
@@ -306,18 +302,18 @@ function parseLocationToRoute(): AppRoute {
     return { view: 'party-invite', partyCode: queryPartyCode };
   }
 
-  const parsedAdvisory = parsePathnameToAdvisoryRoute(pathname, params);
-  if (parsedAdvisory) {
-    return { view: 'landing', advisoryRoute: parsedAdvisory };
+  const casinoMatch = pathname.match(/\/(crash|chicken|mines)\/?$/i);
+  if (casinoMatch) {
+    return { view: 'landing', game: casinoMatch[1].toLowerCase() as CasinoGameId };
   }
 
-  return { view: 'landing', advisoryRoute: { page: 'home' } };
+  return { view: 'landing' };
 }
 
 function routeToHash(route: AppRoute): string {
   switch (route.view) {
     case 'landing':
-      return advisoryRouteToHash(route.advisoryRoute);
+      return route.game ? `#/${route.game}` : '#/';
     case 'profiles':
       return '#/profiles';
     case 'browse':
@@ -764,7 +760,7 @@ function LidlflixRouterShell() {
     if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
       void document.exitFullscreen().catch(() => {});
     }
-    navigate({ view: 'landing', advisoryRoute: { page: 'home' } }, true);
+    navigate({ view: 'landing' }, true);
     window.scrollTo({ top: 0 });
   }, [navigate, route]);
 
@@ -1010,9 +1006,9 @@ function LidlflixRouterShell() {
   if (route.view === 'landing') {
     return (
       <>
-        <LandingPage
-          route={route.advisoryRoute}
-          onNavigate={(advisoryRoute) => navigate({ view: 'landing', advisoryRoute })}
+        <CasinoPage
+          game={route.game}
+          onSelectGame={(nextGame) => navigate({ view: 'landing', game: nextGame })}
           onEnterSite={() =>
             navigate(user && !isAccessKeyBlocked ? { view: 'profiles' } : { view: 'browse' })
           }
@@ -1331,7 +1327,7 @@ function LidlflixRouterShell() {
           <div className="relative z-10">
             <ProfilesPage
               onSelectProfile={() => navigate({ view: 'browse' })}
-              onBackToLanding={() => navigate({ view: 'landing', advisoryRoute: { page: 'home' } })}
+              onBackToLanding={() => navigate({ view: 'landing' })}
             />
           </div>
           {globalModals}
