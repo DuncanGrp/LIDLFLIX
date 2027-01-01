@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { formatUkDateTime } from '../utils/ukFormat';
 import {
   AlertCircle,
@@ -32,6 +32,7 @@ import {
   normalizeKeyCodeInput,
 } from '../services/firebaseAccount';
 import { formatAccessDuration, formatAccessRemaining } from '../services/firebaseAdmin';
+import { readLastLoginIdentifier, rememberLoginIdentifier } from '../utils/lastLogin';
 
 interface AccessKeyGateProps {
   customMessage?: string;
@@ -64,6 +65,8 @@ interface GateFieldProps {
   spellCheck?: boolean;
   maxLength?: number;
   mono?: boolean;
+  autoFocus?: boolean;
+  inputRef?: React.Ref<HTMLInputElement>;
   rightPaddingClass?: string;
   rightSlot?: React.ReactNode;
 }
@@ -80,15 +83,19 @@ function GateField({
   spellCheck,
   maxLength,
   mono = false,
+  autoFocus = false,
+  inputRef,
   rightPaddingClass = 'pr-4',
   rightSlot,
 }: GateFieldProps) {
   return (
     <div className="relative">
       <input
+        ref={inputRef}
         id={id}
         name={id}
         type={type}
+        autoFocus={autoFocus}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder=" "
@@ -126,6 +133,7 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
     login,
     loginWithGoogle,
     sendEmailSignInLink,
+    sendPasswordReset,
     pendingEmailLink,
     redeemAccessKey,
     resendVerificationEmail,
@@ -136,11 +144,19 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
   const [signedOutTab, setSignedOutTab] = useState<'key' | 'signin'>('signin');
 
   // Inline returning Sign In state (supports Key Account Username + PIN or Email + Password)
-  const [loginIdentifier, setLoginIdentifier] = useState('');
+  const [loginIdentifier, setLoginIdentifier] = useState(() => readLastLoginIdentifier());
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const identifierRef = useRef<HTMLInputElement>(null);
+
+  // Inline forgot-password state
+  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotSent, setForgotSent] = useState(false);
+  const [forgotError, setForgotError] = useState('');
+  const [sendingForgot, setSendingForgot] = useState(false);
 
   // Inline passwordless email link state
   const [emailLinkMode, setEmailLinkMode] = useState(false);
@@ -206,10 +222,32 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
     setSigningIn(true);
     try {
       await login({ email: identifier, password: loginPassword });
+      rememberLoginIdentifier(identifier);
     } catch (err) {
       setLoginError(err instanceof Error ? err.message : 'Unable to sign in right now.');
     } finally {
       setSigningIn(false);
+    }
+  };
+
+  const handleSendForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = forgotEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      setForgotError('Enter the email address for your account.');
+      return;
+    }
+    setForgotError('');
+    setSendingForgot(true);
+    try {
+      await sendPasswordReset(clean);
+      setForgotSent(true);
+    } catch (err) {
+      setForgotError(
+        err instanceof Error ? err.message : 'Unable to send reset email right now.'
+      );
+    } finally {
+      setSendingForgot(false);
     }
   };
 
@@ -306,9 +344,11 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
   const gateHeading = isCheckingState
     ? 'Sign In'
     : !user
-      ? signedOutTab === 'key'
-        ? 'Activate Your Key'
-        : 'Sign In'
+      ? forgotMode
+        ? 'Reset Password'
+        : signedOutTab === 'key'
+          ? 'Activate Your Key'
+          : 'Welcome Back'
       : !user.emailVerified && !user.isKeyAccount
         ? 'Verify Your Email'
         : accessPass?.revoked
@@ -320,9 +360,11 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
   const gateSubcopy = isCheckingState
     ? ''
     : !user
-      ? signedOutTab === 'key'
-        ? 'Have an access key? Enter it to create your LIDLFLIX username and start watching.'
-        : 'Sign in with your access key, username, email, or Google.'
+      ? forgotMode
+        ? 'Enter your account email and we will send you a reset link.'
+        : signedOutTab === 'key'
+          ? 'Have a key? Turn it into your account in two quick steps.'
+          : 'Sign in with Google, email, username, or an access key.'
       : !user.emailVerified && !user.isKeyAccount
         ? 'One quick step so your saved list and comments sync securely across devices.'
         : accessPass?.revoked
@@ -377,6 +419,39 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
               <p className="mt-2 text-sm text-[#B3B3B3] leading-relaxed">{gateSubcopy}</p>
             )}
 
+            {!isCheckingState && !user && !forgotMode && (
+              <div className="mt-5 grid grid-cols-2 gap-1 p-1 rounded-[4px] bg-[#161616]/80 border border-white/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignedOutTab('signin');
+                    setLoginError('');
+                  }}
+                  className={`h-10 rounded-[4px] text-sm font-bold transition-colors cursor-pointer ${
+                    signedOutTab === 'signin'
+                      ? 'glass-cobalt text-[#141414]'
+                      : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignedOutTab('key');
+                    setLoginError('');
+                  }}
+                  className={`h-10 rounded-[4px] text-sm font-bold transition-colors cursor-pointer ${
+                    signedOutTab === 'key'
+                      ? 'glass-cobalt text-[#141414]'
+                      : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
+                  }`}
+                >
+                  Activate Key
+                </button>
+              </div>
+            )}
+
             <div className="mt-6">
               {isCheckingState ? (
                 <div className="py-10 flex flex-col items-center justify-center gap-3 text-center">
@@ -385,29 +460,81 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                 </div>
               ) : !user ? (
                 signedOutTab === 'key' ? (
-                  <div className="space-y-6">
-                    <KeyAccountSetupForm
-                      onSwitchToSignIn={() => {
-                        setSignedOutTab('signin');
-                        setLoginError('');
+                  <KeyAccountSetupForm
+                    onSwitchToSignIn={() => {
+                      setSignedOutTab('signin');
+                      setLoginError('');
+                    }}
+                  />
+                ) : forgotMode ? (
+                  <form
+                    onSubmit={(e) => void handleSendForgot(e)}
+                    className="space-y-4"
+                    noValidate
+                  >
+                    <GateField
+                      id="gate-forgot-email"
+                      label="Email address"
+                      type="email"
+                      value={forgotEmail}
+                      onChange={(val) => {
+                        setForgotEmail(val);
+                        setForgotSent(false);
+                        setForgotError('');
                       }}
+                      autoComplete="email"
+                      autoFocus
                     />
-                    <div className="pt-6 border-t border-white/10 text-center">
-                      <p className="text-[15px] text-[#8C8C8C]">
-                        Already have an account?{' '}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSignedOutTab('signin');
-                            setLoginError('');
-                          }}
-                          className="text-[#FFFFFF] font-semibold hover:underline cursor-pointer"
-                        >
-                          Sign In
-                        </button>
-                      </p>
+
+                    {forgotSent && (
+                      <div className="flex items-start gap-2 rounded-[4px] bg-emerald-500/15 border border-emerald-500/40 px-3 py-2.5 text-xs text-emerald-200">
+                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>Reset link sent! Check your inbox and spam folder.</span>
+                      </div>
+                    )}
+
+                    {forgotError && (
+                      <div
+                        role="alert"
+                        className="flex items-start gap-2 rounded-[4px] bg-[#E61E2A]/15 border border-[#E61E2A]/45 px-3.5 py-2.5 text-xs text-[#FCA5A5]"
+                      >
+                        <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>{forgotError}</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={sendingForgot}
+                      className="w-full h-12 rounded-[4px] glass-cobalt disabled:opacity-60 font-display font-bold text-base text-[#141414] inline-flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      {sendingForgot ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                          <span>Sending...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>Send Reset Link</span>
+                        </>
+                      )}
+                    </button>
+
+                    <div className="text-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForgotMode(false);
+                          setForgotSent(false);
+                          setForgotError('');
+                        }}
+                        className="text-[13px] text-[#B3B3B3] hover:text-[#FFFFFF] hover:underline cursor-pointer"
+                      >
+                        Back to Sign In
+                      </button>
                     </div>
-                  </div>
+                  </form>
                 ) : (
                   <div className="space-y-5">
                     <form
@@ -417,30 +544,29 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                     >
                       <GateField
                         id="gate-login-identifier"
-                        label="Access key, username, or email"
+                        label="Email, username, or access key"
                         value={loginIdentifier}
                         onChange={handleLoginIdentifierChange}
                         autoComplete="username"
                         autoCapitalize="none"
                         autoCorrect="off"
                         spellCheck={false}
+                        autoFocus
+                        inputRef={identifierRef}
                         mono={loginIdentifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX)}
-                        rightPaddingClass={
-                          !loginIdentifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX)
-                            ? 'pr-24'
-                            : 'pr-4'
-                        }
+                        rightPaddingClass={!loginIdentifier.trim() ? 'pr-20' : 'pr-4'}
                         rightSlot={
-                          !loginIdentifier.toUpperCase().startsWith(ACCESS_KEY_PREFIX) ? (
+                          !loginIdentifier.trim() ? (
                             <button
                               type="button"
                               onClick={() => {
                                 setLoginIdentifier(ACCESS_KEY_PREFIX);
                                 setLoginError('');
+                                identifierRef.current?.focus();
                               }}
                               className="px-2 py-1 text-[11px] font-mono font-semibold text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer transition-colors"
                             >
-                              Fill LIDL-
+                              Use key
                             </button>
                           ) : undefined
                         }
@@ -498,7 +624,27 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                         )}
                       </button>
 
-                      <div className="text-center">
+                      <div className="flex items-center justify-center gap-3 text-[13px]">
+                        <button
+                          type="button"
+                          disabled={signingIn}
+                          onClick={() => {
+                            setForgotMode(true);
+                            setForgotSent(false);
+                            setForgotError('');
+                            setForgotEmail(
+                              loginIdentifier.includes('@') ? loginIdentifier.trim() : ''
+                            );
+                            setEmailLinkMode(false);
+                            setLoginError('');
+                          }}
+                          className="text-[#B3B3B3] hover:text-[#FFFFFF] hover:underline cursor-pointer transition-colors disabled:opacity-60"
+                        >
+                          Forgot password?
+                        </button>
+                        <span className="text-[#5a5a5a]" aria-hidden="true">
+                          ·
+                        </span>
                         <button
                           type="button"
                           disabled={signingIn}
@@ -511,10 +657,10 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                               setEmailLinkInput(loginIdentifier.trim());
                             }
                           }}
-                          className="text-[13px] text-[#B3B3B3] hover:text-[#FFFFFF] hover:underline cursor-pointer transition-colors disabled:opacity-60"
+                          className="text-[#B3B3B3] hover:text-[#FFFFFF] hover:underline cursor-pointer transition-colors disabled:opacity-60"
                         >
                           {emailLinkMode
-                            ? 'Use password sign-in instead'
+                            ? 'Use password instead'
                             : 'Email me a sign-in link'}
                         </button>
                       </div>
@@ -617,26 +763,13 @@ export function AccessKeyGate({ customMessage }: AccessKeyGateProps) {
                       <span>{signingIn ? 'Connecting...' : 'Continue with Google'}</span>
                     </button>
 
-                    <div className="pt-5 border-t border-white/10 space-y-2 text-center">
-                      <p className="text-[15px] text-[#8C8C8C]">
-                        New to LIDLFLIX?{' '}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSignedOutTab('key');
-                            setLoginError('');
-                          }}
-                          className="text-[#FFFFFF] font-semibold hover:underline cursor-pointer"
-                        >
-                          Activate your key
-                        </button>
-                      </p>
+                    <div className="pt-5 border-t border-white/10 text-center">
                       <button
                         type="button"
                         onClick={() => openAuthModal('register')}
-                        className="text-xs text-[#8C8C8C] hover:text-[#FFFFFF] hover:underline cursor-pointer transition-colors"
+                        className="text-sm text-[#8C8C8C] hover:text-[#FFFFFF] hover:underline cursor-pointer transition-colors"
                       >
-                        Create an email account instead
+                        Prefer email? Create an email account
                       </button>
                     </div>
                   </div>

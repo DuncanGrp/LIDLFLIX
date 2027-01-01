@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowLeft,
   CheckCircle2,
   Eye,
   EyeOff,
-  KeyRound,
   Loader2,
   LogIn,
   Mail,
@@ -19,7 +19,12 @@ import {
   formatAccessKeyInputAuto,
   isFullAccessKeyFormat,
   isValidStrictKeyUsername,
+  suggestUsernameFromEmail,
 } from '../services/firebaseAccount';
+import { readLastLoginIdentifier, rememberLoginIdentifier } from '../utils/lastLogin';
+
+const USERNAME_PATTERN = /^[a-zA-Z0-9._]{3,24}$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function AuthModal() {
   const {
@@ -40,9 +45,8 @@ export function AuthModal() {
 
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [usernameEdited, setUsernameEdited] = useState(false);
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   const [resetMode, setResetMode] = useState(false);
@@ -58,6 +62,8 @@ export function AuthModal() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  const identifierRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     if (!authModalMode) {
       setPendingVerifyEmail(null);
@@ -70,7 +76,6 @@ export function AuthModal() {
     }
     setErrorMsg('');
     setPassword('');
-    setConfirmPassword('');
     setShowPassword(false);
     setResetMode(false);
     setResetSent(false);
@@ -78,6 +83,13 @@ export function AuthModal() {
     setEmailLinkSent(false);
     setPendingVerifyEmail(null);
     setVerifyNotice('');
+    setUsernameEdited(false);
+    if (authModalMode === 'login') {
+      setEmail(readLastLoginIdentifier());
+      setUsername('');
+    } else if (authModalMode === 'register') {
+      setUsername(suggestUsernameFromEmail(email));
+    }
   }, [authModalMode]);
 
   useEffect(() => {
@@ -99,14 +111,36 @@ export function AuthModal() {
     pendingVerifyEmail || (user && !user.emailVerified && !user.isKeyAccount && authModalMode)
   );
   const verifyTargetEmail = pendingVerifyEmail || user?.email || email;
+  const isTypingKey = !isRegister && email.toUpperCase().startsWith(ACCESS_KEY_PREFIX);
+  const suggestedUsername = suggestUsernameFromEmail(email);
+
+  const handleEmailChange = (next: string) => {
+    if (!isRegister) {
+      const upper = next.toUpperCase();
+      if (
+        upper.startsWith(ACCESS_KEY_PREFIX) ||
+        (email.toUpperCase().startsWith(ACCESS_KEY_PREFIX) && next.length > ACCESS_KEY_PREFIX.length)
+      ) {
+        setEmail(next.length < ACCESS_KEY_PREFIX.length ? '' : formatAccessKeyInputAuto(next, email));
+      } else {
+        setEmail(next);
+      }
+    } else {
+      setEmail(next);
+      if (!usernameEdited) {
+        setUsername(suggestUsernameFromEmail(next));
+      }
+    }
+    setErrorMsg('');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = email.trim();
 
     if (emailLinkMode) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-        setErrorMsg('Enter your account email address to receive a no-password sign-in link.');
+      if (!EMAIL_PATTERN.test(cleanEmail)) {
+        setErrorMsg('Enter the email address for your account.');
         return;
       }
       setErrorMsg('');
@@ -125,8 +159,8 @@ export function AuthModal() {
     }
 
     if (resetMode) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-        setErrorMsg('Enter your account email address to receive a password reset link.');
+      if (!EMAIL_PATTERN.test(cleanEmail)) {
+        setErrorMsg('Enter the email address for your account.');
         return;
       }
       setErrorMsg('');
@@ -145,75 +179,75 @@ export function AuthModal() {
     }
 
     if (isRegister) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-        setErrorMsg('Please enter a valid email address.');
+      if (!EMAIL_PATTERN.test(cleanEmail)) {
+        setErrorMsg('Enter a valid email address.');
         return;
       }
-    } else {
-      const looksLikeEmail = cleanEmail.includes('@');
-      const looksLikeKey =
-        cleanEmail.toUpperCase().startsWith(ACCESS_KEY_PREFIX) || isFullAccessKeyFormat(cleanEmail);
-      if (looksLikeEmail) {
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-          setErrorMsg('Please enter a valid email address.');
-          return;
-        }
-      } else if (looksLikeKey) {
-        if (!isFullAccessKeyFormat(cleanEmail)) {
-          setErrorMsg('Enter all 12 characters of your access key (LIDL-XXXX-XXXX-XXXX).');
-          return;
-        }
-      } else if (!isValidStrictKeyUsername(cleanEmail)) {
-        setErrorMsg('Enter your access key, username, or a valid email address.');
+      const cleanUsername = (username.trim() || suggestedUsername).replace(/^@+/, '');
+      if (!USERNAME_PATTERN.test(cleanUsername)) {
+        setErrorMsg('Pick a username: 3–24 letters, numbers, dots or underscores.');
         return;
       }
+      if (password.length < 6 || password.length > 128) {
+        setErrorMsg('Password must be at least 6 characters.');
+        return;
+      }
+
+      setErrorMsg('');
+      setSubmitting(true);
+      try {
+        const res = await register({
+          email: cleanEmail,
+          username: cleanUsername,
+          password,
+        });
+        rememberLoginIdentifier(cleanEmail);
+        if (res.needsEmailVerification) {
+          setPendingVerifyEmail(res.user.email || cleanEmail);
+          setVerifyNotice(
+            'We sent a verification link to your email. Open it, then tap "I\'ve Verified".'
+          );
+        }
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Unable to create your account right now.'
+        );
+      } finally {
+        setSubmitting(false);
+      }
+      return;
     }
 
-    const cleanUsername = username.trim();
-    if (isRegister && !/^[a-zA-Z0-9._]{3,24}$/.test(cleanUsername)) {
-      setErrorMsg(
-        'Username must be 3–24 characters using only letters, numbers, dots, or underscores.'
-      );
+    const looksLikeEmail = cleanEmail.includes('@');
+    const looksLikeKey = email.toUpperCase().startsWith(ACCESS_KEY_PREFIX) || isFullAccessKeyFormat(cleanEmail);
+    if (looksLikeEmail) {
+      if (!EMAIL_PATTERN.test(cleanEmail)) {
+        setErrorMsg('Enter a valid email address.');
+        return;
+      }
+    } else if (looksLikeKey) {
+      if (!isFullAccessKeyFormat(cleanEmail)) {
+        setErrorMsg('Enter all 12 characters of your access key (LIDL-XXXX-XXXX-XXXX).');
+        return;
+      }
+    } else if (!isValidStrictKeyUsername(cleanEmail)) {
+      setErrorMsg('Enter your email, username, or access key.');
       return;
     }
 
     if (password.length < 6 || password.length > 128) {
-      setErrorMsg('Password or PIN must be at least 6 characters.');
-      return;
-    }
-
-    if (isRegister && password !== confirmPassword) {
-      setErrorMsg('Passwords do not match.');
+      setErrorMsg('Enter your password (at least 6 characters).');
       return;
     }
 
     setErrorMsg('');
     setSubmitting(true);
     try {
-      if (isRegister) {
-        const res = await register({
-          email: cleanEmail,
-          username: cleanUsername,
-          displayName: displayName.trim() || cleanUsername,
-          password,
-        });
-        if (res.needsEmailVerification) {
-          setPendingVerifyEmail(res.user.email || cleanEmail);
-          setVerifyNotice(
-            'We sent a verification link to your email. Click the link, then press "I\'ve Verified" below.'
-          );
-        }
-      } else {
-        const signedIn = await login({
-          email: cleanEmail,
-          password,
-        });
-        if (!signedIn.emailVerified && !signedIn.isKeyAccount) {
-          setPendingVerifyEmail(signedIn.email || cleanEmail);
-          setVerifyNotice(
-            'Please verify your email address so your watchlist and comments sync across devices.'
-          );
-        }
+      const signedIn = await login({ email: cleanEmail, password });
+      rememberLoginIdentifier(cleanEmail);
+      if (!signedIn.emailVerified && !signedIn.isKeyAccount) {
+        setPendingVerifyEmail(signedIn.email || cleanEmail);
+        setVerifyNotice('Verify your email to sync your list and comments across devices.');
       }
     } catch (err) {
       setErrorMsg(
@@ -231,7 +265,7 @@ export function AuthModal() {
       const verified = await checkEmailVerification();
       if (!verified) {
         setErrorMsg(
-          'Your email is not verified yet. Open the link in your inbox (check spam if needed), then try again.'
+          'Not verified yet. Open the link in your inbox (check spam), then try again.'
         );
       }
     } catch (err) {
@@ -260,13 +294,52 @@ export function AuthModal() {
     setResendingVerify(true);
     try {
       await resendVerificationEmail();
-      setVerifyNotice('Verification email resent. Check your inbox and spam folder.');
+      setVerifyNotice('Verification email sent. Check your inbox and spam folder.');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not resend verification email.');
     } finally {
       setResendingVerify(false);
     }
   };
+
+  const googleButton = (
+    <button
+      type="button"
+      disabled={submitting}
+      onClick={() => void handleGoogleSignIn()}
+      className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F2F2F2] disabled:opacity-60 text-[#0F172A] font-display font-bold text-sm inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer transition-colors"
+    >
+      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill="#4285F4"
+          d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z"
+        />
+        <path
+          fill="#34A853"
+          d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.02 21.17 7.19 24 12 24z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M5.02 14.03c-.25-.74-.39-1.53-.39-2.35s.14-1.61.39-2.35V6.19H1.01C.37 7.47 0 8.9 0 11.68s.37 4.21 1.01 5.49l4.01-3.14z"
+        />
+        <path
+          fill="#EA4335"
+          d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.19 0 3.02 2.83 1.01 6.86l4.01 3.14c.98-2.95 3.73-5.25 6.98-5.25z"
+        />
+      </svg>
+      <span>{submitting ? 'Connecting...' : 'Continue with Google'}</span>
+    </button>
+  );
+
+  const errorAlert = errorMsg ? (
+    <div
+      role="alert"
+      className="flex items-start gap-2 rounded-lg bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-3 py-2.5 text-xs text-red-200"
+    >
+      <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+      <span>{errorMsg}</span>
+    </div>
+  ) : null;
 
   return (
     <div
@@ -293,23 +366,23 @@ export function AuthModal() {
                   : resetMode
                     ? 'Reset Password'
                     : isKeyMode
-                      ? 'Use Access Key'
+                      ? 'Activate Access Key'
                       : isRegister
                         ? 'Create Your Account'
-                        : 'Sign In'}
+                        : 'Welcome Back'}
             </h2>
             <p className="text-xs text-[#B3B3B3]">
               {showVerificationScreen
-                ? 'One quick step so your saved list and comments sync securely across devices.'
+                ? 'One quick step so your list and comments sync across devices.'
                 : emailLinkMode
-                  ? 'We will email you a one-tap sign-in link — no password required. Works for email accounts.'
+                  ? 'We will email you a one-tap sign-in link — no password needed.'
                   : resetMode
-                    ? 'Enter your account email to receive a reset link. Key accounts can change their password/PIN in Account Settings.'
+                    ? 'We will email you a link to set a new password.'
                     : isKeyMode
-                      ? 'Activate an unused key to create your own username and password or PIN — no email required.'
+                      ? 'Turn an unused key into your own username and password — no email needed.'
                       : isRegister
-                        ? 'Save your My List and Continue Watching so you can log in from any device.'
-                        : 'Sign in with your access key, username, email, or Google from any device.'}
+                        ? 'Save your list and watch history on every device.'
+                        : 'Sign in with Google, email, username, or your access key.'}
             </p>
           </div>
 
@@ -332,20 +405,11 @@ export function AuthModal() {
                 <span>Verification sent to {verifyTargetEmail}</span>
               </div>
               <p className="text-xs text-[#D2D2D2] leading-relaxed">
-                {verifyNotice ||
-                  'Click the verification link in your inbox, then press "I\'ve Verified" below.'}
+                {verifyNotice || 'Open the link in your inbox, then tap "I\'ve Verified".'}
               </p>
             </div>
 
-            {errorMsg && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-lg bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-3 py-2.5 text-xs text-red-200"
-              >
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
+            {errorAlert}
 
             <button
               type="button"
@@ -373,7 +437,7 @@ export function AuthModal() {
                 onClick={() => void handleResendVerification()}
                 className="text-[#FFFFFF] hover:underline font-semibold cursor-pointer disabled:opacity-60"
               >
-                {resendingVerify ? 'Sending...' : 'Resend Verification Email'}
+                {resendingVerify ? 'Sending...' : 'Resend Email'}
               </button>
 
               <button
@@ -416,30 +480,21 @@ export function AuthModal() {
                 <div className="flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
-                    Sign-in link sent to{' '}
+                    Link sent to{' '}
                     <strong className="text-[#FFFFFF]">
                       {pendingEmailLink?.email || email.trim()}
                     </strong>
-                    ! Tap the link on your signed-in phone and hit{' '}
-                    <strong className="text-[#FFFFFF]">Approve</strong> (or open it on this device) — this screen will log in automatically.
+                    . Open it on this device — you&apos;ll be signed in automatically.
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-[11px] font-mono text-[#FFFFFF] pl-6">
                   <span className="w-2 h-2 rounded-full bg-[#FFFFFF] animate-pulse shrink-0" />
-                  <span>Waiting for approval from your email link...</span>
+                  <span>Waiting for approval...</span>
                 </div>
               </div>
             )}
 
-            {errorMsg && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-lg bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-3 py-2.5 text-xs text-red-200"
-              >
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
+            {errorAlert}
 
             <button
               type="submit"
@@ -449,12 +504,12 @@ export function AuthModal() {
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-                  <span>Sending Sign-In Link...</span>
+                  <span>Sending Link...</span>
                 </>
               ) : (
                 <>
                   <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{emailLinkSent ? 'Resend Sign-In Link' : 'Send No-Password Sign-In Link'}</span>
+                  <span>{emailLinkSent ? 'Resend Sign-In Link' : 'Send Sign-In Link'}</span>
                 </>
               )}
             </button>
@@ -485,8 +540,12 @@ export function AuthModal() {
                 name="email"
                 type="email"
                 autoComplete="email"
+                autoFocus
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setErrorMsg('');
+                }}
                 placeholder="you@example.com"
                 className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
               />
@@ -495,19 +554,11 @@ export function AuthModal() {
             {resetSent && (
               <div className="flex items-start gap-2 rounded-lg bg-emerald-500/15 border border-emerald-500/35 px-3 py-2.5 text-xs text-emerald-200">
                 <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Password reset email sent! Check your inbox and spam folder.</span>
+                <span>Reset link sent! Check your inbox and spam folder.</span>
               </div>
             )}
 
-            {errorMsg && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-lg bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-3 py-2.5 text-xs text-red-200"
-              >
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
+            {errorAlert}
 
             <button
               type="submit"
@@ -539,16 +590,27 @@ export function AuthModal() {
               Back to Sign In
             </button>
           </form>
+        ) : isKeyMode ? (
+          <div className="space-y-4">
+            <button
+              type="button"
+              onClick={() => openAuthModal('login')}
+              className="inline-flex items-center gap-1.5 text-xs text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Back to Sign In</span>
+            </button>
+            <KeyAccountSetupForm compact onSwitchToSignIn={() => openAuthModal('login')} />
+          </div>
         ) : (
           <>
-            {/* Mode switcher */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl glass-control">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl glass-control">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => openAuthModal('login')}
-                className={`py-2 px-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  !isRegister && !isKeyMode
+                className={`py-2 px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  !isRegister
                     ? 'glass-cobalt text-[#141414]'
                     : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
                 }`}
@@ -558,21 +620,8 @@ export function AuthModal() {
               <button
                 type="button"
                 disabled={submitting}
-                onClick={() => openAuthModal('key')}
-                className={`py-2 px-2 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  isKeyMode
-                    ? 'glass-gold text-[#141414]'
-                    : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
-                }`}
-              >
-                <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Key</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
                 onClick={() => openAuthModal('register')}
-                className={`py-2 px-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`py-2 px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   isRegister
                     ? 'glass-cobalt text-[#141414]'
                     : 'text-[#B3B3B3] hover:text-[#FFFFFF]'
@@ -582,153 +631,95 @@ export function AuthModal() {
               </button>
             </div>
 
-            {isKeyMode ? (
-              <KeyAccountSetupForm
-                compact
-                onSwitchToSignIn={() => openAuthModal('login')}
-              />
-            ) : (
-            <>
-            {/* Google Sign-In */}
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => void handleGoogleSignIn()}
-              className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F2F2F2] disabled:opacity-60 text-[#0F172A] font-display font-bold text-sm inline-flex items-center justify-center gap-2.5 whitespace-nowrap cursor-pointer transition-colors"
-            >
-              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.02 21.17 7.19 24 12 24z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.02 14.03c-.25-.74-.39-1.53-.39-2.35s.14-1.61.39-2.35V6.19H1.01C.37 7.47 0 8.9 0 11.68s.37 4.21 1.01 5.49l4.01-3.14z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.19 0 3.02 2.83 1.01 6.86l4.01 3.14c.98-2.95 3.73-5.25 6.98-5.25z"
-                />
-              </svg>
-              <span>{submitting ? 'Connecting...' : 'Continue with Google'}</span>
-            </button>
+            {googleButton}
 
             <div className="flex items-center gap-3 text-[11px] font-mono uppercase text-[#808080]">
               <span className="flex-1 h-px bg-[#FFFFFF]/10" aria-hidden="true" />
-              <span>{isRegister ? 'or use email & password' : 'or key, username & email'}</span>
+              <span>{isRegister ? 'or sign up with email' : 'or sign in with email'}</span>
               <span className="flex-1 h-px bg-[#FFFFFF]/10" aria-hidden="true" />
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <form key={isRegister ? 'register' : 'login'} onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="lidlflix-auth-email"
-                    className="block text-xs font-semibold text-[#D2D2D2]"
-                  >
-                    {isRegister ? 'Email Address' : 'Access Key, Username, or Email'}
-                  </label>
-                  {!isRegister && !email.toUpperCase().startsWith(ACCESS_KEY_PREFIX) && (
+                <label
+                  htmlFor="lidlflix-auth-email"
+                  className="block text-xs font-semibold text-[#D2D2D2]"
+                >
+                  {isRegister ? 'Email Address' : 'Email, Username, or Access Key'}
+                </label>
+                <div className="relative">
+                  <input
+                    ref={identifierRef}
+                    id="lidlflix-auth-email"
+                    name={isRegister ? 'email' : 'username'}
+                    type={isRegister ? 'email' : 'text'}
+                    autoComplete={isRegister ? 'email' : 'username'}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    autoFocus
+                    value={email}
+                    onChange={(e) => handleEmailChange(e.target.value)}
+                    placeholder={
+                      isRegister ? 'you@example.com' : 'you@example.com or username'
+                    }
+                    className={`w-full pl-3.5 ${
+                      !isRegister && !isTypingKey && !email.trim() ? 'pr-20' : 'pr-3.5'
+                    } py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] ${
+                      isTypingKey ? 'font-mono tracking-wider uppercase' : ''
+                    }`}
+                  />
+                  {!isRegister && !isTypingKey && !email.trim() && (
                     <button
                       type="button"
                       onClick={() => {
                         setEmail(ACCESS_KEY_PREFIX);
                         setErrorMsg('');
+                        identifierRef.current?.focus();
                       }}
-                      className="text-[11px] font-mono font-semibold text-[#FFFFFF] hover:underline cursor-pointer"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-md text-[11px] font-mono font-semibold text-[#B3B3B3] hover:text-[#FFFFFF] cursor-pointer"
                     >
-                      Fill LIDL-
+                      Use key
                     </button>
                   )}
                 </div>
-                <input
-                  id="lidlflix-auth-email"
-                  name={isRegister ? 'email' : 'username'}
-                  type={isRegister ? 'email' : 'text'}
-                  autoComplete={isRegister ? 'email' : 'username'}
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  value={email}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    if (
-                      !isRegister &&
-                      (next.toUpperCase().startsWith(ACCESS_KEY_PREFIX) ||
-                        (email.toUpperCase().startsWith(ACCESS_KEY_PREFIX) &&
-                          next.length > ACCESS_KEY_PREFIX.length))
-                    ) {
-                      setEmail(
-                        next.length < ACCESS_KEY_PREFIX.length
-                          ? ''
-                          : formatAccessKeyInputAuto(next, email)
-                      );
-                    } else {
-                      setEmail(next);
-                    }
-                    setErrorMsg('');
-                  }}
-                  placeholder={
-                    isRegister ? 'you@example.com' : 'LIDL-XXXX-XXXX-XXXX, username, or email'
-                  }
-                  className={`w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080] ${
-                    !isRegister && email.toUpperCase().startsWith(ACCESS_KEY_PREFIX)
-                      ? 'font-mono tracking-wider uppercase'
-                      : ''
-                  }`}
-                />
               </div>
 
               {isRegister && (
-                <>
-                  <div className="space-y-1.5">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="lidlflix-auth-username"
                       className="block text-xs font-semibold text-[#D2D2D2]"
                     >
                       Username
                     </label>
-                    <input
-                      id="lidlflix-auth-username"
-                      name="username"
-                      type="text"
-                      autoComplete="username"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      maxLength={24}
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      placeholder="e.g. alex.stream"
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
-                    />
-                    <p className="text-[11px] text-[#B3B3B3]">
-                      3–24 characters using letters, numbers, dots, or underscores.
-                    </p>
+                    {suggestedUsername && !usernameEdited && username && (
+                      <span className="text-[11px] font-mono text-[#B3B3B3]">
+                        suggested from email
+                      </span>
+                    )}
                   </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="lidlflix-auth-displayname"
-                      className="block text-xs font-semibold text-[#D2D2D2]"
-                    >
-                      Display Name <span className="text-[#B3B3B3] font-normal">(optional)</span>
-                    </label>
-                    <input
-                      id="lidlflix-auth-displayname"
-                      name="displayName"
-                      type="text"
-                      autoComplete="name"
-                      maxLength={40}
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="Name shown in comments and Watch Together"
-                      className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
-                    />
-                  </div>
-                </>
+                  <input
+                    id="lidlflix-auth-username"
+                    name="username"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    maxLength={24}
+                    value={username}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      setUsernameEdited(true);
+                      setErrorMsg('');
+                    }}
+                    placeholder="e.g. alex.stream"
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
+                  />
+                  <p className="text-[11px] text-[#B3B3B3]">
+                    3–24 letters, numbers, dots or underscores.
+                  </p>
+                </div>
               )}
 
               <div className="space-y-1.5">
@@ -737,7 +728,7 @@ export function AuthModal() {
                     htmlFor="lidlflix-auth-password"
                     className="block text-xs font-semibold text-[#D2D2D2]"
                   >
-                    {isRegister ? 'Password' : 'Password or PIN'}
+                    Password{isRegister ? '' : ' or PIN'}
                   </label>
                   {!isRegister && (
                     <button
@@ -760,8 +751,11 @@ export function AuthModal() {
                     autoComplete={isRegister ? 'new-password' : 'current-password'}
                     maxLength={128}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={isRegister ? 'At least 6 characters' : 'Enter your password or PIN'}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setErrorMsg('');
+                    }}
+                    placeholder={isRegister ? 'At least 6 characters' : 'Your password or PIN'}
                     className="w-full pl-3.5 pr-10 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
                   />
                   <button
@@ -779,37 +773,7 @@ export function AuthModal() {
                 </div>
               </div>
 
-              {isRegister && (
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="lidlflix-auth-confirm"
-                    className="block text-xs font-semibold text-[#D2D2D2]"
-                  >
-                    Confirm Password
-                  </label>
-                  <input
-                    id="lidlflix-auth-confirm"
-                    name="confirmPassword"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    maxLength={128}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Re-enter your password"
-                    className="w-full px-3.5 py-2.5 rounded-xl glass-control focus:!border-[#FFFFFF]/80 focus:outline-none text-sm text-[#FFFFFF] placeholder:text-[#808080]"
-                  />
-                </div>
-              )}
-
-              {errorMsg && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-lg bg-[#E61E2A]/15 border border-[#E61E2A]/40 px-3 py-2.5 text-xs text-red-200"
-                >
-                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>{errorMsg}</span>
-                </div>
-              )}
+              {errorAlert}
 
               <button
                 type="submit"
@@ -843,18 +807,26 @@ export function AuthModal() {
                     setEmailLinkSent(false);
                     setErrorMsg('');
                     if (!email.includes('@')) {
-                      setEmail('');
+                      setEmail(readLastLoginIdentifier().includes('@') ? readLastLoginIdentifier() : '');
                     }
                   }}
                   className="w-full py-2 px-3 rounded-xl glass-control text-xs font-semibold text-[#D2D2D2] hover:text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Email me a no-password sign-in link</span>
+                  <span>Email me a sign-in link instead</span>
                 </button>
               )}
             </form>
-            </>
-            )}
+
+            <div className="pt-1 border-t border-[#FFFFFF]/10 text-center">
+              <button
+                type="button"
+                onClick={() => openAuthModal('key')}
+                className="text-xs text-[#B3B3B3] hover:text-[#FFFFFF] hover:underline cursor-pointer"
+              >
+                Have an access key? Activate it here
+              </button>
+            </div>
           </>
         )}
       </div>

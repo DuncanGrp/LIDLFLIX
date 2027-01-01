@@ -69,6 +69,16 @@ export function isValidStrictKeyUsername(raw: string): boolean {
   return STRICT_USERNAME_REGEX.test(normalizeStrictKeyUsername(raw));
 }
 
+export function suggestUsernameFromEmail(email: string): string {
+  const prefix = email.trim().split('@')[0]?.toLowerCase() ?? '';
+  const cleaned = prefix
+    .replace(/[^a-z0-9._]+/g, '.')
+    .replace(/\.{2,}/g, '.')
+    .replace(/^\.+|\.+$/g, '')
+    .slice(0, 24);
+  return STRICT_USERNAME_REGEX.test(cleaned) ? cleaned : '';
+}
+
 export function detectFriendlyDeviceLabel(): string {
   if (typeof navigator === 'undefined') return 'Another Device';
   const ua = navigator.userAgent || '';

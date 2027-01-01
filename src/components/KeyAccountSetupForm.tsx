@@ -51,9 +51,7 @@ export function KeyAccountSetupForm({
   const [keyCheckResult, setKeyCheckResult] = useState<AccessKeyPrecheckResult | null>(null);
 
   const [username, setUsername] = useState('');
-  const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
@@ -135,7 +133,6 @@ export function KeyAccountSetupForm({
       setRecognizedUsername(result.username);
       setVerifiedPassInfo(null);
       setPassword('');
-      setConfirmPassword('');
       setErrorMsg('');
       setStep('signin');
       return;
@@ -220,11 +217,6 @@ export function KeyAccountSetupForm({
       return;
     }
 
-    if (password !== confirmPassword) {
-      setErrorMsg('Passwords / PINs do not match.');
-      return;
-    }
-
     setErrorMsg('');
     setSuccessMsg('');
     setSubmitting(true);
@@ -233,7 +225,6 @@ export function KeyAccountSetupForm({
       const res = await registerWithAccessKey({
         accessKey: normalizedKey,
         username: cleanUsernamePreview,
-        displayName: displayName.trim() || cleanUsernamePreview,
         password,
       });
 
@@ -292,7 +283,7 @@ export function KeyAccountSetupForm({
             </span>
           </div>
           <p className="text-xs text-[#B3B3B3] leading-relaxed">
-            We check if your key is unused or already owned before opening account setup or sign-in.
+            Unused keys open account setup. Keys you already own go straight to sign-in.
           </p>
         </div>
 
@@ -312,6 +303,7 @@ export function KeyAccountSetupForm({
             autoCorrect="off"
             spellCheck={false}
             maxLength={19}
+            autoFocus
             value={accessKey}
             onChange={(e) => {
               setAccessKey(formatAccessKeyInputAuto(e.target.value, accessKey));
@@ -476,6 +468,7 @@ export function KeyAccountSetupForm({
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               maxLength={128}
+              autoFocus
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
@@ -536,7 +529,7 @@ export function KeyAccountSetupForm({
       <div className="flex items-center justify-between gap-3 rounded-[4px] bg-[#161616]/70 px-3.5 py-2.5 border border-white/20">
         <div className="min-w-0">
           <p className="text-[10px] font-mono uppercase tracking-wider text-emerald-300">
-            Step 2 of 2 · Verified Unused Key
+            Step 2 of 2 · Verified Key
             {verifiedPassInfo
               ? ` · ${
                   verifiedPassInfo.isLifetime
@@ -596,6 +589,7 @@ export function KeyAccountSetupForm({
             autoCorrect="off"
             spellCheck={false}
             maxLength={24}
+            autoFocus
             value={username}
             onChange={(e) => {
               setUsername(e.target.value);
@@ -606,29 +600,8 @@ export function KeyAccountSetupForm({
           />
         </div>
         <p className="text-[11px] text-[#B3B3B3]">
-          3–24 characters (letters, numbers, dots, or underscores). Sign back in anytime with your key or username.
+          3–24 letters, numbers, dots or underscores. You can sign back in with this or your key.
         </p>
-      </div>
-
-      {/* Optional Display Name */}
-      <div className="space-y-1.5">
-        <label
-          htmlFor="lidlflix-key-displayname"
-          className="block text-xs font-semibold text-[#D2D2D2]"
-        >
-          Display Name <span className="text-[#B3B3B3] font-normal">(optional)</span>
-        </label>
-        <input
-          id="lidlflix-key-displayname"
-          name="displayName"
-          type="text"
-          autoComplete="name"
-          maxLength={40}
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          placeholder="Name shown in comments & Watch Together"
-          className="w-full h-12 px-4 rounded-[4px] bg-[#161616]/90 border border-[#5a5a5a] focus:border-[#FFFFFF] focus:bg-[#1c1c1c] focus:outline-none text-[15px] text-[#FFFFFF] placeholder:text-[#8C8C8C]"
-        />
       </div>
 
       {/* Password or PIN */}
@@ -637,7 +610,7 @@ export function KeyAccountSetupForm({
           htmlFor="lidlflix-key-password"
           className="block text-xs font-semibold text-[#D2D2D2]"
         >
-          Password or 6+ Character PIN
+          Password or PIN
         </label>
         <div className="relative">
           <input
@@ -651,7 +624,7 @@ export function KeyAccountSetupForm({
               setPassword(e.target.value);
               setErrorMsg('');
             }}
-            placeholder="At least 6 characters or 6-digit PIN"
+            placeholder="At least 6 characters"
             className="w-full h-12 pl-4 pr-11 rounded-[4px] bg-[#161616]/90 border border-[#5a5a5a] focus:border-[#FFFFFF] focus:bg-[#1c1c1c] focus:outline-none text-[15px] text-[#FFFFFF] placeholder:text-[#8C8C8C]"
           />
           <button
@@ -668,44 +641,7 @@ export function KeyAccountSetupForm({
           </button>
         </div>
         {password.length > 0 && password.length < 6 && (
-          <p className="text-[11px] text-[#FDE68A]">
-            Use at least 6 characters (or a 6-digit PIN).
-          </p>
-        )}
-      </div>
-
-      {/* Confirm Password or PIN */}
-      <div className="space-y-1.5">
-        <label
-          htmlFor="lidlflix-key-confirm-password"
-          className="block text-xs font-semibold text-[#D2D2D2]"
-        >
-          Confirm Password / PIN
-        </label>
-        <input
-          id="lidlflix-key-confirm-password"
-          name="confirmPassword"
-          type={showPassword ? 'text' : 'password'}
-          autoComplete="new-password"
-          maxLength={128}
-          value={confirmPassword}
-          onChange={(e) => {
-            setConfirmPassword(e.target.value);
-            setErrorMsg('');
-          }}
-          placeholder="Re-enter your password or PIN"
-          className="w-full h-12 px-4 rounded-[4px] bg-[#161616]/90 border border-[#5a5a5a] focus:border-[#FFFFFF] focus:bg-[#1c1c1c] focus:outline-none text-[15px] text-[#FFFFFF] placeholder:text-[#8C8C8C]"
-        />
-        {confirmPassword.length > 0 && (
-          <p
-            className={`text-[11px] ${
-              password === confirmPassword ? 'text-emerald-300' : 'text-[#FDE68A]'
-            }`}
-          >
-            {password === confirmPassword
-              ? 'Passwords / PINs match.'
-              : 'Passwords / PINs do not match yet.'}
-          </p>
+          <p className="text-[11px] text-[#FDE68A]">Use at least 6 characters.</p>
         )}
       </div>
 
