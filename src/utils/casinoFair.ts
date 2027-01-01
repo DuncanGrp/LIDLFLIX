@@ -4,6 +4,8 @@ export const DAILY_BONUS = 250;
 export const FAUCET_AMOUNT = 500;
 export const FAUCET_THRESHOLD = 100;
 export const DAY_MS = 24 * 60 * 60 * 1000;
+export const JACKPOT_SEED = 12500;
+export const JACKPOT_RATE = 0.02;
 
 const coinFormatter = new Intl.NumberFormat('en-US');
 
@@ -79,6 +81,20 @@ export function pickMinePositions(seed: string, count: number): number[] {
     positions[j] = tmp;
   }
   return positions.slice(0, count).sort((a, b) => a - b);
+}
+
+// Deterministic partial Fisher-Yates permutation for any range, keyed by seed.
+export function pickUnique(seed: string, size: number, count: number): number[] {
+  const floats = createOutcomes(seed, size);
+  const positions = Array.from({ length: size }, (_, i) => i);
+  const take = Math.min(count, size);
+  for (let i = 0; i < take; i++) {
+    const j = i + Math.floor(floats[i] * (size - i));
+    const tmp = positions[i];
+    positions[i] = positions[j];
+    positions[j] = tmp;
+  }
+  return positions.slice(0, take);
 }
 
 // Fair odds for k safe tiles given m mines, with a 3% house edge.

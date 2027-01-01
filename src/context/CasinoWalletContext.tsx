@@ -7,12 +7,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { CasinoGameId, CasinoPlay } from '../types/casino';
+import { CASINO_GAME_IDS, type CasinoGameId, type CasinoPlay } from '../types/casino';
 import {
   DAILY_BONUS,
   DAY_MS,
   FAUCET_AMOUNT,
   FAUCET_THRESHOLD,
+  JACKPOT_RATE,
+  JACKPOT_SEED,
   MIN_BET,
   STARTING_BALANCE,
 } from '../utils/casinoFair';
@@ -25,6 +27,7 @@ interface WalletState {
   won: number;
   bestWin: number;
   lastDailyAt: number;
+  jackpotPool: number;
   history: CasinoPlay[];
 }
 
@@ -33,6 +36,7 @@ interface CasinoWalletValue extends WalletState {
   settleBet: (game: CasinoGameId, bet: number, multiplier: number, payout: number) => void;
   claimDaily: () => boolean;
   claimFaucet: () => boolean;
+  resetWallet: () => void;
   nextDailyAt: number;
 }
 
@@ -44,11 +48,16 @@ const DEFAULT_STATE: WalletState = {
   won: 0,
   bestWin: 0,
   lastDailyAt: 0,
+  jackpotPool: JACKPOT_SEED,
   history: [],
 };
 
 function sanitizeNumber(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : fallback;
+}
+
+function isValidGame(value: unknown): value is CasinoGameId {
+  return typeof value === 'string' && (CASINO_GAME_IDS as readonly string[]).includes(value);
 }
 
 function loadState(): WalletState {
@@ -62,7 +71,7 @@ function loadState(): WalletState {
             (item): item is CasinoPlay =>
               Boolean(item) &&
               typeof item.id === 'string' &&
-              (item.game === 'crash' || item.game === 'chicken' || item.game === 'mines') &&
+              isValidGame(item.game) &&
               typeof item.bet === 'number' &&
               typeof item.multiplier === 'number' &&
               typeof item.payout === 'number' &&
@@ -77,6 +86,7 @@ function loadState(): WalletState {
       won: sanitizeNumber(parsed.won, 0),
       bestWin: sanitizeNumber(parsed.bestWin, 0),
       lastDailyAt: sanitizeNumber(parsed.lastDailyAt, 0),
+      jackpotPool: Math.max(JACKPOT_SEED, sanitizeNumber(parsed.jackpotPool, JACKPOT_SEED)),
       history,
     };
   } catch {
@@ -108,6 +118,7 @@ export function CasinoWalletProvider({ children }: { children: ReactNode }) {
           ...prev,
           balance: prev.balance - amount,
           wagered: prev.wagered + amount,
+          jackpotPool: prev.jackpotPool + Math.max(1, Math.floor(amount * JACKPOT_RATE)),
         };
       });
       return true;
@@ -120,23 +131,33 @@ export function CasinoWalletProvider({ children }: { children: ReactNode }) {
       const safeBet = Math.max(0, Math.floor(bet));
       const safePayout = Math.max(0, Math.floor(payout));
       const safeMultiplier = Math.max(0, multiplier);
-      const at = Date.now();
-      const play: CasinoPlay = {
-        id: `${at}-${Math.random().toString(36).slice(2, 8)}`,
-        game,
-        bet: safeBet,
-        multiplier: safeMultiplier,
-        payout: safePayout,
-        won: safePayout > 0,
-        at,
-      };
-      setState((prev) => ({
-        ...prev,
-        balance: prev.balance + safePayout,
-        won: prev.won + safePayout,
-        bestWin: Math.max(prev.bestWin, safePayout),
-        history: [play, ...prev.history].slice(0, 40),
-      }));
+      setState((prev) => {
+        let finalPayout = safePayout;
+        let nextJackpot = prev.jackpotPool;
+        // Triple sevens (100x) on Slots wins the whole progressive coin jackpot.
+        if (game === 'slots' && safeMultiplier >= 100) {
+          finalPayout = safePayout + prev.jackpotPool;
+          nextJackpot = JACKPOT_SEED;
+        }
+        const at = Date.now();
+        const play: CasinoPlay = {
+          id: `${at}-${Math.random().toString(36).slice(2, 8)}`,
+          game,
+          bet: safeBet,
+          multiplier: safeMultiplier,
+          payout: finalPayout,
+          won: finalPayout > 0,
+          at,
+        };
+        return {
+          ...prev,
+          balance: prev.balance + finalPayout,
+          won: prev.won + finalPayout,
+          bestWin: Math.max(prev.bestWin, finalPayout),
+          jackpotPool: nextJackpot,
+          history: [play, ...prev.history].slice(0, 40),
+        };
+      });
     },
     []
   );
@@ -160,6 +181,10 @@ export function CasinoWalletProvider({ children }: { children: ReactNode }) {
     return true;
   }, [state.balance]);
 
+  const resetWallet = useCallback(() => {
+    setState({ ...DEFAULT_STATE, history: [] });
+  }, []);
+
   const value = useMemo<CasinoWalletValue>(
     () => ({
       ...state,
@@ -167,9 +192,10 @@ export function CasinoWalletProvider({ children }: { children: ReactNode }) {
       settleBet,
       claimDaily,
       claimFaucet,
+      resetWallet,
       nextDailyAt: state.lastDailyAt > 0 ? state.lastDailyAt + DAY_MS : 0,
     }),
-    [state, placeBet, settleBet, claimDaily, claimFaucet]
+    [state, placeBet, settleBet, claimDaily, claimFaucet, resetWallet]
   );
 
   return <CasinoWalletContext.Provider value={value}>{children}</CasinoWalletContext.Provider>;

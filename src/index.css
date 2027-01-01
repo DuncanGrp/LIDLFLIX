@@ -1589,3 +1589,287 @@ html.theme-lgbtq .admin-sidebar {
     animation: none;
   }
 }
+
+/* ============================================================================
+   LIDLFLIX CASINO — Royal Purple Arcade
+   Scoped to .casino-root so the gated LIDLFLIX app keeps its own theme.
+   ============================================================================ */
+
+.casino-root {
+  color: #F7F3FF;
+  background-color: #07030F;
+}
+
+.casino-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #07030F;
+  background-image:
+    radial-gradient(58% 42% at 10% -4%, rgba(124, 58, 237, 0.4) 0%, transparent 62%),
+    radial-gradient(46% 36% at 94% 4%, rgba(192, 38, 211, 0.22) 0%, transparent 66%),
+    radial-gradient(70% 52% at 50% 112%, rgba(88, 28, 135, 0.38) 0%, transparent 70%),
+    linear-gradient(180deg, #0C051B 0%, #07030F 52%, #05020B 100%);
+}
+
+.casino-root .glass-bar {
+  background: rgba(9, 4, 21, 0.82);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border-color: rgba(168, 85, 247, 0.18);
+}
+
+.casino-root .glass-surface,
+.casino-root .glass-surface-interactive {
+  background: linear-gradient(165deg, #1B1039 0%, #110826 100%);
+  border: 1px solid rgba(168, 85, 247, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 24px 50px -30px rgba(0, 0, 0, 0.95);
+}
+
+.casino-root .glass-surface-interactive:hover {
+  background: linear-gradient(165deg, #241449 0%, #160A31 100%);
+  border-color: rgba(216, 180, 254, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(168, 85, 247, 0.2),
+    0 22px 46px -26px rgba(124, 58, 237, 0.75);
+}
+
+.casino-root .glass-elevated {
+  background: linear-gradient(165deg, #221247 0%, #0C051B 100%);
+  border: 1px solid rgba(192, 132, 252, 0.3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 34px 90px -26px rgba(0, 0, 0, 0.97),
+    0 0 60px -30px rgba(139, 92, 246, 0.8);
+}
+
+.casino-root .glass-control {
+  background: rgba(139, 92, 246, 0.13);
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.casino-root .glass-control:hover {
+  background: rgba(139, 92, 246, 0.28);
+  border-color: rgba(216, 180, 254, 0.65);
+}
+
+.casino-root .glass-cobalt {
+  background: linear-gradient(135deg, #7C3AED 0%, #9333EA 48%, #C026D3 100%);
+  border: 1px solid rgba(233, 213, 255, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 12px 30px -10px rgba(139, 92, 246, 0.85);
+  transition: filter 160ms ease, transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.casino-root .glass-cobalt:hover {
+  filter: brightness(1.1) saturate(1.06);
+}
+
+.casino-root .glass-gold {
+  background: linear-gradient(180deg, #FFE27A 0%, #FFB320 100%);
+  color: #1A0B2E;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 12px 30px -12px rgba(255, 179, 32, 0.75);
+}
+
+.casino-root .glass-gold:hover {
+  background: linear-gradient(180deg, #FFF0A6 0%, #FFC140 100%);
+}
+
+.casino-root .apple-glass-backdrop {
+  background-color: #07030F;
+  background-image:
+    radial-gradient(58% 42% at 10% -4%, rgba(124, 58, 237, 0.4) 0%, transparent 62%),
+    radial-gradient(46% 36% at 94% 4%, rgba(192, 38, 211, 0.22) 0%, transparent 66%),
+    radial-gradient(70% 52% at 50% 112%, rgba(88, 28, 135, 0.38) 0%, transparent 70%),
+    linear-gradient(180deg, #0C051B 0%, #07030F 52%, #05020B 100%);
+}
+
+.casino-root button:focus-visible,
+.casino-root a:focus-visible,
+.casino-root input:focus-visible,
+.casino-root select:focus-visible,
+.casino-root textarea:focus-visible {
+  outline: 2px solid rgba(192, 132, 252, 0.95);
+  outline-offset: 2px;
+}
+
+.casino-display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+}
+
+.casino-gradient-text {
+  background: linear-gradient(180deg, #F5ECFF 0%, #D8B4FE 38%, #A855F7 72%, #7C3AED 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.casino-gold-text {
+  background: linear-gradient(180deg, #FFF3B0 0%, #FFD34D 45%, #FF9F1C 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.casino-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #1C1038 0%, #0E0621 100%);
+  border: 1px solid rgba(168, 85, 247, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 16px 34px -22px rgba(0, 0, 0, 0.95);
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.casino-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(216, 180, 254, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 22px 44px -20px rgba(139, 92, 246, 0.75);
+}
+
+.casino-card-art-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  -webkit-text-stroke: 1.5px rgba(18, 6, 40, 0.9);
+  paint-order: stroke fill;
+  text-shadow:
+    0 3px 0 rgba(18, 6, 40, 0.85),
+    0 0 18px rgba(124, 58, 237, 0.55);
+}
+
+.casino-panel-glow {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 26px 60px -30px rgba(0, 0, 0, 0.95),
+    0 0 50px -28px rgba(124, 58, 237, 0.7);
+}
+
+.casino-sidebar-glow {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 0 44px -20px rgba(139, 92, 246, 0.65);
+}
+
+.casino-pulse-dot {
+  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7);
+  animation: casinoPulseDot 1.8s ease-out infinite;
+}
+
+@keyframes casinoPulseDot {
+  0% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(74, 222, 128, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
+  }
+}
+
+@keyframes casinoReelBlur {
+  0% {
+    transform: translateY(-18%);
+    filter: blur(1px);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(18%);
+    filter: blur(2px);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-18%);
+    filter: blur(1px);
+    opacity: 0.55;
+  }
+}
+
+.casino-reel-spin {
+  animation: casinoReelBlur 160ms linear infinite;
+}
+
+@keyframes casinoFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.casino-float {
+  animation: casinoFloat 3.2s ease-in-out infinite;
+}
+
+.casino-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7c3aed 0%, #c026d3 100%);
+  outline: none;
+}
+
+.casino-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff 0%, #e9d5ff 100%);
+  border: 3px solid #8b5cf6;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.85);
+  cursor: pointer;
+}
+
+.casino-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff 0%, #e9d5ff 100%);
+  border: 3px solid #8b5cf6;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.85);
+  cursor: pointer;
+}
+
+.casino-range::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7c3aed 0%, #c026d3 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .casino-reel-spin,
+  .casino-float,
+  .casino-pulse-dot {
+    animation: none;
+  }
+}

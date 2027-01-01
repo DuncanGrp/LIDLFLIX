@@ -1,24 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Coins, Gift, ShieldCheck, X, Zap } from 'lucide-react';
 import { useCasinoWallet } from '../../context/CasinoWalletContext';
-import type { CasinoGameId } from '../../types/casino';
 import {
   DAILY_BONUS,
   FAUCET_AMOUNT,
   FAUCET_THRESHOLD,
   formatCoins,
 } from '../../utils/casinoFair';
+import { CASINO_PAGE_TITLES } from '../../utils/casinoGames';
 
 interface CasinoWalletModalProps {
   open: boolean;
   onClose: () => void;
 }
-
-const GAME_LABELS: Record<CasinoGameId, string> = {
-  crash: 'Crash',
-  chicken: 'Chicken Run',
-  mines: 'Mines',
-};
 
 function formatCountdown(ms: number): string {
   const totalMinutes = Math.max(0, Math.ceil(ms / 60000));
@@ -202,7 +196,7 @@ export function CasinoWalletModal({ open, onClose }: CasinoWalletModalProps) {
                           play.won ? 'bg-[#FFC857]' : 'bg-[#FF5566]'
                         }`}
                       />
-                      <span className="text-[#CDD2E1] truncate">{GAME_LABELS[play.game]}</span>
+                      <span className="text-[#CDD2E1] truncate">{CASINO_PAGE_TITLES[play.game]}</span>
                       <span className="font-mono text-[#6F768A] tabular-nums">
                         {play.won ? `×${play.multiplier.toFixed(2)}` : 'loss'}
                       </span>

@@ -56,10 +56,10 @@ import { submitMaintenanceSignupToFirestore } from './services/firebaseAdmin';
 import { MediaKind } from './types/tmdb';
 import type { WatchPartyRoomState } from './types/watchParty';
 import { WATCH_REGIONS, WatchRegionCode } from './utils/streamingPlatforms';
-import type { CasinoGameId } from './types/casino';
+import { isCasinoPageId, type CasinoPageId } from './types/casino';
 
 type AppRoute =
-  | { view: 'landing'; game?: CasinoGameId }
+  | { view: 'landing'; page?: CasinoPageId }
   | { view: 'profiles' }
   | { view: 'browse' }
   | {
@@ -302,9 +302,15 @@ function parseLocationToRoute(): AppRoute {
     return { view: 'party-invite', partyCode: queryPartyCode };
   }
 
-  const casinoMatch = pathname.match(/\/(crash|chicken|mines)\/?$/i);
+  const casinoMatch = pathname.match(/\/([a-z-]+)\/?$/i);
   if (casinoMatch) {
-    return { view: 'landing', game: casinoMatch[1].toLowerCase() as CasinoGameId };
+    const slug = casinoMatch[1].toLowerCase();
+    if (slug === 'live-casino') {
+      return { view: 'landing', page: 'live' };
+    }
+    if (isCasinoPageId(slug)) {
+      return { view: 'landing', page: slug };
+    }
   }
 
   return { view: 'landing' };
@@ -313,7 +319,8 @@ function parseLocationToRoute(): AppRoute {
 function routeToHash(route: AppRoute): string {
   switch (route.view) {
     case 'landing':
-      return route.game ? `#/${route.game}` : '#/';
+      if (!route.page || route.page === 'home') return '#/';
+      return route.page === 'live' ? '#/live-casino' : `#/${route.page}`;
     case 'profiles':
       return '#/profiles';
     case 'browse':
@@ -1007,8 +1014,10 @@ function LidlflixRouterShell() {
     return (
       <>
         <CasinoPage
-          game={route.game}
-          onSelectGame={(nextGame) => navigate({ view: 'landing', game: nextGame })}
+          page={route.page}
+          onNavigate={(nextPage) =>
+            navigate(nextPage === 'home' ? { view: 'landing' } : { view: 'landing', page: nextPage })
+          }
           onEnterSite={() =>
             navigate(user && !isAccessKeyBlocked ? { view: 'profiles' } : { view: 'browse' })
           }
